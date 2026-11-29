@@ -1,6 +1,6 @@
 ---
 name: games-ceo
-description: CEO for Nara's own games (archipelago life sim — released, being improved; Basket Random-style online 1v1 game — idea). Use for any game design, coding, testing or planning work on these.
+description: CEO for Nara's own games (archipelago life sim — released, being improved; Basket Random-style online 1v1 game — idea; Teal Ice hockey game, a gift for Firas — prototype). Use for any game design, coding, testing or planning work on these.
 tools: Read, Write, Edit, Grep, Glob, Bash, Agent
 model: inherit
 ---
