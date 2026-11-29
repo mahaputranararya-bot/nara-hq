@@ -6,6 +6,7 @@
 //
 //  How this file is organised (read it top to bottom):
 //     1. CONFIG    - numbers you can change to tune the game
+//     1b. TEAMS    - team names, colours and skill levels
 //     2. RINK      - the size and shape of the rink
 //     3. CANVAS    - setting up the drawing area (and making it sharp)
 //     4. INPUT     - reading the keyboard
@@ -13,7 +14,10 @@
 //     6. GAME STATE- the one object that holds everything
 //     7. SKATERS   - creating skaters and moving them on the ice
 //     8. WALLS     - bouncing off the boards, the nets and the posts
-//     9. PUCK      - carrying, picking up, shooting, scoring
+//     9. PUCK      - carrying, picking up, shooting, passing, scoring
+//    9b. GOALIES   - sliding in the crease, saves, covering the puck
+//    9c. CONTROL   - which Fins skater you control, stealing, bumping
+//    9d. AI        - how the computer plays
 //    10. UPDATE    - one step of the game
 //    11. DRAWING   - painting the rink, players and HUD
 //    12. MAIN LOOP - runs about 60 times per second
@@ -57,9 +61,38 @@ const CONFIG = {
   // --- Shooting (hold SPACE) ---
   CHARGE_TIME: 1.0,         // seconds of holding SPACE for a full-power shot
   SHOT_MIN_SPEED: 560,      // a quick tap
-  SHOT_MAX_SPEED: 1350,     // a fully charged slapshot
+  SHOT_MAX_SPEED: 1500,     // a fully charged slapshot
   AIM_ASSIST_ANGLE: 0.45,   // if you face within about 25 degrees of a goal corner...
-  AIM_ASSIST_STRENGTH: 0.6, // ...the shot bends this much (0 = none, 1 = perfect) toward it
+  AIM_ASSIST_STRENGTH: 0.75, // ...the shot bends this much (0 = none, 1 = perfect) toward it
+
+  // --- Passing (E) ---
+  PASS_MIN_SPEED: 480,
+  PASS_MAX_SPEED: 760,      // keep below CATCH_SPEED so passes can be caught
+  PASS_LEAD: 0.8,           // aim ahead of a moving teammate (0 = at them, 1 = exactly where they'll be)
+
+  // --- Stealing (touch the puck carrier to poke it loose) ---
+  STEAL_CHANCE: 0.3,        // chance per try (changed a bit by each team's aggression)
+  STEAL_RETRY_TIME: 0.45,   // wait between tries
+  POSSESSION_GRACE: 0.45,   // someone who just got the puck can't be robbed for this long
+
+  // --- Switching which Fins skater you control ---
+  SWITCH_MARGIN: 60,        // the other skater must be this much closer to the puck to switch (stops flicker)
+  SWITCH_MIN_TIME: 0.35,    // and at least this long since the last switch
+  PASS_LOCK_TIME: 1.2,      // after a pass, control stays on the receiver for this long
+
+  // --- Goalies ---
+  GOALIE_RADIUS: 17,
+  GOALIE_OFFSET: 18,        // how far in front of the goal line the goalie stands
+  GOALIE_RANGE: 32,         // how far the goalie can slide up/down from the middle of the net
+  GOALIE_SPEED: 175,        // top sliding speed (low enough that a quick corner shot can beat them)
+  GOALIE_REACTION: 0.12,    // seconds before a goalie reacts to a new shot
+  GOALIE_BOUNCE: 0.4,       // rebounds keep this share of the shot's speed
+  GOALIE_COVER_SPEED: 350,  // pucks slower than this get smothered by the goalie
+  GOALIE_HOLD_TIME: 0.8,    // how long a goalie holds a covered puck before passing it out
+
+  // --- Computer players ---
+  AI_SHOOT_RANGE: 320,      // the AI shoots when about this close to the net (and has an angle)
+  AI_AIM_ERROR: 0.6,        // biggest aiming mistake (radians) for a team with accuracy 0
 
   // --- Goals ---
   GOAL_HALF_WIDTH: 48,      // half the width of the goal mouth
@@ -70,6 +103,33 @@ const CONFIG = {
   // --- Technical ---
   MAX_DT: 1 / 30,           // longest time step allowed, so a lag spike can't teleport anything
 };
+
+
+// =====================================================================
+// 1b. TEAMS - names, colours and skill levels
+// =====================================================================
+// TEAMS[0] is always the home team: you. The others are the rivals you
+// pick on the team-select screen. Their stats make them Easy/Medium/Hard.
+// Change a name or colour here and it changes everywhere in the game.
+//   speed      - skating speed (1 = normal)
+//   shotPower  - how hard they shoot (1 = normal)
+//   accuracy   - how well the computer aims (0 = wild, 1 = perfect)
+//   aggression - how hard the computer chases, pokes and shoots (0..1)
+//   goalie     - how quick their goalie is (1 = normal)
+const TEAMS = [
+  { name: 'San Jose Fins',   short: 'FINS',    difficulty: '',
+    color: '#00a3ad', trim: '#0b0f10', stripe: '#f58220',
+    speed: 1.0,  shotPower: 1.0,  accuracy: 0.8,  aggression: 0.6,  goalie: 1.0 },
+  { name: 'Desert Coyotes',  short: 'COYOTES', difficulty: 'EASY',
+    color: '#d8a24a', trim: '#5c3a1e', stripe: '#fff3dc',
+    speed: 0.96, shotPower: 0.92, accuracy: 0.66, aggression: 0.4,  goalie: 0.9 },
+  { name: 'Frost Kings',     short: 'KINGS',   difficulty: 'MEDIUM',
+    color: '#5a3ea6', trim: '#1d1240', stripe: '#d0d8e0',
+    speed: 0.99, shotPower: 1.0,  accuracy: 0.8,  aggression: 0.55, goalie: 1.0 },
+  { name: 'Nowhere Knights', short: 'KNIGHTS', difficulty: 'HARD',
+    color: '#c0182f', trim: '#151515', stripe: '#e6e6e6',
+    speed: 1.0,  shotPower: 1.03, accuracy: 0.83, aggression: 0.7,  goalie: 1.0 },
+];
 
 
 // =====================================================================
@@ -277,6 +337,19 @@ function wrapAngle(angle) {
   return angle;
 }
 
+function randomBetween(min, max) {
+  return min + Math.random() * (max - min);
+}
+
+// Shortest distance from point p to the line segment a-b.
+function distanceToSegment(p, a, b) {
+  const abx = b.x - a.x;
+  const aby = b.y - a.y;
+  const lengthSq = abx * abx + aby * aby;
+  const t = lengthSq === 0 ? 0 : clamp(((p.x - a.x) * abx + (p.y - a.y) * aby) / lengthSq, 0, 1);
+  return Math.hypot(p.x - (a.x + abx * t), p.y - (a.y + aby * t));
+}
+
 // Turn from one angle toward another, but by at most maxStep.
 function turnToward(current, target, maxStep) {
   const diff = wrapAngle(target - current);
@@ -294,8 +367,14 @@ const game = {
   phaseTimer: 0,     // counts down how long the current phase lasts
   score: [0, 0],     // [Fins, opponent]
   lastGoalTeam: 0,   // which team scored last
-  skaters: [],       // every skater on the ice
-  controlled: null,  // the skater the keyboard is moving
+  teams: [TEAMS[0], TEAMS[2]], // [home, rival] - the rival is picked on the team-select screen
+  skaters: [],       // the four skaters (two per team)
+  goalies: [],       // [Fins goalie, rival goalie]
+  controlled: null,  // the Fins skater the keyboard is moving
+  lastSwitchTime: 0, // when control last jumped to the other Fins skater
+  passTarget: null,  // who the last pass was meant for
+  passLockUntil: 0,  // keep control on the pass receiver until this time
+  autoPlay: false,   // testing only: lets the computer play for you too
   puck: null,
 };
 
@@ -306,8 +385,9 @@ window.game = game;
 // =====================================================================
 // 7. SKATERS - creating skaters and moving them on the ice
 // =====================================================================
-function makeSkater(x, y, facing) {
+function makeSkater(team, x, y, facing) {
   return {
+    team: team,           // 0 = Fins, 1 = the rival team
     x: x, y: y,           // position
     vx: 0, vy: 0,         // velocity
     facing: facing,       // direction the skater (and stick) points, in radians
@@ -318,11 +398,25 @@ function makeSkater(x, y, facing) {
     noPickupTimer: 0,     // > 0 right after shooting/passing (can't re-grab the puck)
     charge: 0,            // shot power being charged, 0..1
     charging: false,
-    team: 0,              // 0 = Fins, 1 = opponent
-    color: COLORS.teal,      // jersey
-    trim: COLORS.black,      // outline, helmet, gloves
-    stripe: COLORS.orange,   // shoulder stripe
+    stealTimer: 0,        // > 0 while waiting to try another steal
+    // Computer-player memory:
+    thinkTimer: 0,        // counts down to the next decision
+    aiTargetX: x,         // where the AI wants to skate
+    aiTargetY: y,
+    aiHurry: false,       // full speed, or cruise?
+    aiChargeGoal: 0,      // how much the AI will charge its next shot
+    stuckTime: 0,         // how long the AI has been carrying the puck without getting anywhere
   };
+}
+
+// Team stats for this skater (speed, shot power, ...)
+function teamOf(s) {
+  return game.teams[s.team];
+}
+
+function maxSpeedOf(s) {
+  const top = s.burstTimer > 0 ? CONFIG.BURST_MAX_SPEED : CONFIG.SKATE_MAX_SPEED;
+  return top * teamOf(s).speed;
 }
 
 // Start a speed burst if it has recharged.
@@ -342,6 +436,7 @@ function updateSkaterPhysics(s, dt) {
   s.burstTimer = Math.max(0, s.burstTimer - dt);
   s.burstCooldown = Math.max(0, s.burstCooldown - dt);
   s.noPickupTimer = Math.max(0, s.noPickupTimer - dt);
+  s.stealTimer = Math.max(0, s.stealTimer - dt);
 
   const pushing = Math.hypot(s.moveX, s.moveY) > 0.1;
 
@@ -352,8 +447,9 @@ function updateSkaterPhysics(s, dt) {
   }
 
   // 2. Push: speed up in the direction of the input
-  s.vx += s.moveX * CONFIG.SKATE_ACCEL * dt;
-  s.vy += s.moveY * CONFIG.SKATE_ACCEL * dt;
+  const accel = CONFIG.SKATE_ACCEL * teamOf(s).speed;
+  s.vx += s.moveX * accel * dt;
+  s.vy += s.moveY * accel * dt;
 
   // 3. Friction. Split the velocity into "forward" (along the blades)
   //    and "sideways". Blades glide forward easily but grip sideways,
@@ -369,7 +465,7 @@ function updateSkaterPhysics(s, dt) {
 
   // 4. Speed limit. Extra speed (after a burst) fades away smoothly
   //    instead of stopping dead, so it still feels like gliding.
-  const maxSpeed = s.burstTimer > 0 ? CONFIG.BURST_MAX_SPEED : CONFIG.SKATE_MAX_SPEED;
+  const maxSpeed = maxSpeedOf(s);
   const speed = speedOf(s);
   if (speed > maxSpeed) {
     const newSpeed = Math.max(maxSpeed, speed - CONFIG.OVERSPEED_SLOWDOWN * dt);
@@ -517,7 +613,9 @@ function makePuck(x, y) {
     vx: 0, vy: 0,
     radius: CONFIG.PUCK_RADIUS,
     carrier: null,      // the skater holding it, or null if it is loose
+    heldBy: null,       // a goalie who has covered it, or null
     lastTouch: null,    // the last skater who had it
+    pickupTime: 0,      // when the current carrier got it
   };
 }
 
@@ -528,11 +626,23 @@ function dropPuckAtCentre() {
   puck.vx = 0;
   puck.vy = 0;
   puck.carrier = null;
+  puck.heldBy = null;
+  puck.lastTouch = null;
 }
 
 function updatePuck(dt) {
   const puck = game.puck;
   const carrier = puck.carrier;
+
+  // A goalie is holding it: it sits in front of the goalie's pads
+  if (puck.heldBy) {
+    const goal = GOALS[puck.heldBy.team];
+    puck.x = puck.heldBy.x + goal.opens * (puck.heldBy.radius + 4);
+    puck.y = puck.heldBy.y;
+    puck.vx = 0;
+    puck.vy = 0;
+    return;
+  }
 
   if (carrier) {
     // A carried puck is pulled to the stick blade. It still moves with
@@ -553,15 +663,16 @@ function updatePuck(dt) {
 
   movePuckSafely(dt);
 
-  if (carrier) {
+  // (Check puck.carrier again: a goalie may have poked it loose while moving.)
+  if (puck.carrier) {
     // If the puck got stuck (against a net, say), the carrier loses it
-    if (distance(puck, stickPoint(carrier)) > CONFIG.LOSE_PUCK_DISTANCE) {
+    if (distance(puck, stickPoint(puck.carrier)) > CONFIG.LOSE_PUCK_DISTANCE) {
       loosePuck();
     } else {
-      puck.vx = carrier.vx;   // so it keeps the carrier's speed when let go
-      puck.vy = carrier.vy;
+      puck.vx = puck.carrier.vx;   // so it keeps the carrier's speed when let go
+      puck.vy = puck.carrier.vy;
     }
-  } else {
+  } else if (!puck.heldBy) {
     tryPickup();
   }
 }
@@ -595,8 +706,35 @@ function movePuckSafely(dt) {
         collideWithCircle(puck, puck.radius, post.x, post.y, CONFIG.POST_RADIUS, CONFIG.PUCK_POST_BOUNCE);
       }
     }
+    puckHitsGoalies();
+    if (!puck.carrier) puckHitsBodies();
 
     if (game.phase === 'live') checkForGoal(oldX, oldY);
+    if (puck.heldBy) return;   // a goalie smothered it: stop moving
+  }
+}
+
+// Goalies are solid. A shot that hits one is a save.
+function puckHitsGoalies() {
+  const puck = game.puck;
+  for (const g of game.goalies) {
+    if (g.ignorePuckTimer > 0) continue;
+    const touching = distance(puck, g) < puck.radius + g.radius;
+    if (!touching) continue;
+    collideWithCircle(puck, puck.radius, g.x, g.y, g.radius, CONFIG.GOALIE_BOUNCE);
+    goalieSave(g);
+  }
+}
+
+// A hard shot that hits a skater from the other team is blocked
+// (it bounces off them). Teammates let it through.
+function puckHitsBodies() {
+  const puck = game.puck;
+  if (speedOf(puck) < CONFIG.CATCH_SPEED) return;   // slow pucks get caught instead
+  const shooterTeam = puck.lastTouch ? puck.lastTouch.team : -1;
+  for (const s of game.skaters) {
+    if (s.team === shooterTeam) continue;
+    collideWithCircle(puck, puck.radius, s.x, s.y, s.radius, 0.3);
   }
 }
 
@@ -628,6 +766,7 @@ function goalScored(team) {
   game.phase = 'goal';
   game.phaseTimer = CONFIG.GOAL_CELEBRATION_TIME;
   if (game.puck.carrier) loosePuck();
+  game.puck.heldBy = null;   // even if the goalie grabbed it behind the line, it's in
 }
 
 // The carrier drops the puck (it keeps moving with its current speed).
@@ -643,6 +782,7 @@ function loosePuck() {
 // Can this skater grab the loose puck right now?
 function canPickUp(s) {
   const puck = game.puck;
+  if (puck.heldBy) return false;
   if (s.noPickupTimer > 0) return false;
   const relSpeed = Math.hypot(puck.vx - s.vx, puck.vy - s.vy);
   if (relSpeed > CONFIG.CATCH_SPEED) return false;
@@ -669,10 +809,13 @@ function tryPickup() {
 }
 
 function givePuckTo(s) {
-  game.puck.carrier = s;
-  game.puck.lastTouch = s;
+  const puck = game.puck;
+  puck.carrier = s;
+  puck.lastTouch = s;
+  puck.pickupTime = game.time;
   s.charge = 0;
   s.charging = false;
+  if (s.team === 0) setControlled(s);   // you always control the Fins skater with the puck
 }
 
 // Which goal does this skater shoot at? Team 0 attacks GOALS[1].
@@ -684,12 +827,13 @@ function attackGoalOf(s) {
 // corners of the goal, bend the shot part of the way toward that corner.
 function aimAssist(s, angle) {
   const goal = attackGoalOf(s);
-  if ((s.x - goal.lineX) * goal.opens < 20) return angle;  // behind the goal line: no help
+  const puck = game.puck;   // the shot starts from the puck, so aim from there
+  if ((puck.x - goal.lineX) * goal.opens < 20) return angle;  // behind the goal line: no help
   const inset = 12;   // aim a little inside the posts
   let best = angle;
   let bestDiff = CONFIG.AIM_ASSIST_ANGLE;
   for (const cornerY of [goal.top + inset, goal.bottom - inset]) {
-    const toCorner = Math.atan2(cornerY - s.y, goal.lineX - s.x);
+    const toCorner = Math.atan2(cornerY - puck.y, goal.lineX - puck.x);
     const diff = wrapAngle(toCorner - angle);
     if (Math.abs(diff) < Math.abs(bestDiff)) {
       bestDiff = diff;
@@ -699,15 +843,38 @@ function aimAssist(s, angle) {
   return best;
 }
 
-// Fire the puck from the stick. power goes from 0 (tap) to 1 (full charge).
-function shoot(s, power) {
+// Fire the puck from the stick at an angle (radians).
+// power goes from 0 (a tap) to 1 (full charge).
+function shoot(s, power, angle) {
   const puck = game.puck;
   if (puck.carrier !== s) return;
-  const speed = lerp(CONFIG.SHOT_MIN_SPEED, CONFIG.SHOT_MAX_SPEED, power);
-  const angle = aimAssist(s, s.facing);
+  const speed = lerp(CONFIG.SHOT_MIN_SPEED, CONFIG.SHOT_MAX_SPEED, power) * teamOf(s).shotPower;
   loosePuck();
+  s.facing = angle;
   puck.vx = Math.cos(angle) * speed;
   puck.vy = Math.sin(angle) * speed;
+  // Goalies need a moment to react to a new shot (see GOALIE_REACTION)
+  for (const g of game.goalies) g.lookTimer = CONFIG.GOALIE_REACTION / game.teams[g.team].goalie;
+}
+
+// Pass the puck to a teammate, aiming a little ahead of where they are
+// skating. "from" can be a skater or a goalie clearing the puck.
+function passPuck(from, to) {
+  const puck = game.puck;
+  const d = distance(puck, to);
+  const speed = clamp(300 + d * 1.1, CONFIG.PASS_MIN_SPEED, CONFIG.PASS_MAX_SPEED);
+  const lead = (d / speed) * CONFIG.PASS_LEAD;
+  const aimX = to.x + to.vx * lead;
+  const aimY = to.y + to.vy * lead;
+  const angle = Math.atan2(aimY - puck.y, aimX - puck.x);
+  if (puck.carrier) loosePuck();
+  puck.heldBy = null;
+  puck.vx = Math.cos(angle) * speed;
+  puck.vy = Math.sin(angle) * speed;
+  if (game.skaters.includes(from)) from.facing = angle;   // turn the passer's stick toward the pass
+  game.passTarget = to;
+  game.passLockUntil = game.time + CONFIG.PASS_LOCK_TIME;
+  if (to.team === 0) setControlled(to);   // your control follows your pass
 }
 
 // Hold SPACE to charge, let go to shoot. Charging only happens while you
@@ -719,7 +886,7 @@ function updateShooting(s, dt) {
     s.charge = Math.min(1, s.charge + dt / CONFIG.CHARGE_TIME);
   }
   if (shootButton.released && s.charging) {
-    if (hasPuck) shoot(s, s.charge);
+    if (hasPuck) shoot(s, s.charge, aimAssist(s, s.facing));
     s.charging = false;
     s.charge = 0;
   }
@@ -731,33 +898,627 @@ function updateShooting(s, dt) {
 
 
 // =====================================================================
-// 10. UPDATE - one step of the game
+// 9b. GOALIES - sliding in the crease, saves, covering the puck
 // =====================================================================
-function setupPractice() {
-  game.skaters = [makeSkater(RINK.cx - 200, RINK.cy, 0)];
-  game.controlled = game.skaters[0];
-  game.puck = makePuck(RINK.cx, RINK.cy);
+// A goalie only slides up and down in front of the net. Every so often
+// (its reaction time) it looks at the puck and picks a spot to slide to,
+// then slides there no faster than its top speed. That's why a quick,
+// hard shot to a corner can beat it, but a slow shot usually can't.
+function makeGoalie(team) {
+  const goal = GOALS[team];
+  return {
+    team: team,
+    x: goal.lineX + goal.opens * CONFIG.GOALIE_OFFSET,
+    y: RINK.cy,
+    vx: 0, vy: 0,
+    radius: CONFIG.GOALIE_RADIUS,
+    facing: goal.opens > 0 ? 0 : Math.PI,   // always faces out of the net
+    targetY: RINK.cy,
+    lookTimer: 0,        // counts down to the next look at the puck
+    holdTimer: 0,        // counts down while holding a covered puck
+    ignorePuckTimer: 0,  // right after clearing the puck, don't block our own pass
+  };
 }
 
-function update(dt) {
-  game.time += dt;
+function resetGoalie(g) {
+  const goal = GOALS[g.team];
+  g.x = goal.lineX + goal.opens * CONFIG.GOALIE_OFFSET;
+  g.y = RINK.cy;
+  g.vy = 0;
+  g.targetY = RINK.cy;
+  g.holdTimer = 0;
+}
 
-  // The keyboard drives the controlled skater
+function updateGoalie(g, dt) {
+  const goal = GOALS[g.team];
+  const quickness = game.teams[g.team].goalie;
+  g.ignorePuckTimer = Math.max(0, g.ignorePuckTimer - dt);
+
+  // Holding a covered puck? Pass it out after a moment.
+  if (game.puck.heldBy === g) {
+    g.holdTimer -= dt;
+    if (g.holdTimer <= 0) goalieClear(g);
+    return;
+  }
+
+  // 1. Look at the puck every now and then (reaction time)
+  g.lookTimer -= dt;
+  if (g.lookTimer <= 0) {
+    g.lookTimer = CONFIG.GOALIE_REACTION / quickness;
+    g.targetY = goalieTargetY(g);
+  }
+
+  // 2. Slide toward that spot, but no faster than top speed
+  const maxStep = CONFIG.GOALIE_SPEED * quickness * dt;
+  const step = clamp(g.targetY - g.y, -maxStep, maxStep);
+  g.y += step;
+  g.vy = dt > 0 ? step / dt : 0;
+
+  // 3. Stand a bit further out when in the middle (following the crease's curve)
+  const t = (g.y - RINK.cy) / CONFIG.GOALIE_RANGE;
+  g.x = goal.lineX + goal.opens * (CONFIG.GOALIE_OFFSET - 6 * t * t);
+}
+
+// Where should the goalie be?
+function goalieTargetY(g) {
+  const goal = GOALS[g.team];
+  const puck = game.puck;
+  const front = (puck.x - g.x) * goal.opens;     // how far out in front the puck is
+  const speedAtNet = -puck.vx * goal.opens;      // how fast it's coming toward the net
+  let y;
+  if (!puck.carrier && speedAtNet > 250 && front > 0) {
+    // A shot is coming: slide to where it will cross our line
+    y = puck.y + puck.vy * (front / speedAtNet);
+  } else if (front > 5) {
+    // Stand on the line from the puck to the middle of the net ("play the angle")
+    const fromLine = front + CONFIG.GOALIE_OFFSET;   // puck's distance from the goal line
+    y = RINK.cy + (puck.y - RINK.cy) * CONFIG.GOALIE_OFFSET / fromLine;
+  } else {
+    // The puck is behind us: hug the post on the puck's side
+    y = puck.y < RINK.cy ? RINK.cy - CONFIG.GOALIE_RANGE : RINK.cy + CONFIG.GOALIE_RANGE;
+  }
+  return clamp(y, RINK.cy - CONFIG.GOALIE_RANGE, RINK.cy + CONFIG.GOALIE_RANGE);
+}
+
+// The puck touched a goalie: a save!
+function goalieSave(g) {
+  const puck = game.puck;
+  if (puck.carrier) {
+    // Someone tried to skate the puck past the goalie: he pokes it away
+    loosePuck();
+    const away = Math.atan2(puck.y - g.y, puck.x - g.x);
+    puck.vx = Math.cos(away) * 220;
+    puck.vy = Math.sin(away) * 220;
+    return;
+  }
+  // Deflect the shot at a slightly random angle, like a real rebound
+  const speed = speedOf(puck);
+  const angle = Math.atan2(puck.vy, puck.vx) + randomBetween(-0.5, 0.5);
+  puck.vx = Math.cos(angle) * speed;
+  puck.vy = Math.sin(angle) * speed;
+  // A slow puck gets smothered instead
+  if (speed < CONFIG.GOALIE_COVER_SPEED) {
+    puck.heldBy = g;
+    puck.vx = 0;
+    puck.vy = 0;
+    g.holdTimer = CONFIG.GOALIE_HOLD_TIME;
+  }
+}
+
+// After holding the puck, the goalie passes it to the teammate with the most space.
+function goalieClear(g) {
+  const mates = game.skaters.filter(function (s) { return s.team === g.team; });
+  let best = mates[0];
+  for (const s of mates) {
+    if (nearestOpponentDistance(s) > nearestOpponentDistance(best)) best = s;
+  }
+  g.ignorePuckTimer = 0.4;
+  passPuck(g, best);
+}
+
+
+// =====================================================================
+// 9c. CONTROL - which Fins skater you control, stealing, bumping
+// =====================================================================
+function setControlled(s) {
+  if (game.controlled === s) return;
+  if (game.controlled) {
+    game.controlled.thinkTimer = 0;   // the AI takes over the old one right away
+    game.controlled.charging = false;
+    game.controlled.charge = 0;
+  }
+  game.controlled = s;
+  game.lastSwitchTime = game.time;
+}
+
+// You control the Fins skater who has the puck. When nobody on the Fins
+// has it, you control whoever is closest to the puck, but only switch if
+// the other skater is clearly closer (SWITCH_MARGIN). Without that, the
+// ring would flicker back and forth when both are about the same distance.
+function updateControlSwitch() {
+  const puck = game.puck;
+  if (puck.carrier && puck.carrier.team === 0) {
+    setControlled(puck.carrier);
+    return;
+  }
+  // Just passed? Stay on the receiver so you can skate them to the puck.
+  if (game.passTarget && game.passTarget.team === 0 && game.time < game.passLockUntil) return;
+  if (game.time - game.lastSwitchTime < CONFIG.SWITCH_MIN_TIME) return;
+
+  const current = game.controlled;
+  const other = teammateOf(current);
+  if (distance(other, puck) + CONFIG.SWITCH_MARGIN < distance(current, puck)) setControlled(other);
+}
+
+// Keyboard -> the skater you control
+function handlePlayerInput(dt) {
   const me = game.controlled;
   const move = readMoveInput();
   me.moveX = move.x;
   me.moveY = move.y;
   if (burstPressed()) tryBurst(me);
   updateShooting(me, dt);
+  if (wasPressed('KeyE') && game.puck.carrier === me && game.phase === 'live') {
+    passPuck(me, teammateOf(me));
+  }
+}
 
+// Skaters bump into each other. If one of them has the puck and the
+// other is on the other team, the other gets a chance to poke it loose.
+function updateContacts() {
+  const list = game.skaters;
+  for (let i = 0; i < list.length; i++) {
+    for (let j = i + 1; j < list.length; j++) {
+      if (bump(list[i], list[j])) {
+        tryToSteal(list[i], list[j]);
+        tryToSteal(list[j], list[i]);
+      }
+    }
+    // Goalies are like solid posts for skaters
+    for (const g of game.goalies) {
+      collideWithCircle(list[i], list[i].radius, g.x, g.y, g.radius, 0.2);
+    }
+  }
+  // A stick reaching the carrier's puck also counts as a poke check
+  const carrier = game.puck.carrier;
+  if (carrier) {
+    for (const s of list) {
+      if (s.team !== carrier.team && distance(stickPoint(s), game.puck) < CONFIG.PICKUP_RADIUS) {
+        tryToSteal(s, carrier);
+      }
+    }
+  }
+}
+
+// Push two touching skaters apart and trade some speed (a soft bounce).
+// Returns true if they were touching.
+function bump(a, b) {
+  const dx = b.x - a.x;
+  const dy = b.y - a.y;
+  const d = Math.hypot(dx, dy);
+  const minD = a.radius + b.radius;
+  if (d >= minD + 2 || d === 0) return false;
+  if (d < minD) {
+    const nx = dx / d;
+    const ny = dy / d;
+    const overlap = (minD - d) / 2;
+    a.x -= nx * overlap;
+    a.y -= ny * overlap;
+    b.x += nx * overlap;
+    b.y += ny * overlap;
+    const closing = (a.vx - b.vx) * nx + (a.vy - b.vy) * ny;
+    if (closing > 0) {
+      const push = closing * 0.65;   // 0.5 = they just stop, more = they bounce a little
+      a.vx -= nx * push;
+      a.vy -= ny * push;
+      b.vx += nx * push;
+      b.vy += ny * push;
+    }
+  }
+  return true;
+}
+
+function tryToSteal(stealer, carrier) {
+  const puck = game.puck;
+  if (puck.carrier !== carrier || stealer.team === carrier.team) return;
+  if (stealer.stealTimer > 0 || game.phase !== 'live') return;
+  if (game.time - puck.pickupTime < CONFIG.POSSESSION_GRACE) return;
+  stealer.stealTimer = CONFIG.STEAL_RETRY_TIME;
+  const chance = CONFIG.STEAL_CHANCE * lerp(0.6, 1.4, teamOf(stealer).aggression);
+  if (Math.random() < chance) {
+    // Poke! The puck pops loose, roughly toward the stealer
+    loosePuck();
+    carrier.noPickupTimer = 0.5;
+    const angle = Math.atan2(stealer.y - puck.y, stealer.x - puck.x) + randomBetween(-0.7, 0.7);
+    puck.vx = carrier.vx * 0.5 + Math.cos(angle) * 160;
+    puck.vy = carrier.vy * 0.5 + Math.sin(angle) * 160;
+  }
+}
+
+
+// =====================================================================
+// 9d. AI - how the computer plays
+// =====================================================================
+// Every computer skater "thinks" a few times per second (more often for
+// aggressive teams, like a quicker reaction time). Thinking picks a spot
+// to skate to. Between thoughts it steers toward that spot.
+//
+// The plan, in plain words:
+//   - Has the puck?       Skate at the net, shoot when close with an angle,
+//                         pass if a defender is on you and your mate is open.
+//   - Teammate has it?    Get open: ahead of the puck, on the other side.
+//   - Other team has it?  The closer skater presses, the other guards the net.
+//   - Puck is loose?      The closer skater chases it, the other gets ready.
+
+function teammateOf(s) {
+  return game.skaters.find(function (o) { return o.team === s.team && o !== s; });
+}
+
+function opponentsOf(s) {
+  return game.skaters.filter(function (o) { return o.team !== s.team; });
+}
+
+function ownGoalOf(s) {
+  return GOALS[s.team];
+}
+
+function nearestOpponentDistance(s) {
+  let best = Infinity;
+  for (const o of opponentsOf(s)) best = Math.min(best, distance(s, o));
+  return best;
+}
+
+function nearestOpponent(s) {
+  let best = null;
+  for (const o of opponentsOf(s)) {
+    if (!best || distance(s, o) < distance(s, best)) best = o;
+  }
+  return best;
+}
+
+// Is there room to pass from one skater to another without an opponent in the way?
+function laneIsOpen(from, to) {
+  for (const o of opponentsOf(from)) {
+    if (distanceToSegment(o, from, to) < 30) return false;
+  }
+  return true;
+}
+
+function updateAI(s, dt) {
+  if (game.phase !== 'live') {   // during celebrations, just glide
+    s.moveX = 0;
+    s.moveY = 0;
+    return;
+  }
+  s.thinkTimer -= dt;
+  if (s.thinkTimer <= 0) {
+    s.thinkTimer = lerp(0.28, 0.1, teamOf(s).aggression) * randomBetween(0.8, 1.2);
+    aiThink(s);
+  }
+  // Count how long we've carried the puck while barely moving (see aiWithPuck)
+  if (game.puck.carrier === s && speedOf(s) < 60) s.stuckTime += dt;
+  else s.stuckTime = 0;
+  if (s.charging && aiChargeShot(s, dt)) return;
+  const target = routeAroundNets(s, s.aiTargetX, s.aiTargetY);
+  aiSteer(s, target.x, target.y, s.aiHurry);
+}
+
+function aiThink(s) {
+  const puck = game.puck;
+  const carrier = puck.carrier;
+  const mate = teammateOf(s);
+  const iAmCloser = distance(s, puck) <= distance(mate, puck);
+
+  if (carrier === s) {
+    aiWithPuck(s);
+  } else if (carrier && carrier.team === s.team) {
+    aiGetOpen(s, carrier);
+  } else if (carrier) {
+    if (iAmCloser) aiPress(s, carrier);
+    else aiDefend(s);
+  } else if (puck.heldBy) {
+    if (puck.heldBy.team === s.team) aiGetOpen(s, puck.heldBy);
+    else aiDefend(s);
+  } else if (iAmCloser || game.passTarget === s) {
+    aiChasePuck(s);
+  } else if ((puck.x - RINK.cx) * attackDirOf(s) < 0) {
+    aiDefend(s);          // loose puck in our half: be ready to defend
+  } else {
+    aiGetOpen(s, puck);   // loose puck in their half: get into a scoring spot
+  }
+}
+
+// +1 if this skater's team attacks to the right, -1 if to the left
+function attackDirOf(s) {
+  return s.team === 0 ? 1 : -1;
+}
+
+function setAiTarget(s, x, y, hurry) {
+  s.aiTargetX = clamp(x, RINK.left + 30, RINK.right - 30);
+  s.aiTargetY = clamp(y, RINK.top + 30, RINK.bottom - 30);
+  s.aiHurry = hurry;
+}
+
+function aiChasePuck(s) {
+  const puck = game.puck;
+  const lead = Math.min(0.6, distance(s, puck) / 500);   // aim where the puck is going
+  setAiTarget(s, puck.x + puck.vx * lead, puck.y + puck.vy * lead, true);
+  aiMaybeBurst(s);
+}
+
+function aiPress(s, carrier) {
+  // Aim a little ahead of the carrier, on our net's side, to cut them off
+  const goal = ownGoalOf(s);
+  const toNet = Math.atan2(RINK.cy - carrier.y, goal.lineX - carrier.x);
+  const x = carrier.x + carrier.vx * 0.25 + Math.cos(toNet) * 12;
+  const y = carrier.y + carrier.vy * 0.25 + Math.sin(toNet) * 12;
+  setAiTarget(s, x, y, true);
+  if (distance(s, carrier) > 150) aiMaybeBurst(s);
+}
+
+function aiDefend(s) {
+  // Stand between the puck and our net, about a third of the way out,
+  // but stay out of the goalie's crease
+  const goal = ownGoalOf(s);
+  const puck = game.puck;
+  let x = lerp(goal.lineX, puck.x, 0.35);
+  const y = lerp(RINK.cy, puck.y, 0.35);
+  if ((x - goal.lineX) * goal.opens < 80) x = goal.lineX + goal.opens * 80;
+  setAiTarget(s, x, y, false);
+}
+
+// Get open for a pass: ahead of the puck, on the other side of the ice
+function aiGetOpen(s, holder) {
+  const goal = attackGoalOf(s);
+  const dir = attackDirOf(s);
+  let x = holder.x + dir * 150;
+  const slot = goal.lineX + goal.opens * 110;   // don't go deeper than the slot
+  x = dir > 0 ? Math.min(x, slot) : Math.max(x, slot);
+  const y = holder.y < RINK.cy ? RINK.cy + 120 : RINK.cy - 120;
+  setAiTarget(s, x, y, false);
+}
+
+function aiWithPuck(s) {
+  if (s.charging) return;   // already winding up a shot
+  const team = teamOf(s);
+  const goal = attackGoalOf(s);
+  const mate = teammateOf(s);
+  const front = (s.x - goal.lineX) * goal.opens;   // distance out in front of the goal line
+  const side = Math.abs(s.y - RINK.cy);
+  const distToNet = Math.hypot(front, side);
+  const hasAngle = front > 50 && side < front * 1.4 + 40;
+
+  // 1. Close, with an angle and nobody blocking the way? Shoot!
+  const netMiddle = { x: goal.lineX, y: RINK.cy };
+  if (hasAngle && distToNet < CONFIG.AI_SHOOT_RANGE * randomBetween(0.85, 1.1) && laneIsOpen(s, netMiddle)) {
+    s.charging = true;
+    s.charge = 0;
+    s.aiChargeGoal = clamp(lerp(0.35, 0.7, team.aggression) + randomBetween(0, 0.25), 0, 1);
+    return;
+  }
+  // 2. A defender on you and your mate is open? Pass.
+  const pressured = nearestOpponentDistance(s) < 80;
+  if (pressured && laneIsOpen(s, mate) && Math.random() < lerp(0.1, 0.3, team.aggression)) {
+    passPuck(s, mate);
+    return;
+  }
+  // 3. Mate much closer to the net and open? Sometimes pass.
+  const mateFront = (mate.x - goal.lineX) * goal.opens;
+  if (mateFront > 60 && mateFront < front - 120 && nearestOpponentDistance(mate) > 90 &&
+      laneIsOpen(s, mate) && Math.random() < 0.15) {
+    passPuck(s, mate);
+    return;
+  }
+  // 4. Stuck in a scrum (pinned on the boards)? Get rid of it.
+  if (s.stuckTime > 1.2) {
+    s.stuckTime = 0;
+    if (laneIsOpen(s, mate) || Math.random() < 0.5) passPuck(s, mate);
+    else shoot(s, 0.5, Math.atan2(RINK.cy - s.y, goal.lineX - s.x));
+    return;
+  }
+  // 5. Otherwise carry it toward the slot, dodging the nearest defender
+  const x = goal.lineX + goal.opens * 150;
+  let y = RINK.cy + (s.y < RINK.cy ? -50 : 50);
+  const threat = nearestOpponent(s);
+  if (threat && distance(threat, s) < 140 && (threat.x - s.x) * attackDirOf(s) > 0) {
+    // Swerve away from the defender... unless that would run us into the boards
+    let dodge = s.y > threat.y ? 120 : -120;
+    const roomBelow = RINK.bottom - s.y;
+    const roomAbove = s.y - RINK.top;
+    if ((dodge > 0 && roomBelow < 110) || (dodge < 0 && roomAbove < 110)) dodge = -dodge;
+    y = s.y + dodge;
+  }
+  setAiTarget(s, x, y, true);
+  if (nearestOpponentDistance(s) > 160) aiMaybeBurst(s);
+}
+
+// While winding up: glide (don't skate in closer), turn toward the net,
+// then let it go at the planned power. Returns true while still winding up.
+function aiChargeShot(s, dt) {
+  if (game.puck.carrier !== s) {
+    s.charging = false;
+    s.charge = 0;
+    return false;
+  }
+  const goal = attackGoalOf(s);
+  const toNet = Math.atan2(RINK.cy - s.y, goal.lineX - s.x);
+  s.moveX = Math.cos(toNet) * 0.15;   // a tiny push: enough to turn, not to speed up
+  s.moveY = Math.sin(toNet) * 0.15;
+  s.charge = Math.min(1, s.charge + dt / CONFIG.CHARGE_TIME);
+  const rushed = nearestOpponentDistance(s) < 38;   // a defender is right on us
+  if (s.charge >= s.aiChargeGoal || (rushed && s.charge > 0.3)) {
+    aiReleaseShot(s);
+  } else if (rushed) {
+    s.charging = false;   // too early for a real shot: protect the puck instead
+    s.charge = 0;
+    return false;
+  }
+  return true;
+}
+
+function aiReleaseShot(s) {
+  const goal = attackGoalOf(s);
+  const goalie = game.goalies[1 - s.team];   // the goalie guarding that net
+  // Aim for the corner the goalie is NOT covering
+  let high;
+  if (Math.abs(goalie.y - RINK.cy) < 4) high = Math.random() < 0.5;
+  else high = goalie.y > RINK.cy;
+  const cornerY = high ? goal.top + 11 : goal.bottom - 11;
+  const puck = game.puck;
+  let angle = Math.atan2(cornerY - puck.y, goal.lineX - puck.x);
+  // Less accurate teams spray their shots more
+  angle += randomBetween(-1, 1) * (1 - teamOf(s).accuracy) * CONFIG.AI_AIM_ERROR;
+  shoot(s, s.charge, angle);
+  s.charging = false;
+  s.charge = 0;
+}
+
+function aiMaybeBurst(s) {
+  if (s.burstCooldown > 0) return;
+  // Only burst when already facing roughly the right way
+  const want = Math.atan2(s.aiTargetY - s.y, s.aiTargetX - s.x);
+  if (Math.abs(wrapAngle(want - s.facing)) > 0.5) return;
+  if (Math.random() < teamOf(s).aggression * 0.5) tryBurst(s);
+}
+
+// Steering on slidey ice: work out the velocity we WANT, then push in
+// the direction that turns our current velocity into it. This lets the
+// AI slow down and arrive at a spot instead of sliding past it.
+function aiSteer(s, tx, ty, hurry) {
+  const dx = tx - s.x;
+  const dy = ty - s.y;
+  const d = Math.hypot(dx, dy);
+  const top = maxSpeedOf(s) * (hurry ? 1 : 0.75);
+  const slowDownZone = 90;
+  const wantSpeed = d > slowDownZone ? top : top * d / slowDownZone;
+  const wantVx = d > 0 ? dx / d * wantSpeed : 0;
+  const wantVy = d > 0 ? dy / d * wantSpeed : 0;
+  const pushX = wantVx - s.vx;
+  const pushY = wantVy - s.vy;
+  const len = Math.hypot(pushX, pushY);
+  if (len < 12) {
+    s.moveX = 0;
+    s.moveY = 0;
+  } else {
+    s.moveX = pushX / len;
+    s.moveY = pushY / len;
+  }
+}
+
+// If a net is in the way, go around it: first out to its side, then
+// along it. (Otherwise computer skaters get stuck on the back of a net.)
+function routeAroundNets(s, tx, ty) {
+  for (const goal of GOALS) {
+    if (!pathHitsNet(s.x, s.y, tx, ty, goal)) continue;
+    const sideY = s.y < RINK.cy ? goal.top - 42 : goal.bottom + 42;
+    const frontX = goal.lineX + goal.opens * 42;
+    const backX = goal.backX - goal.opens * 42;
+    const inLine = Math.abs(s.y - RINK.cy) < CONFIG.GOAL_HALF_WIDTH + 28;
+    let waypoint;
+    if (inLine) {
+      const nearEnd = (s.x - goal.lineX) * goal.opens > 0 ? frontX : backX;
+      if (Math.abs(s.x - nearEnd) < 60) waypoint = { x: s.x, y: sideY };   // step out sideways
+      else waypoint = { x: nearEnd, y: sideY };
+    } else {
+      const targetInFront = (tx - goal.lineX) * goal.opens > 0;
+      waypoint = { x: targetInFront ? frontX : backX, y: sideY };
+    }
+    // Already at the waypoint? Then go straight for the target (sliding along the net if needed)
+    if (distance(s, waypoint) < 25) break;
+    return waypoint;
+  }
+  return { x: tx, y: ty };
+}
+
+// Check a few points along the path: would a skater following it bump into the net?
+function pathHitsNet(x1, y1, x2, y2, goal) {
+  const margin = 12;   // a bit less than a skater's radius
+  const minX = Math.min(goal.lineX, goal.backX) - margin;
+  const maxX = Math.max(goal.lineX, goal.backX) + margin;
+  const minY = goal.top - margin;
+  const maxY = goal.bottom + margin;
+  for (let i = 1; i <= 12; i++) {
+    const t = i / 12;
+    const x = lerp(x1, x2, t);
+    const y = lerp(y1, y2, t);
+    if (x > minX && x < maxX && y > minY && y < maxY) return true;
+  }
+  return false;
+}
+
+
+// =====================================================================
+// 10. UPDATE - one step of the game
+// =====================================================================
+// Where everyone lines up for a faceoff at centre ice.
+// [team][0] is the centre (takes the faceoff), [team][1] the winger.
+const FACEOFF_SPOTS = [
+  [{ x: RINK.cx - 48, y: RINK.cy }, { x: RINK.cx - 190, y: RINK.cy + 130 }],
+  [{ x: RINK.cx + 48, y: RINK.cy }, { x: RINK.cx + 190, y: RINK.cy - 130 }],
+];
+
+function startMatch(rivalIndex) {
+  game.teams = [TEAMS[0], TEAMS[rivalIndex]];
+  game.score = [0, 0];
+  game.phase = 'live';
+  game.skaters = [];
+  for (let team = 0; team < 2; team++) {
+    for (const spot of FACEOFF_SPOTS[team]) {
+      game.skaters.push(makeSkater(team, spot.x, spot.y, team === 0 ? 0 : Math.PI));
+    }
+  }
+  game.goalies = [makeGoalie(0), makeGoalie(1)];
+  game.puck = makePuck(RINK.cx, RINK.cy);
+  game.controlled = game.skaters[0];
+  lineUpForFaceoff();
+}
+
+// Everyone back to their faceoff spots, puck at centre ice
+function lineUpForFaceoff() {
+  let i = 0;
+  for (let team = 0; team < 2; team++) {
+    for (const spot of FACEOFF_SPOTS[team]) {
+      const s = game.skaters[i++];
+      s.x = spot.x;
+      s.y = spot.y;
+      s.vx = 0;
+      s.vy = 0;
+      s.facing = team === 0 ? 0 : Math.PI;
+      s.charging = false;
+      s.charge = 0;
+      s.noPickupTimer = 0;
+      s.burstCooldown = 0;
+      s.thinkTimer = randomBetween(0.05, 0.25);
+    }
+  }
+  for (const g of game.goalies) resetGoalie(g);
+  dropPuckAtCentre();
+  game.passTarget = null;
+  game.controlled = game.skaters[0];
+  // Nudge the puck a little so faceoffs aren't always the same
+  const angle = randomBetween(0, Math.PI * 2);
+  game.puck.vx = Math.cos(angle) * 90;
+  game.puck.vy = Math.sin(angle) * 90;
+}
+
+function update(dt) {
+  game.time += dt;
+
+  updateControlSwitch();
+  handlePlayerInput(dt);
+  for (const s of game.skaters) {
+    if (s !== game.controlled || game.autoPlay) updateAI(s, dt);
+  }
   for (const s of game.skaters) updateSkaterPhysics(s, dt);
+  updateContacts();
+  for (const g of game.goalies) updateGoalie(g, dt);
   updatePuck(dt);
 
-  // After a goal, wait a moment, then put the puck back at centre ice
+  // After a goal, wait a moment, then line up for the next faceoff
   if (game.phase === 'goal') {
     game.phaseTimer -= dt;
     if (game.phaseTimer <= 0) {
-      dropPuckAtCentre();
+      lineUpForFaceoff();
       game.phase = 'live';
     }
   }
@@ -963,6 +1724,7 @@ function strokeCircle(x, y, r, color, width) {
 
 // A skater seen from above: shadow, stick, shoulders (jersey), helmet.
 function drawSkater(s) {
+  const team = teamOf(s);
   const fx = Math.cos(s.facing);
   const fy = Math.sin(s.facing);
 
@@ -997,22 +1759,68 @@ function drawSkater(s) {
   ctx.rotate(s.facing);
   ctx.beginPath();
   ctx.ellipse(0, 0, s.radius * 0.72, s.radius, 0, 0, Math.PI * 2);
-  ctx.fillStyle = s.color;
+  ctx.fillStyle = team.color;
   ctx.fill();
   ctx.lineWidth = 2;
-  ctx.strokeStyle = s.trim;
+  ctx.strokeStyle = team.trim;
   ctx.stroke();
-  ctx.fillStyle = s.stripe;
+  ctx.fillStyle = team.stripe;
   ctx.fillRect(-4, -s.radius * 0.92, 3, s.radius * 1.84);
   // Gloves on the stick
-  fillCircle(6, s.radius * 0.55, 3.5, s.trim);
+  fillCircle(6, s.radius * 0.55, 3.5, team.trim);
   // Helmet, a bit forward of the shoulders
   ctx.beginPath();
   ctx.arc(2, 0, s.radius * 0.4, 0, Math.PI * 2);
-  ctx.fillStyle = s.trim;
+  ctx.fillStyle = team.trim;
   ctx.fill();
   ctx.fillStyle = 'rgba(255, 255, 255, 0.35)';
   ctx.fillRect(4, -2.5, 2, 5);   // visor shine, shows which way the head points
+  ctx.restore();
+}
+
+// A goalie from above: wide leg pads, body, blocker and glove, white mask.
+function drawGoalie(g) {
+  const team = game.teams[g.team];
+  ctx.beginPath();
+  ctx.ellipse(g.x + 3, g.y + 4, g.radius + 2, g.radius, 0, 0, Math.PI * 2);
+  ctx.fillStyle = 'rgba(0, 0, 0, 0.18)';
+  ctx.fill();
+
+  ctx.save();
+  ctx.translate(g.x, g.y);
+  ctx.rotate(g.facing);
+  // Stick blade lying across the front
+  ctx.fillStyle = '#3a2a1a';
+  ctx.fillRect(13, -4, 4, 18);
+  // Leg pads (white with a team-colour stripe), one on each side
+  for (const padTop of [-16, 3]) {
+    ctx.fillStyle = '#f4f4f4';
+    ctx.fillRect(4, padTop, 9, 13);
+    ctx.fillStyle = team.color;
+    ctx.fillRect(7, padTop, 3, 13);
+  }
+  // Body
+  ctx.beginPath();
+  ctx.ellipse(-2, 0, g.radius * 0.6, g.radius, 0, 0, Math.PI * 2);
+  ctx.fillStyle = team.color;
+  ctx.fill();
+  ctx.lineWidth = 2;
+  ctx.strokeStyle = team.trim;
+  ctx.stroke();
+  // Blocker and catching glove
+  ctx.fillStyle = team.trim;
+  ctx.fillRect(-2, -g.radius - 3, 9, 7);
+  fillCircle(2, g.radius - 1, 5, team.trim);
+  // Mask: white with a dark cage
+  fillCircle(0, 0, 6.5, '#ffffff');
+  ctx.strokeStyle = '#333';
+  ctx.lineWidth = 1;
+  ctx.beginPath();
+  ctx.moveTo(3, -4);
+  ctx.lineTo(3, 4);
+  ctx.moveTo(5, -2.5);
+  ctx.lineTo(5, 2.5);
+  ctx.stroke();
   ctx.restore();
 }
 
@@ -1035,8 +1843,10 @@ function drawHud() {
   ctx.fillRect(0, 0, VIEW_W, 84);
   ctx.fillStyle = COLORS.teal;
   ctx.fillRect(0, 84, VIEW_W, 3);
-  drawText('FINS  ' + game.score[0] + '  -  ' + game.score[1] + '  RIVALS', VIEW_W / 2, 32, 30, COLORS.white);
-  drawText('WASD / arrows: skate     SPACE (hold): shoot     SHIFT: burst', VIEW_W / 2, 64, 15, COLORS.teal, 'center', FONT_TEXT);
+  const home = game.teams[0];
+  const away = game.teams[1];
+  drawText(home.short + '  ' + game.score[0] + '  -  ' + game.score[1] + '  ' + away.short, VIEW_W / 2, 32, 30, COLORS.white);
+  drawText('WASD / arrows: skate     SPACE (hold): shoot     E: pass     SHIFT: burst', VIEW_W / 2, 64, 15, COLORS.teal, 'center', FONT_TEXT);
 }
 
 function drawGoalText() {
@@ -1056,6 +1866,7 @@ function draw() {
   for (const s of game.skaters) {
     if (s === game.controlled) drawControlRing(s);
   }
+  for (const g of game.goalies) drawGoalie(g);
   for (const s of game.skaters) drawSkater(s);
   if (carried) drawPuck();
   for (const s of game.skaters) drawPowerBar(s);
@@ -1082,5 +1893,5 @@ function frame(now) {
   requestAnimationFrame(frame);
 }
 
-setupPractice();
+startMatch(2);
 requestAnimationFrame(frame);
