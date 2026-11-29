@@ -1,0 +1,47 @@
+// =====================================================================
+//  NHL 27 — FIRAS EDITION  ·  src/sim/state.js
+// =====================================================================
+//  What this file does:
+//    Creates "game": the one object that holds everything about the
+//    current screen and match. The game logic (the other src/sim files)
+//    only changes numbers in here. The drawing code (src/render2d) only
+//    reads them. That split is what lets v2 add a 3D view later without
+//    touching the game logic.
+//
+//  Provides: game (= NHL.game)
+//  Needs:    NHL (config.js)
+// =====================================================================
+
+'use strict';
+
+const game = {
+  // --- Screens (see src/ui/screens.js) ---
+  screen: 'title',   // 'title', 'credits', 'select', 'play' or 'end'
+  paused: false,
+  menuTime: 0,       // seconds on the current menu screen (for animations)
+  selectIndex: 0,    // which rival is highlighted on the team-select screen
+  stepCount: 0,      // how many fixed simulation steps have run since the page opened
+
+  // --- The match ---
+  seed: 0,           // the random seed this match started with (same seed = same match)
+  time: 0,           // seconds of match time (stops while paused)
+  phase: 'faceoff',  // 'faceoff', 'live', 'goal' or 'break' (see match.js)
+  phaseTimer: 0,     // counts down how long the current phase lasts
+  period: 1,         // 1, 2, 3...
+  overtime: false,   // true during sudden-death overtime
+  clock: 0,          // seconds left in this period
+  winner: -1,        // after the match: 0 = Sharks, 1 = rival, -1 = tie
+  score: [0, 0],     // [Sharks, rival]
+  lastGoalTeam: 0,   // which team scored last
+  lastScorer: null,  // the skater who scored last (or null)
+  teams: [null, null], // [home, rival]: team objects from NHL.TEAMS (see sim/teams.js)
+  skaters: [],       // the four skaters (two per team)
+  goalies: [],       // [Sharks goalie, rival goalie]
+  controlled: null,  // the Sharks skater the keyboard is moving
+  lastSwitchTime: 0, // when control last jumped to the other Sharks skater
+  passTarget: null,  // who the last pass was meant for
+  passLockUntil: 0,  // keep control on the pass receiver until this time
+  autoPlay: false,   // testing only: lets the computer play for you too
+  puck: null,
+};
+NHL.game = game;

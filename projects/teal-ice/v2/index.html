@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>NHL 27 — Firas Edition</title>
+  <!-- Empty icon so the browser doesn't go looking for a favicon file -->
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <!-- The whole game is drawn on this one canvas -->
+  <canvas id="game" width="1280" height="720" aria-label="NHL 27 Firas Edition hockey game"></canvas>
+  <noscript>NHL 27 — Firas Edition needs JavaScript turned on.</noscript>
+
+  <!--
+    WHY THE ORDER OF THESE FILES MATTERS
+
+    These are plain scripts (not "modules"), so the game works when you
+    double-click index.html, with no internet and no web server.
+
+    The browser runs them one by one, top to bottom. While a file is
+    loading it can only use things that EARLIER files already made. For
+    example, every file puts its things on the shared NHL object, so
+    config.js (which creates NHL) must come first, and the rink must
+    exist before the skaters can bump into it. main.js comes last
+    because it starts the game, once everything else is ready.
+
+    So: if you add a file, put it after the files it needs.
+  -->
+
+  <!-- 1. The basics: the shared NHL object + all tuning numbers, the
+          announce/listen event system, small maths helpers -->
+  <script src="src/config.js"></script>
+  <script src="src/events.js"></script>
+  <script src="src/helpers.js"></script>
+
+  <!-- 2. Data YOU can edit: the 32 teams, and the players -->
+  <script src="data/teams.js"></script>
+  <script src="roster.js"></script>
+
+  <!-- 3. The game logic (no drawing, no sound): it only changes numbers in NHL.game -->
+  <script src="src/sim/state.js"></script>
+  <script src="src/sim/teams.js"></script>
+  <script src="src/sim/rink.js"></script>
+  <script src="src/sim/skaters.js"></script>
+  <script src="src/sim/puck.js"></script>
+  <script src="src/sim/goalies.js"></script>
+  <script src="src/sim/ai.js"></script>
+  <script src="src/sim/match.js"></script>
+
+  <!-- 4. The keyboard -->
+  <script src="src/input.js"></script>
+
+  <!-- 5. Sounds (they listen to the game's events) -->
+  <script src="src/audio/synth.js"></script>
+  <script src="src/audio/sfx.js"></script>
+
+  <!-- 6. The "Classic" 2D view: it only reads NHL.game and draws it -->
+  <script src="src/render2d/view.js"></script>
+  <script src="src/render2d/rink.js"></script>
+  <script src="src/render2d/players.js"></script>
+  <script src="src/render2d/effects.js"></script>
+  <script src="src/render2d/hud.js"></script>
+  <script src="src/render2d/screens.js"></script>
+  <script src="src/render2d/frame.js"></script>
+
+  <!-- 7. What the keys do on each screen -->
+  <script src="src/ui/screens.js"></script>
+
+  <!-- 8. Start! (the main loop) -->
+  <script src="src/main.js"></script>
+</body>
+</html>

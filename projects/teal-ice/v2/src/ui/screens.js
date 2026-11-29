@@ -1,0 +1,129 @@
+// =====================================================================
+//  NHL 27 — FIRAS EDITION  ·  src/ui/screens.js
+// =====================================================================
+//  What this file does:
+//    What the keys do on each screen, and how you move between them:
+//      title  --SPACE-->  select  --SPACE/Enter-->  play  -->  end  --SPACE-->  title
+//      title  --C-->  credits  --SPACE or C-->  title
+//      play:  P pauses (Q while paused quits to the title)
+//    (The screens are drawn by src/render2d/screens.js. Phase 6 turns
+//    them into HTML menus.)
+//
+//  Provides: updateScreens, goToScreen, startGame, setPaused
+//  Needs:    game, input.js, sim/match.js, SELECT_LAYOUT (render2d/screens.js),
+//            NHL.RIVALS, NHL.events
+// =====================================================================
+
+'use strict';
+
+// One step of the menus (or of the match, during play). Called by
+// main.js 60 times per second.
+function updateScreens(dt) {
+  game.menuTime += dt;
+  if (game.screen === 'title') updateTitle();
+  else if (game.screen === 'credits') updateCredits();
+  else if (game.screen === 'select') updateSelect();
+  else if (game.screen === 'play') updatePlay(dt);
+  else if (game.screen === 'end') updateEnd();
+}
+
+function goToScreen(name) {
+  const from = game.screen;
+  game.screen = name;
+  game.menuTime = 0;
+  game.paused = false;
+  NHL.events.emit('screenChange', { from: from, to: name });
+}
+
+function updateTitle() {
+  if (confirmPressed()) {
+    NHL.events.emit('menuSelect');
+    goToScreen('select');
+  } else if (wasPressed('KeyC')) {
+    NHL.events.emit('menuSelect');
+    goToScreen('credits');
+  }
+}
+
+function updateCredits() {
+  if (confirmPressed() || wasPressed('KeyC') || wasPressed('Escape')) {
+    NHL.events.emit('menuBack');
+    goToScreen('title');
+  }
+}
+
+// The team grid: left/right move one team, up/down move one row.
+function updateSelect() {
+  const count = NHL.RIVALS.length;
+  const cols = SELECT_LAYOUT.columns;
+  const lastRow = Math.floor((count - 1) / cols);
+  let i = clamp(game.selectIndex, 0, count - 1);
+  if (menuPressed('ArrowLeft') || menuPressed('KeyA')) i = (i + count - 1) % count;
+  if (menuPressed('ArrowRight') || menuPressed('KeyD')) i = (i + 1) % count;
+  if (menuPressed('ArrowDown') || menuPressed('KeyS')) {
+    if (i + cols < count) i += cols;                                 // the card below
+    else if (Math.floor(i / cols) < lastRow) i = count - 1;          // short last row: its last card
+    else i = i % cols;                                               // from the bottom, back to the top
+  }
+  if (menuPressed('ArrowUp') || menuPressed('KeyW')) {
+    if (i - cols >= 0) i -= cols;                                    // the card above
+    else {                                                           // from the top, to the bottom
+      i = i + lastRow * cols;
+      if (i >= count) i -= cols;
+    }
+  }
+  if (i !== game.selectIndex) {
+    game.selectIndex = i;
+    NHL.events.emit('menuMove');
+  }
+  if (wasPressed('Escape')) {
+    NHL.events.emit('menuBack');
+    goToScreen('title');
+  } else if (confirmPressed()) {
+    NHL.events.emit('menuSelect');
+    startGame(NHL.RIVALS[game.selectIndex].code);
+  }
+}
+
+// Start a whole new game against the chosen rival (a team code like 'LAK')
+function startGame(rivalCode, seed) {
+  startMatch(rivalCode, seed);
+  goToScreen('play');
+  releaseAllKeys();   // the SPACE/Enter that picked the team must not fire a shot
+  NHL.events.emit('gameStart', { home: game.teams[0], away: game.teams[1] });
+  startFaceoff();
+}
+
+function setPaused(paused, auto) {
+  if (game.paused === paused) return;
+  game.paused = paused;
+  if (paused) NHL.events.emit('pause', { auto: !!auto });
+  else NHL.events.emit('resume');
+}
+
+function updatePlay(dt) {
+  if (wasPressed('KeyP')) setPaused(!game.paused, false);
+  if (game.paused) {
+    if (wasPressed('KeyQ')) goToScreen('title');
+    return;
+  }
+  updateMatch(dt, readCommand());
+}
+
+function updateEnd() {
+  // A short wait so a SPACE held from the game doesn't skip this screen
+  if (game.menuTime > 0.8 && confirmPressed()) {
+    NHL.events.emit('menuSelect');
+    goToScreen('title');
+  }
+}
+
+// The window lost focus or the tab was hidden: pause the match
+NHL.events.on('focusLost', function () {
+  if (game.screen === 'play') setPaused(true, true);
+});
+
+// The match ended: show the result screen
+NHL.events.on('gameEnd', function () {
+  goToScreen('end');
+});

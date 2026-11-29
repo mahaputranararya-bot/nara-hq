@@ -1,0 +1,338 @@
+// =====================================================================
+//  NHL 27 — FIRAS EDITION  ·  src/render2d/screens.js
+// =====================================================================
+//  What this file does:
+//    Draws the menu screens on the canvas: title, credits, team select
+//    (a scrolling grid of all the rivals) and the result screen.
+//    What the keys DO on each screen is in src/ui/screens.js.
+//    (Phase 6 replaces these with sharper HTML menus.)
+//
+//  Provides: SELECT_LAYOUT, DIFFICULTY_COLORS, drawMenuBackground,
+//            drawTitleScreen, drawCreditsScreen, drawSelectScreen,
+//            drawEndScreen, drawSharkFin, drawStatBar
+//  Needs:    view.js, effects.js (confetti), COLORS, game, NHL.RIVALS,
+//            NHL.HOME_TEAM, NHL.dataProblems, drawMuteIcon (hud.js)
+// =====================================================================
+
+'use strict';
+
+const DIFFICULTY_COLORS = { EASY: '#5fd38d', MEDIUM: COLORS.orange, HARD: '#ff5a5a' };
+
+// Dark teal night sky fading down to the water
+function drawMenuBackground() {
+  const sky = ctx.createLinearGradient(0, 0, 0, VIEW_H);
+  sky.addColorStop(0, '#031012');
+  sky.addColorStop(1, '#0b2b30');
+  ctx.fillStyle = sky;
+  ctx.fillRect(0, 0, VIEW_W, VIEW_H);
+}
+
+
+// ---------------------------------------------------------------------
+//  TITLE
+// ---------------------------------------------------------------------
+function drawTitleScreen() {
+  drawMenuBackground();
+  drawWater(470);
+
+  // A shark fin glides across the water, bobbing gently, and loops around
+  const loop = 9;                                      // seconds to cross the screen
+  const t = (game.menuTime % loop) / loop;
+  const finX = -120 + t * (VIEW_W + 240);
+  const finY = 470 + Math.sin(game.menuTime * 2.2) * 3;
+  drawWake(finX, finY);
+  drawSharkFin(finX, finY, 1);
+
+  drawTitleLogo(175);
+  ctx.fillStyle = COLORS.orange;
+  ctx.fillRect(VIEW_W / 2 - 300, 248, 600, 7);
+  drawText('Made exclusively for Firas 🦈', VIEW_W / 2, 310, 34, '#7fe3e8', 'center', FONT_TEXT);
+
+  if (Math.floor(game.menuTime * 2) % 2 === 0) {
+    drawText('Press SPACE to start', VIEW_W / 2, 610, 34, COLORS.orange);
+  }
+  drawText('C  -  credits          M  -  sound on/off', VIEW_W / 2, 675, 18, '#9fc7cc', 'center', FONT_TEXT);
+  drawMuteIcon();
+}
+
+// "NHL 27 — FIRAS EDITION" on one line: NHL 27 in white, the rest in
+// orange, with a teal shadow. The size shrinks to fit the screen.
+function drawTitleLogo(y) {
+  const part1 = 'NHL 27';
+  const part2 = ' — FIRAS EDITION';
+  let size = 96;
+  ctx.font = size + 'px ' + FONT_BIG;
+  while (size > 30 && ctx.measureText(part1 + part2).width > VIEW_W - 90) {
+    size -= 2;
+    ctx.font = size + 'px ' + FONT_BIG;
+  }
+  const fullWidth = ctx.measureText(part1 + part2).width;
+  const width1 = ctx.measureText(part1).width;
+  const x = VIEW_W / 2 - fullWidth / 2;
+  drawText(part1 + part2, x + 5, y + 6, size, COLORS.tealDark, 'left');
+  drawText(part1, x, y, size, COLORS.white, 'left');
+  drawText(part2, x + width1, y, size, COLORS.orange, 'left');
+}
+
+// Calm water: a teal band with a few moving wave lines
+function drawWater(top) {
+  const water = ctx.createLinearGradient(0, top, 0, top + 90);
+  water.addColorStop(0, '#0d5a61');
+  water.addColorStop(1, '#06363b');
+  ctx.fillStyle = water;
+  ctx.fillRect(0, top, VIEW_W, 90);
+  ctx.strokeStyle = 'rgba(160, 235, 240, 0.35)';
+  ctx.lineWidth = 2;
+  for (let row = 0; row < 3; row++) {
+    const y = top + 18 + row * 24;
+    const shift = (game.menuTime * (30 + row * 15)) % 80;
+    ctx.beginPath();
+    for (let x = -80 + shift; x < VIEW_W; x += 80) {
+      ctx.moveTo(x, y);
+      ctx.quadraticCurveTo(x + 20, y - 5, x + 40, y);
+    }
+    ctx.stroke();
+  }
+}
+
+// White foam lines trailing behind the fin
+function drawWake(x, y) {
+  ctx.strokeStyle = 'rgba(255, 255, 255, 0.5)';
+  ctx.lineWidth = 2;
+  for (let i = 1; i <= 3; i++) {
+    const back = x - 40 - i * 28;
+    ctx.beginPath();
+    ctx.moveTo(x - 30, y + 2);
+    ctx.quadraticCurveTo(back + 10, y + 4 + i * 2, back, y + 6 + i * 5);
+    ctx.stroke();
+  }
+}
+
+// An original shark fin made of two curves (not any team's logo).
+// (x, y) is the middle of the fin where it meets the water.
+function drawSharkFin(x, y, size) {
+  ctx.save();
+  ctx.translate(x, y);
+  ctx.scale(size, size);
+  ctx.beginPath();
+  ctx.moveTo(38, 0);                          // front of the fin, at the water
+  ctx.quadraticCurveTo(28, -55, -18, -86);    // curved front edge up to the tip
+  ctx.quadraticCurveTo(-12, -36, -40, 0);     // hollow back edge down to the water
+  ctx.closePath();
+  const skin = ctx.createLinearGradient(-40, -86, 38, 0);
+  skin.addColorStop(0, '#41606a');
+  skin.addColorStop(1, '#1b2c31');
+  ctx.fillStyle = skin;
+  ctx.fill();
+  // A teal highlight along the front edge
+  ctx.beginPath();
+  ctx.moveTo(34, -4);
+  ctx.quadraticCurveTo(25, -52, -14, -80);
+  ctx.strokeStyle = 'rgba(0, 200, 210, 0.7)';
+  ctx.lineWidth = 3;
+  ctx.stroke();
+  ctx.restore();
+}
+
+
+// ---------------------------------------------------------------------
+//  CREDITS
+// ---------------------------------------------------------------------
+function drawCreditsScreen() {
+  drawMenuBackground();
+  drawWater(520);
+  drawSharkFin(VIEW_W / 2, 520 + Math.sin(game.menuTime * 2.2) * 3, 0.9);
+  drawText('CREDITS', VIEW_W / 2, 110, 56, COLORS.orange);
+  drawText('Made by Nara for Firas', VIEW_W / 2, 230, 50, COLORS.white);
+  drawText('NHL 27 — Firas Edition', VIEW_W / 2, 300, 26, '#7fe3e8', 'center', FONT_TEXT);
+  drawText('Thanks for playing!', VIEW_W / 2, 345, 24, '#7fe3e8', 'center', FONT_TEXT);
+  drawText('Private fan-made gift. Not affiliated with the NHL, any NHL team, or EA.',
+    VIEW_W / 2, 640, 17, '#9fc7cc', 'center', FONT_TEXT);
+  drawText('Press SPACE or C to go back', VIEW_W / 2, 685, 18, COLORS.white, 'center', FONT_TEXT);
+}
+
+
+// ---------------------------------------------------------------------
+//  TEAM SELECT: a grid of rival cards that scrolls, plus a big panel
+//  with the highlighted team's colours, ratings and starting goalie.
+// ---------------------------------------------------------------------
+const SELECT_LAYOUT = {
+  columns: 3,               // cards per row (up/down jumps this many teams)
+  x: 40, y: 132,            // top-left corner of the grid
+  cardW: 250, cardH: 60,
+  gapX: 12, gapY: 10,
+  height: 448,              // how much of the grid shows at once (the rest scrolls)
+  panelX: 836, panelW: 404,
+};
+const selectView = { scroll: 0 };   // how far the grid is scrolled (pixels), eased smoothly
+
+function drawSelectScreen(dt) {
+  const L = SELECT_LAYOUT;
+  const rivals = NHL.RIVALS;
+  drawMenuBackground();
+  drawText('CHOOSE YOUR RIVAL', VIEW_W / 2, 50, 42, COLORS.white);
+  drawText(NHL.HOME_TEAM.name + '  vs  ...   (' + rivals.length + ' teams)', VIEW_W / 2, 96, 21, COLORS.teal, 'center', FONT_TEXT);
+
+  // Scroll so the highlighted card is always in view
+  const pitch = L.cardH + L.gapY;
+  const rows = Math.ceil(rivals.length / L.columns);
+  const row = Math.floor(game.selectIndex / L.columns);
+  const maxScroll = Math.max(0, rows * pitch - L.gapY - L.height);
+  let target = selectView.scroll;
+  if (row * pitch < target) target = row * pitch;
+  if (row * pitch + L.cardH > target + L.height) target = row * pitch + L.cardH - L.height;
+  target = clamp(target, 0, maxScroll);
+  selectView.scroll += (target - selectView.scroll) * Math.min(1, dt * 14);
+  if (Math.abs(target - selectView.scroll) < 0.5) selectView.scroll = target;
+
+  // The cards (clipped to the grid area)
+  const gridW = L.columns * L.cardW + (L.columns - 1) * L.gapX;
+  ctx.save();
+  ctx.beginPath();
+  ctx.rect(L.x - 6, L.y - 6, gridW + 12, L.height + 12);
+  ctx.clip();
+  for (let i = 0; i < rivals.length; i++) {
+    const x = L.x + (i % L.columns) * (L.cardW + L.gapX);
+    const y = L.y + Math.floor(i / L.columns) * pitch - selectView.scroll;
+    if (y > L.y + L.height || y + L.cardH < L.y) continue;   // scrolled out of view
+    drawTeamCard(rivals[i], x, y, i === game.selectIndex);
+  }
+  ctx.restore();
+
+  // Scrollbar, so you can see there are more teams below
+  if (maxScroll > 0) {
+    const barX = L.x + gridW + 8;
+    const thumbH = L.height * L.height / (L.height + maxScroll);
+    const thumbY = L.y + (L.height - thumbH) * (selectView.scroll / maxScroll);
+    ctx.fillStyle = '#16292d';
+    ctx.fillRect(barX, L.y, 5, L.height);
+    ctx.fillStyle = COLORS.teal;
+    ctx.fillRect(barX, thumbY, 5, thumbH);
+  }
+
+  drawTeamPanel(rivals[game.selectIndex]);
+
+  drawText('Arrow keys / WASD to choose,  SPACE or Enter to play,  Esc to go back',
+    VIEW_W / 2, 612, 19, COLORS.white, 'center', FONT_TEXT);
+  drawText('In the game:  WASD skate  |  hold SPACE shoot  |  E pass  |  SHIFT burst  |  P pause',
+    VIEW_W / 2, 645, 16, '#9fc7cc', 'center', FONT_TEXT);
+  drawDataStatus(692);
+}
+
+// One small card: badge in the team's colours, code, full name, difficulty
+function drawTeamCard(team, x, y, selected) {
+  const L = SELECT_LAYOUT;
+  ctx.fillStyle = selected ? '#14363b' : '#0e1b1e';
+  ctx.fillRect(x, y, L.cardW, L.cardH);
+  ctx.lineWidth = selected ? 3 : 1.5;
+  ctx.strokeStyle = selected ? COLORS.orange : '#2a4146';
+  ctx.strokeRect(x, y, L.cardW, L.cardH);
+  drawJerseyDot(x + 32, y + L.cardH / 2, team, 19);
+  drawText(team.code, x + 62, y + 20, 20, COLORS.white, 'left');
+  drawText(team.difficulty, x + L.cardW - 12, y + 20, 13, DIFFICULTY_COLORS[team.difficulty], 'right');
+  drawTextToFit(team.name, x + 62, y + 43, 15, L.cardW - 72, '#cfe9ec', 'left', FONT_TEXT);
+}
+
+// The big panel on the right for the highlighted team
+function drawTeamPanel(team) {
+  const L = SELECT_LAYOUT;
+  const x = L.panelX;
+  const y = L.y;
+  const w = L.panelW;
+  ctx.fillStyle = '#0e1b1e';
+  ctx.fillRect(x, y, w, L.height);
+  ctx.lineWidth = 2;
+  ctx.strokeStyle = '#2a4146';
+  ctx.strokeRect(x, y, w, L.height);
+
+  drawJerseyDot(x + 62, y + 66, team, 40);
+  drawTextToFit(team.name.toUpperCase(), x + 118, y + 52, 26, w - 132, COLORS.white, 'left');
+  drawText(team.code + '   ', x + 118, y + 88, 20, '#9fc7cc', 'left');
+  drawText(team.difficulty, x + 180, y + 88, 20, DIFFICULTY_COLORS[team.difficulty], 'left');
+
+  // The three team colours
+  const swatches = [['PRIMARY', team.primary], ['SECONDARY', team.secondary], ['ACCENT', team.accent]];
+  swatches.forEach(function (sw, i) {
+    const sx = x + 22 + i * 124;
+    ctx.fillStyle = sw[1];
+    ctx.fillRect(sx, y + 128, 112, 32);
+    ctx.lineWidth = 1;
+    ctx.strokeStyle = '#4a6166';
+    ctx.strokeRect(sx, y + 128, 112, 32);
+    drawText(sw[0] + '  ' + sw[1].toUpperCase(), sx + 56, y + 174, 11, '#9fc7cc', 'center', FONT_TEXT);
+  });
+
+  // Ratings (made-up game ratings, 1 to 99)
+  drawStatBar('SPEED', team.speed, x + 22, y + 222);
+  drawStatBar('SHOOTING', team.shooting, x + 22, y + 260);
+  drawStatBar('GOALIE', team.goalie, x + 22, y + 298);
+  drawStatBar('OVERALL', team.overall, x + 22, y + 336);
+
+  const goalie = team.lineup.goalie;
+  drawText('Starting goalie:  #' + goalie.number + ' ' + goalie.name, x + 22, y + 384, 16, '#cfe9ec', 'left', FONT_TEXT);
+  drawText('Roster: ' + team.players.length + ' players (edit roster.js)', x + 22, y + 412, 14, '#9fc7cc', 'left', FONT_TEXT);
+}
+
+// A labelled bar for a 1-99 rating
+function drawStatBar(label, value, x, y) {
+  drawText(label, x, y, 14, '#9fc7cc', 'left', FONT_TEXT);
+  const w = 220;
+  const filled = clamp((value - 40) / (99 - 40), 0.05, 1);
+  ctx.fillStyle = '#23383c';
+  ctx.fillRect(x + 100, y - 7, w, 14);
+  ctx.fillStyle = label === 'OVERALL' ? COLORS.orange : COLORS.teal;
+  ctx.fillRect(x + 100, y - 7, w * filled, 14);
+  drawText(String(value), x + 100 + w + 14, y, 16, COLORS.white, 'left');
+}
+
+// One line saying whether data/teams.js and roster.js were read without problems
+function drawDataStatus(y) {
+  const problems = NHL.dataProblems || [];
+  if (problems.length === 0) {
+    const players = NHL.TEAMS.reduce(function (n, t) { return n + t.players.length; }, 0);
+    drawText('data/teams.js and roster.js OK: ' + NHL.TEAMS.length + ' teams, ' + players + ' players',
+      VIEW_W / 2, y, 13, '#5f9f8d', 'center', FONT_TEXT);
+  } else {
+    const more = problems.length > 1 ? '   (+' + (problems.length - 1) + ' more, see the README)' : '';
+    drawTextToFit('Data check: ' + problems[0] + more, VIEW_W / 2, y, 14, VIEW_W - 60, COLORS.orange, 'center', FONT_TEXT);
+  }
+}
+
+
+// ---------------------------------------------------------------------
+//  RESULT
+// ---------------------------------------------------------------------
+function drawEndScreen() {
+  drawMenuBackground();
+  let headline;
+  let color;
+  if (game.winner === 0) {
+    headline = 'Sharks win! GG Firas 🏆';
+    color = COLORS.teal;
+  } else if (game.winner === 1) {
+    headline = 'Rematch? Even sharks lose sometimes.';
+    color = COLORS.orange;
+  } else {
+    headline = "It's a tie! Rematch?";
+    color = COLORS.white;
+  }
+  drawConfetti();   // only falls if the Sharks won
+  drawTextToFit(headline, VIEW_W / 2, 220, 64, VIEW_W - 100, color);
+  drawFinalScore(360);
+  if (game.menuTime > 0.8) drawText('Press SPACE for the title screen', VIEW_W / 2, 560, 26, COLORS.white);
+}
+
+function drawFinalScore(y) {
+  const home = game.teams[0];
+  const away = game.teams[1];
+  drawJerseyDot(VIEW_W / 2 - 340, y, home);
+  drawText(home.code, VIEW_W / 2 - 220, y, 30, COLORS.white);
+  drawText(game.score[0] + '  -  ' + game.score[1], VIEW_W / 2, y, 56, COLORS.white);
+  drawText(away.code, VIEW_W / 2 + 220, y, 30, COLORS.white);
+  drawJerseyDot(VIEW_W / 2 + 340, y, away);
+  drawText(away.name, VIEW_W / 2 + 220, y + 34, 15, '#9fc7cc', 'center', FONT_TEXT);
+  drawText(home.name, VIEW_W / 2 - 220, y + 34, 15, '#9fc7cc', 'center', FONT_TEXT);
+  if (game.overtime) {
+    drawText(game.winner === 0 ? '(won in overtime)' : '(lost in overtime)', VIEW_W / 2, y + 70, 20, '#9fc7cc', 'center', FONT_TEXT);
+  }
+}

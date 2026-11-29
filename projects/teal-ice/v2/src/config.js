@@ -1,0 +1,171 @@
+// =====================================================================
+//  NHL 27 — FIRAS EDITION  ·  src/config.js
+// =====================================================================
+//  What this file does:
+//    1. Creates NHL, the one shared object that every other file puts
+//       its things on (type NHL in the browser console to look inside).
+//    2. Holds CONFIG: all the numbers you can change to tune the game.
+//    3. Holds COLORS: the teal / black / white / orange theme.
+//
+//  UNITS (important!):
+//    distances in METRES, times in SECONDS, speeds in METRES PER SECOND,
+//    angles in RADIANS (3.14 radians = half a turn).
+//
+//  How the v1 numbers were converted:
+//    v1 measured everything in screen pixels. The v1 rink was 1176 pixels
+//    long and a real NHL rink is 60.96 m long, so 1 metre = about 19.3 v1
+//    pixels. Most numbers below are "the v1 number divided by 19.3", which
+//    keeps the speeds and distances feeling the same as v1.
+//    The goal is the exception: v1's goal was 5 m wide (a giant arcade
+//    goal); v2 uses the real 1.83 m NHL goal. Everything that is about
+//    the goal (goalie size and speed, aiming) was re-tuned for the smaller
+//    goal, so scoring stays about as easy as in v1. Those lines say
+//    "GOAL-SIZED". If goals feel too easy or too hard, these are the
+//    numbers to change (GOALIE_SPEED is the simplest one).
+//
+//  Provides: NHL (the shared object), CONFIG (= NHL.CONFIG),
+//            COLORS (= NHL.COLORS)
+//  Needs:    nothing. This file must load first (see index.html).
+// =====================================================================
+
+'use strict';
+
+// "var" (not const) so NHL is also window.NHL, easy to inspect.
+var NHL = {};
+
+const CONFIG = {
+  // --- Match rules ---
+  PERIOD_SECONDS: 120,      // length of one period (120 = 2 minutes)
+  NUM_PERIODS: 3,
+  OVERTIME: true,           // tied after the last period? true = sudden-death overtime (next goal wins)
+  FACEOFF_TIME: 1.2,        // how long everyone waits at the faceoff before the puck drops
+  PERIOD_BREAK_TIME: 2.5,   // pause between periods
+  GOAL_CELEBRATION_TIME: 2.5, // seconds between a goal and the next faceoff
+
+  // --- The simulation clock (see main.js) ---
+  SIM_RATE: 60,             // the game logic always runs exactly 60 steps per second
+  MAX_STEPS_PER_FRAME: 5,   // after a very slow frame, catch up at most this many steps
+                            // (then the game slows down a little instead of freezing)
+
+  // --- Skaters ---
+  SKATER_RADIUS: 0.6,       // body size. A real player is about 0.5 m across the shoulders;
+                            // we use a bigger circle (1.2 m across) so bumps, pokes and pickups
+                            // feel like v1 and skaters are easy to see in the 2D view.
+  SHOT_BLOCK_RADIUS: 0.3,   // only the skates and shins block a puck sliding on the ice,
+                            // so a shot is blocked by this smaller circle, not the whole body
+  STICK_REACH: 0.57,        // how far the stick blade reaches past the body
+  SKATE_ACCEL: 39.4,        // how quickly you speed up while holding a direction (v1: 760 px/s²)
+  SKATE_MAX_SPEED: 14.0,    // normal top speed (v1: 270 px/s). Faster than real (about 11 m/s): arcade!
+  GLIDE_FRICTION: 0.75,     // slowing down while gliding forward (lower = more slidey)
+  SIDE_FRICTION: 2.8,       // skates grip sideways more than forwards, so turns "carve"
+  OVERSPEED_SLOWDOWN: 46.6, // how fast you lose extra speed after a burst ends
+  TURN_SPEED: 11,           // how fast a skater turns to face a new direction (radians/second)
+  SKATER_BOARD_BOUNCE: 0.35,// how much speed a skater keeps when hitting the boards (0..1)
+
+  // --- Speed burst (SHIFT) ---
+  BURST_MAX_SPEED: 22.8,    // top speed during a burst (v1: 440 px/s)
+  BURST_KICK: 8.8,          // instant push forward when the burst starts
+  BURST_TIME: 0.35,         // how long the burst lasts
+  BURST_COOLDOWN: 2.5,      // wait time before you can burst again
+
+  // --- Puck ---
+  PUCK_RADIUS: 0.07,        // a real puck is 0.038 m; ours is a bit bigger so it is easy to see
+  PUCK_FRICTION: 0.5,       // the puck glides much further than a skater
+  PUCK_BOARD_BOUNCE: 0.72,  // share of speed kept after hitting the boards
+  PUCK_NET_BOUNCE: 0.1,     // the net's mesh soaks up most of the speed
+  NET_FRICTION: 8,          // a puck inside a net gets tangled in the mesh and stops fast
+  PUCK_POST_BOUNCE: 0.85,   // the metal posts are bouncy ("ding!")
+  PUCK_MAX_STEP: 0.04,      // a hard shot moves over 1 m per step, so the puck is moved in tiny
+                            // steps of at most this far (less than its radius) and checked for
+                            // walls after each one. Otherwise it could jump through a net.
+  PICKUP_RADIUS: 0.93,      // how close the puck must be to your stick blade to grab it
+  CATCH_SPEED: 42.5,        // pucks faster than this can't be caught
+  NO_PICKUP_TIME: 0.35,     // after a shot or pass, the shooter can't re-grab the puck for this long
+  LOSE_PUCK_DISTANCE: 1.24, // if the puck gets stuck this far from your stick, you lose it
+
+  // --- Shooting (hold SPACE) ---
+  CHARGE_TIME: 1.0,         // seconds of holding SPACE for a full-power shot
+  SHOT_MIN_SPEED: 29,       // a quick tap
+  SHOT_MAX_SPEED: 77.7,     // a fully charged slapshot (the real record is about 48 m/s: arcade!)
+  AIM_ASSIST_ANGLE: 0.45,   // if you face within about 25 degrees of a goal corner...
+  AIM_ASSIST_STRENGTH: 0.88,// ...the shot bends this much (0 = none, 1 = perfect) toward it.
+                            // GOAL-SIZED: v1 used 0.75, but the real goal is smaller, so it helps more.
+  AIM_CORNER_INSET: 0.23,   // aim this far inside the post (GOAL-SIZED; v1: 12 px)
+
+  // --- Passing (E) ---
+  PASS_MIN_SPEED: 24.9,
+  PASS_MAX_SPEED: 39.4,     // keep below CATCH_SPEED so passes can be caught
+  PASS_LEAD: 0.8,           // aim ahead of a moving teammate (0 = at them, 1 = exactly where they'll be)
+
+  // --- Stealing (touch the puck carrier to poke it loose) ---
+  STEAL_CHANCE: 0.3,        // chance per try (changed a bit by each team's aggression)
+  STEAL_RETRY_TIME: 0.45,   // wait between tries
+  POSSESSION_GRACE: 0.45,   // someone who just got the puck can't be robbed for this long
+
+  // --- Switching which Sharks skater you control ---
+  SWITCH_MARGIN: 3.1,       // the other skater must be this much closer to the puck to switch (stops flicker)
+  SWITCH_MIN_TIME: 0.35,    // and at least this long since the last switch
+  PASS_LOCK_TIME: 1.2,      // after a pass, control stays on the receiver for this long
+
+  // --- Goalies (GOAL-SIZED) ---
+  // These were tuned with thousands of computer-vs-computer shots and
+  // games so that scoring is about as easy as in v1 with the smaller real goal.
+  GOALIE_RADIUS: 0.40,      // body size: 0.8 m across, about a real goalie in the butterfly
+  GOALIE_OFFSET: 0.93,      // how far in front of the goal line the goalie stands (same as v1)
+  GOALIE_RANGE: 0.85,       // how far the goalie can slide sideways (stays inside the posts)
+  GOALIE_SPEED: 4.0,        // top sliding speed (low enough that a quick corner shot can beat them)
+  GOALIE_ANGLE: 0.75,       // how strongly the goalie slides toward the puck's side ("plays the
+                            // angle"). Bigger = covers the near post better, leaves the far side open.
+  GOALIE_REACTION: 0.12,    // seconds before a goalie reacts to a new shot
+  GOALIE_BOUNCE: 0.4,       // rebounds keep this share of the shot's speed
+  GOALIE_COVER_SPEED: 18.1, // pucks slower than this get smothered by the goalie
+  GOALIE_HOLD_TIME: 0.8,    // how long a goalie holds a covered puck before passing it out
+
+  // --- Computer players ---
+  AI_SHOOT_RANGE: 16.6,     // the AI shoots when about this close to the goal (and has an angle)
+  AI_AIM_ERROR: 0.14,       // biggest aiming mistake (radians) for a team with accuracy 0.
+                            // GOAL-SIZED: v1 used 0.6 with its 2.7x wider goal.
+
+  // --- Team ratings (data/teams.js) -> game numbers ---
+  // Each team has three ratings from 1 to 99: speed, shooting, goalie.
+  // This table turns a rating into the numbers the game uses. Between two
+  // columns the game blends smoothly. 60 / 75 / 90 = exactly v1's
+  // Easy / Medium / Hard teams.
+  RATINGS: {
+    points:     [50,   60,   75,   90,   99],
+    speed:      [0.94, 0.96, 0.99, 1.00, 1.01],  // skating speed (1 = normal)       <- "speed" rating
+    shotPower:  [0.87, 0.92, 1.00, 1.03, 1.05],  // how hard they shoot (1 = normal) <- "shooting" rating
+    accuracy:   [0.57, 0.66, 0.80, 0.83, 0.86],  // computer aim (0 = wild, 1 = perfect) <- "shooting"
+    goalie:     [0.85, 0.90, 1.00, 1.02, 1.04],  // goalie quickness (1 = normal)    <- "goalie" rating
+    aggression: [0.30, 0.40, 0.55, 0.70, 0.78],  // how hard the computer chases, pokes and shoots
+                                                 //   <- the average of the three ratings ("overall")
+  },
+  EASY_BELOW: 70,           // overall rating below this = EASY
+  HARD_FROM: 82,            // overall rating from this up = HARD (in between = MEDIUM)
+
+  // --- Effects (only for the looks, they never change the game) ---
+  SHAKE_TIME: 0.45,         // how long the screen shakes after a goal
+  SHAKE_STRENGTH: 9,        // how far it shakes (screen pixels)
+  SPRAY_SIDEWAYS_SPEED: 4.66, // skidding sideways faster than this throws up ice spray
+  MAX_PARTICLES: 500,       // safety limit so old laptops stay smooth
+
+  // --- Sound ---
+  VOLUME: 0.6,              // 0 = silent, 1 = loudest (M mutes in the game)
+};
+NHL.CONFIG = CONFIG;
+
+// Colours used all over the game (teal / black / white / orange theme)
+const COLORS = {
+  teal: '#00a3ad',
+  tealDark: '#006d75',
+  orange: '#f58220',
+  black: '#0b0f10',
+  white: '#ffffff',
+  ice: '#eef7fa',
+  iceShade: '#dcebf1',
+  hockeyRed: '#d2262f',
+  hockeyBlue: '#1f56b5',
+  crease: 'rgba(110, 180, 235, 0.45)',
+  boards: '#0b0f10',
+};
+NHL.COLORS = COLORS;

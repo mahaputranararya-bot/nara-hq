@@ -1,0 +1,150 @@
+// =====================================================================
+//  NHL 27 — FIRAS EDITION  ·  src/render2d/view.js
+// =====================================================================
+//  What this file does:
+//    Sets up the drawing area (the canvas), and is the ONE place where
+//    the game's metres turn into screen pixels:
+//      worldToScreen(x, y)  a point on the ice (metres) -> pixels on screen
+//      toPixels(m)          a length in metres         -> pixels
+//    Plus small drawing helpers (text, circles, rounded boxes) used by
+//    every other render2d file.
+//
+//    The game is always drawn at 1280 x 720 "logical" pixels, then
+//    scaled to fit the window. The top 87 pixels are the scoreboard.
+//
+//  Provides: canvas, ctx, VIEW_W, VIEW_H, VIEW2D, worldToScreen, toPixels,
+//            resizeCanvas, resetCanvasTransform, FONT_BIG, FONT_TEXT,
+//            drawText, drawBigText, drawTextToFit, roundedRectPath,
+//            fillCircle, strokeCircle, drawJerseyDot
+//  Needs:    COLORS (config.js)
+// =====================================================================
+
+'use strict';
+
+const canvas = document.getElementById('game');
+const ctx = canvas.getContext('2d');
+
+const VIEW_W = 1280;
+const VIEW_H = 720;
+
+// How the rink sits on the screen. 19.3 pixels per metre makes the rink
+// 1177 pixels long, the same length as v1's rink, so everything moves
+// across the screen at the same speed as in v1. (A real rink is longer
+// and thinner than v1's was, so it is a bit less tall on screen.)
+const VIEW2D = {
+  scale: 19.3,                // pixels per metre
+  cx: VIEW_W / 2,             // where centre ice is drawn: the middle of
+  cy: (87 + VIEW_H) / 2,      // the area under the scoreboard
+  alpha: 1,                   // how far we are between the last two game steps (0..1), see players.js
+};
+
+function worldToScreen(x, y) {
+  return { x: VIEW2D.cx + x * VIEW2D.scale, y: VIEW2D.cy + y * VIEW2D.scale };
+}
+
+function toPixels(metres) {
+  return metres * VIEW2D.scale;
+}
+
+// Fit the 16:9 game into the window as big as possible without
+// stretching it, and match the screen's pixel density (devicePixelRatio)
+// so lines and text stay sharp on high-resolution laptop screens.
+function resizeCanvas() {
+  const scale = Math.min(window.innerWidth / VIEW_W, window.innerHeight / VIEW_H);
+  const cssWidth = Math.floor(VIEW_W * scale);
+  const cssHeight = Math.floor(VIEW_H * scale);
+  canvas.style.width = cssWidth + 'px';
+  canvas.style.height = cssHeight + 'px';
+
+  const dpr = window.devicePixelRatio || 1;
+  canvas.width = Math.round(cssWidth * dpr);
+  canvas.height = Math.round(cssHeight * dpr);
+  resetCanvasTransform();
+}
+
+// After this, every drawing command can use 1280 x 720 coordinates.
+function resetCanvasTransform() {
+  ctx.setTransform(canvas.width / VIEW_W, 0, 0, canvas.height / VIEW_H, 0, 0);
+}
+
+window.addEventListener('resize', resizeCanvas);
+resizeCanvas();
+
+
+// ---------------------------------------------------------------------
+//  Drawing helpers
+// ---------------------------------------------------------------------
+const FONT_BIG = '"Arial Black", "Arial Bold", Impact, sans-serif';
+const FONT_TEXT = 'Arial, Helvetica, sans-serif';
+
+function drawText(text, x, y, size, color, align, font) {
+  ctx.font = size + 'px ' + (font || FONT_BIG);
+  ctx.fillStyle = color;
+  ctx.textAlign = align || 'center';
+  ctx.textBaseline = 'middle';
+  ctx.fillText(text, x, y);
+}
+
+// Big text with a dark outline, so it reads well on top of the white ice
+function drawBigText(text, x, y, size, color) {
+  ctx.font = size + 'px ' + FONT_BIG;
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.lineJoin = 'round';
+  ctx.lineWidth = Math.max(4, size / 9);
+  ctx.strokeStyle = COLORS.black;
+  ctx.strokeText(text, x, y);
+  ctx.fillStyle = color;
+  ctx.fillText(text, x, y);
+}
+
+// Like drawText, but shrinks the font until the text fits in maxWidth
+function drawTextToFit(text, x, y, size, maxWidth, color, align, font) {
+  const family = font || FONT_BIG;
+  ctx.font = size + 'px ' + family;
+  while (size > 10 && ctx.measureText(text).width > maxWidth) {
+    size -= 1;
+    ctx.font = size + 'px ' + family;
+  }
+  drawText(text, x, y, size, color, align, family);
+}
+
+// A rectangle with rounded corners (drawn by hand so it works in older browsers too)
+function roundedRectPath(x, y, w, h, r) {
+  ctx.beginPath();
+  ctx.moveTo(x + r, y);
+  ctx.lineTo(x + w - r, y);
+  ctx.arc(x + w - r, y + r, r, -Math.PI / 2, 0);
+  ctx.lineTo(x + w, y + h - r);
+  ctx.arc(x + w - r, y + h - r, r, 0, Math.PI / 2);
+  ctx.lineTo(x + r, y + h);
+  ctx.arc(x + r, y + h - r, r, Math.PI / 2, Math.PI);
+  ctx.lineTo(x, y + r);
+  ctx.arc(x + r, y + r, r, Math.PI, Math.PI * 1.5);
+  ctx.closePath();
+}
+
+function fillCircle(x, y, r, color) {
+  ctx.beginPath();
+  ctx.arc(x, y, r, 0, Math.PI * 2);
+  ctx.fillStyle = color;
+  ctx.fill();
+}
+
+function strokeCircle(x, y, r, color, width) {
+  ctx.beginPath();
+  ctx.arc(x, y, r, 0, Math.PI * 2);
+  ctx.strokeStyle = color;
+  ctx.lineWidth = width;
+  ctx.stroke();
+}
+
+// A round team badge in the team's three colours (no logos are ever drawn).
+// r = radius in pixels (18 if left out).
+function drawJerseyDot(x, y, team, r) {
+  r = r || 18;
+  fillCircle(x, y, r, team.secondary);
+  fillCircle(x, y, r * 0.83, team.primary);
+  ctx.fillStyle = team.accent;
+  ctx.fillRect(x - r * 0.83, y - r * 0.17, r * 1.66, r * 0.34);
+}

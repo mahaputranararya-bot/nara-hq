@@ -1,0 +1,118 @@
+// =====================================================================
+//  NHL 27 — FIRAS EDITION  ·  src/events.js
+// =====================================================================
+//  What this file does:
+//    A tiny "announce / listen" system.
+//
+//    The game logic never plays sounds or draws effects itself. When
+//    something happens (a goal, a shot, a post...) it ANNOUNCES it:
+//        NHL.events.emit('goal', { team: 0, ... });
+//    Any other part of the game can LISTEN for it:
+//        NHL.events.on('goal', function (data) { playGoalHorn(); });
+//
+//    Right now the sounds (src/audio) and the 2D effects (ice spray,
+//    screen shake) listen. Later phases will add the crowd, the camera,
+//    the jumbotron and the goal replay, all listening to the same events,
+//    without touching the game logic again.
+//
+//  Rules for listeners:
+//    - Only READ the data. Never change the game from a listener.
+//    - A listener that crashes is reported in the console, and the game
+//      keeps going (a broken sound must never stop a match).
+//
+//  Provides: NHL.events (on, off, emit, counts, LIST)
+//  Needs:    NHL (config.js)
+// =====================================================================
+
+'use strict';
+
+// ---------------------------------------------------------------------
+//  THE FULL LIST OF EVENTS
+// ---------------------------------------------------------------------
+//  "team" is always 0 = Sharks (home, you) or 1 = the rival.
+//  Speeds are in metres per second. Skater/goalie objects are the real
+//  ones from NHL.game: read them, don't change them.
+//
+//  MATCH FLOW
+//    gameStart    a new match begins          { home, away }  (team objects)
+//    faceoff      players line up at centre   { period, overtime }
+//    puckDrop     the referee drops the puck  { period, overtime }   -> whistle sound
+//    periodEnd    the clock hits 0:00         { period, overtime, score }  -> buzzer
+//    periodStart  the next period (or OT)     { period, overtime }
+//    goal         the puck crossed the line   { team, scorer (skater or null), score, overtime }
+//                                              -> goal horn (Sharks) / sad notes (rival)
+//    gameEnd      the match is over           { winner (0, 1 or -1 = tie), score, overtime }
+//    pause        the match was paused        { auto }  (auto = window lost focus)
+//    resume       the match continues         {}
+//
+//  PUCK AND PLAYERS
+//    puckHit      a stick hits the puck (shot, pass or poke)  { by, power (0..1) }  -> click
+//                 Always fired together with 'shot', 'pass' or 'steal'.
+//    shot         a skater shoots             { skater, team, power (0..1), speed, x, y, angle }
+//    pass         a pass                      { from, to, team, speed, byGoalie }
+//    steal        a poke check knocks the puck loose  { stealer, from }
+//    pickup       a skater gets a loose puck  { skater, team }
+//    burst        a skater uses a speed burst { skater }
+//    boardHit     the puck hits the boards    { impact (speed into the boards), x, y }  -> thud
+//    post         the puck hits a goal post   { impact, goalTeam (whose goal), x, y }  -> "ding!"
+//    save         a shot hits a goalie        { goalie, team (goalie's team), speed, covered }
+//                 covered = true when the goalie smothers it (holds it)       -> thud
+//    goaliePoke   a goalie pokes the puck off a skater who skated in  { goalie }
+//
+//  MENUS AND SETTINGS
+//    screenChange the screen changed          { from, to }  ('title', 'credits', 'select', 'play', 'end')
+//    menuMove     a different menu item was highlighted  {}   -> blip
+//    menuSelect   a menu choice was made      {}            -> higher blip
+//    menuBack     back to the previous menu   {}            -> blip
+//    muteToggle   M was pressed               {}            (the sound system mutes/unmutes)
+//    focusLost    the window lost focus or the tab was hidden  {}  (the match auto-pauses)
+//
+//  Things the game does NOT announce (read them from NHL.game instead,
+//  because they change every step): positions, speeds, the clock, and
+//  how hard each skater's blades dig in (skater.skid, used for ice spray).
+// ---------------------------------------------------------------------
+
+NHL.events = {
+  // Every name above. Emitting a name that isn't here prints a warning,
+  // so a typo like 'gaol' can't go unnoticed.
+  LIST: [
+    'gameStart', 'faceoff', 'puckDrop', 'periodEnd', 'periodStart', 'goal', 'gameEnd',
+    'pause', 'resume',
+    'puckHit', 'shot', 'pass', 'steal', 'pickup', 'burst', 'boardHit', 'post', 'save', 'goaliePoke',
+    'screenChange', 'menuMove', 'menuSelect', 'menuBack', 'muteToggle', 'focusLost',
+  ],
+
+  listeners: {},  // name -> list of functions
+  counts: {},     // name -> how many times it was announced (handy for testing)
+
+  // Listen: call fn(data) every time "name" is announced.
+  on: function (name, fn) {
+    if (this.LIST.indexOf(name) < 0) console.warn('NHL.events.on: unknown event "' + name + '"');
+    if (!this.listeners[name]) this.listeners[name] = [];
+    this.listeners[name].push(fn);
+  },
+
+  // Stop listening.
+  off: function (name, fn) {
+    const list = this.listeners[name];
+    if (!list) return;
+    const i = list.indexOf(fn);
+    if (i >= 0) list.splice(i, 1);
+  },
+
+  // Announce: tell every listener that "name" just happened.
+  emit: function (name, data) {
+    if (this.LIST.indexOf(name) < 0) console.warn('NHL.events.emit: unknown event "' + name + '"');
+    this.counts[name] = (this.counts[name] || 0) + 1;
+    const list = this.listeners[name];
+    if (!list) return;
+    const payload = data || {};
+    for (const fn of list.slice()) {
+      try {
+        fn(payload);
+      } catch (err) {
+        console.error('A listener for the "' + name + '" event crashed:', err);
+      }
+    }
+  },
+};
