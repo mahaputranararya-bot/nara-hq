@@ -10,7 +10,7 @@ research and give feedback only, Nara writes the submitted work. Unknown → tre
 |---|---|
 | Archipelago life sim (Indonesian-inspired, Harvest Moon-like, browser game) | Released — improving |
 | Basket Random-style game, 1v1 online across devices | Idea |
-| Teal Ice: arcade hockey game, a gift for Firas (browser, 3v3). See `projects/teal-ice/status.md` | In progress: prototype being built |
+| Teal Ice: arcade hockey game, a gift for Firas (browser, 3v3). See `projects/teal-ice/status.md` | Prototype done (all 6 steps): Nara to play-test, then send to Firas |
 
 ## School CEO
 | Project | Status | AI use |
