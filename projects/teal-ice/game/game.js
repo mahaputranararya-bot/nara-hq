@@ -18,8 +18,9 @@
 //    9b. GOALIES   - sliding in the crease, saves, covering the puck
 //    9c. CONTROL   - which Fins skater you control, stealing, bumping
 //    9d. AI        - how the computer plays
-//    10. UPDATE    - one step of the game
-//    11. DRAWING   - painting the rink, players and HUD
+//    10. MATCH     - faceoffs, the clock, periods, overtime, the final score
+//    10b. SCREENS  - title, team select, pause, win/lose (what the keys do on each)
+//    11. DRAWING   - painting the rink, players, HUD and screens
 //    12. MAIN LOOP - runs about 60 times per second
 // =====================================================================
 
@@ -30,6 +31,13 @@
 // =====================================================================
 // Distances are in pixels, times in seconds, speeds in pixels/second.
 const CONFIG = {
+  // --- Match rules ---
+  PERIOD_SECONDS: 120,      // length of one period (120 = 2 minutes)
+  NUM_PERIODS: 3,
+  OVERTIME: true,           // tied after the last period? true = sudden-death overtime (next goal wins)
+  FACEOFF_TIME: 1.2,        // how long everyone waits at the faceoff before the puck drops
+  PERIOD_BREAK_TIME: 2.5,   // pause between periods
+
   // --- Skating ---
   SKATER_RADIUS: 15,        // size of a skater's body
   SKATE_ACCEL: 760,         // how quickly you speed up while holding a direction
@@ -255,7 +263,8 @@ window.addEventListener('keydown', function (e) {
   if (NO_SCROLL_KEYS.includes(e.code)) e.preventDefault();
   if (!e.repeat) justPressed[e.code] = true;  // holding a key repeats keydown; ignore repeats
   keys[e.code] = true;
-  if (e.code === 'Space' && !e.repeat) shootButton.held = true;
+  // Only a press made DURING a match can charge a shot
+  if (e.code === 'Space' && !e.repeat && game.screen === 'play') shootButton.held = true;
 });
 
 window.addEventListener('keyup', function (e) {
@@ -268,7 +277,18 @@ window.addEventListener('keyup', function (e) {
 
 // If the window loses focus we never get the keyup events, so let go of
 // every key. Otherwise a skater could keep skating on their own.
-window.addEventListener('blur', releaseAllKeys);
+window.addEventListener('blur', function () {
+  releaseAllKeys();
+  autoPause();
+});
+
+// Switching to another browser tab also pauses the match
+document.addEventListener('visibilitychange', function () {
+  if (document.hidden) {
+    releaseAllKeys();
+    autoPause();
+  }
+});
 
 function releaseAllKeys() {
   for (const code in keys) keys[code] = false;
@@ -362,9 +382,17 @@ function turnToward(current, target, maxStep) {
 // 6. GAME STATE - the one object that holds everything
 // =====================================================================
 const game = {
-  time: 0,           // seconds since the page opened
-  phase: 'live',     // 'live' = playing, 'goal' = celebrating a goal
+  screen: 'title',   // which screen: 'title', 'select', 'play', 'end' (see SCREENS)
+  paused: false,
+  menuTime: 0,       // seconds on the current menu screen (for animations)
+  selectIndex: 0,    // which rival is highlighted on the team-select screen (0..2)
+  time: 0,           // seconds of match time (stops while paused)
+  phase: 'faceoff',  // during a match: 'faceoff', 'live', 'goal' or 'break'
   phaseTimer: 0,     // counts down how long the current phase lasts
+  period: 1,         // 1, 2, 3...
+  overtime: false,   // true during sudden-death overtime
+  clock: 0,          // seconds left in this period
+  winner: -1,        // after the match: 0 = Fins, 1 = rival, -1 = tie
   score: [0, 0],     // [Fins, opponent]
   lastGoalTeam: 0,   // which team scored last
   teams: [TEAMS[0], TEAMS[2]], // [home, rival] - the rival is picked on the team-select screen
@@ -1448,8 +1476,14 @@ function pathHitsNet(x1, y1, x2, y2, goal) {
 
 
 // =====================================================================
-// 10. UPDATE - one step of the game
+// 10. MATCH - faceoffs, the clock, periods, overtime, the final score
 // =====================================================================
+// A match goes through these phases, over and over:
+//   'faceoff' - everyone frozen on their spots, "FACEOFF" shows
+//   'live'    - playing; the clock runs
+//   'goal'    - celebrating; then back to 'faceoff' (or the end, in overtime)
+//   'break'   - between periods; then 'faceoff' for the next period
+//
 // Where everyone lines up for a faceoff at centre ice.
 // [team][0] is the centre (takes the faceoff), [team][1] the winger.
 const FACEOFF_SPOTS = [
@@ -1460,7 +1494,7 @@ const FACEOFF_SPOTS = [
 function startMatch(rivalIndex) {
   game.teams = [TEAMS[0], TEAMS[rivalIndex]];
   game.score = [0, 0];
-  game.phase = 'live';
+  game.phase = 'live';   // startGame() switches this to 'faceoff'
   game.skaters = [];
   for (let team = 0; team < 2; team++) {
     for (const spot of FACEOFF_SPOTS[team]) {
@@ -1470,8 +1504,188 @@ function startMatch(rivalIndex) {
   game.goalies = [makeGoalie(0), makeGoalie(1)];
   game.puck = makePuck(RINK.cx, RINK.cy);
   game.controlled = game.skaters[0];
+  game.period = 1;
+  game.overtime = false;
+  game.clock = CONFIG.PERIOD_SECONDS;
+  game.winner = -1;
+  game.time = 0;
   lineUpForFaceoff();
 }
+
+// Start a whole new game against the chosen rival (1..3 in TEAMS)
+function startGame(rivalIndex) {
+  startMatch(rivalIndex);
+  game.screen = 'play';
+  game.paused = false;
+  releaseAllKeys();   // the SPACE/Enter that picked the team must not fire a shot
+  startFaceoff();
+}
+
+function startFaceoff() {
+  lineUpForFaceoff();
+  game.phase = 'faceoff';
+  game.phaseTimer = CONFIG.FACEOFF_TIME;
+}
+
+// The puck drops: a tiny random nudge so faceoffs aren't always the same
+function dropThePuck() {
+  game.phase = 'live';
+  const angle = randomBetween(0, Math.PI * 2);
+  game.puck.vx = Math.cos(angle) * 90;
+  game.puck.vy = Math.sin(angle) * 90;
+}
+
+function updateMatch(dt) {
+  if (game.phase === 'faceoff') {
+    // Everyone waits on their spot until the puck drops
+    game.phaseTimer -= dt;
+    if (game.phaseTimer <= 0) dropThePuck();
+    return;
+  }
+  if (game.phase === 'break') {
+    game.phaseTimer -= dt;
+    if (game.phaseTimer <= 0) startNextPeriod();
+    return;
+  }
+
+  // 'live' or 'goal': the game moves
+  game.time += dt;
+  updateControlSwitch();
+  handlePlayerInput(dt);
+  for (const s of game.skaters) {
+    if (s !== game.controlled || game.autoPlay) updateAI(s, dt);
+  }
+  for (const s of game.skaters) updateSkaterPhysics(s, dt);
+  updateContacts();
+  for (const g of game.goalies) updateGoalie(g, dt);
+  updatePuck(dt);
+
+  if (game.phase === 'live') {
+    updateClock(dt);
+  } else if (game.phase === 'goal') {
+    game.phaseTimer -= dt;
+    if (game.phaseTimer <= 0) afterGoal();
+  }
+}
+
+// The clock only runs while the puck is live, and not in overtime
+// (overtime lasts until someone scores).
+function updateClock(dt) {
+  if (game.overtime) return;
+  game.clock -= dt;
+  if (game.clock <= 0) {
+    game.clock = 0;
+    endPeriod();
+  }
+}
+
+function endPeriod() {
+  if (game.puck.carrier) loosePuck();
+  const lastPeriod = game.period >= CONFIG.NUM_PERIODS;
+  const tied = game.score[0] === game.score[1];
+  if (lastPeriod && !tied) {
+    endGame();
+  } else if (lastPeriod && !CONFIG.OVERTIME) {
+    endGame();   // a tie
+  } else {
+    game.phase = 'break';
+    game.phaseTimer = CONFIG.PERIOD_BREAK_TIME;
+  }
+}
+
+function startNextPeriod() {
+  if (game.period >= CONFIG.NUM_PERIODS) {
+    game.overtime = true;   // tied after the last period
+  } else {
+    game.period += 1;
+    game.clock = CONFIG.PERIOD_SECONDS;
+  }
+  startFaceoff();
+}
+
+function afterGoal() {
+  if (game.overtime) endGame();   // sudden death: the first goal wins
+  else startFaceoff();
+}
+
+function endGame() {
+  if (game.score[0] > game.score[1]) game.winner = 0;
+  else if (game.score[1] > game.score[0]) game.winner = 1;
+  else game.winner = -1;
+  game.screen = 'end';
+  game.menuTime = 0;
+}
+
+// Text for the period box in the HUD
+function periodLabel() {
+  if (game.overtime) return 'OT';
+  return 'P' + game.period;
+}
+
+// Clock as M:SS, or "OT" in overtime
+function clockText() {
+  if (game.overtime) return 'OT';
+  const secs = Math.ceil(game.clock);
+  const m = Math.floor(secs / 60);
+  const s = secs % 60;
+  return m + ':' + (s < 10 ? '0' : '') + s;
+}
+
+
+// =====================================================================
+// 10b. SCREENS - title, team select, pause, win/lose
+// =====================================================================
+// Each screen has its own update (what the keys do) and draw function.
+//   title  --SPACE-->  select  --SPACE/Enter-->  play  -->  end  --SPACE-->  title
+function update(dt) {
+  game.menuTime += dt;
+  if (game.screen === 'title') updateTitle();
+  else if (game.screen === 'select') updateSelect();
+  else if (game.screen === 'play') updatePlay(dt);
+  else if (game.screen === 'end') updateEnd();
+}
+
+function goToScreen(name) {
+  game.screen = name;
+  game.menuTime = 0;
+  game.paused = false;
+}
+
+function confirmPressed() {
+  return wasPressed('Space') || wasPressed('Enter') || wasPressed('NumpadEnter');
+}
+
+function updateTitle() {
+  if (confirmPressed()) goToScreen('select');
+}
+
+function updateSelect() {
+  const count = TEAMS.length - 1;   // every team except the Fins
+  if (wasPressed('ArrowUp') || wasPressed('KeyW')) game.selectIndex = (game.selectIndex + count - 1) % count;
+  if (wasPressed('ArrowDown') || wasPressed('KeyS')) game.selectIndex = (game.selectIndex + 1) % count;
+  if (wasPressed('Escape')) goToScreen('title');
+  if (confirmPressed()) startGame(game.selectIndex + 1);
+}
+
+function updatePlay(dt) {
+  if (wasPressed('KeyP')) game.paused = !game.paused;
+  if (game.paused) {
+    if (wasPressed('KeyQ')) goToScreen('title');
+    return;
+  }
+  updateMatch(dt);
+}
+
+function updateEnd() {
+  // A short wait so a SPACE held from the game doesn't skip this screen
+  if (game.menuTime > 0.8 && confirmPressed()) goToScreen('title');
+}
+
+// Called when the window loses focus or the tab is hidden
+function autoPause() {
+  if (game.screen === 'play') game.paused = true;
+}
+
 
 // Everyone back to their faceoff spots, puck at centre ice
 function lineUpForFaceoff() {
@@ -1495,38 +1709,12 @@ function lineUpForFaceoff() {
   dropPuckAtCentre();
   game.passTarget = null;
   game.controlled = game.skaters[0];
-  // Nudge the puck a little so faceoffs aren't always the same
-  const angle = randomBetween(0, Math.PI * 2);
-  game.puck.vx = Math.cos(angle) * 90;
-  game.puck.vy = Math.sin(angle) * 90;
 }
 
-function update(dt) {
-  game.time += dt;
-
-  updateControlSwitch();
-  handlePlayerInput(dt);
-  for (const s of game.skaters) {
-    if (s !== game.controlled || game.autoPlay) updateAI(s, dt);
-  }
-  for (const s of game.skaters) updateSkaterPhysics(s, dt);
-  updateContacts();
-  for (const g of game.goalies) updateGoalie(g, dt);
-  updatePuck(dt);
-
-  // After a goal, wait a moment, then line up for the next faceoff
-  if (game.phase === 'goal') {
-    game.phaseTimer -= dt;
-    if (game.phaseTimer <= 0) {
-      lineUpForFaceoff();
-      game.phase = 'live';
-    }
-  }
-}
 
 
 // =====================================================================
-// 11. DRAWING - painting the rink, players and HUD
+// 11. DRAWING - painting the rink, players, HUD and screens
 // =====================================================================
 const FONT_BIG = '"Arial Black", "Arial Bold", Impact, sans-serif';
 const FONT_TEXT = 'Arial, Helvetica, sans-serif';
@@ -1838,24 +2026,175 @@ function drawControlRing(s) {
   ctx.stroke();
 }
 
+// The scoreboard: [jersey] HOME NAME  score | period + clock | score  AWAY NAME [jersey]
 function drawHud() {
   ctx.fillStyle = COLORS.black;
   ctx.fillRect(0, 0, VIEW_W, 84);
   ctx.fillStyle = COLORS.teal;
   ctx.fillRect(0, 84, VIEW_W, 3);
+
   const home = game.teams[0];
   const away = game.teams[1];
-  drawText(home.short + '  ' + game.score[0] + '  -  ' + game.score[1] + '  ' + away.short, VIEW_W / 2, 32, 30, COLORS.white);
-  drawText('WASD / arrows: skate     SPACE (hold): shoot     E: pass     SHIFT: burst', VIEW_W / 2, 64, 15, COLORS.teal, 'center', FONT_TEXT);
+  drawJerseyDot(42, 42, home);
+  drawText(home.name.toUpperCase(), 72, 42, 24, COLORS.white, 'left');
+  drawText(String(game.score[0]), 520, 44, 50, COLORS.white);
+  drawJerseyDot(VIEW_W - 42, 42, away);
+  drawText(away.name.toUpperCase(), VIEW_W - 72, 42, 24, COLORS.white, 'right');
+  drawText(String(game.score[1]), VIEW_W - 520, 44, 50, COLORS.white);
+
+  // Centre box: period and clock
+  ctx.fillStyle = '#16262a';
+  ctx.fillRect(VIEW_W / 2 - 80, 8, 160, 68);
+  ctx.strokeStyle = COLORS.orange;
+  ctx.lineWidth = 2;
+  ctx.strokeRect(VIEW_W / 2 - 80, 8, 160, 68);
+  drawText(game.overtime ? 'SUDDEN DEATH' : periodLabel(), VIEW_W / 2, 24, game.overtime ? 14 : 18, COLORS.orange);
+  drawText(clockText(), VIEW_W / 2, 55, 34, COLORS.white);
 }
 
-function drawGoalText() {
-  if (game.phase !== 'goal') return;
-  drawText('GOAL!', VIEW_W / 2, RINK.cy, 110, COLORS.orange);
+// A round team badge: jersey colour with trim and stripe
+function drawJerseyDot(x, y, team) {
+  fillCircle(x, y, 18, team.trim);
+  fillCircle(x, y, 15, team.color);
+  ctx.fillStyle = team.stripe;
+  ctx.fillRect(x - 15, y - 3, 30, 6);
+}
+
+// Big text with a dark outline, so it reads well on top of the white ice
+function drawBigText(text, x, y, size, color) {
+  ctx.font = size + 'px ' + FONT_BIG;
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.lineJoin = 'round';
+  ctx.lineWidth = Math.max(4, size / 9);
+  ctx.strokeStyle = COLORS.black;
+  ctx.strokeText(text, x, y);
+  ctx.fillStyle = color;
+  ctx.fillText(text, x, y);
+}
+
+// Messages on top of the rink: FACEOFF, GOAL!, END OF PERIOD...
+function drawMatchMessages() {
+  if (game.phase === 'faceoff') {
+    const label = game.overtime ? 'OVERTIME - NEXT GOAL WINS' : 'PERIOD ' + game.period;
+    drawBigText(label, VIEW_W / 2, RINK.cy - 150, 26, COLORS.white);
+    drawBigText('FACEOFF', VIEW_W / 2, RINK.cy - 105, 48, COLORS.orange);
+  } else if (game.phase === 'goal') {
+    drawBigText('GOAL!', VIEW_W / 2, RINK.cy, 110, COLORS.orange);
+  } else if (game.phase === 'break') {
+    const tiedAfterLast = game.period >= CONFIG.NUM_PERIODS;
+    drawBigText('END OF PERIOD ' + game.period, VIEW_W / 2, RINK.cy - 30, 52, COLORS.white);
+    const next = tiedAfterLast ? 'Tied! Overtime: next goal wins' : 'Period ' + (game.period + 1) + ' coming up';
+    drawBigText(next, VIEW_W / 2, RINK.cy + 30, 28, COLORS.orange);
+  }
+}
+
+function drawPauseOverlay() {
+  ctx.fillStyle = 'rgba(5, 11, 12, 0.72)';
+  ctx.fillRect(0, 0, VIEW_W, VIEW_H);
+  drawText('PAUSED', VIEW_W / 2, 220, 72, COLORS.white);
+  drawText('P  -  resume', VIEW_W / 2, 300, 26, COLORS.orange);
+  drawText('Q  -  quit to the title screen', VIEW_W / 2, 340, 22, COLORS.white, 'center', FONT_TEXT);
+  drawControlsHelp(450);
+}
+
+// The list of controls, centred at height y
+function drawControlsHelp(y) {
+  const lines = [
+    'WASD / arrow keys  -  skate',
+    'SPACE  -  hold to charge a shot, let go to shoot',
+    'E  -  pass to your teammate',
+    'SHIFT  -  speed burst',
+    'P  -  pause',
+  ];
+  for (let i = 0; i < lines.length; i++) {
+    drawText(lines[i], VIEW_W / 2, y + i * 30, 20, '#cfe9ec', 'center', FONT_TEXT);
+  }
+}
+
+function drawTitleScreen() {
+  drawBackground();
+  drawText('TEAL ICE', VIEW_W / 2, 260, 110, COLORS.teal);
+  if (Math.floor(game.menuTime * 2) % 2 === 0) {
+    drawText('Press SPACE to start', VIEW_W / 2, 470, 30, COLORS.white);
+  }
+}
+
+function drawSelectScreen() {
+  drawBackground();
+  drawText('CHOOSE YOUR RIVAL', VIEW_W / 2, 70, 44, COLORS.white);
+  drawText('San Jose Fins  vs  ...', VIEW_W / 2, 118, 22, COLORS.teal, 'center', FONT_TEXT);
+
+  for (let i = 0; i < TEAMS.length - 1; i++) {
+    const team = TEAMS[i + 1];
+    const y = 170 + i * 130;
+    const selected = i === game.selectIndex;
+    // Card
+    ctx.fillStyle = selected ? '#14363b' : '#0e1b1e';
+    ctx.fillRect(250, y, 780, 110);
+    ctx.lineWidth = selected ? 4 : 2;
+    ctx.strokeStyle = selected ? COLORS.orange : '#2a4146';
+    ctx.strokeRect(250, y, 780, 110);
+    // Jersey, name, difficulty
+    drawJerseyDot(310, y + 55, team);
+    drawText(team.name.toUpperCase(), 350, y + 40, 30, COLORS.white, 'left');
+    drawText(team.difficulty, 350, y + 80, 20, DIFFICULTY_COLORS[team.difficulty], 'left');
+    // Small stat bars
+    drawStatBar('SPEED', team.speed, 0.94, 1.03, 700, y + 28);
+    drawStatBar('SHOOTING', team.accuracy, 0.6, 0.86, 700, y + 55);
+    drawStatBar('GOALIE', team.goalie, 0.85, 1.05, 700, y + 82);
+    if (selected) drawText('>', 270, y + 55, 30, COLORS.orange);
+  }
+
+  drawText('W / S or arrow keys to choose,  SPACE or Enter to play', VIEW_W / 2, 590, 20, COLORS.white, 'center', FONT_TEXT);
+  drawText('In the game:  WASD skate  |  hold SPACE shoot  |  E pass  |  SHIFT burst  |  P pause',
+    VIEW_W / 2, 630, 17, '#9fc7cc', 'center', FONT_TEXT);
+}
+
+const DIFFICULTY_COLORS = { EASY: '#5fd38d', MEDIUM: COLORS.orange, HARD: '#ff5a5a' };
+
+// A labelled bar from "low" to "high", used on the team-select cards
+function drawStatBar(label, value, low, high, x, y) {
+  drawText(label, x, y, 14, '#9fc7cc', 'left', FONT_TEXT);
+  const w = 180;
+  const filled = clamp((value - low) / (high - low), 0.1, 1);
+  ctx.fillStyle = '#23383c';
+  ctx.fillRect(x + 90, y - 6, w, 12);
+  ctx.fillStyle = COLORS.teal;
+  ctx.fillRect(x + 90, y - 6, w * filled, 12);
+}
+
+function drawEndScreen() {
+  drawBackground();
+  let headline;
+  if (game.winner === 0) headline = 'FINS WIN!';
+  else if (game.winner === 1) headline = game.teams[1].short + ' WIN';
+  else headline = 'TIE GAME';
+  drawText(headline, VIEW_W / 2, 230, 80, game.winner === 0 ? COLORS.teal : COLORS.orange);
+  drawFinalScore(360);
+  if (game.menuTime > 0.8) drawText('Press SPACE for the title screen', VIEW_W / 2, 560, 26, COLORS.white);
+}
+
+function drawFinalScore(y) {
+  const home = game.teams[0];
+  const away = game.teams[1];
+  drawJerseyDot(VIEW_W / 2 - 300, y, home);
+  drawText(home.short, VIEW_W / 2 - 200, y, 30, COLORS.white);
+  drawText(game.score[0] + '  -  ' + game.score[1], VIEW_W / 2, y, 56, COLORS.white);
+  drawText(away.short, VIEW_W / 2 + 200, y, 30, COLORS.white);
+  drawJerseyDot(VIEW_W / 2 + 300, y, away);
+  if (game.overtime) drawText('(won in overtime)', VIEW_W / 2, y + 50, 20, '#9fc7cc', 'center', FONT_TEXT);
 }
 
 function draw() {
   resetCanvasTransform();
+  if (game.screen === 'title') drawTitleScreen();
+  else if (game.screen === 'select') drawSelectScreen();
+  else if (game.screen === 'end') drawEndScreen();
+  else drawPlayScreen();
+}
+
+function drawPlayScreen() {
   drawBackground();
   drawRink();
   // A loose puck is drawn under the nets (so in a net it sits under the
@@ -1871,7 +2210,8 @@ function draw() {
   if (carried) drawPuck();
   for (const s of game.skaters) drawPowerBar(s);
   drawHud();
-  drawGoalText();
+  drawMatchMessages();
+  if (game.paused) drawPauseOverlay();
 }
 
 
@@ -1893,5 +2233,6 @@ function frame(now) {
   requestAnimationFrame(frame);
 }
 
-startMatch(2);
+startMatch(2);            // set up a match in the background so everything exists
+goToScreen('title');
 requestAnimationFrame(frame);
