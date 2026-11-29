@@ -1,0 +1,30 @@
+/* Teal Ice - page styling.
+   The game itself is drawn on the canvas by game.js.
+   This file only centres the canvas on a dark background. */
+
+html,
+body {
+  margin: 0;
+  padding: 0;
+  height: 100%;
+  background: #050b0c;   /* near-black, so the teal rink stands out */
+  overflow: hidden;      /* no scrollbars */
+}
+
+body {
+  display: flex;
+  align-items: center;     /* centre the canvas up/down */
+  justify-content: center; /* centre the canvas left/right */
+}
+
+canvas {
+  display: block;
+  background: #071214;
+  /* The on-screen size is set by game.js (resizeCanvas) so the game
+     keeps its 16:9 shape on any window size. */
+}
+
+noscript {
+  color: #ffffff;
+  font-family: Arial, Helvetica, sans-serif;
+}

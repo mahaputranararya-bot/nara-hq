@@ -1,0 +1,20 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Teal Ice</title>
+  <!-- Empty icon so the browser doesn't go looking for a favicon file -->
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <!-- The whole game is drawn on this one canvas by game.js -->
+  <canvas id="game" width="1280" height="720" aria-label="Teal Ice hockey game"></canvas>
+  <noscript>Teal Ice needs JavaScript turned on.</noscript>
+
+  <!-- One plain script (not a "module") so the game works when you
+       double-click index.html, with no internet and no web server. -->
+  <script src="game.js"></script>
+</body>
+</html>
