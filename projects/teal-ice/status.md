@@ -9,7 +9,7 @@ A browser arcade ice-hockey game, a gift from Nara to his friend Firas (Sharks f
 - [x] 2. Puck, pickup, shooting, board bounces, goals and score (hold SPACE to charge, aim assist, nets with posts block from sides/back)
 - [x] 3. Teammates, opponents, goalies, AI (2 skaters + goalie per team, passing with E, stealing, auto-switch, AI press/defend/support/shoot, balanced by simulation)
 - [x] 4. Clock, periods, faceoffs, menus (3 x 2:00, sudden-death OT, title > team select > game > result > title, P pause, auto-pause on focus loss)
-- [ ] 5. Firas touches: title, sounds, messages, credits
+- [x] 5. Firas touches: title with gliding shark fin, credits (C), goal banner + "Firas would be proud!", exact win/loss texts, Web Audio horn/whistle/buzzer/clicks/thuds/post ding, M mute
 - [ ] 6. Polish: screen shake, ice-spray particles
 
 ## Next

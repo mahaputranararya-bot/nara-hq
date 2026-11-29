@@ -10,6 +10,7 @@
 //     2. RINK      - the size and shape of the rink
 //     3. CANVAS    - setting up the drawing area (and making it sharp)
 //     4. INPUT     - reading the keyboard
+//     4b. SOUND    - horn, whistle, clicks... made with Web Audio (no sound files)
 //     5. HELPERS   - small maths functions used everywhere
 //     6. GAME STATE- the one object that holds everything
 //     7. SKATERS   - creating skaters and moving them on the ice
@@ -19,7 +20,7 @@
 //    9c. CONTROL   - which Fins skater you control, stealing, bumping
 //    9d. AI        - how the computer plays
 //    10. MATCH     - faceoffs, the clock, periods, overtime, the final score
-//    10b. SCREENS  - title, team select, pause, win/lose (what the keys do on each)
+//    10b. SCREENS  - title, team select, credits, pause, win/lose (what the keys do on each)
 //    11. DRAWING   - painting the rink, players, HUD and screens
 //    12. MAIN LOOP - runs about 60 times per second
 // =====================================================================
@@ -107,6 +108,9 @@ const CONFIG = {
   GOAL_DEPTH: 34,           // how deep the net is
   POST_RADIUS: 4,
   GOAL_CELEBRATION_TIME: 2.5, // seconds between a goal and the next faceoff
+
+  // --- Sound ---
+  VOLUME: 0.6,              // 0 = silent, 1 = loudest (M mutes in the game)
 
   // --- Technical ---
   MAX_DT: 1 / 30,           // longest time step allowed, so a lag spike can't teleport anything
@@ -263,6 +267,8 @@ window.addEventListener('keydown', function (e) {
   if (NO_SCROLL_KEYS.includes(e.code)) e.preventDefault();
   if (!e.repeat) justPressed[e.code] = true;  // holding a key repeats keydown; ignore repeats
   keys[e.code] = true;
+  unlockAudio();   // browsers only allow sound after the player presses something
+  if (e.code === 'KeyM' && !e.repeat) toggleMute();
   // Only a press made DURING a match can charge a shot
   if (e.code === 'Space' && !e.repeat && game.screen === 'play') shootButton.held = true;
 });
@@ -332,6 +338,209 @@ function burstPressed() {
 
 
 // =====================================================================
+// 4b. SOUND - made with the Web Audio API (no sound files)
+// =====================================================================
+// Every sound is built from simple waves ("oscillators") and a bit of
+// noise, shaped by a volume envelope (quick fade in, then fade out).
+// Browsers block sound until the player presses a key, so the audio
+// system starts on the first key press. Everything is wrapped in
+// try/catch: if sound is blocked or broken, the game just stays quiet.
+const audio = {
+  ctx: null,      // the AudioContext (created on the first key press)
+  master: null,   // master volume, everything plays through this
+  noise: null,    // one second of white noise, reused for clicks and thuds
+  muted: false,
+  lastThud: 0,    // so a puck rattling along the boards doesn't spam thuds
+};
+
+function unlockAudio() {
+  try {
+    if (!audio.ctx) {
+      const AudioCtx = window.AudioContext || window.webkitAudioContext;
+      if (!AudioCtx) return;
+      audio.ctx = new AudioCtx();
+      audio.master = audio.ctx.createGain();
+      audio.master.gain.value = audio.muted ? 0 : CONFIG.VOLUME;
+      audio.master.connect(audio.ctx.destination);
+      audio.noise = makeNoiseBuffer();
+    }
+    if (audio.ctx.state === 'suspended') audio.ctx.resume();
+  } catch (err) {
+    audio.ctx = null;   // no sound, but the game keeps going
+  }
+}
+
+function toggleMute() {
+  audio.muted = !audio.muted;
+  try {
+    if (audio.master) audio.master.gain.value = audio.muted ? 0 : CONFIG.VOLUME;
+  } catch (err) { /* ignore */ }
+}
+
+function soundReady() {
+  return audio.ctx !== null && audio.ctx.state === 'running' && !audio.muted;
+}
+
+function makeNoiseBuffer() {
+  const length = audio.ctx.sampleRate;
+  const buffer = audio.ctx.createBuffer(1, length, audio.ctx.sampleRate);
+  const data = buffer.getChannelData(0);
+  for (let i = 0; i < length; i++) data[i] = Math.random() * 2 - 1;
+  return buffer;
+}
+
+// Play one wave: type 'sine'/'square'/'sawtooth'/'triangle', a frequency,
+// when to start (seconds from now), how long, and how loud.
+function playTone(type, freq, start, duration, volume, endFreq) {
+  const t = audio.ctx.currentTime + start;
+  const osc = audio.ctx.createOscillator();
+  const gain = audio.ctx.createGain();
+  osc.type = type;
+  osc.frequency.setValueAtTime(freq, t);
+  if (endFreq) osc.frequency.exponentialRampToValueAtTime(endFreq, t + duration);
+  gain.gain.setValueAtTime(0.0001, t);
+  gain.gain.exponentialRampToValueAtTime(volume, t + 0.01);       // fade in fast
+  gain.gain.exponentialRampToValueAtTime(0.0001, t + duration);   // then fade out
+  osc.connect(gain);
+  gain.connect(audio.master);
+  osc.start(t);
+  osc.stop(t + duration + 0.05);
+}
+
+// A short burst of noise through a filter: clicks, thuds, scrapes.
+function playNoise(filterType, filterFreq, duration, volume) {
+  const t = audio.ctx.currentTime;
+  const src = audio.ctx.createBufferSource();
+  src.buffer = audio.noise;
+  const filter = audio.ctx.createBiquadFilter();
+  filter.type = filterType;
+  filter.frequency.value = filterFreq;
+  const gain = audio.ctx.createGain();
+  gain.gain.setValueAtTime(volume, t);
+  gain.gain.exponentialRampToValueAtTime(0.0001, t + duration);
+  src.connect(filter);
+  filter.connect(gain);
+  gain.connect(audio.master);
+  src.start(t, Math.random() * 0.5);
+  src.stop(t + duration + 0.05);
+}
+
+// The goal horn: three buzzy notes played together (a chord), through a
+// filter to soften it, with a loud ~1.3 second envelope.
+function playGoalHorn() {
+  try {
+    if (!soundReady()) return;
+    const t = audio.ctx.currentTime;
+    const filter = audio.ctx.createBiquadFilter();
+    filter.type = 'lowpass';
+    filter.frequency.value = 1500;
+    const gain = audio.ctx.createGain();
+    gain.gain.setValueAtTime(0.0001, t);
+    gain.gain.exponentialRampToValueAtTime(0.5, t + 0.06);   // attack
+    gain.gain.setValueAtTime(0.5, t + 1.0);                  // hold
+    gain.gain.exponentialRampToValueAtTime(0.0001, t + 1.35);// release
+    filter.connect(gain);
+    gain.connect(audio.master);
+    for (const freq of [155.6, 196.0, 233.1, 311.1]) {       // an E-flat major chord
+      for (const detune of [-6, 6]) {                         // two slightly different copies = fuller sound
+        const osc = audio.ctx.createOscillator();
+        osc.type = 'sawtooth';
+        osc.frequency.value = freq;
+        osc.detune.value = detune;
+        osc.connect(filter);
+        osc.start(t);
+        osc.stop(t + 1.4);
+      }
+    }
+  } catch (err) { /* no sound */ }
+}
+
+// Referee whistle for the faceoff: a high note that wobbles fast
+function playWhistle() {
+  try {
+    if (!soundReady()) return;
+    const t = audio.ctx.currentTime;
+    const osc = audio.ctx.createOscillator();
+    const wobble = audio.ctx.createOscillator();
+    const wobbleAmount = audio.ctx.createGain();
+    const gain = audio.ctx.createGain();
+    osc.type = 'sine';
+    osc.frequency.value = 2900;
+    wobble.frequency.value = 38;
+    wobbleAmount.gain.value = 140;
+    wobble.connect(wobbleAmount);
+    wobbleAmount.connect(osc.frequency);
+    gain.gain.setValueAtTime(0.0001, t);
+    gain.gain.exponentialRampToValueAtTime(0.18, t + 0.02);
+    gain.gain.setValueAtTime(0.18, t + 0.3);
+    gain.gain.exponentialRampToValueAtTime(0.0001, t + 0.42);
+    osc.connect(gain);
+    gain.connect(audio.master);
+    osc.start(t);
+    wobble.start(t);
+    osc.stop(t + 0.45);
+    wobble.stop(t + 0.45);
+  } catch (err) { /* no sound */ }
+}
+
+// End-of-period buzzer
+function playBuzzer() {
+  try {
+    if (!soundReady()) return;
+    playTone('square', 110, 0, 1.1, 0.16);
+    playTone('square', 165, 0, 1.1, 0.1);
+  } catch (err) { /* no sound */ }
+}
+
+// Stick hits the puck: a sharp click. power 0..1 makes it louder.
+function playPuckHit(power) {
+  try {
+    if (!soundReady()) return;
+    playNoise('bandpass', 2400, 0.05, 0.25 + power * 0.45);
+    playTone('triangle', 700 + power * 500, 0, 0.05, 0.12 + power * 0.15);
+  } catch (err) { /* no sound */ }
+}
+
+// Puck slams into the boards: a low thud (louder for harder hits)
+function playBoardThud(impact) {
+  try {
+    if (!soundReady() || impact < 150) return;
+    if (audio.ctx.currentTime - audio.lastThud < 0.08) return;
+    audio.lastThud = audio.ctx.currentTime;
+    const loud = clamp(impact / 1200, 0.1, 1);
+    playTone('sine', 95, 0, 0.16, 0.35 * loud, 60);
+    playNoise('lowpass', 500, 0.1, 0.3 * loud);
+  } catch (err) { /* no sound */ }
+}
+
+// Puck rings off the metal post: "ding!"
+function playPostDing() {
+  try {
+    if (!soundReady()) return;
+    playTone('sine', 1760, 0, 0.5, 0.2);
+    playTone('sine', 2637, 0, 0.35, 0.1);
+  } catch (err) { /* no sound */ }
+}
+
+// The rival scored: two sad falling notes
+function playRivalGoal() {
+  try {
+    if (!soundReady()) return;
+    playTone('triangle', 392, 0, 0.25, 0.25);
+    playTone('triangle', 294, 0.22, 0.4, 0.25);
+  } catch (err) { /* no sound */ }
+}
+
+// Little blips for the menus
+function playMenuBlip(confirm) {
+  try {
+    if (!soundReady()) return;
+    playTone('square', confirm ? 880 : 620, 0, confirm ? 0.12 : 0.06, 0.08);
+  } catch (err) { /* no sound */ }
+}
+
+
+// =====================================================================
 // 5. HELPERS - small maths functions
 // =====================================================================
 function clamp(value, min, max) {
@@ -393,6 +602,7 @@ const game = {
   overtime: false,   // true during sudden-death overtime
   clock: 0,          // seconds left in this period
   winner: -1,        // after the match: 0 = Fins, 1 = rival, -1 = tie
+  goalMessage: '',   // the line under GOAL! (e.g. "Firas would be proud!")
   score: [0, 0],     // [Fins, opponent]
   lastGoalTeam: 0,   // which team scored last
   teams: [TEAMS[0], TEAMS[2]], // [home, rival] - the rival is picked on the team-select screen
@@ -727,11 +937,13 @@ function movePuckSafely(dt) {
     puck.x += puck.vx * h;
     puck.y += puck.vy * h;
 
-    keepInsideRink(puck, puck.radius, CONFIG.PUCK_BOARD_BOUNCE);
+    const boardHit = keepInsideRink(puck, puck.radius, CONFIG.PUCK_BOARD_BOUNCE);
+    if (boardHit > 0 && !puck.carrier) playBoardThud(boardHit);
     for (const goal of GOALS) {
       for (const wall of goal.walls) collideWithSegment(puck, puck.radius, wall, CONFIG.PUCK_NET_BOUNCE);
       for (const post of goal.posts) {
-        collideWithCircle(puck, puck.radius, post.x, post.y, CONFIG.POST_RADIUS, CONFIG.PUCK_POST_BOUNCE);
+        const postHit = collideWithCircle(puck, puck.radius, post.x, post.y, CONFIG.POST_RADIUS, CONFIG.PUCK_POST_BOUNCE);
+        if (postHit > 200) playPostDing();
       }
     }
     puckHitsGoalies();
@@ -791,6 +1003,13 @@ function checkForGoal(oldX, oldY) {
 function goalScored(team) {
   game.score[team] += 1;
   game.lastGoalTeam = team;
+  if (team === 0) {
+    game.goalMessage = 'Firas would be proud!';
+    playGoalHorn();
+  } else {
+    game.goalMessage = game.teams[1].name + ' score';
+    playRivalGoal();
+  }
   game.phase = 'goal';
   game.phaseTimer = CONFIG.GOAL_CELEBRATION_TIME;
   if (game.puck.carrier) loosePuck();
@@ -881,6 +1100,7 @@ function shoot(s, power, angle) {
   s.facing = angle;
   puck.vx = Math.cos(angle) * speed;
   puck.vy = Math.sin(angle) * speed;
+  playPuckHit(0.3 + power * 0.7);
   // Goalies need a moment to react to a new shot (see GOALIE_REACTION)
   for (const g of game.goalies) g.lookTimer = CONFIG.GOALIE_REACTION / game.teams[g.team].goalie;
 }
@@ -900,6 +1120,7 @@ function passPuck(from, to) {
   puck.vx = Math.cos(angle) * speed;
   puck.vy = Math.sin(angle) * speed;
   if (game.skaters.includes(from)) from.facing = angle;   // turn the passer's stick toward the pass
+  playPuckHit(0.25);
   game.passTarget = to;
   game.passLockUntil = game.time + CONFIG.PASS_LOCK_TIME;
   if (to.team === 0) setControlled(to);   // your control follows your pass
@@ -1021,6 +1242,7 @@ function goalieSave(g) {
   }
   // Deflect the shot at a slightly random angle, like a real rebound
   const speed = speedOf(puck);
+  playBoardThud(speed * 0.8);   // the thump of puck on pads
   const angle = Math.atan2(puck.vy, puck.vx) + randomBetween(-0.5, 0.5);
   puck.vx = Math.cos(angle) * speed;
   puck.vy = Math.sin(angle) * speed;
@@ -1156,6 +1378,7 @@ function tryToSteal(stealer, carrier) {
   if (Math.random() < chance) {
     // Poke! The puck pops loose, roughly toward the stealer
     loosePuck();
+    playPuckHit(0.15);
     carrier.noPickupTimer = 0.5;
     const angle = Math.atan2(stealer.y - puck.y, stealer.x - puck.x) + randomBetween(-0.7, 0.7);
     puck.vx = carrier.vx * 0.5 + Math.cos(angle) * 160;
@@ -1530,6 +1753,7 @@ function startFaceoff() {
 // The puck drops: a tiny random nudge so faceoffs aren't always the same
 function dropThePuck() {
   game.phase = 'live';
+  playWhistle();
   const angle = randomBetween(0, Math.PI * 2);
   game.puck.vx = Math.cos(angle) * 90;
   game.puck.vy = Math.sin(angle) * 90;
@@ -1580,6 +1804,7 @@ function updateClock(dt) {
 }
 
 function endPeriod() {
+  playBuzzer();
   if (game.puck.carrier) loosePuck();
   const lastPeriod = game.period >= CONFIG.NUM_PERIODS;
   const tied = game.score[0] === game.score[1];
@@ -1637,9 +1862,11 @@ function clockText() {
 // =====================================================================
 // Each screen has its own update (what the keys do) and draw function.
 //   title  --SPACE-->  select  --SPACE/Enter-->  play  -->  end  --SPACE-->  title
+//   title  --C-->  credits  --SPACE or C-->  title
 function update(dt) {
   game.menuTime += dt;
   if (game.screen === 'title') updateTitle();
+  else if (game.screen === 'credits') updateCredits();
   else if (game.screen === 'select') updateSelect();
   else if (game.screen === 'play') updatePlay(dt);
   else if (game.screen === 'end') updateEnd();
@@ -1656,15 +1883,37 @@ function confirmPressed() {
 }
 
 function updateTitle() {
-  if (confirmPressed()) goToScreen('select');
+  if (confirmPressed()) {
+    playMenuBlip(true);
+    goToScreen('select');
+  } else if (wasPressed('KeyC')) {
+    playMenuBlip(true);
+    goToScreen('credits');
+  }
+}
+
+function updateCredits() {
+  if (confirmPressed() || wasPressed('KeyC') || wasPressed('Escape')) {
+    playMenuBlip(false);
+    goToScreen('title');
+  }
 }
 
 function updateSelect() {
   const count = TEAMS.length - 1;   // every team except the Fins
-  if (wasPressed('ArrowUp') || wasPressed('KeyW')) game.selectIndex = (game.selectIndex + count - 1) % count;
-  if (wasPressed('ArrowDown') || wasPressed('KeyS')) game.selectIndex = (game.selectIndex + 1) % count;
+  if (wasPressed('ArrowUp') || wasPressed('KeyW')) {
+    game.selectIndex = (game.selectIndex + count - 1) % count;
+    playMenuBlip(false);
+  }
+  if (wasPressed('ArrowDown') || wasPressed('KeyS')) {
+    game.selectIndex = (game.selectIndex + 1) % count;
+    playMenuBlip(false);
+  }
   if (wasPressed('Escape')) goToScreen('title');
-  if (confirmPressed()) startGame(game.selectIndex + 1);
+  if (confirmPressed()) {
+    playMenuBlip(true);
+    startGame(game.selectIndex + 1);
+  }
 }
 
 function updatePlay(dt) {
@@ -2080,13 +2329,39 @@ function drawMatchMessages() {
     drawBigText(label, VIEW_W / 2, RINK.cy - 150, 26, COLORS.white);
     drawBigText('FACEOFF', VIEW_W / 2, RINK.cy - 105, 48, COLORS.orange);
   } else if (game.phase === 'goal') {
-    drawBigText('GOAL!', VIEW_W / 2, RINK.cy, 110, COLORS.orange);
+    drawGoalBanner();
   } else if (game.phase === 'break') {
     const tiedAfterLast = game.period >= CONFIG.NUM_PERIODS;
     drawBigText('END OF PERIOD ' + game.period, VIEW_W / 2, RINK.cy - 30, 52, COLORS.white);
     const next = tiedAfterLast ? 'Tied! Overtime: next goal wins' : 'Period ' + (game.period + 1) + ' coming up';
     drawBigText(next, VIEW_W / 2, RINK.cy + 30, 28, COLORS.orange);
   }
+}
+
+// The GOAL! banner slides in across the middle of the rink.
+// Fins goals get teal and orange and "Firas would be proud!".
+function drawGoalBanner() {
+  const finsGoal = game.lastGoalTeam === 0;
+  const shown = CONFIG.GOAL_CELEBRATION_TIME - game.phaseTimer;   // seconds since the goal
+  const slide = Math.min(1, shown / 0.25);                         // 0 -> 1 in a quarter second
+  const offset = (1 - slide) * -VIEW_W;
+  const stripe = finsGoal ? COLORS.teal : game.teams[1].color;
+
+  ctx.save();
+  ctx.translate(offset, 0);
+  ctx.fillStyle = 'rgba(8, 14, 16, 0.93)';
+  ctx.fillRect(0, RINK.cy - 85, VIEW_W, 170);
+  ctx.fillStyle = stripe;
+  ctx.fillRect(0, RINK.cy - 85, VIEW_W, 8);
+  ctx.fillRect(0, RINK.cy + 77, VIEW_W, 8);
+  if (finsGoal) {
+    ctx.fillStyle = COLORS.orange;
+    ctx.fillRect(0, RINK.cy - 75, VIEW_W, 3);
+    ctx.fillRect(0, RINK.cy + 72, VIEW_W, 3);
+  }
+  drawBigText('GOAL!', VIEW_W / 2, RINK.cy - 18, 104, finsGoal ? COLORS.orange : COLORS.white);
+  drawText(game.goalMessage, VIEW_W / 2, RINK.cy + 50, finsGoal ? 34 : 26, finsGoal ? '#5ce8ef' : '#cfd8dc');
+  ctx.restore();
 }
 
 function drawPauseOverlay() {
@@ -2105,23 +2380,128 @@ function drawControlsHelp(y) {
     'SPACE  -  hold to charge a shot, let go to shoot',
     'E  -  pass to your teammate',
     'SHIFT  -  speed burst',
-    'P  -  pause',
+    'P  -  pause          M  -  sound on/off',
   ];
   for (let i = 0; i < lines.length; i++) {
     drawText(lines[i], VIEW_W / 2, y + i * 30, 20, '#cfe9ec', 'center', FONT_TEXT);
   }
 }
 
+// Dark teal night sky fading down to the water
+function drawMenuBackground() {
+  const sky = ctx.createLinearGradient(0, 0, 0, VIEW_H);
+  sky.addColorStop(0, '#031012');
+  sky.addColorStop(1, '#0b2b30');
+  ctx.fillStyle = sky;
+  ctx.fillRect(0, 0, VIEW_W, VIEW_H);
+}
+
 function drawTitleScreen() {
-  drawBackground();
-  drawText('TEAL ICE', VIEW_W / 2, 260, 110, COLORS.teal);
+  drawMenuBackground();
+  drawWater(470);
+
+  // A shark fin glides across the water, bobbing gently, and loops around
+  const loop = 9;                                      // seconds to cross the screen
+  const t = (game.menuTime % loop) / loop;
+  const finX = -120 + t * (VIEW_W + 240);
+  const finY = 470 + Math.sin(game.menuTime * 2.2) * 3;
+  drawWake(finX, finY);
+  drawSharkFin(finX, finY, 1);
+
+  // Title, with a teal shadow and an orange stripe under it
+  drawText('TEAL ICE', VIEW_W / 2 + 6, 186, 130, COLORS.tealDark);
+  drawText('TEAL ICE', VIEW_W / 2, 180, 130, COLORS.white);
+  ctx.fillStyle = COLORS.orange;
+  ctx.fillRect(VIEW_W / 2 - 280, 262, 560, 7);
+  drawText('Made exclusively for Firas 🦈', VIEW_W / 2, 320, 34, '#7fe3e8', 'center', FONT_TEXT);
+
   if (Math.floor(game.menuTime * 2) % 2 === 0) {
-    drawText('Press SPACE to start', VIEW_W / 2, 470, 30, COLORS.white);
+    drawText('Press SPACE to start', VIEW_W / 2, 610, 34, COLORS.orange);
+  }
+  drawText('C  -  credits          M  -  sound on/off', VIEW_W / 2, 675, 18, '#9fc7cc', 'center', FONT_TEXT);
+  drawMuteIcon();
+}
+
+// Calm water: a teal band with a few moving wave lines
+function drawWater(top) {
+  const water = ctx.createLinearGradient(0, top, 0, top + 90);
+  water.addColorStop(0, '#0d5a61');
+  water.addColorStop(1, '#06363b');
+  ctx.fillStyle = water;
+  ctx.fillRect(0, top, VIEW_W, 90);
+  ctx.strokeStyle = 'rgba(160, 235, 240, 0.35)';
+  ctx.lineWidth = 2;
+  for (let row = 0; row < 3; row++) {
+    const y = top + 18 + row * 24;
+    const shift = (game.menuTime * (30 + row * 15)) % 80;
+    ctx.beginPath();
+    for (let x = -80 + shift; x < VIEW_W; x += 80) {
+      ctx.moveTo(x, y);
+      ctx.quadraticCurveTo(x + 20, y - 5, x + 40, y);
+    }
+    ctx.stroke();
   }
 }
 
+// White foam lines trailing behind the fin
+function drawWake(x, y) {
+  ctx.strokeStyle = 'rgba(255, 255, 255, 0.5)';
+  ctx.lineWidth = 2;
+  for (let i = 1; i <= 3; i++) {
+    const back = x - 40 - i * 28;
+    ctx.beginPath();
+    ctx.moveTo(x - 30, y + 2);
+    ctx.quadraticCurveTo(back + 10, y + 4 + i * 2, back, y + 6 + i * 5);
+    ctx.stroke();
+  }
+}
+
+// An original shark fin made of two curves (not any team's logo).
+// (x, y) is the middle of the fin where it meets the water.
+function drawSharkFin(x, y, size) {
+  ctx.save();
+  ctx.translate(x, y);
+  ctx.scale(size, size);
+  ctx.beginPath();
+  ctx.moveTo(38, 0);                          // front of the fin, at the water
+  ctx.quadraticCurveTo(28, -55, -18, -86);    // curved front edge up to the tip
+  ctx.quadraticCurveTo(-12, -36, -40, 0);     // hollow back edge down to the water
+  ctx.closePath();
+  const skin = ctx.createLinearGradient(-40, -86, 38, 0);
+  skin.addColorStop(0, '#41606a');
+  skin.addColorStop(1, '#1b2c31');
+  ctx.fillStyle = skin;
+  ctx.fill();
+  // A teal highlight along the front edge
+  ctx.beginPath();
+  ctx.moveTo(34, -4);
+  ctx.quadraticCurveTo(25, -52, -14, -80);
+  ctx.strokeStyle = 'rgba(0, 200, 210, 0.7)';
+  ctx.lineWidth = 3;
+  ctx.stroke();
+  ctx.restore();
+}
+
+// Small "sound off" note in the corner when muted
+function drawMuteIcon() {
+  if (!audio.muted) return;
+  drawText('SOUND OFF (M)', VIEW_W - 20, VIEW_H - 18, 14, '#9fc7cc', 'right', FONT_TEXT);
+}
+
+function drawCreditsScreen() {
+  drawMenuBackground();
+  drawWater(520);
+  drawSharkFin(VIEW_W / 2, 520 + Math.sin(game.menuTime * 2.2) * 3, 0.9);
+  drawText('CREDITS', VIEW_W / 2, 110, 56, COLORS.orange);
+  drawText('Made by Nara for Firas', VIEW_W / 2, 230, 50, COLORS.white);
+  drawText('Thanks for playing!', VIEW_W / 2, 300, 26, '#7fe3e8', 'center', FONT_TEXT);
+  drawText('Original fan project, not affiliated with the NHL, any NHL team, or EA.',
+    VIEW_W / 2, 640, 17, '#9fc7cc', 'center', FONT_TEXT);
+  drawText('Press SPACE or C to go back', VIEW_W / 2, 685, 18, COLORS.white, 'center', FONT_TEXT);
+}
+
 function drawSelectScreen() {
-  drawBackground();
+  drawMenuBackground();
   drawText('CHOOSE YOUR RIVAL', VIEW_W / 2, 70, 44, COLORS.white);
   drawText('San Jose Fins  vs  ...', VIEW_W / 2, 118, 22, COLORS.teal, 'center', FONT_TEXT);
 
@@ -2165,30 +2545,49 @@ function drawStatBar(label, value, low, high, x, y) {
 }
 
 function drawEndScreen() {
-  drawBackground();
+  drawMenuBackground();
   let headline;
-  if (game.winner === 0) headline = 'FINS WIN!';
-  else if (game.winner === 1) headline = game.teams[1].short + ' WIN';
-  else headline = 'TIE GAME';
-  drawText(headline, VIEW_W / 2, 230, 80, game.winner === 0 ? COLORS.teal : COLORS.orange);
+  let color;
+  if (game.winner === 0) {
+    headline = 'Fins win! GG Firas 🏆';
+    color = COLORS.teal;
+  } else if (game.winner === 1) {
+    headline = 'Rematch? Even sharks lose sometimes.';
+    color = COLORS.orange;
+  } else {
+    headline = "It's a tie! Rematch?";
+    color = COLORS.white;
+  }
+  drawTextToFit(headline, VIEW_W / 2, 220, 64, VIEW_W - 100, color);
   drawFinalScore(360);
   if (game.menuTime > 0.8) drawText('Press SPACE for the title screen', VIEW_W / 2, 560, 26, COLORS.white);
+}
+
+// Like drawText, but shrinks the font until the text fits in maxWidth
+function drawTextToFit(text, x, y, size, maxWidth, color) {
+  ctx.font = size + 'px ' + FONT_BIG;
+  while (size > 16 && ctx.measureText(text).width > maxWidth) {
+    size -= 2;
+    ctx.font = size + 'px ' + FONT_BIG;
+  }
+  drawText(text, x, y, size, color);
 }
 
 function drawFinalScore(y) {
   const home = game.teams[0];
   const away = game.teams[1];
-  drawJerseyDot(VIEW_W / 2 - 300, y, home);
-  drawText(home.short, VIEW_W / 2 - 200, y, 30, COLORS.white);
+  drawJerseyDot(VIEW_W / 2 - 340, y, home);
+  drawText(home.short, VIEW_W / 2 - 220, y, 30, COLORS.white);
   drawText(game.score[0] + '  -  ' + game.score[1], VIEW_W / 2, y, 56, COLORS.white);
-  drawText(away.short, VIEW_W / 2 + 200, y, 30, COLORS.white);
-  drawJerseyDot(VIEW_W / 2 + 300, y, away);
+  drawText(away.short, VIEW_W / 2 + 220, y, 30, COLORS.white);
+  drawJerseyDot(VIEW_W / 2 + 340, y, away);
   if (game.overtime) drawText('(won in overtime)', VIEW_W / 2, y + 50, 20, '#9fc7cc', 'center', FONT_TEXT);
 }
 
 function draw() {
   resetCanvasTransform();
   if (game.screen === 'title') drawTitleScreen();
+  else if (game.screen === 'credits') drawCreditsScreen();
   else if (game.screen === 'select') drawSelectScreen();
   else if (game.screen === 'end') drawEndScreen();
   else drawPlayScreen();
@@ -2212,6 +2611,7 @@ function drawPlayScreen() {
   drawHud();
   drawMatchMessages();
   if (game.paused) drawPauseOverlay();
+  drawMuteIcon();
 }
 
 
