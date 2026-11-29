@@ -6,7 +6,7 @@ A browser arcade ice-hockey game, a gift from Nara to his friend Firas (Sharks f
 
 ## Progress (build order from the spec)
 - [x] 1. Rink + one skater with slidey physics (rounded-corner boards, glide + sideways grip, SHIFT burst with cooldown ring)
-- [ ] 2. Puck, pickup, shooting, board bounces, goals and score
+- [x] 2. Puck, pickup, shooting, board bounces, goals and score (hold SPACE to charge, aim assist, nets with posts block from sides/back)
 - [ ] 3. Teammates, opponents, goalies, basic AI
 - [ ] 4. Clock, periods, faceoffs, menus
 - [ ] 5. Firas touches: title, sounds, messages, credits
