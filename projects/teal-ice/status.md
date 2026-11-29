@@ -126,3 +126,30 @@ Details are in the README.
 - Happy with the rival colours and the "Nowhere Knights" name?
 - The game is high-scoring (around 8-11 goals in a full game between equal teams) so the
   "Firas would be proud!" moment comes often. Fewer goals? Raise `GOALIE_SPEED` a little.
+
+---
+
+# v2: "NHL 27 — Firas Edition" (private version)
+
+**Plan:** `PLAN-v2.md` (approved by Nara, 29 Nov 2026) · **Nara's request:** `v2-request.md`
+**Folder:** `projects/teal-ice/v2/`. v1 in `game/` stays untouched and is the shareable version.
+
+Nara's decisions:
+- Firas starts it by double-clicking: no server, Three.js r159, and `roster.js` instead of `roster.json`.
+- Logos and sounds are added through an in-game Custom Content menu.
+- Real 5v5, and all 32 NHL teams.
+- Private only: real NHL names are used, so it must not be posted publicly.
+- v1 was uploaded to Nara's Google Drive as "Teal Ice.zip" (private link, not shared yet).
+
+| Phase | What | Status |
+|---|---|---|
+| 0 | Move house: split into files, event system, metres, 32 teams, roster.js, new title | In progress |
+| 1 | 3D rink + broadcast camera (capsule players), V toggles 2D/3D | Not started |
+| 2 | Real 5v5 + positional AI | Not started |
+| 3 | Player models + animations | Not started |
+| 4 | Audio system (mixer, reactive crowd, organ, goal song, custom sounds) | Not started |
+| 5 | Arena, crowd, effects | Not started |
+| 6 | Replays, menus, logos, polish | Not started |
+| 7 | Laptop performance pass | Not started |
+
+Rule: after each phase, Nara plays it on his laptop before the next phase starts.
