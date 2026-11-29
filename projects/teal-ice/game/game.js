@@ -21,6 +21,7 @@
 //    9d. AI        - how the computer plays
 //    10. MATCH     - faceoffs, the clock, periods, overtime, the final score
 //    10b. SCREENS  - title, team select, credits, pause, win/lose (what the keys do on each)
+//    10c. EFFECTS  - ice spray, goal celebrations, confetti, screen shake
 //    11. DRAWING   - painting the rink, players, HUD and screens
 //    12. MAIN LOOP - runs about 60 times per second
 // =====================================================================
@@ -108,6 +109,12 @@ const CONFIG = {
   GOAL_DEPTH: 34,           // how deep the net is
   POST_RADIUS: 4,
   GOAL_CELEBRATION_TIME: 2.5, // seconds between a goal and the next faceoff
+
+  // --- Effects ---
+  SHAKE_TIME: 0.45,         // how long the screen shakes after a goal
+  SHAKE_STRENGTH: 9,        // how far it shakes (pixels)
+  SPRAY_SIDEWAYS_SPEED: 90, // skidding sideways faster than this throws up ice spray
+  MAX_PARTICLES: 500,       // safety limit so old laptops stay smooth
 
   // --- Sound ---
   VOLUME: 0.6,              // 0 = silent, 1 = loudest (M mutes in the game)
@@ -603,6 +610,8 @@ const game = {
   clock: 0,          // seconds left in this period
   winner: -1,        // after the match: 0 = Fins, 1 = rival, -1 = tie
   goalMessage: '',   // the line under GOAL! (e.g. "Firas would be proud!")
+  particles: [],     // ice spray, confetti... (see EFFECTS)
+  shakeTimer: 0,     // > 0 while the screen shakes
   score: [0, 0],     // [Fins, opponent]
   lastGoalTeam: 0,   // which team scored last
   teams: [TEAMS[0], TEAMS[2]], // [home, rival] - the rival is picked on the team-select screen
@@ -665,6 +674,8 @@ function tryBurst(s) {
   // A quick shove in the facing direction makes the burst feel instant
   s.vx += Math.cos(s.facing) * CONFIG.BURST_KICK;
   s.vy += Math.sin(s.facing) * CONFIG.BURST_KICK;
+  // Ice kicked up behind the skates
+  spawnSpray(s.x, s.y, s.facing + Math.PI, 12, 160, 0.8);
   return true;
 }
 
@@ -696,6 +707,15 @@ function updateSkaterPhysics(s, dt) {
   const fy = Math.sin(s.facing);
   let forward = s.vx * fx + s.vy * fy;
   let sideways = -s.vx * fy + s.vy * fx;
+
+  // Ice spray when the blades dig in: skidding sideways in a hard turn,
+  // or pushing against your own motion to stop (a hockey stop)
+  const speedNow = speedOf(s);
+  const braking = pushing && speedNow > 150 && (s.moveX * s.vx + s.moveY * s.vy) < -0.3 * speedNow;
+  let dig = (Math.abs(sideways) - CONFIG.SPRAY_SIDEWAYS_SPEED) / 50;
+  if (braking) dig = Math.max(dig, speedNow / 150);
+  if (dig > 0) skidSpray(s, dig, dt);
+
   forward *= Math.max(0, 1 - CONFIG.GLIDE_FRICTION * dt);
   sideways *= Math.max(0, 1 - CONFIG.SIDE_FRICTION * dt);
   s.vx = forward * fx - sideways * fy;
@@ -1006,9 +1026,11 @@ function goalScored(team) {
   if (team === 0) {
     game.goalMessage = 'Firas would be proud!';
     playGoalHorn();
+    celebrate(GOALS[1], [COLORS.teal, COLORS.orange, COLORS.white]);
   } else {
     game.goalMessage = game.teams[1].name + ' score';
     playRivalGoal();
+    celebrate(GOALS[0], [game.teams[1].color, game.teams[1].stripe]);
   }
   game.phase = 'goal';
   game.phaseTimer = CONFIG.GOAL_CELEBRATION_TIME;
@@ -1101,6 +1123,7 @@ function shoot(s, power, angle) {
   puck.vx = Math.cos(angle) * speed;
   puck.vy = Math.sin(angle) * speed;
   playPuckHit(0.3 + power * 0.7);
+  spawnSpray(puck.x, puck.y, angle, 4 + Math.round(power * 8), 120 + power * 120, 0.7);
   // Goalies need a moment to react to a new shot (see GOALIE_REACTION)
   for (const g of game.goalies) g.lookTimer = CONFIG.GOALIE_REACTION / game.teams[g.team].goalie;
 }
@@ -1732,6 +1755,8 @@ function startMatch(rivalIndex) {
   game.clock = CONFIG.PERIOD_SECONDS;
   game.winner = -1;
   game.time = 0;
+  game.particles = [];
+  game.shakeTimer = 0;
   lineUpForFaceoff();
 }
 
@@ -1839,6 +1864,8 @@ function endGame() {
   else game.winner = -1;
   game.screen = 'end';
   game.menuTime = 0;
+  game.particles = [];
+  game.shakeTimer = 0;
 }
 
 // Text for the period box in the HUD
@@ -1923,9 +1950,12 @@ function updatePlay(dt) {
     return;
   }
   updateMatch(dt);
+  updateEffects(dt);
 }
 
 function updateEnd() {
+  if (game.winner === 0) dropConfetti();
+  updateEffects(1 / 60);
   // A short wait so a SPACE held from the game doesn't skip this screen
   if (game.menuTime > 0.8 && confirmPressed()) goToScreen('title');
 }
@@ -1960,6 +1990,94 @@ function lineUpForFaceoff() {
   game.controlled = game.skaters[0];
 }
 
+
+
+// =====================================================================
+// 10c. EFFECTS - ice spray, goal celebrations, confetti, screen shake
+// =====================================================================
+// A particle is a tiny dot that flies, slows down and fades away.
+// Lots of them together look like ice spray or confetti.
+function addParticle(x, y, vx, vy, life, size, color, drag) {
+  if (game.particles.length >= CONFIG.MAX_PARTICLES) return;
+  game.particles.push({ x: x, y: y, vx: vx, vy: vy, life: life, maxLife: life, size: size, color: color, drag: drag, fall: 0 });
+}
+
+// Ice-blue snow colours: a bit darker than the ice so the spray shows up
+const SPRAY_COLORS = ['#ffffff', '#a8d4e2', '#8cc2d4'];
+
+// A puff of ice shavings, fanned out around an angle
+function spawnSpray(x, y, angle, count, speed, spread) {
+  for (let i = 0; i < count; i++) {
+    const a = angle + randomBetween(-spread, spread);
+    const v = speed * randomBetween(0.4, 1.1);
+    const color = SPRAY_COLORS[Math.floor(Math.random() * SPRAY_COLORS.length)];
+    addParticle(x, y, Math.cos(a) * v, Math.sin(a) * v, randomBetween(0.3, 0.55), randomBetween(2, 3.5), color, 5);
+  }
+}
+
+// Digging the blades in: ice shavings fly off in the direction the
+// skater is sliding. "dig" says how hard (bigger = more spray).
+function skidSpray(s, dig, dt) {
+  if (Math.random() > dig * dt * 30) return;
+  const angle = Math.atan2(s.vy, s.vx);                  // the way we're sliding
+  const edgeX = s.x + Math.cos(angle) * s.radius * 0.8;   // start at the edge of the skates
+  const edgeY = s.y + Math.sin(angle) * s.radius * 0.8;
+  spawnSpray(edgeX, edgeY, angle, 3, speedOf(s) * 1.4 + 60, 0.8);   // faster than the skater, so it flies out ahead
+}
+
+// Goal! A burst of team-coloured confetti from the net, and a screen shake
+function celebrate(goal, colors) {
+  game.shakeTimer = CONFIG.SHAKE_TIME;
+  const x = goal.lineX + goal.opens * 10;
+  for (let i = 0; i < 70; i++) {
+    const a = randomBetween(0, Math.PI * 2);
+    const v = randomBetween(80, 420);
+    const color = colors[i % colors.length];
+    addParticle(x, RINK.cy, Math.cos(a) * v, Math.sin(a) * v, randomBetween(0.7, 1.4), randomBetween(3, 5.5), color, 2.2);
+  }
+}
+
+// Win screen: teal, orange and white confetti drifting down
+function dropConfetti() {
+  if (Math.random() < 0.5) {
+    const colors = [COLORS.teal, COLORS.orange, COLORS.white];
+    const color = colors[Math.floor(Math.random() * colors.length)];
+    addParticle(randomBetween(0, VIEW_W), -10, randomBetween(-30, 30), randomBetween(60, 140), 6, randomBetween(3, 6), color, 0);
+  }
+}
+
+function updateEffects(dt) {
+  game.shakeTimer = Math.max(0, game.shakeTimer - dt);
+  const list = game.particles;
+  for (let i = list.length - 1; i >= 0; i--) {
+    const p = list[i];
+    p.life -= dt;
+    if (p.life <= 0 || p.y > VIEW_H + 20) {
+      list.splice(i, 1);
+      continue;
+    }
+    p.vx *= Math.max(0, 1 - p.drag * dt);
+    p.vy *= Math.max(0, 1 - p.drag * dt);
+    p.x += p.vx * dt;
+    p.y += p.vy * dt;
+  }
+}
+
+function drawParticles() {
+  for (const p of game.particles) {
+    ctx.globalAlpha = clamp(p.life / p.maxLife * 1.5, 0, 1);
+    ctx.fillStyle = p.color;
+    ctx.fillRect(p.x - p.size / 2, p.y - p.size / 2, p.size, p.size);
+  }
+  ctx.globalAlpha = 1;
+}
+
+// Shake: a small random jump each frame that dies down
+function applyScreenShake() {
+  if (game.shakeTimer <= 0) return;
+  const strength = CONFIG.SHAKE_STRENGTH * (game.shakeTimer / CONFIG.SHAKE_TIME);
+  ctx.translate(randomBetween(-strength, strength), randomBetween(-strength, strength));
+}
 
 
 // =====================================================================
@@ -2558,6 +2676,7 @@ function drawEndScreen() {
     headline = "It's a tie! Rematch?";
     color = COLORS.white;
   }
+  drawParticles();   // confetti, if the Fins won
   drawTextToFit(headline, VIEW_W / 2, 220, 64, VIEW_W - 100, color);
   drawFinalScore(360);
   if (game.menuTime > 0.8) drawText('Press SPACE for the title screen', VIEW_W / 2, 560, 26, COLORS.white);
@@ -2595,6 +2714,8 @@ function draw() {
 
 function drawPlayScreen() {
   drawBackground();
+  ctx.save();
+  applyScreenShake();   // the rink and players shake; the scoreboard stays still
   drawRink();
   // A loose puck is drawn under the nets (so in a net it sits under the
   // mesh); a carried puck is drawn on top of the stick so you can see it.
@@ -2607,7 +2728,9 @@ function drawPlayScreen() {
   for (const g of game.goalies) drawGoalie(g);
   for (const s of game.skaters) drawSkater(s);
   if (carried) drawPuck();
+  drawParticles();
   for (const s of game.skaters) drawPowerBar(s);
+  ctx.restore();
   drawHud();
   drawMatchMessages();
   if (game.paused) drawPauseOverlay();
