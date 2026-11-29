@@ -5,25 +5,25 @@
 //  works offline: just double-click index.html.
 //
 //  How this file is organised (read it top to bottom):
-//     1. CONFIG    - numbers you can change to tune the game
-//     1b. TEAMS    - team names, colours and skill levels
-//     2. RINK      - the size and shape of the rink
-//     3. CANVAS    - setting up the drawing area (and making it sharp)
-//     4. INPUT     - reading the keyboard
-//     4b. SOUND    - horn, whistle, clicks... made with Web Audio (no sound files)
-//     5. HELPERS   - small maths functions used everywhere
-//     6. GAME STATE- the one object that holds everything
-//     7. SKATERS   - creating skaters and moving them on the ice
-//     8. WALLS     - bouncing off the boards, the nets and the posts
-//     9. PUCK      - carrying, picking up, shooting, passing, scoring
-//    9b. GOALIES   - sliding in the crease, saves, covering the puck
-//    9c. CONTROL   - which Fins skater you control, stealing, bumping
-//    9d. AI        - how the computer plays
-//    10. MATCH     - faceoffs, the clock, periods, overtime, the final score
-//    10b. SCREENS  - title, team select, credits, pause, win/lose (what the keys do on each)
-//    10c. EFFECTS  - ice spray, goal celebrations, confetti, screen shake
-//    11. DRAWING   - painting the rink, players, HUD and screens
-//    12. MAIN LOOP - runs about 60 times per second
+//    1. CONFIG     - numbers you can change to tune the game
+//    2. TEAMS      - team names, colours and skill levels
+//    3. RINK       - the size and shape of the rink
+//    4. CANVAS     - setting up the drawing area (and making it sharp)
+//    5. INPUT      - reading the keyboard
+//    6. SOUND      - horn, whistle, clicks... made with Web Audio (no sound files)
+//    7. HELPERS    - small maths functions used everywhere
+//    8. GAME STATE - the one object that holds everything
+//    9. SKATERS    - creating skaters and moving them on the ice
+//   10. WALLS      - bouncing off the boards, the nets and the posts
+//   11. PUCK       - carrying, picking up, shooting, passing, scoring
+//   12. GOALIES    - sliding in the crease, saves, covering the puck
+//   13. CONTROL    - which Fins skater you control, stealing, bumping
+//   14. AI         - how the computer plays
+//   15. MATCH      - faceoffs, the clock, periods, overtime, the final score
+//   16. SCREENS    - title, team select, credits, pause, win/lose (what the keys do on each)
+//   17. EFFECTS    - ice spray, goal celebrations, confetti, screen shake
+//   18. DRAWING    - painting the rink, players, HUD and screens
+//   19. MAIN LOOP  - runs about 60 times per second
 // =====================================================================
 
 'use strict';
@@ -125,7 +125,7 @@ const CONFIG = {
 
 
 // =====================================================================
-// 1b. TEAMS - names, colours and skill levels
+// 2. TEAMS - names, colours and skill levels
 // =====================================================================
 // TEAMS[0] is always the home team: you. The others are the rivals you
 // pick on the team-select screen. Their stats make them Easy/Medium/Hard.
@@ -152,7 +152,7 @@ const TEAMS = [
 
 
 // =====================================================================
-// 2. RINK - the size and shape of the rink
+// 3. RINK - the size and shape of the rink
 // =====================================================================
 // The game is always drawn at 1280 x 720 "logical" pixels, then scaled
 // to fit the window. The top 90 pixels are for the scoreboard.
@@ -221,7 +221,7 @@ const COLORS = {
 
 
 // =====================================================================
-// 3. CANVAS - setting up the drawing area
+// 4. CANVAS - setting up the drawing area
 // =====================================================================
 const canvas = document.getElementById('game');
 const ctx = canvas.getContext('2d');
@@ -252,7 +252,7 @@ resizeCanvas();
 
 
 // =====================================================================
-// 4. INPUT - reading the keyboard
+// 5. INPUT - reading the keyboard
 // =====================================================================
 // We use e.code (the physical key, like "KeyW") instead of e.key, so the
 // controls work the same on any keyboard layout.
@@ -345,7 +345,7 @@ function burstPressed() {
 
 
 // =====================================================================
-// 4b. SOUND - made with the Web Audio API (no sound files)
+// 6. SOUND - made with the Web Audio API (no sound files)
 // =====================================================================
 // Every sound is built from simple waves ("oscillators") and a bit of
 // noise, shaped by a volume envelope (quick fade in, then fade out).
@@ -548,7 +548,7 @@ function playMenuBlip(confirm) {
 
 
 // =====================================================================
-// 5. HELPERS - small maths functions
+// 7. HELPERS - small maths functions
 // =====================================================================
 function clamp(value, min, max) {
   return Math.max(min, Math.min(max, value));
@@ -595,7 +595,7 @@ function turnToward(current, target, maxStep) {
 
 
 // =====================================================================
-// 6. GAME STATE - the one object that holds everything
+// 8. GAME STATE - the one object that holds everything
 // =====================================================================
 const game = {
   screen: 'title',   // which screen: 'title', 'select', 'play', 'end' (see SCREENS)
@@ -630,7 +630,7 @@ window.game = game;
 
 
 // =====================================================================
-// 7. SKATERS - creating skaters and moving them on the ice
+// 9. SKATERS - creating skaters and moving them on the ice
 // =====================================================================
 function makeSkater(team, x, y, facing) {
   return {
@@ -753,7 +753,7 @@ function stickPoint(s) {
 
 
 // =====================================================================
-// 8. WALLS - bouncing off the boards, the nets and the posts
+// 10. WALLS - bouncing off the boards, the nets and the posts
 // =====================================================================
 // The rink is a rectangle with rounded corners. In a corner, the wall is
 // part of a circle, so we check the distance from that circle's centre.
@@ -863,7 +863,7 @@ function collideWithCircle(obj, radius, cx, cy, circleRadius, bounce) {
 
 
 // =====================================================================
-// 9. PUCK - carrying, picking up, shooting, scoring
+// 11. PUCK - carrying, picking up, shooting, scoring
 // =====================================================================
 function makePuck(x, y) {
   return {
@@ -1170,7 +1170,7 @@ function updateShooting(s, dt) {
 
 
 // =====================================================================
-// 9b. GOALIES - sliding in the crease, saves, covering the puck
+// 12. GOALIES - sliding in the crease, saves, covering the puck
 // =====================================================================
 // A goalie only slides up and down in front of the net. Every so often
 // (its reaction time) it looks at the puck and picks a spot to slide to,
@@ -1291,7 +1291,7 @@ function goalieClear(g) {
 
 
 // =====================================================================
-// 9c. CONTROL - which Fins skater you control, stealing, bumping
+// 13. CONTROL - which Fins skater you control, stealing, bumping
 // =====================================================================
 function setControlled(s) {
   if (game.controlled === s) return;
@@ -1411,7 +1411,7 @@ function tryToSteal(stealer, carrier) {
 
 
 // =====================================================================
-// 9d. AI - how the computer plays
+// 14. AI - how the computer plays
 // =====================================================================
 // Every computer skater "thinks" a few times per second (more often for
 // aggressive teams, like a quicker reaction time). Thinking picks a spot
@@ -1722,7 +1722,7 @@ function pathHitsNet(x1, y1, x2, y2, goal) {
 
 
 // =====================================================================
-// 10. MATCH - faceoffs, the clock, periods, overtime, the final score
+// 15. MATCH - faceoffs, the clock, periods, overtime, the final score
 // =====================================================================
 // A match goes through these phases, over and over:
 //   'faceoff' - everyone frozen on their spots, "FACEOFF" shows
@@ -1885,7 +1885,7 @@ function clockText() {
 
 
 // =====================================================================
-// 10b. SCREENS - title, team select, pause, win/lose
+// 16. SCREENS - title, team select, credits, pause, win/lose
 // =====================================================================
 // Each screen has its own update (what the keys do) and draw function.
 //   title  --SPACE-->  select  --SPACE/Enter-->  play  -->  end  --SPACE-->  title
@@ -1993,7 +1993,7 @@ function lineUpForFaceoff() {
 
 
 // =====================================================================
-// 10c. EFFECTS - ice spray, goal celebrations, confetti, screen shake
+// 17. EFFECTS - ice spray, goal celebrations, confetti, screen shake
 // =====================================================================
 // A particle is a tiny dot that flies, slows down and fades away.
 // Lots of them together look like ice spray or confetti.
@@ -2081,7 +2081,7 @@ function applyScreenShake() {
 
 
 // =====================================================================
-// 11. DRAWING - painting the rink, players, HUD and screens
+// 18. DRAWING - painting the rink, players, HUD and screens
 // =====================================================================
 const FONT_BIG = '"Arial Black", "Arial Bold", Impact, sans-serif';
 const FONT_TEXT = 'Arial, Helvetica, sans-serif';
@@ -2739,7 +2739,7 @@ function drawPlayScreen() {
 
 
 // =====================================================================
-// 12. MAIN LOOP - runs about 60 times per second
+// 19. MAIN LOOP - runs about 60 times per second
 // =====================================================================
 let lastFrameTime = performance.now();
 
