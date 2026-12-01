@@ -255,10 +255,11 @@ What was built:
 How it was tested (headless Chromium, 1280x720, scripts in the scratchpad):
 - Full flow in 3D mode with real keys (title, credits, team select through all 31 rivals,
   game, skate/shoot/pass/burst, pause, goal, result, title): 42 checks pass.
-- Up is up: holding W moved your skater 89 px up the screen, S down, D right, A left.
-- Camera: over 1,800 steps of computer play, the camera's x followed the puck's x with a
-  correlation of 0.98, never went past ±12.5 m, and stayed on average 0.5 m from the
-  (clamped) puck position.
+- Up is up: holding W for 0.6 s moved your skater 50-100 px up the screen, S down,
+  D right, A left (checked twice).
+- Camera: in two runs of computer play (900 and 1,800 steps), the camera's x followed the
+  puck's x with a correlation of 0.98, never went past ±12.5 m, and stayed on average
+  0.4-0.5 m from the (clamped) puck position.
 - Screenshots: puck at the left end, centre and right end, a natural 3D goal, the goal
   banner, the power bar, V to 2D and back, title and team select.
 - Same match whether drawn in 3D at 20 fps or 2D at 60 fps: identical positions and score
@@ -266,14 +267,20 @@ How it was tested (headless Chromium, 1280x720, scripts in the scratchpad):
 - Fallbacks: with WebGL switched off, and with `three.min.js` missing, the game starts in
   Classic 2D with one `console.info` line and zero errors; V then shows "3D is not
   available on this computer". A saved "2D" choice is remembered.
-- Full computer-vs-computer match in 3D through the real game loop: (test still running at this checkpoint)
+- Full computer-vs-computer match in 3D through the real game loop (requestAnimationFrame,
+  3 × 2:00, Sharks vs Carolina, HARD): reached the result screen, 5-11, in 517 s of
+  real time. 25,926 game steps + 85 s of dropped catch-up time = exactly the real time.
+  Zero errors.
 - Console: zero errors and zero warnings from the game. Headless Chromium itself prints
   4 "GPU stall due to ReadPixels" driver messages whenever any WebGL canvas is on screen.
   A bare test page that only clears a WebGL canvas prints the same 4, so they come from
   headless software rendering, not from the game; a real laptop GPU doesn't print them.
-- FPS in headless: about 11 FPS (software rendering, no GPU), so it says nothing about a
-  real laptop. At 11 FPS the game hits its catch-up limit (5 steps per frame) and runs a
-  bit slower than real time instead of jumping.
+- FPS in headless: about 11 FPS in 3D (6-12), 53 FPS on the 2D menus. That is software
+  rendering with no GPU, so it says nothing about a real laptop. At 11 FPS the game hits
+  its catch-up limit (5 steps per frame) and runs a bit slower than real time instead of
+  jumping.
+- Laptop window 1366x657 at 1x and 2x pixel density: both canvases fill the 16:9 area, no
+  scrollbars, 3D drawn at full sharpness (2336x1314 pixels at 2x).
 - `git diff projects/teal-ice/game` is empty: v1 untouched.
 
 ### Questions for Nara (Phase 1)
@@ -283,6 +290,8 @@ How it was tested (headless Chromium, 1280x720, scripts in the scratchpad):
 - **Camera:** it looks down about 39° and shows about 44 m of the 61 m rink. Want it
   closer (bigger players, less rink) or wider? The numbers are at the top of
   `src/render3d/camera.js`.
+- The shot power bar is drawn on the see-through 2D layer, just above your skater's head
+  (the plan allowed "HTML or a sprite"; this is the same idea and reuses the 2D drawing).
 - The arena outside the rink is plain dark for now. Crowd, glass, lights and ads come in
   Phase 5; real player models in Phase 3.
 - The puck is drawn 24 cm wide (a real one is 7.6 cm) so you can follow it from the TV
@@ -302,6 +311,8 @@ How it was tested (headless Chromium, 1280x720, scripts in the scratchpad):
   `render3d/players.js`), and the ring follows `game.controlled`, so 10 skaters need no
   render changes. 10 capsule skaters is about 100 small meshes: fine for now. Phase 3's
   models may need merging.
+- On 2x screens the 3D is drawn at 2x (`resize3d` in `render3d/scene.js`). If laptops
+  struggle, Phase 7 can lower that.
 - The minimap (N) can reuse `paintOnOtherCanvas()` (render2d/view.js), which already draws
   the 2D rink onto another canvas at any size.
 - Testing approach that worked: run `updateMatch(1/60)` in a loop inside the page for
