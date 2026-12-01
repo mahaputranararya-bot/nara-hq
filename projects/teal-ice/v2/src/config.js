@@ -133,11 +133,11 @@ const CONFIG = {
   // Easy / Medium / Hard teams.
   RATINGS: {
     points:     [50,   60,   75,   90,   99],
-    speed:      [0.94, 0.96, 0.99, 1.00, 1.01],  // skating speed (1 = normal)       <- "speed" rating
+    speed:      [0.94, 0.96, 1.00, 1.00, 1.01],  // skating speed (1 = normal)       <- "speed" rating
     shotPower:  [0.87, 0.92, 1.00, 1.03, 1.05],  // how hard they shoot (1 = normal) <- "shooting" rating
     accuracy:   [0.57, 0.66, 0.80, 0.83, 0.86],  // computer aim (0 = wild, 1 = perfect) <- "shooting"
     goalie:     [0.85, 0.90, 1.00, 1.02, 1.04],  // goalie quickness (1 = normal)    <- "goalie" rating
-    aggression: [0.30, 0.40, 0.55, 0.70, 0.78],  // how hard the computer chases, pokes and shoots
+    aggression: [0.30, 0.40, 0.62, 0.68, 0.76],  // how hard the computer chases, pokes and shoots
                                                  //   <- the average of the three ratings ("overall")
   },
   EASY_BELOW: 70,           // overall rating below this = EASY

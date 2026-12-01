@@ -127,9 +127,9 @@ function drawControlsHelp(y) {
   const lines = [
     'WASD / arrow keys  -  skate',
     'SPACE  -  hold to charge a shot, let go to shoot',
-    'E  -  pass to your teammate',
+    'E  -  pass (to the best teammate the way you point)',
     'SHIFT  -  speed burst',
-    'P  -  pause       M  -  sound on/off       V  -  3D / Classic 2D view',
+    'P  -  pause     M  -  sound on/off     V  -  3D / Classic 2D     N  -  minimap',
   ];
   for (let i = 0; i < lines.length; i++) {
     drawText(lines[i], VIEW_W / 2, y + i * 30, 20, '#cfe9ec', 'center', FONT_TEXT);

@@ -66,6 +66,7 @@
 //    menuBack     back to the previous menu   {}            -> blip
 //    muteToggle   M was pressed               {}            (the sound system mutes/unmutes)
 //    viewToggle   V was pressed               {}            (switch 3D view <-> Classic 2D view, views.js)
+//    minimapToggle N was pressed              {}            (show/hide the minimap, render2d/minimap.js)
 //    focusLost    the window lost focus or the tab was hidden  {}  (the match auto-pauses)
 //
 //  Things the game does NOT announce (read them from NHL.game instead,
@@ -80,7 +81,8 @@ NHL.events = {
     'gameStart', 'faceoff', 'puckDrop', 'periodEnd', 'periodStart', 'goal', 'gameEnd',
     'pause', 'resume',
     'puckHit', 'shot', 'pass', 'steal', 'pickup', 'burst', 'boardHit', 'post', 'save', 'goaliePoke',
-    'screenChange', 'menuMove', 'menuSelect', 'menuBack', 'muteToggle', 'viewToggle', 'focusLost',
+    'screenChange', 'menuMove', 'menuSelect', 'menuBack', 'muteToggle', 'viewToggle', 'minimapToggle',
+    'focusLost',
   ],
 
   listeners: {},  // name -> list of functions

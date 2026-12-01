@@ -8,13 +8,14 @@
 //      2. renders the 3D picture on the bottom canvas;
 //      3. draws the OVERLAY on the top canvas (which is see-through):
 //         the scoreboard, FACEOFF / GOAL! / period messages, the shot
-//         power bar above your skater, the pause screen and the
-//         "sound off" note. These are the same drawing functions the 2D
+//         power bar above your skater, the minimap (N), the pause screen
+//         and the "sound off" note. These are the same drawing functions the 2D
 //         view uses (render2d/hud.js).
 //    It only READS the game; drawing never changes the match.
 //
 //  Provides: start3dWorld, draw3d, projectToScreen
-//  Needs:    everything else in src/render3d, render2d (ctx, hud.js),
+//  Needs:    everything else in src/render3d, render2d (ctx, hud.js,
+//            minimap.js),
 //            game, CONFIG, COLORS
 // =====================================================================
 
@@ -80,6 +81,7 @@ function draw3d(alpha, dt) {
   resetCanvasTransform();
   ctx.clearRect(0, 0, VIEW_W, VIEW_H);
   for (const s of game.skaters) drawPowerBar3d(s, alpha);
+  drawMinimap(alpha);   // N shows / hides it (render2d/minimap.js)
   drawHud();
   drawMatchMessages();
   if (game.paused) drawPauseOverlay();
