@@ -129,7 +129,7 @@ function drawControlsHelp(y) {
     'SPACE  -  hold to charge a shot, let go to shoot',
     'E  -  pass to your teammate',
     'SHIFT  -  speed burst',
-    'P  -  pause          M  -  sound on/off',
+    'P  -  pause       M  -  sound on/off       V  -  3D / Classic 2D view',
   ];
   for (let i = 0; i < lines.length; i++) {
     drawText(lines[i], VIEW_W / 2, y + i * 30, 20, '#cfe9ec', 'center', FONT_TEXT);

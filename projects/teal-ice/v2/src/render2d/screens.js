@@ -51,7 +51,7 @@ function drawTitleScreen() {
   if (Math.floor(game.menuTime * 2) % 2 === 0) {
     drawText('Press SPACE to start', VIEW_W / 2, 610, 34, COLORS.orange);
   }
-  drawText('C  -  credits          M  -  sound on/off', VIEW_W / 2, 675, 18, '#9fc7cc', 'center', FONT_TEXT);
+  drawText('C  -  credits          M  -  sound on/off          V  -  3D / Classic 2D view', VIEW_W / 2, 675, 18, '#9fc7cc', 'center', FONT_TEXT);
   drawMuteIcon();
 }
 
@@ -214,7 +214,7 @@ function drawSelectScreen(dt) {
 
   drawText('Arrow keys / WASD to choose,  SPACE or Enter to play,  Esc to go back',
     VIEW_W / 2, 612, 19, COLORS.white, 'center', FONT_TEXT);
-  drawText('In the game:  WASD skate  |  hold SPACE shoot  |  E pass  |  SHIFT burst  |  P pause',
+  drawText('In the game:  WASD skate  |  hold SPACE shoot  |  E pass  |  SHIFT burst  |  P pause  |  V view',
     VIEW_W / 2, 645, 16, '#9fc7cc', 'center', FONT_TEXT);
   drawDataStatus(692);
 }

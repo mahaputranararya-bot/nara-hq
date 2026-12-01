@@ -72,8 +72,8 @@ function tick(now) {
   if (game.screen === 'play' && !game.paused) updateEffects(lookDt);
   else if (game.screen === 'end') updateConfetti(lookDt);
 
-  // Draw, blending between the last two steps
-  draw2d(loop.accumulator / STEP, lookDt);
+  // Draw (3D or Classic 2D, see views.js), blending between the last two steps
+  drawFrame(loop.accumulator / STEP, lookDt);
   loop.frames += 1;
 }
 
@@ -99,6 +99,7 @@ NHL.loop = { state: loop, tick: tick, start: startLoop, stop: stopLoop, STEP: ST
 // --- Start the game ---
 prepareTeams();                     // check data/teams.js and roster.js
 startMatch(NHL.RIVALS[0].code);     // a match in the background so everything exists
+startViews();                       // 3D if this computer can, otherwise Classic 2D
 game.screen = 'title';
 game.menuTime = 0;
 startLoop();

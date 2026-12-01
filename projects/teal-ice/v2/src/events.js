@@ -10,8 +10,8 @@
 //    Any other part of the game can LISTEN for it:
 //        NHL.events.on('goal', function (data) { playGoalHorn(); });
 //
-//    Right now the sounds (src/audio) and the 2D effects (ice spray,
-//    screen shake) listen. Later phases will add the crowd, the camera,
+//    Right now the sounds (src/audio), the effects (ice spray, screen
+//    shake) and the 3D view (src/render3d) listen. Later phases will add the crowd, the camera,
 //    the jumbotron and the goal replay, all listening to the same events,
 //    without touching the game logic again.
 //
@@ -65,6 +65,7 @@
 //    menuSelect   a menu choice was made      {}            -> higher blip
 //    menuBack     back to the previous menu   {}            -> blip
 //    muteToggle   M was pressed               {}            (the sound system mutes/unmutes)
+//    viewToggle   V was pressed               {}            (switch 3D view <-> Classic 2D view, views.js)
 //    focusLost    the window lost focus or the tab was hidden  {}  (the match auto-pauses)
 //
 //  Things the game does NOT announce (read them from NHL.game instead,
@@ -79,7 +80,7 @@ NHL.events = {
     'gameStart', 'faceoff', 'puckDrop', 'periodEnd', 'periodStart', 'goal', 'gameEnd',
     'pause', 'resume',
     'puckHit', 'shot', 'pass', 'steal', 'pickup', 'burst', 'boardHit', 'post', 'save', 'goaliePoke',
-    'screenChange', 'menuMove', 'menuSelect', 'menuBack', 'muteToggle', 'focusLost',
+    'screenChange', 'menuMove', 'menuSelect', 'menuBack', 'muteToggle', 'viewToggle', 'focusLost',
   ],
 
   listeners: {},  // name -> list of functions

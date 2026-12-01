@@ -12,8 +12,12 @@
 //    The game is always drawn at 1280 x 720 "logical" pixels, then
 //    scaled to fit the window. The top 87 pixels are the scoreboard.
 //
+//    paintOnOtherCanvas() lets the 3D view borrow these drawing functions
+//    to paint the rink lines onto the 3D ice (src/render3d/rink.js).
+//
 //  Provides: canvas, ctx, VIEW_W, VIEW_H, VIEW2D, worldToScreen, toPixels,
-//            resizeCanvas, resetCanvasTransform, FONT_BIG, FONT_TEXT,
+//            resizeCanvas, resetCanvasTransform, paintOnOtherCanvas,
+//            FONT_BIG, FONT_TEXT,
 //            drawText, drawBigText, drawTextToFit, roundedRectPath,
 //            fillCircle, strokeCircle, drawJerseyDot
 //  Needs:    COLORS (config.js)
@@ -22,7 +26,8 @@
 'use strict';
 
 const canvas = document.getElementById('game');
-const ctx = canvas.getContext('2d');
+// "let", not "const": paintOnOtherCanvas() below swaps it for a moment.
+let ctx = canvas.getContext('2d');
 
 const VIEW_W = 1280;
 const VIEW_H = 720;
@@ -53,8 +58,10 @@ function resizeCanvas() {
   const scale = Math.min(window.innerWidth / VIEW_W, window.innerHeight / VIEW_H);
   const cssWidth = Math.floor(VIEW_W * scale);
   const cssHeight = Math.floor(VIEW_H * scale);
-  canvas.style.width = cssWidth + 'px';
-  canvas.style.height = cssHeight + 'px';
+  // The stage holds this canvas and the 3D canvas; both fill it (style.css)
+  const stage = document.getElementById('stage') || canvas;
+  stage.style.width = cssWidth + 'px';
+  stage.style.height = cssHeight + 'px';
 
   const dpr = window.devicePixelRatio || 1;
   canvas.width = Math.round(cssWidth * dpr);
@@ -69,6 +76,31 @@ function resetCanvasTransform() {
 
 window.addEventListener('resize', resizeCanvas);
 resizeCanvas();
+
+// Run drawFn with every 2D drawing helper pointed at ANOTHER canvas.
+// The whole rink is scaled so that it is "rinkPixels" wide and its top-left
+// corner (RINK.left, RINK.top) lands at (0, 0) of that canvas.
+// Line widths grow with the scale, so the picture looks exactly like the
+// 2D view, only bigger. Afterwards everything is put back.
+function paintOnOtherCanvas(otherCtx, rinkPixels, drawFn) {
+  const saved = { ctx: ctx, scale: VIEW2D.scale, cx: VIEW2D.cx, cy: VIEW2D.cy };
+  const k = rinkPixels / (RINK.length * VIEW2D.scale);   // how much bigger than the 2D view
+  ctx = otherCtx;
+  // In "2D view pixels", put the rink's top-left corner at (0, 0)
+  VIEW2D.cx = -RINK.left * VIEW2D.scale;
+  VIEW2D.cy = -RINK.top * VIEW2D.scale;
+  ctx.save();
+  ctx.setTransform(k, 0, 0, k, 0, 0);
+  try {
+    drawFn();
+  } finally {
+    ctx.restore();
+    ctx = saved.ctx;
+    VIEW2D.scale = saved.scale;
+    VIEW2D.cx = saved.cx;
+    VIEW2D.cy = saved.cy;
+  }
+}
 
 
 // ---------------------------------------------------------------------

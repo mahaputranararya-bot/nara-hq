@@ -9,8 +9,15 @@
   <link rel="stylesheet" href="style.css">
 </head>
 <body>
-  <!-- The whole game is drawn on this one canvas -->
-  <canvas id="game" width="1280" height="720" aria-label="NHL 27 Firas Edition hockey game"></canvas>
+  <!-- Two canvases on top of each other:
+       - "view3d" (bottom): the 3D rink, drawn by src/render3d with Three.js.
+       - "game"   (top):    the menus, the scoreboard and messages, and the whole
+                            "Classic" 2D view. During a 3D match it is see-through
+                            except for the scoreboard. -->
+  <div id="stage">
+    <canvas id="view3d" aria-hidden="true"></canvas>
+    <canvas id="game" width="1280" height="720" aria-label="NHL 27 Firas Edition hockey game"></canvas>
+  </div>
   <noscript>NHL 27 — Firas Edition needs JavaScript turned on.</noscript>
 
   <!--
@@ -65,10 +72,23 @@
   <script src="src/render2d/screens.js"></script>
   <script src="src/render2d/frame.js"></script>
 
-  <!-- 7. What the keys do on each screen -->
+  <!-- 7. The 3D view. lib/three.min.js is Three.js r159, the last version that
+          still works as a plain script (so double-click keeps working). If the
+          computer can't do 3D, the game uses the Classic 2D view instead. -->
+  <script src="lib/three.min.js"></script>
+  <script src="src/render3d/scene.js"></script>
+  <script src="src/render3d/rink.js"></script>
+  <script src="src/render3d/nets.js"></script>
+  <script src="src/render3d/players.js"></script>
+  <script src="src/render3d/effects.js"></script>
+  <script src="src/render3d/camera.js"></script>
+  <script src="src/render3d/frame.js"></script>
+  <script src="src/views.js"></script>
+
+  <!-- 8. What the keys do on each screen -->
   <script src="src/ui/screens.js"></script>
 
-  <!-- 8. Start! (the main loop) -->
+  <!-- 9. Start! (the main loop) -->
   <script src="src/main.js"></script>
 </body>
 </html>

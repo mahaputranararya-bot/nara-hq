@@ -41,6 +41,7 @@ window.addEventListener('keydown', function (e) {
   repeatPressed[e.code] = true;
   keys[e.code] = true;
   if (e.code === 'KeyM' && !e.repeat) NHL.events.emit('muteToggle');
+  if (e.code === 'KeyV' && !e.repeat) NHL.events.emit('viewToggle');
   // Only a press made DURING a match can charge a shot
   if (e.code === 'Space' && !e.repeat && game.screen === 'play') shootButton.held = true;
 });

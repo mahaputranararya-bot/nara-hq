@@ -1,6 +1,6 @@
 /* NHL 27 — Firas Edition - page styling.
-   The game itself is drawn on the canvas by the files in src/.
-   This file only centres the canvas on a dark background.
+   The game itself is drawn on the two canvases by the files in src/.
+   This file only centres them on a dark background and stacks them.
    (Phase 6 adds the HTML menus and scoreboard styles here.) */
 
 html,
@@ -18,11 +18,28 @@ body {
   justify-content: center; /* centre the canvas left/right */
 }
 
-canvas {
-  display: block;
+/* The stage holds both canvases. Its on-screen size is set by
+   src/render2d/view.js (resizeCanvas) so the game keeps its 16:9 shape
+   on any window size. */
+#stage {
+  position: relative;
   background: #071214;
-  /* The on-screen size is set by src/render2d/view.js (resizeCanvas) so the game
-     keeps its 16:9 shape on any window size. */
+}
+
+/* Both canvases fill the stage exactly, one on top of the other */
+#stage canvas {
+  display: block;
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 100%;
+  height: 100%;
+}
+
+/* The top canvas (menus, scoreboard, Classic 2D view) is see-through, so
+   the 3D view underneath shows wherever nothing is drawn. */
+#game {
+  background: transparent;
 }
 
 noscript {
