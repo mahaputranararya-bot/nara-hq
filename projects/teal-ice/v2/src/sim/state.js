@@ -35,10 +35,11 @@ const game = {
   lastGoalTeam: 0,   // which team scored last
   lastScorer: null,  // the skater who scored last (or null)
   teams: [null, null], // [home, rival]: team objects from NHL.TEAMS (see sim/teams.js)
-  skaters: [],       // the four skaters (two per team)
+  skaters: [],       // the ten skaters: 5 Sharks (LW, C, RW, LD, RD), then 5 rivals
+  plans: [null, null], // each team's "coach" plan: who presses, etc. (sim/tactics.js)
   goalies: [],       // [Sharks goalie, rival goalie]
   controlled: null,  // the Sharks skater the keyboard is moving
-  lastSwitchTime: 0, // when control last jumped to the other Sharks skater
+  lastSwitchTime: 0, // when control last jumped to another Sharks skater
   passTarget: null,  // who the last pass was meant for
   passLockUntil: 0,  // keep control on the pass receiver until this time
   autoPlay: false,   // testing only: lets the computer play for you too

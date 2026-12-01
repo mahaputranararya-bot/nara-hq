@@ -123,7 +123,7 @@ const CONFIG = {
 
   // --- Computer players ---
   AI_SHOOT_RANGE: 16.6,     // the AI shoots when about this close to the goal (and has an angle)
-  AI_AIM_ERROR: 0.14,       // biggest aiming mistake (radians) for a team with accuracy 0.
+  AI_AIM_ERROR: 0.30,       // biggest aiming mistake (radians) for a team with accuracy 0.
                             // GOAL-SIZED: v1 used 0.6 with its 2.7x wider goal.
 
   // --- Team ratings (data/teams.js) -> game numbers ---

@@ -13,21 +13,38 @@
 //      'break'   - between periods; then 'faceoff' for the next period
 //      'over'    - the match has ended (the result screen shows)
 //
-//  Provides: FACEOFF_SPOTS, NO_COMMAND, startMatch, startFaceoff,
+//  Provides: FACEOFF_LINEUP, FACEOFF_SPOTS, NO_COMMAND, startMatch, startFaceoff,
 //            dropThePuck, updateMatch, updateClock, endPeriod,
 //            startNextPeriod, afterGoal, endGame, lineUpForFaceoff,
 //            rememberPositions
-//  Needs:    everything else in src/sim, NHL.events, NHL.rng
+//  Needs:    everything else in src/sim (tactics.js for teamPoint and
+//            updateTactics), NHL.events, NHL.rng
 // =====================================================================
 
 'use strict';
 
-// Where everyone lines up for a faceoff at centre ice (metres).
-// [team][0] is the centre (takes the faceoff), [team][1] the winger.
-const FACEOFF_SPOTS = [
-  [{ x: RINK.cx - 2.49, y: RINK.cy }, { x: RINK.cx - 9.85, y: RINK.cy + 6.74 }],
-  [{ x: RINK.cx + 2.49, y: RINK.cy }, { x: RINK.cx + 9.85, y: RINK.cy - 6.74 }],
-];
+// Where everyone lines up for a faceoff at centre ice, by position, in
+// the team's own directions (see tactics.js): u = metres toward the goal
+// the team attacks (negative = their own half), v = metres to the team's
+// left. The centres face off at the dot, the wingers stand just outside
+// the centre circle (4.57 m) beside them, and the defence wait back near
+// their own blue line.
+const FACEOFF_LINEUP = {
+  C:  { u: -1.9,  v: 0 },
+  LW: { u: -2.6,  v: 5.2 },
+  RW: { u: -2.6,  v: -5.2 },
+  LD: { u: -10.5, v: 4.0 },
+  RD: { u: -10.5, v: -4.0 },
+};
+
+// The same spots in rink metres: FACEOFF_SPOTS[team][i] is the spot of
+// the i-th skater in team.lineup.skaters (LW, C, RW, LD, RD).
+const FACEOFF_SPOTS = [0, 1].map(function (team) {
+  return LINEUP_ROLES.map(function (r) {
+    const spot = FACEOFF_LINEUP[r.role];
+    return teamPoint(team, spot.u, spot.v);
+  });
+});
 
 // "Nobody is pressing anything": used when the computer plays alone (tests).
 const NO_COMMAND = { moveX: 0, moveY: 0, burst: false, pass: false, shootHeld: false, shootReleased: false };
@@ -51,13 +68,13 @@ function startMatch(rivalCode, seed) {
   game.skaters = [];
   for (let team = 0; team < 2; team++) {
     const lineup = game.teams[team].lineup;
-    FACEOFF_SPOTS[team].forEach(function (spot, i) {
-      game.skaters.push(makeSkater(team, spot.x, spot.y, team === 0 ? 0 : Math.PI, lineup.skaters[i]));
+    lineup.skaters.forEach(function (entry, i) {
+      const spot = FACEOFF_SPOTS[team][i];
+      game.skaters.push(makeSkater(team, spot.x, spot.y, team === 0 ? 0 : Math.PI, entry));
     });
   }
   game.goalies = [makeGoalie(0, game.teams[0].lineup.goalie), makeGoalie(1, game.teams[1].lineup.goalie)];
   game.puck = makePuck(RINK.cx, RINK.cy);
-  game.controlled = game.skaters[0];
   game.period = 1;
   game.overtime = false;
   game.clock = CONFIG.PERIOD_SECONDS;
@@ -102,6 +119,7 @@ function updateMatch(dt, cmd) {
   // 'live' or 'goal': the game moves
   game.time += dt;
   updateControlSwitch();
+  updateTactics(dt);   // the coaches: who presses, who marks whom (tactics.js)
   handlePlayerInput(dt, cmd);
   for (const s of game.skaters) {
     if (s !== game.controlled || game.autoPlay) updateAI(s, dt);
@@ -176,6 +194,7 @@ function lineUpForFaceoff() {
   for (let team = 0; team < 2; team++) {
     for (const spot of FACEOFF_SPOTS[team]) {
       const s = game.skaters[i++];
+      if (!s) break;
       s.x = spot.x;
       s.y = spot.y;
       s.vx = 0;
@@ -192,7 +211,9 @@ function lineUpForFaceoff() {
   for (const g of game.goalies) resetGoalie(g);
   dropPuckAtCentre();
   game.passTarget = null;
-  game.controlled = game.skaters[0];
+  resetPlans();
+  // You start on the Sharks centre, who takes the faceoff
+  game.controlled = game.skaters.find(function (s) { return s.team === 0 && s.role === 'C'; }) || game.skaters[0];
   rememberPositions();   // a jump, not a move: don't blend it when drawing
 }
 

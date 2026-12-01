@@ -14,7 +14,8 @@
 //  Provides: makeGoalie, resetGoalie, updateGoalie, goalieTargetY,
 //            goalieSave, goalieClear
 //  Needs:    CONFIG, RINK, GOALS, game, helpers, NHL.events,
-//            loosePuck / passPuck (puck.js), nearestOpponentDistance (ai.js)
+//            loosePuck / passPuck (puck.js), nearestOpponentDistance (ai.js),
+//            bestPassTarget (tactics.js)
 // =====================================================================
 
 'use strict';
@@ -128,12 +129,17 @@ function goalieSave(g) {
   NHL.events.emit('save', { goalie: g, team: g.team, speed: speed, covered: covered });
 }
 
-// After holding the puck, the goalie passes it to the teammate with the most space.
+// After holding the puck, the goalie passes it to the best open teammate
+// (the same choice a skater makes, see bestPassTarget in tactics.js).
 function goalieClear(g) {
-  const mates = game.skaters.filter(function (s) { return s.team === g.team; });
-  let best = mates[0];
-  for (const s of mates) {
-    if (nearestOpponentDistance(s) > nearestOpponentDistance(best)) best = s;
+  const choice = bestPassTarget(g);
+  let best = choice.target;
+  if (!best) {
+    // Nobody to pass to (should not happen): the teammate with the most space
+    for (const s of game.skaters) {
+      if (s.team !== g.team) continue;
+      if (!best || nearestOpponentDistance(s) > nearestOpponentDistance(best)) best = s;
+    }
   }
   g.ignorePuckTimer = 0.4;
   passPuck(g, best);

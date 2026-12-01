@@ -13,16 +13,23 @@
 //  Needs:    CONFIG, game, GOALS, keepInsideRink, collideWithSegment,
 //            collideWithCircle, helpers, NHL.events,
 //            updateShooting / passPuck / loosePuck (puck.js),
-//            teammateOf (ai.js)
+//            bestPassTarget (tactics.js), LINEUP_ROLES (teams.js)
 // =====================================================================
 
 'use strict';
 
-// player = { name, number, position } from roster.js
-function makeSkater(team, x, y, facing, player) {
+// entry = one line of team.lineup.skaters: { player, role }
+//   player = { name, number, position } from roster.js
+//   role   = 'LW', 'C', 'RW', 'LD' or 'RD' (see LINEUP_ROLES in teams.js)
+function makeSkater(team, x, y, facing, entry) {
+  const roleInfo = LINEUP_ROLES.find(function (r) { return r.role === entry.role; }) || LINEUP_ROLES[1];
   return {
     team: team,           // 0 = Sharks, 1 = the rival team
-    player: player,       // name, number and position from roster.js
+    player: entry.player, // name, number and position from roster.js
+    role: roleInfo.role,  // where this skater plays: LW, C, RW, LD or RD
+    roleInfo: roleInfo,   // { role, name, forward, lane } (see LINEUP_ROLES)
+    markTarget: null,     // the attacker this skater is marking (see tactics.js)
+    slotGuard: false,     // true while guarding the slot in front of our net (tactics.js)
     x: x, y: y,           // position (metres)
     vx: 0, vy: 0,         // velocity (metres per second)
     px: x, py: y,         // position one step ago (the drawing blends between the two)
@@ -162,10 +169,11 @@ function setControlled(s) {
 }
 
 // You control the Sharks skater who has the puck. When nobody on the
-// Sharks has it, you control whoever is closest to the puck, but only
-// switch if the other skater is clearly closer (SWITCH_MARGIN). Without
-// that, the ring would flicker back and forth when both are about the
-// same distance.
+// Sharks has it, you control whoever is closest to the puck (where it
+// will be in a quarter of a second), but only switch if that skater is
+// clearly closer than the one you have now (SWITCH_MARGIN). Without that,
+// the ring would flicker back and forth when two are about the same
+// distance. After a pass, control stays on the receiver for a moment.
 function updateControlSwitch() {
   const puck = game.puck;
   if (puck.carrier && puck.carrier.team === 0) {
@@ -176,9 +184,21 @@ function updateControlSwitch() {
   if (game.passTarget && game.passTarget.team === 0 && game.time < game.passLockUntil) return;
   if (game.time - game.lastSwitchTime < CONFIG.SWITCH_MIN_TIME) return;
 
+  const aimX = puck.x + puck.vx * 0.25;
+  const aimY = puck.y + puck.vy * 0.25;
   const current = game.controlled;
-  const other = teammateOf(current);
-  if (distance(other, puck) + CONFIG.SWITCH_MARGIN < distance(current, puck)) setControlled(other);
+  const currentDist = Math.hypot(current.x - aimX, current.y - aimY);
+  let best = current;
+  let bestDist = currentDist;
+  for (const s of game.skaters) {
+    if (s.team !== 0) continue;
+    const d = Math.hypot(s.x - aimX, s.y - aimY);
+    if (d < bestDist) {
+      best = s;
+      bestDist = d;
+    }
+  }
+  if (best !== current && bestDist + CONFIG.SWITCH_MARGIN < currentDist) setControlled(best);
 }
 
 // The keyboard "command" for this step (see readCommand in input.js)
@@ -190,7 +210,14 @@ function handlePlayerInput(dt, cmd) {
   if (cmd.burst) tryBurst(me);
   updateShooting(me, dt, cmd);
   if (cmd.pass && game.puck.carrier === me && game.phase === 'live') {
-    passPuck(me, teammateOf(me));
+    // Pass the way you're pushing the keys (or the way you face, if you
+    // aren't pushing): the best teammate in that direction gets it.
+    const pushing = Math.hypot(cmd.moveX, cmd.moveY) > 0.1;
+    const choice = bestPassTarget(me, {
+      dirX: pushing ? cmd.moveX : Math.cos(me.facing),
+      dirY: pushing ? cmd.moveY : Math.sin(me.facing),
+    });
+    if (choice.target) passPuck(me, choice.target);
   }
 }
 
@@ -263,6 +290,7 @@ function tryToSteal(stealer, carrier) {
   if (randomBetween(0, 1) < chance) {
     // Poke! The puck pops loose, roughly toward the stealer
     loosePuck();
+    puck.lastTeam = stealer.team;   // the poke touched it
     carrier.noPickupTimer = 0.5;
     const angle = Math.atan2(stealer.y - puck.y, stealer.x - puck.x) + randomBetween(-0.7, 0.7);
     puck.vx = carrier.vx * 0.5 + Math.cos(angle) * 8.3;

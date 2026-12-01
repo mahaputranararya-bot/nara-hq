@@ -19,7 +19,11 @@
 //      a team. (An extra comma at the end is also fine.)
 //    - Each team needs about 6 forwards, 4 defence and 2 goalies. Numbers
 //      inside a team should all be different.
-//    - The first forward, first defenceman and first goalie start the game.
+//    - Who starts the game (5 skaters + 1 goalie):
+//        the first 3 forwards play left wing, centre and right wing,
+//        the first 2 defence play left and right defence,
+//        the first goalie is in net.
+//      To change who starts, change the order of the lines.
 //
 //  IF SOMETHING IS WRONG
 //    The game never crashes because of this file. A team that is missing

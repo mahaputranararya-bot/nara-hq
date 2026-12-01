@@ -2,33 +2,36 @@
 //  NHL 27 — FIRAS EDITION  ·  src/sim/ai.js
 // =====================================================================
 //  What this file does:
-//    How the computer plays (your teammate, and the whole rival team).
+//    How each computer skater plays (your 4 teammates, and the whole
+//    rival team). The TEAM decisions (who presses, who marks whom, where
+//    each position stands, who is the best pass) are made by the "coach"
+//    in tactics.js. This file is the single PLAYER: what to do right now,
+//    and how to skate there on slidey ice.
 //
 //    Every computer skater "thinks" a few times per second (more often
 //    for aggressive teams, like a quicker reaction time). Thinking picks
 //    a spot to skate to. Between thoughts it steers toward that spot.
 //
 //    The plan, in plain words:
-//      - Has the puck?       Skate at the net, shoot when close with an angle,
-//                            pass if a defender is on you and your mate is open.
-//      - Teammate has it?    Get open: ahead of the puck, on the other side.
-//      - Other team has it?  The closer skater presses, the other guards the net.
-//      - Puck is loose?      The closer skater chases it, the other gets ready.
+//      - I have the puck?   Shoot if I'm close with an angle and a clear
+//                           shot. Pass to the best open teammate if I'm
+//                           under pressure, or if a teammate is in a much
+//                           better spot, or to break out of our own end.
+//                           Otherwise carry it toward the slot, dodging.
+//      - I'm the presser?   Chase the carrier (cut them off on the way to
+//                           our net) or race to the loose puck.
+//      - Anything else?     Go to my spot from the coach (positionSpot):
+//                           keep the team's shape, mark my attacker, or get
+//                           open for a pass when a teammate has the puck.
 //
-//    All distances are in metres (v1 pixels / 19.3). Phase 2 (5v5) will
-//    rewrite parts of this with real positions (defence and forwards).
-//
-//  Provides: teammateOf, opponentsOf, ownGoalOf, nearestOpponentDistance,
+//  Provides: opponentsOf, ownGoalOf, nearestOpponentDistance,
 //            nearestOpponent, laneIsOpen, updateAI, aiThink, attackDirOf,
 //            and the ai... helpers below
-//  Needs:    CONFIG, RINK, GOALS, game, helpers, skaters.js, puck.js
+//  Needs:    CONFIG, RINK, GOALS, game, helpers, skaters.js, puck.js,
+//            tactics.js (positionSpot, bestPassTarget, ...)
 // =====================================================================
 
 'use strict';
-
-function teammateOf(s) {
-  return game.skaters.find(function (o) { return o.team === s.team && o !== s; });
-}
 
 function opponentsOf(s) {
   return game.skaters.filter(function (o) { return o.team !== s.team; });
@@ -40,22 +43,30 @@ function ownGoalOf(s) {
 
 function nearestOpponentDistance(s) {
   let best = Infinity;
-  for (const o of opponentsOf(s)) best = Math.min(best, distance(s, o));
+  for (const o of game.skaters) {
+    if (o.team !== s.team) best = Math.min(best, distance(s, o));
+  }
   return best;
 }
 
 function nearestOpponent(s) {
   let best = null;
-  for (const o of opponentsOf(s)) {
-    if (!best || distance(s, o) < distance(s, best)) best = o;
+  let bestDist = Infinity;
+  for (const o of game.skaters) {
+    if (o.team === s.team) continue;
+    const d = distance(s, o);
+    if (d < bestDist) {
+      best = o;
+      bestDist = d;
+    }
   }
   return best;
 }
 
-// Is there room to pass from one skater to another without an opponent in the way?
+// Is there room to shoot or pass from a skater to a spot without an opponent in the way?
 function laneIsOpen(from, to) {
-  for (const o of opponentsOf(from)) {
-    if (distanceToSegment(o, from, to) < 1.55) return false;
+  for (const o of game.skaters) {
+    if (o.team !== from.team && distanceToSegment(o, from, to) < 1.55) return false;
   }
   return true;
 }
@@ -82,40 +93,39 @@ function updateAI(s, dt) {
 function aiThink(s) {
   const puck = game.puck;
   const carrier = puck.carrier;
-  const mate = teammateOf(s);
-  const iAmCloser = distance(s, puck) <= distance(mate, puck);
+  const plan = game.plans[s.team];
 
   if (carrier === s) {
     aiWithPuck(s);
-  } else if (carrier && carrier.team === s.team) {
-    aiGetOpen(s, carrier);
-  } else if (carrier) {
-    if (iAmCloser) aiPress(s, carrier);
-    else aiDefend(s);
-  } else if (puck.heldBy) {
-    if (puck.heldBy.team === s.team) aiGetOpen(s, puck.heldBy);
-    else aiDefend(s);
-  } else if (iAmCloser || game.passTarget === s) {
+  } else if (plan.presser === s && carrier) {
+    aiPress(s, carrier);
+  } else if (plan.presser === s && !puck.heldBy) {
     aiChasePuck(s);
-  } else if ((puck.x - RINK.cx) * attackDirOf(s) < 0) {
-    aiDefend(s);          // loose puck in our half: be ready to defend
   } else {
-    aiGetOpen(s, puck);   // loose puck in their half: get into a scoring spot
+    let spot = positionSpot(s);
+    if (carrier && carrier.team === s.team) spot = getOpenSpot(s, spot, carrier);
+    const far = Math.hypot(spot.x - s.x, spot.y - s.y) > 8;
+    setAiTarget(s, spot.x, spot.y, far);
   }
 }
 
 // +1 if this skater's team attacks to the right, -1 if to the left
 function attackDirOf(s) {
-  return s.team === 0 ? 1 : -1;
+  return teamDir(s.team);
 }
 
-// Never aim closer to the boards than your own body allows. (v1 kept
-// 1.55 m away, but the v2 puck rests closer to the boards, so a puck on
-// the boards could end up just out of reach, with two skaters staring at it.)
+// Never aim closer to the boards than your own body allows (in the rounded
+// corners too). Otherwise a target on the boards could be just out of
+// reach, with skaters pushing into the wall forever.
+const aiTargetSpot = { x: 0, y: 0, vx: 0, vy: 0 };
 function setAiTarget(s, x, y, hurry) {
-  const margin = s.radius + 0.25;
-  s.aiTargetX = clamp(x, RINK.left + margin, RINK.right - margin);
-  s.aiTargetY = clamp(y, RINK.top + margin, RINK.bottom - margin);
+  aiTargetSpot.x = x;
+  aiTargetSpot.y = y;
+  aiTargetSpot.vx = 0;
+  aiTargetSpot.vy = 0;
+  keepInsideRink(aiTargetSpot, s.radius + 0.25, 0);
+  s.aiTargetX = aiTargetSpot.x;
+  s.aiTargetY = aiTargetSpot.y;
   s.aiHurry = hurry;
 }
 
@@ -136,33 +146,10 @@ function aiPress(s, carrier) {
   if (distance(s, carrier) > 7.8) aiMaybeBurst(s);
 }
 
-function aiDefend(s) {
-  // Stand between the puck and our net, about a third of the way out,
-  // but stay out of the goalie's crease
-  const goal = ownGoalOf(s);
-  const puck = game.puck;
-  let x = lerp(goal.lineX, puck.x, 0.35);
-  const y = lerp(RINK.cy, puck.y, 0.35);
-  if ((x - goal.lineX) * goal.opens < 4.15) x = goal.lineX + goal.opens * 4.15;
-  setAiTarget(s, x, y, false);
-}
-
-// Get open for a pass: ahead of the puck, on the other side of the ice
-function aiGetOpen(s, holder) {
-  const goal = attackGoalOf(s);
-  const dir = attackDirOf(s);
-  let x = holder.x + dir * 7.8;
-  const slot = goal.lineX + goal.opens * 5.7;   // don't go deeper than the slot
-  x = dir > 0 ? Math.min(x, slot) : Math.max(x, slot);
-  const y = holder.y < RINK.cy ? RINK.cy + 6.2 : RINK.cy - 6.2;
-  setAiTarget(s, x, y, false);
-}
-
 function aiWithPuck(s) {
   if (s.charging) return;   // already winding up a shot
   const stats = statsOf(s);
   const goal = attackGoalOf(s);
-  const mate = teammateOf(s);
   const front = (s.x - goal.lineX) * goal.opens;   // distance out in front of the goal line
   const side = Math.abs(s.y - RINK.cy);
   const distToNet = Math.hypot(front, side);
@@ -176,27 +163,33 @@ function aiWithPuck(s) {
     s.aiChargeGoal = clamp(lerp(0.35, 0.7, stats.aggression) + randomBetween(0, 0.25), 0, 1);
     return;
   }
-  // 2. A defender on you and your mate is open? Pass.
-  const pressured = nearestOpponentDistance(s) < 4.15;
-  if (pressured && laneIsOpen(s, mate) && randomBetween(0, 1) < lerp(0.1, 0.3, stats.aggression)) {
-    passPuck(s, mate);
-    return;
+  const pass = bestPassTarget(s);
+  const pressure = nearestOpponentDistance(s);
+  if (pass.target && pass.open) {
+    // 2. A defender on you? Move the puck to the best open teammate.
+    if (pressure < 3.0 && randomBetween(0, 1) < lerp(0.1, 0.25, stats.aggression)) {
+      passPuck(s, pass.target);
+      return;
+    }
+    // 3. A teammate in a much better scoring spot? Sometimes pass.
+    if (pass.quality - shotQuality(s.team, s.x, s.y) > 0.25 && randomBetween(0, 1) < 0.2) {
+      passPuck(s, pass.target);
+      return;
+    }
+    // 4. In our own end with someone coming? Break out with a pass up the ice.
+    if (uOf(s.team, s.x) < -TACTICS.BLUE_U && pressure < 6 && pass.progress > 4 && randomBetween(0, 1) < 0.35) {
+      passPuck(s, pass.target);
+      return;
+    }
   }
-  // 3. Mate much closer to the net and open? Sometimes pass.
-  const mateFront = (mate.x - goal.lineX) * goal.opens;
-  if (mateFront > 3.1 && mateFront < front - 6.2 && nearestOpponentDistance(mate) > 4.66 &&
-      laneIsOpen(s, mate) && randomBetween(0, 1) < 0.15) {
-    passPuck(s, mate);
-    return;
-  }
-  // 4. Stuck in a scrum (pinned on the boards)? Get rid of it.
+  // 5. Stuck in a scrum (pinned on the boards)? Get rid of it.
   if (s.stuckTime > 1.2) {
     s.stuckTime = 0;
-    if (laneIsOpen(s, mate) || randomBetween(0, 1) < 0.5) passPuck(s, mate);
+    if (pass.target && (pass.open || randomBetween(0, 1) < 0.5)) passPuck(s, pass.target);
     else shoot(s, 0.5, Math.atan2(RINK.cy - s.y, goal.lineX - s.x));
     return;
   }
-  // 5. Otherwise carry it toward the slot, dodging the nearest defender
+  // 6. Otherwise carry it toward the slot, dodging the nearest defender
   const x = goal.lineX + goal.opens * 7.8;
   let y = RINK.cy + (s.y < RINK.cy ? -2.6 : 2.6);
   const threat = nearestOpponent(s);
@@ -209,7 +202,7 @@ function aiWithPuck(s) {
     y = s.y + dodge;
   }
   setAiTarget(s, x, y, true);
-  if (nearestOpponentDistance(s) > 8.3) aiMaybeBurst(s);
+  if (pressure > 8.3) aiMaybeBurst(s);
 }
 
 // While winding up: glide (don't skate in closer), turn toward the net,

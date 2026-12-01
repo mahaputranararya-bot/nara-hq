@@ -11,7 +11,7 @@
 //            updateShooting
 //  Needs:    CONFIG, RINK, GOALS, game, wall maths (rink.js), helpers,
 //            NHL.events, stickPoint / statsOf / setControlled (skaters.js),
-//            goalieSave (goalies.js)
+//            goalieSave (goalies.js), passSpeedFor (tactics.js)
 // =====================================================================
 
 'use strict';
@@ -25,6 +25,7 @@ function makePuck(x, y) {
     carrier: null,      // the skater holding it, or null if it is loose
     heldBy: null,       // a goalie who has covered it, or null
     lastTouch: null,    // the last skater who had it
+    lastTeam: -1,       // the team that touched it last (also counts passes by goalies and pokes)
     pickupTime: 0,      // when the current carrier got it
   };
 }
@@ -38,6 +39,7 @@ function dropPuckAtCentre() {
   puck.carrier = null;
   puck.heldBy = null;
   puck.lastTouch = null;
+  puck.lastTeam = -1;
 }
 
 function updatePuck(dt) {
@@ -222,6 +224,7 @@ function givePuckTo(s) {
   const puck = game.puck;
   puck.carrier = s;
   puck.lastTouch = s;
+  puck.lastTeam = s.team;
   puck.pickupTime = game.time;
   s.charge = 0;
   s.charging = false;
@@ -275,13 +278,14 @@ function shoot(s, power, angle) {
 function passPuck(from, to) {
   const puck = game.puck;
   const d = distance(puck, to);
-  const speed = clamp(15.5 + d * 1.1, CONFIG.PASS_MIN_SPEED, CONFIG.PASS_MAX_SPEED);
+  const speed = passSpeedFor(d);   // longer passes go faster (tactics.js)
   const lead = (d / speed) * CONFIG.PASS_LEAD;
   const aimX = to.x + to.vx * lead;
   const aimY = to.y + to.vy * lead;
   const angle = Math.atan2(aimY - puck.y, aimX - puck.x);
   if (puck.carrier) loosePuck();
   puck.heldBy = null;
+  puck.lastTeam = from.team;
   puck.vx = Math.cos(angle) * speed;
   puck.vy = Math.sin(angle) * speed;
   const bySkater = game.skaters.indexOf(from) >= 0;

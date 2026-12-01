@@ -17,9 +17,13 @@
 //    team.stats      { speed, shotPower, accuracy, aggression, goalie }
 //    team.overall    the average rating;  team.difficulty  'EASY' / 'MEDIUM' / 'HARD'
 //    team.players    the checked roster [{ name, number, position }]
-//    team.lineup     who starts: { skaters: [forward, defenceman], goalie }
+//    team.lineup     who starts (5v5): { skaters: [LW, C, RW, LD, RD], goalie }
+//                    Each skater entry is { player, role }. Role is the
+//                    position on the ice: LW / C / RW (the 3 forwards) and
+//                    LD / RD (the 2 defence). See LINEUP_ROLES below.
 //
 //  Provides: prepareTeams, findTeam, statsFromRatings, checkRoster,
+//            LINEUP_ROLES, pickLineup,
 //            NHL.HOME_TEAM, NHL.RIVALS, NHL.ROSTER, NHL.dataProblems
 //  Needs:    CONFIG (config.js), NHL.TEAMS (data/teams.js),
 //            ROSTER (roster.js, optional)
@@ -143,6 +147,48 @@ function checkRoster(roster, codes) {
   return { teams: result, problems: problems };
 }
 
+// The 5 skater positions, in the order they are put on the ice.
+// "forward" = plays up front; "lane" = which side of the ice the player
+// plays on, seen from the team's own bench looking at the goal they
+// attack: +1 = left side, 0 = middle, -1 = right side.
+const LINEUP_ROLES = [
+  { role: 'LW', name: 'left wing',      forward: true,  lane: +1 },
+  { role: 'C',  name: 'centre',         forward: true,  lane: 0 },
+  { role: 'RW', name: 'right wing',     forward: true,  lane: -1 },
+  { role: 'LD', name: 'left defence',   forward: false, lane: +1 },
+  { role: 'RD', name: 'right defence',  forward: false, lane: -1 },
+];
+
+// Who starts: the first 3 forwards play LW, C, RW (in roster.js order),
+// the first 2 defence play LD, RD, and the first goalie is in net.
+// A team with too few forwards or defence gets placeholder players for the
+// missing spots (and a note on the team-select screen), so 5 always skate.
+function pickLineup(code, players, problems) {
+  const forwards = players.filter(function (p) { return p.position === 'F'; });
+  const defence = players.filter(function (p) { return p.position === 'D'; });
+  const used = {};
+  players.forEach(function (p) { used[p.number] = true; });
+  function fill(list, pos, needed) {
+    if (list.length < needed) {
+      problems.push(code + ' has only ' + list.length + ' ' + POSITION_NAMES[pos].toLowerCase() +
+        (pos === 'F' ? ' (forwards)' : '') + ': added placeholder(s) to make ' + needed);
+    }
+    while (list.length < needed) {
+      let number = PLACEHOLDER_NUMBERS[pos][list.length] || 50;
+      while (used[number]) number = (number + 1) % 100;
+      used[number] = true;
+      list.push({ name: POSITION_NAMES[pos] + ' ' + (list.length + 1), number: number, position: pos, placeholder: true });
+    }
+  }
+  fill(forwards, 'F', 3);
+  fill(defence, 'D', 2);
+  const picks = [forwards[0], forwards[1], forwards[2], defence[0], defence[1]];
+  return {
+    skaters: LINEUP_ROLES.map(function (r, i) { return { player: picks[i], role: r.role }; }),
+    goalie: players.find(function (p) { return p.position === 'G'; }),
+  };
+}
+
 // Built-in teams, used only if data/teams.js is missing a team the game needs.
 const FALLBACK_HOME = { code: 'SJS', name: 'San Jose Sharks', primary: '#00A3AD', secondary: '#0B0F10',
   accent: '#F58220', speed: 90, shooting: 75, goalie: 75 };
@@ -201,8 +247,7 @@ function prepareTeams() {
     t.overall = Math.round((t.speed + t.shooting + t.goalie) / 3);
     t.difficulty = difficultyOf((t.speed + t.shooting + t.goalie) / 3);
     t.players = checked.teams[t.code];
-    const first = function (pos) { return t.players.find(function (p) { return p.position === pos; }); };
-    t.lineup = { skaters: [first('F'), first('D')], goalie: first('G') };
+    t.lineup = pickLineup(t.code, t.players, problems);
   }
 
   NHL.TEAMS = teams;
