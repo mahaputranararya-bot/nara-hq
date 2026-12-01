@@ -170,8 +170,8 @@ function pickLineup(code, players, problems) {
   players.forEach(function (p) { used[p.number] = true; });
   function fill(list, pos, needed) {
     if (list.length < needed) {
-      problems.push(code + ' has only ' + list.length + ' ' + POSITION_NAMES[pos].toLowerCase() +
-        (pos === 'F' ? ' (forwards)' : '') + ': added placeholder(s) to make ' + needed);
+      const word = pos === 'F' ? 'forward(s)' : 'defence';
+      problems.push(code + ' has only ' + list.length + ' ' + word + ' for 5v5: added placeholder(s) to make ' + needed);
     }
     while (list.length < needed) {
       let number = PLACEHOLDER_NUMBERS[pos][list.length] || 50;

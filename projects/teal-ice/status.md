@@ -1,6 +1,6 @@
 # Teal Ice: status
 
-**CEO:** Games CEO · **Started:** 29 Nov 2026 · **Last updated:** 1 Dec 2026
+**CEO:** Games CEO · **Started:** 29 Nov 2026 · **Last updated:** 1 Dec 2026 (v2 Phase 2)
 **Spec (source of truth):** `projects/teal-ice/spec.md` · **Guide for Nara:** `projects/teal-ice/README.md`
 
 A browser arcade ice-hockey game, a gift from Nara to his friend Firas (Sharks fan).
@@ -145,7 +145,7 @@ Nara's decisions:
 |---|---|---|
 | 0 | Move house: split into files, event system, metres, 32 teams, roster.js, new title | **Done** |
 | 1 | 3D rink + broadcast camera (capsule players), V toggles 2D/3D | **Done** |
-| 2 | Real 5v5 + positional AI | Not started |
+| 2 | Real 5v5 + positional AI, minimap (N) | **Done** |
 | 3 | Player models + animations | Not started |
 | 4 | Audio system (mixer, reactive crowd, organ, goal song, custom sounds) | Not started |
 | 5 | Arena, crowd, effects | Not started |
@@ -318,3 +318,148 @@ How it was tested (headless Chromium, 1280x720, scripts in the scratchpad):
 - Testing approach that worked: run `updateMatch(1/60)` in a loop inside the page for
   fast computer-vs-computer matches; `game.autoPlay = true` lets the computer play the
   Sharks; same seed = same match. Compare against v1 or against Phase 1 numbers.
+
+## Phase 2: done (night run, 1 Dec 2026)
+Real 5 vs 5: each team has 3 forwards (LW, C, RW), 2 defence (LD, RD) and a goalie, and the
+computer plays like a team with positions, not 5 players chasing the puck.
+
+What was built:
+- **Line-up** (`src/sim/teams.js`, `pickLineup`): the first 3 forwards in `roster.js` play
+  LW, C, RW, the first 2 defence play LD, RD, and the first goalie is in net. A team with too
+  few forwards or defence gets placeholder players with free numbers (a note shows on the
+  team-select screen). The `roster.js` header explains it.
+- **The coach** (new file `src/sim/tactics.js`), once per game step for each team:
+  - Team mode: attack / defend / loose puck (whose loose puck = who touched it last,
+    new `puck.lastTeam`).
+  - ONE presser chases the carrier or the loose puck. Chosen by "who gets there first"
+    (distance, minus closing speed, plus a cost for a beaten skater or a defenceman deep in
+    the other end), with hysteresis: someone else must be 2.5 m "closer" and the presser
+    keeps the job at least 0.4 s. A pass receiver chases his own pass. For the Sharks with
+    you playing, YOU are the presser (the AI teammates leave the puck to you).
+  - Marking: the others pair up with one attacker each (cheapest pairs first, old pairs get
+    a 2.5 m bonus so they don't swap). Defence take the attackers deep in our zone,
+    forwards take the points. The marking spot is goal-side of the attacker, closer near
+    our net, and leaning into the passing lane from the puck.
+  - Slot guard: when the puck is in our zone, the defenceman nearest our net stands
+    between the puck and the net (2.6 to 6 m out).
+  - Shape with the puck: defence hold the blue line at the points in the attacking zone
+    (or trail the play, wide near our net on a breakout); forwards fill lanes ahead of the
+    puck, wingers wide on the boards for the breakout, and in the attacking zone one
+    forward goes to the net (the centre, or the weak-side winger if the centre has it)
+    while the others take the circles.
+  - Getting open: when a teammate carries, each player tests 7 spots around his position
+    and picks the one with the clearest passing lane and the most room.
+  - At most 2 per team near the puck (5 m): anyone else's spot is pushed out, except in a
+    scramble within 7 m of a net.
+  - `bestPassTarget()` replaces the old `teammateOf()`: scores every teammate on lane room
+    (opponents and goalie, skipping the first 0.9 m), how open the receiver is, forward
+    progress, scoring spot, distance (too short / too long), and never across our own net.
+    Used by the AI, by your E key, and by goalie clears.
+- **The player** (`src/sim/ai.js`, rewritten top half): carrier shoots with an angle and a
+  clear lane, passes to the best open teammate when pressured (under 3 m), when a teammate
+  has a much better scoring spot, or to break out of our own end; otherwise carries to the
+  slot and dodges. Presser chases or cuts off the carrier. Everyone else goes to the
+  coach's spot. AI targets are now kept inside the rounded corners too.
+- **Your control** (`src/sim/skaters.js`): E passes to the best teammate in the direction
+  you hold (or face if you hold nothing), within 60 degrees; if nobody is that way it
+  picks the best open teammate. Auto-switch picks the Sharks skater nearest where the puck
+  will be in 0.25 s, only when 3.1 m closer than your current one (hysteresis), and control
+  goes to the pass receiver. You start each faceoff on the centre.
+- **Faceoffs** (`src/sim/match.js`, `FACEOFF_LINEUP`): centres 1.9 m from the dot, wingers
+  just outside the centre circle (5.8 m out) beside them, defence back near their own blue
+  line (10.5 m). The faceoff is a fair 50/50 (whichever centre the dropped puck rolls toward).
+- **Minimap** (new file `src/render2d/minimap.js`): N toggles a 250-pixel top-down rink in
+  the bottom-right corner of the 3D view (painted once with `paintOnOtherCanvas`, then only
+  dots each frame: team colours, bigger goalies, puck, orange ring for you). Off by default;
+  the browser remembers the choice. In the 2D view N still toggles it (note says "shows in
+  the 3D view").
+- **Balance** (`src/config.js`): `AI_AIM_ERROR` 0.14 to 0.30 (computer shots only; your
+  shots unchanged). Ratings table: speed 75 = 90 = 1.00, aggression [0.30, 0.40, 0.62,
+  0.68, 0.76], goalie [0.85, 0.90, 1.00, 1.10, 1.14]. Lane room for a pass 1.9 m.
+- Pause help and README: E and N described, 5v5 section, roster rules.
+- The 3D view rebuilt itself for 10 skaters with no changes (as planned in Phase 1).
+
+How it was tested (headless Chromium 1280x720; scripts in the scratchpad `p2/`):
+- **Balance, computer vs computer, 100 full matches per level** (3 x 2:00 + OT; the rival is
+  set to 60/75/90 in all three ratings; Sharks unchanged at 90/75/75). Two independent
+  seed sets:
+
+  | Rival | Sharks W-L (set A) | Goals/game (A) | Sharks W-L (set B) | Goals/game (B) |
+  |---|---|---|---|---|
+  | Easy (60) | 100-0 | 7.3 : 0.5 | 100-0 | 6.9 : 0.6 |
+  | Medium (75) | 66-34 | 4.2 : 3.3 | 49-51 | 4.1 : 3.6 |
+  | Hard (90) | 24-76 | 2.6 : 4.1 | 28-72 | 2.5 : 4.0 |
+
+  Medium over 200 games: 115-85 (58%). The two sets differ by 17 points: 100 games carry
+  about +-10 points of luck. A separate 200-game test of a Medium rival gave 101-99.
+  Goals per game: 7.5 on average at every level; the median game has 7 goals; 71-80% of
+  games have 4-9 goals, 0-6% more than 12 (v1/Phase 0 had 11-12 per game in 3v3).
+- **Bunching** (50 Medium matches, live play only), with what I expected beforehand:
+
+  | Measure | Expected | Got |
+  |---|---|---|
+  | Skaters of a team within 5 m of the puck | 1.0-1.6 (presser + sometimes one more) | 1.32 (1.56 with the puck, 1.48 without, 0.85 loose) |
+  | 3 or more of a team within 5 m | under 10% (scrambles only) | 6.3% |
+  | All 5 of a team in one zone | 30-50% (normal during zone time) | 39.6% |
+  | ...of which all 5 in the neutral zone (real bunching) | under 10% | 4.1% |
+  | Average distance of a skater from his team's centre | 6-9 m | 7.0 m |
+
+- **Safety, 14.4 million game steps** (the two 300-match runs): puck never left the rink, no
+  skater inside a net, no missed goals, no NaN.
+- **Speed of the game logic**: 0.016 ms per step for 12 bodies (timed over whole matches),
+  about 1 ms per second of play. Worst case, all 10 skaters re-thinking every step: 0.0075 ms
+  for tactics + AI.
+- **Full flow with real keys in 3D and in 2D**: 66 checks pass in each, zero console errors.
+  New checks: 10 skaters with roles LW, C, RW, LD, RD per team; centres at the dot on their
+  own side, wingers outside the centre circle, defence behind their blue line, LW on the
+  team's left; you start on the centre; E while holding S / W / A passes to RW / LW / a
+  defenceman and control follows the receiver; a loose puck next to the Sharks RD switches
+  control to him; N shows the minimap. Same match at 60 fps (2D), 20 fps (3D) and mixed
+  frame times: identical. The only console lines are the 4 known headless "GPU stall"
+  driver messages in 3D (0 in 2D).
+- Minimap remembered after a reload (on and off), in 3D and 2D.
+- Short and broken rosters (1 forward, 1 defence; not a list; goalie only): every team still
+  gets 5 skaters with different numbers, the match runs, the problems are listed.
+- Mirror test (Sharks vs a copy of the Sharks, 100 games): 50-50, so neither side has a
+  built-in advantage.
+- A scripted "human" (skates at the puck, carries to the slot, holds SPACE half a second
+  aimed at the net, passes when someone is on him) with the computer playing his 4
+  teammates: beats Easy 20-0, Medium 20-0, Hard 17-3, scoring 4-5 a game on about 40 shots
+  (11% shooting). Zero errors, the puck never got stuck.
+- Screenshots (looked at): 3D faceoff, attack (defence at the points, a forward at the net),
+  defence (one presser, the rest marking), a rush, the same with the minimap, and 2D.
+- `git diff projects/teal-ice/game` is empty: v1 untouched.
+
+### Questions for Nara (Phase 2)
+- **Please play it.** 5v5 is the biggest change so far. Does the team feel smart? Does
+  the control ring switch to the right player? Is E sending the puck where you point?
+- **Hard may be too easy for a person.** The computer-vs-computer numbers are right (Hard
+  wins about 3 of 4), but my simple scripted player beat Hard 17-3 just by charging the net
+  and shooting. A real player is less relentless than a script, but if Hard feels easy,
+  tell us: the next step would be a smarter Hard defence (or slightly less aim assist on
+  your shots, `AIM_ASSIST_STRENGTH`).
+- **Easy is very easy** (the computer Sharks win 7-0 on average). Fine for Firas's first
+  games, or should Easy fight back a bit more?
+- The minimap starts hidden (the plan called it a debug tool). Want it on by default?
+- Decision made: when you play, the computer teammates never chase the puck for you; you
+  are always the one who presses (control switching keeps you nearest). That is how NHL
+  games work. If you'd rather a teammate helps chase, it is one line in
+  `choosePresser()` (`src/sim/tactics.js`).
+
+## What Phase 3 (player models) needs to know
+- Every skater now has `s.role` ('LW', 'C', 'RW', 'LD', 'RD') and `s.player` (name,
+  number). Goalies have `g.player`.
+- Useful per-skater numbers for animations: `vx/vy` (speed), `facing`, `skid` (hockey-stop
+  spray), `charging` + `charge` (shot wind-up 0..1), `burstTimer`. Events: `shot` (power),
+  `pass`, `save` (goalie, covered), `goal` (scorer), `pickup`, `steal`.
+- 10 capsule skaters still render fine; the 3D view rebuilds on `buildKey()` changes.
+
+## What Phase 4 (audio) needs to know
+- Event list (in `src/events.js`) is the same as Phase 1 plus `minimapToggle` (N, a UI
+  key: maybe a soft blip). No sim events were added or removed.
+- New in 5v5: many more `pass` (about 110-160 per game), `steal` (about 60), `pickup`
+  (about 220-270) and `burst` (about 90-125) events than in 3v3, so those sounds must stay
+  short and quiet, or be rate-limited. About 50 `shot`, 35 `save`, 11 `post` and 53
+  `boardHit` per game.
+- `pass.byGoalie` tells goalie clears apart; `puck.lastTeam` (read from NHL.game) says who
+  touched the loose puck last (handy for crowd reactions).

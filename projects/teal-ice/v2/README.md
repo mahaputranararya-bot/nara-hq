@@ -37,15 +37,28 @@ game starts in Classic 2D by itself.
 |---|---|
 | **W A S D** or **arrow keys** | Skate (you glide on ice, so plan your turns) |
 | **SPACE** (hold, then let go) | Charge a shot, then shoot. Full power takes about 1 second |
-| **E** | Pass to your teammate |
+| **E** | Pass. Hold a direction (or face it) and the best teammate that way gets the puck. You then control the receiver |
 | **SHIFT** | Speed burst. The ring around you shows when it's ready again |
 | **P** | Pause (**Q** while paused quits to the title screen) |
 | **M** | Sound on/off |
 | **V** | Switch 3D view / Classic 2D view |
+| **N** | Minimap on/off (a small top-down rink in the corner of the 3D view; the browser remembers it) |
 | **C** (title screen) | Credits |
 | Team select | Arrow keys or WASD to choose, SPACE or Enter to play, Esc to go back |
 
-Right now it is still 3 vs 3 (two skaters and a goalie per team). Real 5 vs 5 comes later.
+### 5 vs 5
+Each team has 5 skaters and a goalie: three forwards (left wing, centre, right wing) and two
+defence (left and right). You control one Sharks skater at a time (the orange ring):
+
+- When the Sharks have the puck, you control whoever carries it.
+- Otherwise you control the Sharks skater nearest the puck. Control only switches when
+  another skater is clearly closer, so it doesn't jump around.
+- After a pass, you control the receiver.
+
+The computer plays your 4 teammates and the whole rival team like a real team: one player
+chases the puck, the others keep their positions. Defence hold the blue line when
+attacking and guard the front of the net when defending; forwards spread out, get open for
+passes and go to the net. Without the puck, each player marks an opponent.
 
 ---
 
@@ -72,7 +85,10 @@ Rules:
 - Positions are `"F"` (forward), `"D"` (defence) and `"G"` (goalie). Each team has about
   6 forwards, 4 defence and 2 goalies.
 - Numbers go from 0 to 99, all different inside one team.
-- The **first** forward, the first defenceman and the first goalie are the ones who play.
+- Who plays: the **first 3 forwards** (left wing, centre, right wing, in that order), the
+  **first 2 defence** (left, right) and the **first goalie**. Change the order of the lines
+  to change who starts. A team with too few forwards or defence gets placeholder players
+  for the missing spots.
 
 If you make a mistake, the game still works. A broken team gets placeholder players, and
 the bottom of the team-select screen says what to check. If **every** team shows
@@ -87,7 +103,8 @@ comma near your last change.
   approximate. Fix any you like.
 - **Ratings** (`speed`, `shooting`, `goalie`, from 1 to 99) are made-up game ratings for
   difficulty, not real stats. 60 is easy, 75 is medium, 90 is hard. The average decides
-  the EASY / MEDIUM / HARD label.
+  the EASY / MEDIUM / HARD label. How much each rating matters is in `RATINGS` in
+  `src/config.js`.
 - The Sharks (`SJS`) are always your team.
 
 ## Change how the game feels: `src/config.js`
@@ -116,8 +133,8 @@ explained in `index.html`.
 | `roster.js`, `data/teams.js` | The data you edit (players, teams) |
 | `src/config.js` | All tuning numbers and colours, and the shared `NHL` object |
 | `src/events.js` | The "announce / listen" system: the game announces things like `goal` or `shot`, and sounds and effects listen |
-| `src/sim/` | The game logic: rink, skaters, puck, goalies, computer players, match rules. It never draws and never plays sounds |
-| `src/render2d/` | The Classic top-down drawing, the menus and the scoreboard |
+| `src/sim/` | The game logic: rink, skaters, puck, goalies, computer players, match rules. It never draws and never plays sounds. `tactics.js` is each team's "coach" (who chases the puck, who marks whom, where each position stands, who is the best pass); `ai.js` is each computer player |
+| `src/render2d/` | The Classic top-down drawing, the menus, the scoreboard and the minimap |
 | `src/render3d/` | The 3D view: rink, nets, players, camera (uses `lib/three.min.js`) |
 | `src/views.js` | Picks 3D or Classic 2D, and the V key |
 | `lib/` | Three.js r159, the free 3D library (MIT licence in `lib/THREE-LICENSE.txt`). It is saved inside the folder, so no internet is needed |
