@@ -31,6 +31,13 @@ changes. The browser remembers your choice.
 If a computer can't draw 3D (very old graphics, or 3D turned off in the browser), the
 game starts in Classic 2D by itself.
 
+In 3D the players are little hockey players made from simple shapes, in their team's
+colours, with each player's **name and number on the back** (from `roster.js`). They skate
+with real strides (faster = longer strides), lean into turns, do hockey stops, wind up
+before a shot (a harder shot = a bigger wind-up), sweep the stick on passes, and throw
+their arms up after a goal while their teammates skate over. Goalies crouch, shuffle
+across the crease and drop into the butterfly on shots and saves.
+
 ## Controls
 
 | Key | What it does |
@@ -135,7 +142,7 @@ explained in `index.html`.
 | `src/events.js` | The "announce / listen" system: the game announces things like `goal` or `shot`, and sounds and effects listen |
 | `src/sim/` | The game logic: rink, skaters, puck, goalies, computer players, match rules. It never draws and never plays sounds. `tactics.js` is each team's "coach" (who chases the puck, who marks whom, where each position stands, who is the best pass); `ai.js` is each computer player |
 | `src/render2d/` | The Classic top-down drawing, the menus, the scoreboard and the minimap |
-| `src/render3d/` | The 3D view: rink, nets, players, camera (uses `lib/three.min.js`) |
+| `src/render3d/` | The 3D view: rink, nets, players, camera (uses `lib/three.min.js`). `models.js` builds the players from shapes, `animate.js` moves their arms, legs and sticks |
 | `src/views.js` | Picks 3D or Classic 2D, and the V key |
 | `lib/` | Three.js r159, the free 3D library (MIT licence in `lib/THREE-LICENSE.txt`). It is saved inside the folder, so no internet is needed |
 | `src/audio/` | The sounds (made with code) |

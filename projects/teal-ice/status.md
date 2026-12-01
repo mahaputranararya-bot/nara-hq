@@ -1,6 +1,6 @@
 # Teal Ice: status
 
-**CEO:** Games CEO · **Started:** 29 Nov 2026 · **Last updated:** 1 Dec 2026 (v2 Phase 2)
+**CEO:** Games CEO · **Started:** 29 Nov 2026 · **Last updated:** 1 Dec 2026 (v2 Phase 3)
 **Spec (source of truth):** `projects/teal-ice/spec.md` · **Guide for Nara:** `projects/teal-ice/README.md`
 
 A browser arcade ice-hockey game, a gift from Nara to his friend Firas (Sharks fan).
@@ -146,7 +146,7 @@ Nara's decisions:
 | 0 | Move house: split into files, event system, metres, 32 teams, roster.js, new title | **Done** |
 | 1 | 3D rink + broadcast camera (capsule players), V toggles 2D/3D | **Done** |
 | 2 | Real 5v5 + positional AI, minimap (N) | **Done** |
-| 3 | Player models + animations | Not started |
+| 3 | Player models + animations | **Done** |
 | 4 | Audio system (mixer, reactive crowd, organ, goal song, custom sounds) | Not started |
 | 5 | Arena, crowd, effects | Not started |
 | 6 | Replays, menus, logos, polish | Not started |
@@ -463,3 +463,83 @@ How it was tested (headless Chromium 1280x720; scripts in the scratchpad `p2/`):
   `boardHit` per game.
 - `pass.byGoalie` tells goalie clears apart; `puck.lastTeam` (read from NHL.game) says who
   touched the loose puck last (handy for crowd reactions).
+
+## Phase 3: done (night run, 1 Dec 2026)
+The capsules are replaced by low-poly hockey players built from shapes, with code-made
+animations. Only the 3D view changed (plus one small game-logic change for the
+celebration, below). The Classic 2D view is unchanged.
+
+What was built:
+- **`src/render3d/models.js`** (new):
+  - Skaters: skates (boot + steel blade), socks in the team colour with stripes, pants
+    and helmet in the team's darker colour, a jersey with a stripe in the second colour
+    and an accent line, shoulder pads, a neck and face, a helmet with a dark visor,
+    sleeves, gloves and a stick with taped blade.
+  - **Name + number on the back** and the number on the chest, from `roster.js`, drawn on
+    one 256x128 canvas per player (white on dark jerseys, team colour on light ones,
+    outlined in the accent colour).
+  - Goalies: big white pads with team stripes, chest protector, blocker, catching glove,
+    a white mask with a team-colour top and a cage, a goalie stick, and name + number.
+  - Rig: hips, two legs (thigh + knee), torso, head, a stick that pivots at the top hand,
+    and two arm tubes stretched every frame from the shoulders to the hands on the stick.
+  - Speed: the small shapes of each body part are merged into ONE mesh with vertex
+    colours; ONE material is shared by every body part of every player; body-part shapes
+    are cached per team and shared by its players; each player has exactly one texture
+    (name/number). Changing teams frees the old name textures.
+- **`src/render3d/animate.js`** (new), driven only by game numbers and events:
+  - Stride: legs push out and back in turn; stride length 3 m to 7 m per cycle with
+    speed, so faster = longer and quicker strides; forward lean 0.12 to 0.55 rad.
+    Not pushing = gliding pose.
+  - Lean into turns, and the hockey stop (from `skater.skid`, the same number as the
+    spray): roll against the slide, deeper knees.
+  - Shot: wind-up while charging (bigger with more charge: stick back and up, body
+    twists), then a 0.38 s swing through the puck and a follow-through that goes higher
+    with more power. Pass: a 0.26 s stick sweep. Carrying: small stickhandling.
+  - Goalie: ready crouch, shuffle steps when sliding, butterfly (knees down, pads flat out
+    to the sides) on every shot at him and every save, slumped after a goal against.
+  - Celebration: the scorer's arms and stick go up with a little hop; teammates raise
+    their sticks; the other team's heads drop.
+- **Game logic, celebration only** (`aiCelebrate` in `src/sim/ai.js`): during the goal
+  celebration the scorer's teammates skate over to him (team hug). It uses no random
+  numbers and the faceoff resets everyone, so match results are unchanged: the 100-match
+  balance run gives exactly the same numbers and steps as Phase 2.
+- **Test-only camera** (`NHL.r3d.testCamera` in `src/render3d/camera.js`): tests can put
+  the camera anywhere for close-ups. The game never sets it and there is no key for it.
+- `render3d/frame.js` records `NHL.r3d.drawCalls` and `NHL.r3d.triangles` every frame.
+- README: what the players look like and do.
+
+How it was tested (headless Chromium 1280x720; scripts in the scratchpad `p3/`):
+- **Draw calls** (`renderer.info`), broadcast camera: 131-160 per frame during a full
+  match (average 154), about 14,700-16,200 triangles. The Phase 2 capsules drew 91 calls
+  and 11,900 triangles in the same view, so the real models cost about 40-70 more calls.
+- **Memory**: 40 matches in a row against 8 teams: 12 textures all the time (one per
+  player), geometries stop growing once each team has been seen (94).
+- **Animation cost**: 0.023 ms per frame to pose all 12 players.
+- **Full computer-vs-computer match in 3D through the real game loop** (3 x 2:00, Sharks
+  vs Carolina, HARD): reached the result screen 2-5 in 414 s real time; game steps +
+  dropped catch-up time = the real time; zero errors. Headless software rendering ran at
+  about 13 FPS (Phase 1 capsules: about 11), which says nothing about a real laptop GPU.
+- Screenshots from several angles with the test camera (looked at): centre ice, behind a
+  player (name and number on the back), the goalie, wide, and poses found in a real
+  match: wind-up, follow-through, fast stride, hockey stop, goalie butterfly, goal
+  celebration. Plus broadcast-camera attack / defence / rush with and without minimap.
+- Regression: full flow in 3D and 2D (66 checks each), minimap reload, short rosters,
+  balance identical to Phase 2. Zero console errors (only the 4 known headless "GPU stall"
+  driver messages in 3D).
+- `git diff projects/teal-ice/game` is empty: v1 untouched.
+
+### Questions for Nara (Phase 3)
+- From the TV camera the players are small (about 50-60 pixels tall), so names and numbers
+  are mostly visible in close-ups. A closer camera, or a replay camera (Phase 6), shows
+  them best. Want the broadcast camera a bit closer now?
+- Everyone shoots left (blade on the left). Should some players shoot right? It could
+  come from a new `"shoots": "L"` / `"R"` in `roster.js`.
+- Pants and helmets use each team's darker colour; jerseys use the main colour. Some teams
+  might look better the other way round (e.g. a white away jersey). Tell us which.
+
+## What Phase 4 (audio) needs to know (after Phase 3)
+- No new events. The animations listen to `shot`, `pass`, `save` and `faceoff`, like the
+  sounds will. Audio can use the same moments: wind-up = `skater.charging` + `charge`
+  (read from NHL.game), release = `shot` (power 0..1), butterfly = `save` / `shot`.
+- During the goal celebration the scorer's teammates skate toward him (positions change
+  during the `goal` phase now), which is handy for crowd and skate sounds.

@@ -10,7 +10,7 @@ research and give feedback only, Nara writes the submitted work. Unknown → tre
 |---|---|
 | Archipelago life sim (Indonesian-inspired, Harvest Moon-like, browser game) | Released — improving |
 | Basket Random-style game, 1v1 online across devices | Idea |
-| Teal Ice: arcade hockey game, a gift for Firas (browser; v1 3v3, v2 5v5). See `projects/teal-ice/status.md` | v1 done (shareable). v2 "NHL 27 — Firas Edition" (private, 3D, 5v5) planned in `PLAN-v2.md`. v2: Phase 0–2 done (3D view, real 5v5 with team tactics, minimap on N). Nara to play-test, then Phase 3 (player models) |
+| Teal Ice: arcade hockey game, a gift for Firas (browser; v1 3v3, v2 5v5). See `projects/teal-ice/status.md` | v1 done (shareable). v2 "NHL 27 — Firas Edition" (private, 3D, 5v5) planned in `PLAN-v2.md`. v2: Phase 0–3 done (3D view, real 5v5 with team tactics, minimap on N, player models with names/numbers and animations). Nara to play-test, then Phase 4 (audio) |
 
 ## School CEO
 | Project | Status | AI use |
