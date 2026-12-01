@@ -4,35 +4,31 @@
 //  What this file does:
 //    The things that move in 3D: skaters, goalies and the puck, plus the
 //    ring under the skater you control.
-//    (Phase 3 replaces these simple shapes with real player models.)
 //
-//    A SKATER is a "capsule" (a tube with round ends) in the team's main
-//    colour, with a stripe, a darker helmet with a visor that shows
-//    which way they face, a stick, and a soft shadow on the ice.
-//    A GOALIE is wider and lower, with white leg pads and a white mask.
-//
-//    Every frame, updatePlayers3d() copies each player's position and
-//    facing from the game (NHL.game) to its 3D shape. Like the 2D view,
-//    it blends between the last two game steps (alpha) so motion stays
-//    smooth on any screen. It only reads the game, never changes it.
+//    The player MODELS are built in models.js (jersey, name and number,
+//    helmet, stick, goalie pads...) and brought to life in animate.js
+//    (skating stride, shots, saves, celebrations). This file puts one
+//    model on the ice for every player in the match, and every frame:
+//      - copies each player's position and facing from the game
+//        (NHL.game), blended between the last two game steps (alpha) so
+//        motion stays smooth on any screen;
+//      - asks animate.js to pose the arms, legs and stick.
+//    It only reads the game, never changes it.
 //
 //    Turning: in the game, facing = 0 means "toward +x" and angles turn
-//    toward +y. A 3D shape is built facing +x, and turning it by
-//    -facing around the up axis points it the same way on the ice.
+//    toward +y. A model is built facing +x, and turning it by -facing
+//    around the up axis points it the same way on the ice.
 //
 //  Provides: PLAYER3D, blendedSim, buildPlayers3d, updatePlayers3d
-//  Needs:    THREE, NHL.r3d, simTo3d / darkerColor (scene.js), game,
-//            CONFIG, COLORS, stickPoint / teamOf (sim/skaters.js),
+//  Needs:    THREE, NHL.r3d, simTo3d (scene.js), models.js, animate.js,
+//            game, CONFIG, COLORS, teamOf (sim/skaters.js),
 //            lerp / wrapAngle (helpers.js), NHL.events
 // =====================================================================
 
 'use strict';
 
 const PLAYER3D = {
-  BODY_RADIUS: 0.3,     // the capsule is thinner than the game's 0.6 m bump circle
-  BODY_LENGTH: 0.78,    // the straight middle part (total height = this + 2 x radius)
-  SKATE_HEIGHT: 0.08,   // the body floats this high (the skates)
-  HELMET_RADIUS: 0.17,
+  HEAD_TOP: 1.95,       // top of a skater's helmet (metres): the shot power bar floats above it
   PUCK_RADIUS: 0.12,    // drawn a bit bigger than the real 3.8 cm so it is easy to follow
   PUCK_HEIGHT: 0.06,
   RING_RADIUS: 0.8,     // the control ring under your skater
@@ -97,93 +93,16 @@ function makeBlobShadow(radius) {
   return shadow;
 }
 
-// A skater facing +x. team = a team object from data/teams.js.
-function makeSkater3d(team) {
-  const P = PLAYER3D;
-  const skater = new THREE.Group();
-  const bodyHeight = P.BODY_LENGTH + P.BODY_RADIUS * 2;
-
-  const body = new THREE.Mesh(new THREE.CapsuleGeometry(P.BODY_RADIUS, P.BODY_LENGTH, 4, 14), material(team.primary));
-  body.position.y = P.SKATE_HEIGHT + bodyHeight / 2;
-  skater.add(body);
-
-  // A stripe around the middle in the team's second colour
-  const stripe = new THREE.Mesh(
-    new THREE.CylinderGeometry(P.BODY_RADIUS + 0.008, P.BODY_RADIUS + 0.008, 0.1, 16, 1, true),
-    material(team.secondary)
-  );
-  stripe.position.y = P.SKATE_HEIGHT + bodyHeight * 0.42;
-  skater.add(stripe);
-
-  // Helmet: a darker sphere on top, with a dark visor on the front
-  const helmetY = P.SKATE_HEIGHT + bodyHeight + P.HELMET_RADIUS * 0.55;
-  const helmet = new THREE.Mesh(new THREE.SphereGeometry(P.HELMET_RADIUS, 14, 10), material(darkerColor(team.primary, 0.45)));
-  helmet.position.y = helmetY;
-  skater.add(helmet);
-  const visor = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.07, 0.22), material(0x1a1a1a, { roughness: 0.2 }));
-  visor.position.set(P.HELMET_RADIUS * 0.85, helmetY - 0.02, 0);
-  skater.add(visor);
-
-  // Stick: from the hands down to the blade, which lies exactly where the
-  // game holds the puck (stickPoint: radius + STICK_REACH in front).
-  const reach = CONFIG.SKATER_RADIUS + CONFIG.STICK_REACH;
-  const hand = new THREE.Vector3(0.18, P.SKATE_HEIGHT + bodyHeight * 0.55, 0.3);
-  const heel = new THREE.Vector3(reach - 0.06, 0.04, 0.12);
-  skater.add(tubeBetween(hand, heel, 0.022, material(0x3a2a1a)));
-  const blade = new THREE.Mesh(new THREE.BoxGeometry(0.07, 0.07, 0.3), material(0x111111));
-  blade.position.set(reach, 0.035, 0);
-  skater.add(blade);
-  // Gloves on the stick
-  const glove = new THREE.Mesh(new THREE.SphereGeometry(0.08, 8, 6), material(team.secondary));
-  glove.position.copy(hand);
-  skater.add(glove);
-
-  const holder = new THREE.Group();   // moves on the ice; the skater inside turns
+// A skater model (models.js) with a soft shadow under it
+function makeSkater3d(team, player) {
+  const holder = buildSkaterModel(team, player);
   holder.add(makeBlobShadow(0.55));
-  holder.add(skater);
-  holder.userData.turn = skater;
   return holder;
 }
 
-// A goalie facing +x: wide body, white pads in front, white mask.
-function makeGoalie3d(team) {
-  const goalie = new THREE.Group();
-  const body = new THREE.Mesh(new THREE.CapsuleGeometry(0.36, 0.42, 4, 14), material(team.primary));
-  body.position.y = 0.72;
-  body.scale.set(0.8, 1, 1.15);   // wider sideways
-  goalie.add(body);
-  for (const side of [-1, 1]) {
-    // Leg pads
-    const pad = new THREE.Mesh(new THREE.BoxGeometry(0.2, 0.62, 0.26), material(0xf4f4f4));
-    pad.position.set(0.24, 0.31, side * 0.2);
-    goalie.add(pad);
-    const padStripe = new THREE.Mesh(new THREE.BoxGeometry(0.205, 0.08, 0.265), material(team.primary));
-    padStripe.position.set(0.24, 0.42, side * 0.2);
-    goalie.add(padStripe);
-  }
-  // Blocker and catching glove
-  const blocker = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.3, 0.2), material(team.secondary));
-  blocker.position.set(0.25, 0.85, 0.45);
-  goalie.add(blocker);
-  const glove = new THREE.Mesh(new THREE.SphereGeometry(0.16, 10, 8), material(team.secondary));
-  glove.position.set(0.25, 0.9, -0.45);
-  goalie.add(glove);
-  // Mask
-  const mask = new THREE.Mesh(new THREE.SphereGeometry(0.17, 14, 10), material(0xffffff, { roughness: 0.3 }));
-  mask.position.set(0.04, 1.32, 0);
-  goalie.add(mask);
-  const cage = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.14, 0.18), material(0x333333));
-  cage.position.set(0.18, 1.29, 0);
-  goalie.add(cage);
-  // Stick blade lying on the ice in front of the pads
-  const blade = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.06, 0.55), material(0x3a2a1a));
-  blade.position.set(0.42, 0.03, 0.12);
-  goalie.add(blade);
-
-  const holder = new THREE.Group();
+function makeGoalie3d(team, player) {
+  const holder = buildGoalieModel(team, player);
   holder.add(makeBlobShadow(0.7));
-  holder.add(goalie);
-  holder.userData.turn = goalie;
   return holder;
 }
 
@@ -240,12 +159,14 @@ function setBurstArc(ready) {
   arc.material.opacity = shown >= 1 ? 0.95 : 0.5;
 }
 
-// Throw away the old player shapes (their geometry; materials are shared,
-// except the control ring's, which is made new every time)
+// Throw away the old player shapes. Shared body shapes (models.js) are
+// kept for next time; each player's own name picture and the control
+// ring's materials are thrown away.
 function clearPlayers3d() {
   if (!players3d.group) return;
+  for (const shape of players3d.skaters.concat(players3d.goalies)) disposeModel(shape);
   players3d.group.traverse(function (o) {
-    if (o.geometry) o.geometry.dispose();
+    if (o.geometry && !o.geometry.userData.shared && !o.userData.ownMaterial) o.geometry.dispose();
   });
   players3d.ring.traverse(function (o) {
     if (o.material) o.material.dispose();
@@ -260,12 +181,12 @@ function buildPlayers3d() {
   const group = new THREE.Group();
   group.name = 'players';
   players3d.skaters = game.skaters.map(function (s) {
-    const shape = makeSkater3d(teamOf(s));
+    const shape = makeSkater3d(teamOf(s), s.player);
     group.add(shape);
     return shape;
   });
   players3d.goalies = game.goalies.map(function (g) {
-    const shape = makeGoalie3d(game.teams[g.team]);
+    const shape = makeGoalie3d(game.teams[g.team], g.player);
     group.add(shape);
     return shape;
   });
@@ -279,28 +200,35 @@ function buildPlayers3d() {
   players3d.builtFor = buildKey();
 }
 
-// Which teams and how many players: when this changes, rebuild
+// Which teams, players and how many: when this changes, rebuild
 function buildKey() {
-  return game.teams.map(function (t) { return t ? t.code + t.primary + t.secondary : '-'; }).join('|') +
-    '|' + game.skaters.length + '|' + game.goalies.length;
+  const names = game.skaters.concat(game.goalies).map(function (p) {
+    return p.player ? p.player.number + p.player.name : '-';
+  }).join(',');
+  return game.teams.map(function (t) { return t ? t.code + t.primary + t.secondary + t.accent : '-'; }).join('|') +
+    '|' + game.skaters.length + '|' + game.goalies.length + '|' + names;
 }
 
-// Copy positions from the game to the 3D shapes. alpha = how far we are
-// between the last two game steps (0..1).
-function updatePlayers3d(alpha) {
+// Copy positions from the game to the 3D models and pose them.
+// alpha = how far we are between the last two game steps (0..1)
+// dt    = real seconds since the last frame (for the animations)
+function updatePlayers3d(alpha, dt) {
   if (!players3d.group || players3d.builtFor !== buildKey()) buildPlayers3d();
+  const animDt = game.paused ? 0 : Math.min(dt || 0, 0.1);
 
   game.skaters.forEach(function (s, i) {
     const shape = players3d.skaters[i];
     const p = blendedSim(s, alpha);
     simTo3d(p.x, p.y, 0, shape.position);
     shape.userData.turn.rotation.y = -blendedFacing3d(s, alpha);
+    animateSkater(shape, s, animDt);
   });
   game.goalies.forEach(function (g, i) {
     const shape = players3d.goalies[i];
     const p = blendedSim(g, alpha);
     simTo3d(p.x, p.y, 0, shape.position);
     shape.userData.turn.rotation.y = -g.facing;
+    animateGoalie(shape, g, animDt);
   });
 
   const puck = game.puck;

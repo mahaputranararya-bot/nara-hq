@@ -55,7 +55,7 @@ function projectToScreen(x, y, height) {
 function drawPowerBar3d(s, alpha) {
   if (!s.charging) return;
   const p = blendedSim(s, alpha);
-  const top = PLAYER3D.SKATE_HEIGHT + PLAYER3D.BODY_LENGTH + PLAYER3D.BODY_RADIUS * 2 + 0.5;
+  const top = PLAYER3D.HEAD_TOP + 0.35;
   const at = projectToScreen(p.x, p.y, top);
   if (at.behind) return;
   const w = 48;
@@ -72,10 +72,13 @@ function drawPowerBar3d(s, alpha) {
 // dt    = real seconds since the last frame
 function draw3d(alpha, dt) {
   const r3d = NHL.r3d;
-  updatePlayers3d(alpha);
+  updatePlayers3d(alpha, dt);
   updateEffects3d();
   updateCamera3d(dt, alpha);
   r3d.renderer.render(r3d.scene, r3d.camera);
+  // How many separate things the graphics card drew this frame (for testing speed)
+  r3d.drawCalls = r3d.renderer.info.render.calls;
+  r3d.triangles = r3d.renderer.info.render.triangles;
 
   // The overlay on the see-through top canvas
   resetCanvasTransform();

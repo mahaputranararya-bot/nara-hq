@@ -23,6 +23,7 @@
 //      - Anything else?     Go to my spot from the coach (positionSpot):
 //                           keep the team's shape, mark my attacker, or get
 //                           open for a pass when a teammate has the puck.
+//      - We just scored?    Skate over to the scorer to celebrate.
 //
 //  Provides: opponentsOf, ownGoalOf, nearestOpponentDistance,
 //            nearestOpponent, laneIsOpen, updateAI, aiThink, attackDirOf,
@@ -72,7 +73,11 @@ function laneIsOpen(from, to) {
 }
 
 function updateAI(s, dt) {
-  if (game.phase !== 'live') {   // during celebrations, just glide
+  if (game.phase === 'goal') {   // goal! the scorer's teammates skate over to celebrate
+    aiCelebrate(s);
+    return;
+  }
+  if (game.phase !== 'live') {   // otherwise (between periods...) just glide
     s.moveX = 0;
     s.moveY = 0;
     return;
@@ -107,6 +112,19 @@ function aiThink(s) {
     const far = Math.hypot(spot.x - s.x, spot.y - s.y) > 8;
     setAiTarget(s, spot.x, spot.y, far);
   }
+}
+
+// After a goal: the scorer glides (arms up, see render3d/animate.js) and his
+// teammates skate over for a team hug. Everyone else glides. This only
+// happens during the celebration; the faceoff puts everyone back after.
+function aiCelebrate(s) {
+  const scorer = game.lastScorer;
+  s.moveX = 0;
+  s.moveY = 0;
+  if (!scorer || s === scorer || s.team !== scorer.team) return;
+  if (distance(s, scorer) < 1.5) return;
+  const target = routeAroundNets(s, scorer.x, scorer.y);
+  aiSteer(s, target.x, target.y, false);
 }
 
 // +1 if this skater's team attacks to the right, -1 if to the left

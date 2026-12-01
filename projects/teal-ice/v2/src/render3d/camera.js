@@ -23,6 +23,7 @@
 //    frames (not game steps), because it is only for the looks.
 //
 //  Provides: CAMERA3D, broadcastCam, resetCamera3d, updateCamera3d
+//            (and reads NHL.r3d.testCamera, a test-only override)
 //  Needs:    THREE, NHL.r3d, blendedSim (players.js), game, RINK,
 //            effects (render2d/effects.js), CONFIG, clamp, effectRandom
 // =====================================================================
@@ -76,6 +77,16 @@ function updateCamera3d(dt, alpha) {
     const s = CAMERA3D.SHAKE * (effects.shakeTimer / CONFIG.SHAKE_TIME);
     shakeX = effectRandom(-s, s);
     shakeY = effectRandom(-s, s);
+  }
+
+  // TEST ONLY: tests can set NHL.r3d.testCamera = { x, y, z, lookX, lookY, lookZ }
+  // (3D metres) to take close-up pictures from any angle. The game itself
+  // never sets it, and there is no key for it.
+  const test = NHL.r3d.testCamera;
+  if (test) {
+    cam.position.set(test.x, test.y, test.z);
+    cam.lookAt(test.lookX, test.lookY, test.lookZ);
+    return;
   }
 
   if (cam.fov !== CAMERA3D.FOV) {
