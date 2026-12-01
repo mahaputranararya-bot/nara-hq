@@ -42,6 +42,11 @@ function startMatch(rivalCode, seed) {
   NHL.rng.seed(game.seed);
   game.score = [0, 0];
   game.lastScorer = null;
+  game.lastGoalTeam = 0;
+  // Forget the control-switch timers of the last match, so the same seed
+  // always gives exactly the same match
+  game.lastSwitchTime = 0;
+  game.passLockUntil = 0;
   game.phase = 'live';   // startFaceoff() switches this to 'faceoff'
   game.skaters = [];
   for (let team = 0; team < 2; team++) {
