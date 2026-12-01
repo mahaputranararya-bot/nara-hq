@@ -240,11 +240,15 @@ function setBurstArc(ready) {
   arc.material.opacity = shown >= 1 ? 0.95 : 0.5;
 }
 
-// Throw away the old player shapes (their geometry; materials are shared)
+// Throw away the old player shapes (their geometry; materials are shared,
+// except the control ring's, which is made new every time)
 function clearPlayers3d() {
   if (!players3d.group) return;
   players3d.group.traverse(function (o) {
-    if (o.geometry && o !== players3d.burstArc) o.geometry.dispose();
+    if (o.geometry) o.geometry.dispose();
+  });
+  players3d.ring.traverse(function (o) {
+    if (o.material) o.material.dispose();
   });
   NHL.r3d.scene.remove(players3d.group);
   players3d.group = null;

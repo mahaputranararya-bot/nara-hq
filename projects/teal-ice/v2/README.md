@@ -22,6 +22,15 @@ Everything is made with code: no internet, no installs, no pictures or sound fil
 Sound starts after your first key press (browsers don't allow sound before that).
 If the keys do nothing, click once on the game. Press **F11** for full screen.
 
+### 3D view and Classic 2D view
+Matches are shown in **3D** from a TV-style camera high on the side of the rink, which
+slides along to follow the puck. Press **V** at any time to switch to the **Classic 2D**
+top-down view and back. The game itself is exactly the same in both; only the look
+changes. The browser remembers your choice.
+
+If a computer can't draw 3D (very old graphics, or 3D turned off in the browser), the
+game starts in Classic 2D by itself.
+
 ## Controls
 
 | Key | What it does |
@@ -32,6 +41,7 @@ If the keys do nothing, click once on the game. Press **F11** for full screen.
 | **SHIFT** | Speed burst. The ring around you shows when it's ready again |
 | **P** | Pause (**Q** while paused quits to the title screen) |
 | **M** | Sound on/off |
+| **V** | Switch 3D view / Classic 2D view |
 | **C** (title screen) | Credits |
 | Team select | Arrow keys or WASD to choose, SPACE or Enter to play, Esc to go back |
 
@@ -82,7 +92,7 @@ comma near your last change.
 
 ## Change how the game feels: `src/config.js`
 
-All tuning numbers are at the top of `src/config.js`, each with a comment: period length,
+All gameplay tuning numbers are at the top of `src/config.js`, each with a comment: period length,
 skating speed, shot power, goalie speed and more. Distances are in **metres** (the rink is
 a real NHL rink, 61 × 26 m), times in seconds.
 
@@ -90,6 +100,9 @@ The easiest ones to try:
 - `PERIOD_SECONDS`: length of a period (120 = 2 minutes).
 - `GOALIE_SPEED`: higher = goalies save more = fewer goals.
 - `SKATE_MAX_SPEED`: how fast everyone skates.
+
+The 3D camera's numbers (height, angle, how fast it follows) are at the top of
+`src/render3d/camera.js`.
 
 ---
 
@@ -104,7 +117,10 @@ explained in `index.html`.
 | `src/config.js` | All tuning numbers and colours, and the shared `NHL` object |
 | `src/events.js` | The "announce / listen" system: the game announces things like `goal` or `shot`, and sounds and effects listen |
 | `src/sim/` | The game logic: rink, skaters, puck, goalies, computer players, match rules. It never draws and never plays sounds |
-| `src/render2d/` | The top-down drawing |
+| `src/render2d/` | The Classic top-down drawing, the menus and the scoreboard |
+| `src/render3d/` | The 3D view: rink, nets, players, camera (uses `lib/three.min.js`) |
+| `src/views.js` | Picks 3D or Classic 2D, and the V key |
+| `lib/` | Three.js r159, the free 3D library (MIT licence in `lib/THREE-LICENSE.txt`). It is saved inside the folder, so no internet is needed |
 | `src/audio/` | The sounds (made with code) |
 | `src/ui/screens.js` | What the keys do on each screen |
 | `src/main.js` | The main loop: the game logic always runs exactly 60 steps per second, so a slow laptop never changes what happens in the game |

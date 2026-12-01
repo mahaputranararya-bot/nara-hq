@@ -20,7 +20,8 @@
 //            FONT_BIG, FONT_TEXT,
 //            drawText, drawBigText, drawTextToFit, roundedRectPath,
 //            fillCircle, strokeCircle, drawJerseyDot
-//  Needs:    COLORS (config.js)
+//  Needs:    COLORS (config.js), RINK (sim/rink.js, only when painting
+//            on another canvas)
 // =====================================================================
 
 'use strict';

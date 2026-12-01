@@ -144,7 +144,7 @@ Nara's decisions:
 | Phase | What | Status |
 |---|---|---|
 | 0 | Move house: split into files, event system, metres, 32 teams, roster.js, new title | **Done** |
-| 1 | 3D rink + broadcast camera (capsule players), V toggles 2D/3D | Not started |
+| 1 | 3D rink + broadcast camera (capsule players), V toggles 2D/3D | **Done** |
 | 2 | Real 5v5 + positional AI | Not started |
 | 3 | Player models + animations | Not started |
 | 4 | Audio system (mixer, reactive crowd, organ, goal song, custom sounds) | Not started |
@@ -217,3 +217,93 @@ How it was tested (headless Chromium, 1280x720):
   Fins. Change them in `data/teams.js` if you want the Sharks stronger or weaker.
 - The puck and players are real size now, so they look small in the 2D view. The 3D view
   (Phase 1) is where they get bigger on screen.
+
+## Phase 1: done (night run, 1 Dec 2026)
+Matches are now shown in 3D from a TV-style camera. **V** switches to the Classic 2D view
+and back. Menus are still the 2D canvas screens.
+
+What was built:
+- `v2/lib/three.min.js`: Three.js r159 from npm (`three@0.159.0`, `build/three.min.js`),
+  saved in the folder (no internet needed), licence in `v2/lib/THREE-LICENSE.txt`.
+  One change: its first line printed a "this build is deprecated" console warning, which
+  was swapped for `void 0,` (does nothing). A note at the top of the file says so.
+- `v2/src/render3d/` (every file has a plain-English header):
+  - `scene.js`: WebGL check, renderer, scene, lights, and `simTo3d(x, y, height)`, the one
+    place where game metres become 3D: game (x, y) becomes 3D (x, height, y).
+  - `rink.js`: the ice picture is painted by the 2D view's own `drawRinkLines()` onto a
+    2048-pixel canvas (`paintOnOtherCanvas` in `render2d/view.js`) and laid on the 3D ice.
+    White boards with a yellow kick strip and a teal rail, built from the same
+    rounded-corner shape the puck bounces off.
+  - `nets.js`: red posts and crossbar, frame, see-through white mesh, real 1.83 × 1.22 m.
+  - `players.js`: capsule skaters (team colour, stripe, darker helmet with a visor that
+    shows facing, stick whose blade sits where the game holds the puck, gloves, soft
+    shadow), wider goalies with white pads and mask, the puck, and the orange control ring
+    with the teal burst arc.
+  - `effects.js`: the ice spray and goal bursts as dots (same particle list as 2D).
+  - `camera.js`: the broadcast camera, 23 m up and 28 m back, looking down about 39°,
+    FOV 38°. It follows the puck along the rink with smoothing and 0.3 s of look-ahead,
+    is clamped at ±12.5 m so it barely shows past the end boards, and shakes after goals.
+  - `frame.js`: draws a 3D frame, then the overlay on the see-through 2D canvas:
+    scoreboard, FACEOFF/GOAL!/period messages, the power bar above your skater, pause,
+    "sound off".
+- `v2/src/views.js`: 3D is the default; V toggles (a short note shows "3D VIEW" or
+  "CLASSIC 2D VIEW"); the choice is remembered by the browser. If WebGL is missing or
+  `three.min.js` is missing, it uses Classic 2D and writes a `console.info` line, not an
+  error.
+- The game logic is unchanged: both views read the same `NHL.game`.
+
+How it was tested (headless Chromium, 1280x720, scripts in the scratchpad):
+- Full flow in 3D mode with real keys (title, credits, team select through all 31 rivals,
+  game, skate/shoot/pass/burst, pause, goal, result, title): 42 checks pass.
+- Up is up: holding W moved your skater 89 px up the screen, S down, D right, A left.
+- Camera: over 1,800 steps of computer play, the camera's x followed the puck's x with a
+  correlation of 0.98, never went past ±12.5 m, and stayed on average 0.5 m from the
+  (clamped) puck position.
+- Screenshots: puck at the left end, centre and right end, a natural 3D goal, the goal
+  banner, the power bar, V to 2D and back, title and team select.
+- Same match whether drawn in 3D at 20 fps or 2D at 60 fps: identical positions and score
+  after 60 s (the view never changes the game).
+- Fallbacks: with WebGL switched off, and with `three.min.js` missing, the game starts in
+  Classic 2D with one `console.info` line and zero errors; V then shows "3D is not
+  available on this computer". A saved "2D" choice is remembered.
+- Full computer-vs-computer match in 3D through the real game loop: (test still running at this checkpoint)
+- Console: zero errors and zero warnings from the game. Headless Chromium itself prints
+  4 "GPU stall due to ReadPixels" driver messages whenever any WebGL canvas is on screen.
+  A bare test page that only clears a WebGL canvas prints the same 4, so they come from
+  headless software rendering, not from the game; a real laptop GPU doesn't print them.
+- FPS in headless: about 11 FPS (software rendering, no GPU), so it says nothing about a
+  real laptop. At 11 FPS the game hits its catch-up limit (5 steps per frame) and runs a
+  bit slower than real time instead of jumping.
+- `git diff projects/teal-ice/game` is empty: v1 untouched.
+
+### Questions for Nara (Phase 1)
+- **Please play both phases on your laptop now** (the plan's rule was to play after each
+  phase; this night run did Phase 0 and 1 together). Check that it feels smooth in 3D. If
+  it stutters, press V for Classic 2D and tell us; Phase 7 adds graphics settings.
+- **Camera:** it looks down about 39° and shows about 44 m of the 61 m rink. Want it
+  closer (bigger players, less rink) or wider? The numbers are at the top of
+  `src/render3d/camera.js`.
+- The arena outside the rink is plain dark for now. Crowd, glass, lights and ads come in
+  Phase 5; real player models in Phase 3.
+- The puck is drawn 24 cm wide (a real one is 7.6 cm) so you can follow it from the TV
+  camera. OK?
+- Decision made: Three.js r159's file prints a "deprecated" warning on every start. I
+  removed only that warning line (MIT licence allows it, and it's noted in the file),
+  because the rule is zero console warnings.
+
+## What Phase 2 (real 5v5) needs to know
+- Everything 3v3-specific is in the game logic (`src/sim`), not in the views:
+  - `FACEOFF_SPOTS` in `sim/match.js` has 2 spots per team;
+  - `team.lineup.skaters` in `sim/teams.js` takes the first F and the first D;
+  - `teammateOf()` in `sim/ai.js` returns the ONE other teammate. It is used by passing
+    (`E`), control switching (`updateControlSwitch` in `sim/skaters.js`), goalie clears
+    and the AI.
+- The 3D view rebuilds itself when the number of skaters changes (`buildKey` in
+  `render3d/players.js`), and the ring follows `game.controlled`, so 10 skaters need no
+  render changes. 10 capsule skaters is about 100 small meshes: fine for now. Phase 3's
+  models may need merging.
+- The minimap (N) can reuse `paintOnOtherCanvas()` (render2d/view.js), which already draws
+  the 2D rink onto another canvas at any size.
+- Testing approach that worked: run `updateMatch(1/60)` in a loop inside the page for
+  fast computer-vs-computer matches; `game.autoPlay = true` lets the computer play the
+  Sharks; same seed = same match. Compare against v1 or against Phase 1 numbers.

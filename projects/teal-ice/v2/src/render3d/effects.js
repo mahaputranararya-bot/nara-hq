@@ -33,7 +33,7 @@ function buildEffects3d() {
   geometry.setAttribute('color', new THREE.BufferAttribute(effects3d.colors, 4));   // 4 = with see-through
   geometry.setDrawRange(0, 0);
   const pointMaterial = new THREE.PointsMaterial({
-    size: 0.16,               // metres (dots further away look smaller)
+    size: 0.22,               // metres (dots further away look smaller)
     vertexColors: true,
     transparent: true,
     depthWrite: false,

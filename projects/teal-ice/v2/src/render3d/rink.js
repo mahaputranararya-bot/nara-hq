@@ -147,13 +147,15 @@ function buildRink3d() {
   group.add(makeIce());
 
   // The boards: white, a yellow kick strip at the bottom, a teal rail on top.
-  // (The kick strip sticks out 1 cm so it doesn't flicker against the white.)
+  // (The kick strip sticks out 1 cm on the ice side and stops 2 cm short of
+  // the outside, so its faces never sit exactly on the white ones: two faces
+  // in the same place flicker.)
   const T = RINK3D.BOARD_THICKNESS;
   const white = new THREE.MeshStandardMaterial({ color: 0xf2f6f7, roughness: 0.55 });
   const yellow = new THREE.MeshStandardMaterial({ color: 0xf2c230, roughness: 0.6 });
   const teal = new THREE.MeshStandardMaterial({ color: COLORS.teal, roughness: 0.5 });
   group.add(makeRinkWall(0, T, 0, RINK3D.BOARD_HEIGHT, white));
-  group.add(makeRinkWall(-0.01, T, 0, RINK3D.KICK_HEIGHT, yellow));
+  group.add(makeRinkWall(-0.01, T - 0.02, 0, RINK3D.KICK_HEIGHT, yellow));
   group.add(makeRinkWall(-0.03, T + 0.06, RINK3D.BOARD_HEIGHT, RINK3D.RAIL_HEIGHT, teal));
 
   // The arena floor outside the rink: dark, a little below the ice

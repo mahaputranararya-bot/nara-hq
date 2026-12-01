@@ -37,11 +37,13 @@ function start3dWorld() {
 
 // Where a point on the ice (game metres, plus a height) shows up on the
 // screen, in the 1280 x 720 overlay's pixels.
+// (The answer is written into one shared object, to avoid making a new
+// one every frame. Copy it if you need to keep it.)
 const projected = { x: 0, y: 0, behind: false };
-const projectPoint = { v: null };
+let projectVector = null;   // a spare 3D point, made the first time it is needed
 function projectToScreen(x, y, height) {
-  if (!projectPoint.v) projectPoint.v = new THREE.Vector3();
-  const v = simTo3d(x, y, height, projectPoint.v).project(NHL.r3d.camera);
+  if (!projectVector) projectVector = new THREE.Vector3();
+  const v = simTo3d(x, y, height, projectVector).project(NHL.r3d.camera);
   projected.x = (v.x + 1) / 2 * VIEW_W;
   projected.y = (1 - v.y) / 2 * VIEW_H;
   projected.behind = v.z > 1;   // behind the camera: don't draw it
