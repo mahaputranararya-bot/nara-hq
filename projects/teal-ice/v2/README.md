@@ -28,7 +28,8 @@ like a real NHL broadcast. Each match opens with a short **TV intro** (the camer
 the players lined up at centre ice up to the TV camera, with the matchup card; **SPACE**
 skips it). The TV graphics show shots on goal (SOG) on the scorebug, the scorer, his goals in
 the match and the assists on the GOAL banner, a small strip at each faceoff and a box score
-(goals per period, total, SOG) at the end of each period. The camera glides after the puck on a smooth "spring", looks a little
+(goals per period, total, SOG) at the end of each period. The result screen names the
+**three stars** of the match. When a goal goes in, the net bulges. The camera glides after the puck on a smooth "spring", looks a little
 ahead of the play, zooms in slightly on shots and on breakaways, and after a goal it cuts to
 a close camera on the scorer's celebration. Then the **goal replay** plays in slow motion
 from a low camera by the glass (**SPACE** skips it), and the game goes back to the faceoff. Press **V** at any time to switch to the **Classic 2D**
@@ -233,7 +234,7 @@ explained in `index.html`.
 | `src/ui/logos.js` | Team logos and the Custom Content screen (L) |
 | `src/replay.js` | The goal replay: records the last 7 seconds and plays them back in slow motion (the match waits) |
 | `src/intro.js` | The TV intro before the opening faceoff (3D only; the match waits) |
-| `src/stats.js` | Match stats for the TV graphics: shots on goal, goals per period, scorers and assists (it only listens, never changes the game) |
+| `src/stats.js` | Match stats for the TV graphics: shots on goal, goals per period, scorers, assists and the three stars (it only listens, never changes the game) |
 | `src/ui/screens.js` | What the keys do on each screen |
 | `src/main.js` | The main loop: the game logic always runs exactly 60 steps per second, so a slow laptop never changes what happens in the game |
 

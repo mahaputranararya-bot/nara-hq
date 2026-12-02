@@ -921,3 +921,6 @@ then Phase 6, then Phase 7. Screenshots: scratchpad `teal-ice-shots/r2-before-*`
   without 3D" MEDIUM and HIGH PASS, same match with or without the intro PASS, zero console
   errors. Draw calls (TV camera): LOW about 66, MEDIUM about 132-141, HIGH about 200-232
   (MEDIUM about 1.09M triangles, was 1.19M).
+- `cb9d9f0` (D) THREE STARS of the match on the 3D result screen (goals, assists, shots, a
+  goalie's saves; cards appear one by one). Test `r2/endstars.js` (a full match) PASS. Shot:
+  `r2-end-stars.png`.
