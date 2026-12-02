@@ -130,7 +130,9 @@ function drawScorebug3d() {
   ctx.fillRect(x, y + h + 5, w, 19);
   const you = game.controlled ? 'YOU: ' + playerLabel(game.controlled.player) : 'COMPUTER vs COMPUTER';
   drawTextToFit(you, x + 10, y + h + 15, 13, w * 0.62, '#7fe3e8', 'left', FONT_TEXT);
-  drawText(away.code + ' · ' + away.difficulty, x + w - 10, y + h + 15, 13, '#9fc7cc', 'right', FONT_TEXT);
+  // shots on goal (stats.js), like the TV scorebug
+  const sog = typeof matchStats !== 'undefined' ? matchStats.shots : null;
+  drawText(sog ? 'SOG ' + sog[0] + ' · ' + sog[1] : away.code + ' · ' + away.difficulty, x + w - 10, y + h + 15, 13, '#9fc7cc', 'right', FONT_TEXT);
 }
 
 // The GOAL banner as a TV "lower third": a strip near the bottom of the
@@ -155,9 +157,13 @@ function drawGoalBanner3d() {
   }
   drawBigText('GOAL!', x + 150, y + 52, 64, sharksGoal ? COLORS.orange : COLORS.white);
   const message = sharksGoal ? 'FIRAS WOULD BE PROUD!' : game.teams[1].name.toUpperCase() + ' SCORE';
-  drawTextToFit(message, x + 500, y + 44, sharksGoal ? 30 : 24, 470, sharksGoal ? '#5ce8ef' : '#cfd8dc');
+  drawTextToFit(message, x + 500, y + 30, sharksGoal ? 28 : 24, 470, sharksGoal ? '#5ce8ef' : '#cfd8dc');
+  // scorer (with his goals in this match) and the assists (stats.js)
+  const goal = typeof matchStats !== 'undefined' ? matchStats.lastGoal : null;
   if (game.lastScorer) {
-    drawText('Scored by ' + playerLabel(game.lastScorer.player), x + 500, y + 84, 18, '#9fc7cc', 'center', FONT_TEXT);
+    const count = goal && goal.goals ? '  (' + goal.goals + ')' : '';
+    drawTextToFit(playerLabel(game.lastScorer.player).toUpperCase() + count, x + 500, y + 64, 22, 470, COLORS.white);
+    if (goal) drawTextToFit(assistText(goal), x + 500, y + 92, 15, 470, '#9fc7cc', 'center', FONT_TEXT);
   }
 }
 
@@ -182,6 +188,9 @@ function drawEndOverlay3d() {
   }
   drawTextToFit(headline, VIEW_W / 2, 220, 64, VIEW_W - 100, color);
   drawFinalScore(360);
+  if (typeof matchStats !== 'undefined') {
+    drawText('SHOTS ON GOAL   ' + matchStats.shots[0] + '  -  ' + matchStats.shots[1], VIEW_W / 2, game.overtime ? 470 : 450, 18, '#9fc7cc', 'center', FONT_TEXT);
+  }
   if (game.menuTime > 0.8) {
     ctx.fillStyle = 'rgba(3, 16, 18, 0.75)';
     ctx.fillRect(VIEW_W / 2 - 260, 538, 520, 44);
@@ -225,7 +234,7 @@ function draw3d(alpha, dt) {
   drawMinimap(alpha);   // N shows / hides it (render2d/minimap.js)
   drawScorebug3d();
   if (game.phase === 'goal') drawGoalBanner3d();
-  else drawMatchMessages();
+  else drawBroadcast3d(dt);   // faceoff cards, intermission box (broadcast.js)
   if (game.paused) drawPauseOverlay();
   drawMuteIcon();
   drawFpsCounter();

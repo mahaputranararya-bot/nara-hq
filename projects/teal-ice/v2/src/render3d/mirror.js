@@ -126,7 +126,11 @@ function buildPlayerMirrors3d(batches, group) {
   clearPlayerMirrors3d();
   for (const b of batches) {
     if (b.mesh.material.userData.isBlob || b.mesh.material.userData.noMirror) continue;
+    // only the players on the ice (the bench is behind the boards: no mirror image)
+    const count = b.onIce === undefined ? b.slots.length : b.onIce;
+    if (!count) continue;
     const copy = new THREE.InstancedMesh(b.mesh.geometry, mirrorMaterial('colors'), b.slots.length);
+    copy.count = count;
     copy.instanceMatrix = b.mesh.instanceMatrix;     // the same positions as the real players
     copy.matrixAutoUpdate = false;
     copy.matrix.makeScale(1, -1, 1);

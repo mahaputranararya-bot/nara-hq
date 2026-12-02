@@ -272,18 +272,56 @@ function replayCamera(cam, dt, alpha) {
 // The celebration camera: low, inside the glass, on the near side of the
 // scorer, looking at him and his teammates, slowly pushing in.
 // t = seconds since the cut.
+// Where to stand for the goal close-up: try a few directions around the
+// scorer (mostly from the near side and centre ice, like a TV handheld
+// camera) and pick the one where no other player blocks the view and the
+// camera is not squeezed against the boards.
+function cutDirection(s) {
+  const towardCentre = s.x > 0 ? -1 : 1;
+  const base = Math.atan2(4.6, towardCentre * 2.6);   // the usual spot: near side, toward centre ice
+  let best = null;
+  let bestScore = Infinity;
+  for (const turn of [0, -0.45, 0.45, -0.9, 0.9, 1.35, -1.35]) {
+    const a = base + turn;
+    const dir = { x: Math.cos(a), y: Math.sin(a) };
+    const cx = s.x + dir.x * 5.3;
+    const cy = s.y + dir.y * 5.3;
+    let score = Math.abs(turn) * 0.6;   // prefer the usual spot
+    // squeezed against the boards (or outside the rink)
+    score += Math.max(0, Math.abs(cx) - 26) * 2 + Math.max(0, Math.abs(cy) - 11) * 2;
+    if (dir.y < 0) score += 1.5;   // from the far side we would look into the near-side camera
+    // players standing between the camera and the scorer
+    for (const o of game.skaters.concat(game.goalies)) {
+      if (o === s) continue;
+      const vx = s.x - cx;
+      const vy = s.y - cy;
+      const len2 = vx * vx + vy * vy;
+      const k = clamp(((o.x - cx) * vx + (o.y - cy) * vy) / len2, 0, 1);
+      if (k <= 0.05 || k >= 0.97) continue;
+      const d = Math.hypot(cx + vx * k - o.x, cy + vy * k - o.y);
+      if (d < 1.1) score += (1.1 - d) * 4;
+    }
+    if (score < bestScore) {
+      bestScore = score;
+      best = dir;
+    }
+  }
+  return best;
+}
+
 function goalCutCamera(cam, dt, t, shakeX, shakeY) {
   const s = game.lastScorer;
   const C = CAMERA3D;
-  if (!broadcastCam.cut) broadcastCam.cut = { x: s.x, y: s.y };   // the cut: jump straight there
+  if (!broadcastCam.cut) broadcastCam.cut = { x: s.x, y: s.y, dir: cutDirection(s) };   // the cut: jump straight there
   const cut = broadcastCam.cut;
   const share = 1 - Math.exp(-3 * dt);
   cut.x += (s.x - cut.x) * share;
   cut.y += (s.y - cut.y) * share;
-  // stand between the scorer and centre ice, on the near side
-  const towardCentre = cut.x > 0 ? -1 : 1;
-  const px = clamp(cut.x + towardCentre * (2.6 - t * 0.4), -27, 27);
-  const pz = clamp(cut.y + 4.6 - t * 0.6, -10, 11.4);
+  // stand a few metres from the scorer (on the side picked at the cut),
+  // drifting slowly closer
+  const reach = 5.3 - t * 0.7;
+  const px = clamp(cut.x + cut.dir.x * reach, -27, 27);
+  const pz = clamp(cut.y + cut.dir.y * reach, -10, 11.4);
   const fov = C.CUT_FOV - Math.min(6, t * 3);
   if (Math.abs(cam.fov - fov) > 0.01) {
     cam.fov = fov;

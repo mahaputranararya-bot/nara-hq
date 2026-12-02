@@ -255,6 +255,7 @@ function buildPlayers3d() {
       shape.position.set(seat.x, seat.y, seat.z);
       shape.userData.turn.rotation.y = -Math.PI / 2;   // facing the ice
       shape.userData.bench = seat;
+      shape.traverse(function (o) { o.userData.onBench = true; });
       group.add(shape);
       players3d.bench.push(shape);
     });
@@ -306,7 +307,11 @@ function buildBatches(group) {
     }
     batch.renderOrder = blob ? 1 : 0;
     group.add(batch);
-    players3d.batches.push({ mesh: batch, slots: slots });
+    // The bench players' slots come last (they are added last): the ice
+    // mirror only needs the copies before them (onIce)
+    let onIce = 0;
+    while (onIce < slots.length && !slots[onIce].userData.onBench) onIce += 1;
+    players3d.batches.push({ mesh: batch, slots: slots, onIce: onIce });
   });
 }
 
