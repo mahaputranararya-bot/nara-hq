@@ -19,7 +19,7 @@
 //
 //  Provides: the recipes in SOUNDS (see the names below), updateSfx
 //  Needs:    synth.js (registerSound, playSound, mixTone, mixNoise,
-//            mixGain, envelope, audio, soundReady), RINK, game, clamp,
+//            mixGain, envelope, audio, soundReady), RINK, GOALS, game, clamp,
 //            NHL.events
 // =====================================================================
 
@@ -290,7 +290,7 @@ function updateSfx(dt) {
     sfxState.lastSkid[i] = s.skid;
     if (s.skid > 0.5 && before <= 0.5 && sfxState.stopCooldown[i] === 0) {
       sfxState.stopCooldown[i] = 0.6;
-      playSound('hockey_stop', { power: clamp(s.skid / 2, 0.3, 1) });
+      playSound('hockey_stop', { power: clamp(s.skid / 2, 0.3, 1), x: s.x });
     }
   });
 }
@@ -298,29 +298,34 @@ function updateSfx(dt) {
 // ---------------------------------------------------------------------
 //  WHICH EVENT PLAYS WHICH SOUND
 // ---------------------------------------------------------------------
+// (x = where on the ice, for left/right: see synth.js)
 NHL.events.on('shot', function (e) {
-  playSound('stick_hit', { power: e.power });
-  if (e.power > 0.7) playSound('slapshot');
+  playSound('stick_hit', { power: e.power, x: e.x });
+  if (e.power > 0.7) playSound('slapshot', { x: e.x });
 });
-NHL.events.on('pass', function (e) { playSound('pass', { speed: e.speed }); });
-NHL.events.on('pickup', function () { playSound('pickup'); });
-NHL.events.on('steal', function () { playSound('steal'); });
-NHL.events.on('burst', function () { playSound('burst'); });
+NHL.events.on('pass', function (e) { playSound('pass', { speed: e.speed, x: e.from ? e.from.x : undefined }); });
+NHL.events.on('pickup', function (e) { playSound('pickup', { x: e.skater ? e.skater.x : undefined }); });
+NHL.events.on('steal', function (e) { playSound('steal', { x: e.stealer ? e.stealer.x : undefined }); });
+NHL.events.on('burst', function (e) { playSound('burst', { x: e.skater ? e.skater.x : undefined }); });
 NHL.events.on('boardHit', function (e) {
   if (e.impact < 7.8) return;   // too soft to hear
   // Behind the nets and in the corners the puck can hit the glass
   const nearEnd = Math.abs(e.x) > RINK.length / 2 - RINK.corner;
-  if (nearEnd && e.impact > 24) playSound('glass_rattle', { impact: e.impact });
-  else playSound('board_thud', { impact: e.impact });
+  if (nearEnd && e.impact > 24) playSound('glass_rattle', { impact: e.impact, x: e.x });
+  else playSound('board_thud', { impact: e.impact, x: e.x });
 });
 NHL.events.on('save', function (e) {
-  playSound('save_pad', { speed: e.speed });
-  if (e.covered) playSound('glove_catch', null, 0.05);
+  const x = e.goalie ? e.goalie.x : undefined;
+  playSound('save_pad', { speed: e.speed, x: x });
+  if (e.covered) playSound('glove_catch', { x: x }, 0.05);
 });
 NHL.events.on('post', function (e) {
-  if (e.impact > 10.4) playSound('post_ping');   // only a real hit rings
+  if (e.impact > 10.4) playSound('post_ping', { x: e.x });   // only a real hit rings
 });
-NHL.events.on('goal', function () { playSound('net_swish'); });
+NHL.events.on('goal', function (e) {
+  const net = GOALS[e.team === 0 ? 1 : 0];
+  playSound('net_swish', { x: net.lineX });
+});
 NHL.events.on('puckDrop', function () { playSound('whistle'); });
 NHL.events.on('periodEnd', function () { playSound('buzzer'); });
 NHL.events.on('gameEnd', function () { playSound('buzzer'); });

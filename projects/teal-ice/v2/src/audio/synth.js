@@ -28,7 +28,12 @@
 //    3. BUILDING BLOCKS for recipes: a tone (one wave), a noise burst
 //       through a filter, and a few helpers.
 //
-//    4. RATE LIMITS. In 5 vs 5 some events happen 60-270 times a game
+//    4. LEFT AND RIGHT. Game sounds that happen somewhere on the ice
+//       (a shot, a board hit, a post...) come from that side of the
+//       screen: left speaker for the left of the picture, right for the
+//       right ("stereo panning"). Pass options.x = the game x.
+//
+//    5. RATE LIMITS. In 5 vs 5 some events happen 60-270 times a game
 //       (pass, pickup, steal, burst). Each sound can have a minimum gap,
 //       and the small frequent ones share a budget per second, so the
 //       game never turns into a clicking machine.
@@ -44,7 +49,7 @@
 //    stays quiet.
 //
 //  Provides: NHL.audio (= audio), MIX, SOUNDS, registerSound,
-//            buildMixer, unlockAudio, toggleMute, soundReady,
+//            buildMixer, pannedMixer, unlockAudio, toggleMute, soundReady,
 //            playSound, setVolume, mixTone, mixNoise, mixGain, envelope,
 //            soundAllowed
 //  Needs:    CONFIG (VOLUME), NHL.events ('muteToggle')
@@ -271,11 +276,28 @@ function playSound(name, options, delay) {
     if (!soundAllowed(name, info, now)) return null;
     const when = now + (delay || 0) + 0.005;
     const custom = audio.custom[name];
-    if (custom) return playBuffer(audio.mix, info.bus, custom, when, (options && options.volume) || 1, info.loop);
-    return info.make(audio.mix, when, options || {}) || true;   // true = it played
+    const mixer = pannedMixer(audio.mix, info.bus, options);
+    if (custom) return playBuffer(mixer, info.bus, custom, when, (options && options.volume) || 1, info.loop);
+    return info.make(mixer, when, options || {}) || true;   // true = it played
   } catch (err) {
     return null;   // a broken sound never stops the game
   }
+}
+
+// LEFT AND RIGHT: if the sound has a place on the ice (options.x), give
+// the recipe a copy of the mixer whose bus goes through a "panner"
+// first. In 3D the middle of the screen is where the camera looks; in
+// the Classic 2D view it is centre ice.
+function pannedMixer(m, bus, options) {
+  if (!options || typeof options.x !== 'number' || bus !== 'sfx' || !m.ctx.createStereoPanner) return m;
+  const middle = (NHL.views && NHL.views.mode === '3d' && typeof broadcastCam !== 'undefined') ? broadcastCam.x : 0;
+  const width = NHL.views && NHL.views.mode === '3d' ? 18 : 32;
+  const panner = m.ctx.createStereoPanner();
+  panner.pan.value = Math.max(-0.75, Math.min(0.75, (options.x - middle) / width));
+  panner.connect(m.sfx);
+  const copy = Object.create(m);
+  copy.sfx = panner;
+  return copy;
 }
 
 // Play a loaded file (your own sound). Loops if the sound is a loop.

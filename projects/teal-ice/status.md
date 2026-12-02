@@ -759,6 +759,9 @@ What was built (`v2/src/audio/`, `v2/src/ui/soundmenu.js`):
   one, otherwise the recipe. Recipes take (mixer, time, options), so tests render them offline.
 - **Rate limits**: each sound can have a minimum gap; pass, pickup, steal and burst also share
   a budget of 9 per second. 60 passes at once -> 1 sound; 200 frequent events in 1.2 s -> 17.
+- **Left and right**: game sounds that happen on the ice (shots, passes, board hits, posts,
+  saves, hockey stops, the net) come from that side of the picture (stereo panning: in 3D
+  relative to where the camera looks, in 2D relative to centre ice).
 - **Game sounds** (`sfx.js`): stick hit (louder with power) + a slapshot crack for hard shots,
   soft pass tap, pickup "tock", poke check, burst, board thud, **glass rattle** (hard hits near
   the ends), **post "ding"** (inharmonic metal ring), **net swish** on goals, pad thump and glove
@@ -792,7 +795,8 @@ How it was tested (`p5/audiotest.js`, `p5/soundmenu-test.js`):
 - The loudest possible moment (shot + slapshot + glass + post + board + net + horn + roar +
   goal song + murmur + skates, every volume at maximum): peak 0.968, no NaN.
 - Live: the first key press starts the sound system; rate limits as above; volumes remembered
-  after a reload.
+  after a reload. Left/right: a post hit at x = -28 m is more than twice as loud in the left
+  speaker, at +28 m in the right. Full 2D flow (66/66) with the new sounds: zero errors.
 - Sound settings: O opens it on the title screen and while paused; it lists all 35 sounds;
   sliders work; Play works; loading a WAV for `goal_horn` replaces it, survives a reload
   (IndexedDB), Remove restores the code horn; keys don't reach the game while it is open.
@@ -815,5 +819,5 @@ to use can be loaded for any sound (O -> Load file).
 - Nara play-tests Phases 4 + 5 on his laptop (FPS on MEDIUM/HIGH, sound balance).
 - Then Phase 6 (goal replay, broadcast-style menus, team select for all 32, logos, Custom
   Content for logos), then Phase 7 (laptop performance pass with Nara's numbers).
-- Possible polish if Nara wants it: stereo panning of game sounds by where they happen;
-  smarter crowd shapes near the camera; the ice mirror image on MEDIUM (if his laptop is fast).
+- Possible polish if Nara wants it: smarter crowd shapes near the camera; the ice mirror
+  image on MEDIUM (if his laptop is fast); real recordings for the crowd and horn.
