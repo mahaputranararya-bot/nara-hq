@@ -107,7 +107,13 @@ function updatePlay(dt) {
     if (wasPressed('KeyQ')) goToScreen('title');
     return;
   }
+  // The goal replay (replay.js): the match waits, like a pause
+  if (replayActive()) {
+    updateReplayKeys();
+    return;
+  }
   updateMatch(dt, readCommand());
+  recordReplayStep();
 }
 
 function updateEnd() {

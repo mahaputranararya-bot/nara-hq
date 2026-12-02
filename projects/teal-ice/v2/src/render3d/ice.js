@@ -249,7 +249,7 @@ function scratchLine(ax, ay, bx, by, widthMetres, rough, white) {
 
 // Every frame: draw the blades' new marks
 function drawSkateMarks(dt) {
-  if (!ice3d.marksCtx || game.paused || game.phase === 'faceoff') {
+  if (!ice3d.marksCtx || game.paused || game.phase === 'faceoff' || (NHL.replay && NHL.replay.active)) {
     ice3d.lastPos = [];
     return;
   }

@@ -118,8 +118,14 @@ function drawViewNote(dt) {
 function drawFrame(alpha, dt) {
   const use3d = NHL.views.mode === '3d' && NHL.views.has3d && (game.screen === 'play' || game.screen === 'end');
   showCanvas3d(use3d);
-  if (use3d) draw3d(alpha, dt);
-  else draw2d(alpha, dt);
+  if (game.screen === 'play' && replayActive()) {
+    // The goal replay draws recorded moments with the same views (replay.js)
+    drawReplayFrame(dt, use3d ? draw3d : draw2d);
+  } else {
+    if (use3d) draw3d(alpha, dt);
+    else draw2d(alpha, dt);
+    if (game.screen === 'play') drawReplayOutro(dt);
+  }
   drawViewNote(dt);
 }
 

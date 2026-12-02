@@ -40,7 +40,8 @@
 //    Animations use the real time between frames (dt), because they are
 //    only for the looks. Paused = frozen.
 //
-//  Provides: ANIM (tuning), animateSkater, animateGoalie, resetAnimations
+//  Provides: ANIM (tuning), animateSkater, animateGoalie, poseBenchPlayer,
+//            resetAnimations, animShot, animPass, animSave
 //  Needs:    THREE, MODEL (models.js), players3d (players.js), game,
 //            CONFIG, clamp, lerp, wrapAngle, NHL.events
 // =====================================================================
@@ -540,7 +541,8 @@ function shapeOfGoalie(g) {
   return i >= 0 ? players3d.goalies[i] : null;
 }
 
-NHL.events.on('shot', function (e) {
+// (These are also called by the goal replay, replay.js)
+function animShot(e) {
   const shape = shapeOfSkater(e.skater);
   if (shape) {
     const A = animState(shape);
@@ -552,21 +554,25 @@ NHL.events.on('shot', function (e) {
   // The goalie being shot at drops into the butterfly
   const goalieShape = shapeOfGoalie(game.goalies[1 - e.team]);
   if (goalieShape) animState(goalieShape).butterflyT = ANIM.BUTTERFLY_TIME * 0.8;
-});
+}
 
-NHL.events.on('pass', function (e) {
+function animPass(e) {
   const shape = shapeOfSkater(e.from);
   if (shape) {
     const A = animState(shape);
     A.passT = 0;
     A.shotT = -1;
   }
-});
+}
 
-NHL.events.on('save', function (e) {
+function animSave(e) {
   const shape = shapeOfGoalie(e.goalie);
   if (shape) animState(shape).butterflyT = ANIM.BUTTERFLY_TIME;
-});
+}
+
+NHL.events.on('shot', animShot);
+NHL.events.on('pass', animPass);
+NHL.events.on('save', animSave);
 
 NHL.events.on('faceoff', function () {
   if (players3d.skaters.length) resetAnimations();

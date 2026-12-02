@@ -246,6 +246,13 @@ registerSound('menu_select', {
     mixTone(m, 'sfx', 'triangle', 1175, t + 0.07, 0.14, 0.1);
   },
 });
+registerSound('replay_whoosh', {
+  bus: 'sfx', label: 'Replay wipe (whoosh)', gap: 0.2,
+  make: function (m, t) {
+    mixNoise(m, 'sfx', 'bandpass', 500, t, 0.38, 0.22, 1.2, 3800);
+    mixTone(m, 'sfx', 'sine', 220, t, 0.3, 0.05, 520);
+  },
+});
 registerSound('ui_toggle', {
   bus: 'sfx', label: 'Settings key (V, N, G, F)', gap: 0.05,
   make: function (m, t) {
@@ -332,6 +339,8 @@ NHL.events.on('gameEnd', function () { playSound('buzzer'); });
 NHL.events.on('menuMove', function () { playSound('menu_move'); });
 NHL.events.on('menuBack', function () { playSound('menu_move'); });
 NHL.events.on('menuSelect', function () { playSound('menu_select'); });
+NHL.events.on('replayStart', function () { playSound('replay_whoosh'); });
+NHL.events.on('replayEnd', function () { playSound('replay_whoosh'); });
 for (const name of ['viewToggle', 'minimapToggle', 'graphicsToggle', 'fpsToggle']) {
   NHL.events.on(name, function () { playSound('ui_toggle'); });
 }

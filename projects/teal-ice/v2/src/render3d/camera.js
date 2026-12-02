@@ -213,6 +213,12 @@ function updateCamera3d(dt, alpha) {
   }
   broadcastCam.orbit = 0.4;
 
+  // The goal replay: a low camera by the glass, following the puck slowly
+  if (NHL.replay && NHL.replay.active) {
+    replayCamera(cam, dt, alpha);
+    return;
+  }
+
   // After a goal: cut to the close celebration camera on the scorer
   const sinceGoal = game.phase === 'goal' ? CONFIG.GOAL_CELEBRATION_TIME - game.phaseTimer : -1;
   if (sinceGoal >= C.CUT_IN_AT && game.lastScorer) {
@@ -228,6 +234,34 @@ function updateCamera3d(dt, alpha) {
   // High on the near side (+z). It slides part of the way and turns the rest.
   cam.position.set(broadcastCam.x * C.TRUCK + shakeX, C.HEIGHT + shakeY, C.BACK);
   cam.lookAt(broadcastCam.x + shakeX * 0.5, 0, broadcastCam.y);
+}
+
+// The replay camera: low on the near side, a few metres back from the
+// play toward centre ice, so the shot and the net are both in the picture.
+// It glides after the puck and pushes in a little toward the goal.
+const replayCam = { x: 0, y: 0, ready: false };
+function replayCamera(cam, dt, alpha) {
+  const p = blendedSim(game.puck, alpha);
+  if (!NHL.replay.camReady) {
+    replayCam.x = p.x;
+    replayCam.y = p.y;
+    NHL.replay.camReady = true;
+  }
+  const share = 1 - Math.exp(-2.2 * dt);
+  replayCam.x += (p.x - replayCam.x) * share;
+  replayCam.y += (p.y - replayCam.y) * share;
+  const dir = teamDir(game.lastGoalTeam);   // the scoring team attacks this way
+  const progress = NHL.replay.t / Math.max(0.1, (NHL.replay.to - NHL.replay.from) / CONFIG.SIM_RATE);
+  const back = 8.5 - progress * 2.5;
+  const px = clamp(replayCam.x - dir * back, -27, 27);
+  const pz = clamp(replayCam.y + 7.5, -6, 11.6);
+  const fov = 44 - progress * 8;
+  if (Math.abs(cam.fov - fov) > 0.01) {
+    cam.fov = fov;
+    cam.updateProjectionMatrix();
+  }
+  cam.position.set(px, 2.3, pz);
+  cam.lookAt(replayCam.x + dir * 1.5, 0.6, replayCam.y);
 }
 
 // The celebration camera: low, inside the glass, on the near side of the

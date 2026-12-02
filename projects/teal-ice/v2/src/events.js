@@ -71,6 +71,8 @@
 //    fpsToggle    F was pressed               {}            (show/hide the frames-per-second counter)
 //    audioStart   the sound system just started (first key press)  {}  (custom.js loads your sounds)
 //    focusLost    the window lost focus or the tab was hidden  {}  (the match auto-pauses)
+//    replayStart  the goal replay begins (the match waits)  {}  (replay.js) -> whoosh
+//    replayEnd    the goal replay ended or was skipped     {}  (replay.js) -> whoosh
 //
 //  Things the game does NOT announce (read them from NHL.game instead,
 //  because they change every step): positions, speeds, the clock, and
@@ -86,7 +88,7 @@ NHL.events = {
     'puckHit', 'shot', 'pass', 'steal', 'pickup', 'burst', 'boardHit', 'post', 'save', 'goaliePoke',
     'screenChange', 'menuMove', 'menuSelect', 'menuBack', 'muteToggle', 'viewToggle', 'minimapToggle',
     'graphicsToggle', 'fpsToggle', 'audioStart',
-    'focusLost',
+    'focusLost', 'replayStart', 'replayEnd',
   ],
 
   listeners: {},  // name -> list of functions
