@@ -185,7 +185,7 @@ const CONFIG = {
       reflection: false,
       mirror: true,
       bloom: false,
-      crowd: 0.85,
+      crowd: 0.93,
       crowdMoves: true,
       scratchSize: 1024,
       iceSize: 2048,

@@ -51,7 +51,7 @@ const ARENA3D = {
   // Real arenas light the ice brightly and the seats less, darker the
   // higher up you go. This gives the picture depth.
   STANDS_LIGHT_LOW: 0.85, // brightness of the stands near the ice (1 = as lit as the ice)
-  STANDS_LIGHT_HIGH: 0.3, // ...and at the top of the upper bowl
+  STANDS_LIGHT_HIGH: 0.17, // ...and at the top of the upper bowl (dim, near the dark roof)
   STANDS_LIGHT_TOP: 22,   // height (metres) where it reaches STANDS_LIGHT_HIGH
 };
 
