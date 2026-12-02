@@ -117,6 +117,7 @@ function makeIceTexture(width) {
     if ('filter' in ctx) ctx.filter = 'blur(' + (ICE3D.LINE_BLUR * 0.5) + 'px)';
     try {
       drawRinkLines();
+      drawFaceoffLs();
     } finally {
       COLORS.hockeyRed = saved.red;
       COLORS.hockeyBlue = saved.blue;
@@ -163,6 +164,35 @@ function makeIceTexture(width) {
   // Keeps lines sharp when the ice is seen at a low angle
   texture.anisotropy = NHL.r3d.renderer.capabilities.getMaxAnisotropy();
   return texture;
+}
+
+// The L-shaped marks around each end-zone faceoff dot (where the two
+// players put their skates): one leg along the rink, one across, with
+// the corner near the dot. Only on the 3D ice (the 2D view stays simple).
+function drawFaceoffLs() {
+  const along = 0.61;    // corner: 2 ft from the dot along the rink...
+  const across = 0.23;   // ...and 9 in to the side
+  ctx.strokeStyle = COLORS.hockeyRed;
+  ctx.lineWidth = Math.max(1.5, toPixels(0.05));
+  ctx.lineCap = 'butt';
+  ctx.beginPath();
+  for (const goal of GOALS) {
+    const x = goal.lineX + goal.opens * RINK.endDotFromGoalLine;
+    for (const side of [-1, 1]) {
+      const y = RINK.cy + side * RINK.dotSideOffset;
+      for (const sx of [-1, 1]) {
+        for (const sy of [-1, 1]) {
+          const a = worldToScreen(x + sx * (along + 1.22), y + sy * across);
+          const corner = worldToScreen(x + sx * along, y + sy * across);
+          const b = worldToScreen(x + sx * along, y + sy * (across + 0.91));
+          ctx.moveTo(a.x, a.y);
+          ctx.lineTo(corner.x, corner.y);
+          ctx.lineTo(b.x, b.y);
+        }
+      }
+    }
+  }
+  ctx.stroke();
 }
 
 // The home team's logo at centre ice (Custom Content, ui/logos.js), or a
