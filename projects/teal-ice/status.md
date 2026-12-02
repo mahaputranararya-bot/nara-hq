@@ -961,3 +961,26 @@ then Phase 6, then Phase 7. Screenshots: scratchpad `teal-ice-shots/r2-before-*`
 - Possible next polish: helmet numbers, sleeve shape, hits/body-check reactions (drawing only),
   a jumbotron replay picture.
 
+
+## Round 3 (D), 3 Dec 2026 (Azalea: arms/shoulders, goalies, crowd cost, less flat)
+Shots: scratchpad `teal-ice-shots/r3-before-*` vs `r3-after-*`, comparison sheets `r3-cmp-*.png`
+("before" studio/goalie shots were taken from a copy of the code at f025232).
+- Crowd: far people are flat painted CARDS that turn to the camera (2 triangles instead of
+  64; 4 poses picked on the graphics card so they still wave and cheer; masks for shirt,
+  skin, hair, so every person keeps their own colours). LOW: everyone is a card; MEDIUM: from
+  lower-bowl row 7 back plus the upper bowl; HIGH: round people everywhere. Brightness matched
+  to the round people by measuring the pictures. MEDIUM crowd 766k -> about 160k triangles.
+  Shots: `r3-cmp-crowd.png`, `r3-cmp-crowd-zoom.png`, `r3-cmp-arena.png`.
+- Skaters: V-shaped torso, broader shoulder pads, baggy sleeves wider than the arm with an
+  elbow-pad bulge, a round arm top that moves with the arm, flared glove cuffs, gloves with
+  rolled fingers. Team-mates of the scorer now raise their free arm and hold the stick high.
+  Shots: `r3-cmp-studio.png`, `r3-cmp-goal.png`.
+- Goalies: flat-faced leg pads with rolled edges, stitched channels, knee stack and toe
+  bridge; flat blocker board with a team panel; round trapper with rolled rim, pocket and
+  lacing; chest protector under the jersey. Shot: `r3-cmp-goalie.png`.
+- Less flat, cheap: a soft dark seam on the ice along the base of the boards (baked into the
+  ice picture: free), tighter darker contact shadows under the skates on MEDIUM/HIGH, and a
+  crisper, stronger mirror image right at the ice (skate blades, puck, board bottoms).
+  Shots: `r3-cmp-wide.png`, `r3-cmp-close.png`.
+- Draw calls / triangles (TV camera): LOW 70 / 0.22M (was 71 / 0.45M), MEDIUM 136 / 0.63M
+  (was 137 / 1.12M), HIGH 209 / 1.46M (was 209 / 1.54M).

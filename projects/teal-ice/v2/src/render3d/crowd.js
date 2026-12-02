@@ -14,6 +14,14 @@
 //    Sharks teal; some black, white, grey or orange; a block of rival
 //    fans wear their team's colours.
 //
+//    FAR AWAY: CARD PEOPLE
+//    Further back (CONFIG.GRAPHICS crowdCards), a person is a flat painted
+//    picture that turns to face the camera: 2 triangles instead of 64,
+//    in 4 poses (sitting, hands together, waving, both arms up) picked
+//    by the graphics card, so they still wave and cheer. From the TV
+//    camera they look the same as round people. LOW: everyone is a card;
+//    MEDIUM: from lower-bowl row 7 back; HIGH: nobody.
+//
 //    HOW THOUSANDS CAN BE CHEAP
 //    Every person uses the SAME shape. The graphics card draws it many
 //    times in one go ("instancing"), each copy with its own place, shirt

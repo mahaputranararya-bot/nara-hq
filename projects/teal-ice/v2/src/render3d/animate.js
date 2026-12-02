@@ -327,6 +327,11 @@ function animateSkater(shape, s, dt) {
     const up = 0.5 + 0.5 * Math.sin(game.time * 11);
     handL.set(lerp(handL.x, shoulderL.x + 0.15, upright), lerp(handL.y, shoulderL.y + 0.15 + up * 0.3, upright), lerp(handL.z, shoulderL.z - 0.15, upright));
   }
+  if (!isScorer && scoringTeam && upright > 0.1) {
+    // a team-mate's free arm: raised high (reads clearly from any camera)
+    const k2 = Math.min(1, upright * 1.6);
+    handL.set(lerp(handL.x, shoulderL.x + 0.12, k2), lerp(handL.y, shoulderL.y + 0.5, k2), lerp(handL.z, shoulderL.z - 0.1, k2));
+  }
   solveArm(rig.armL, shoulderL, handL, rigPoints.poleL);
   solveArm(rig.armR, shoulderR, handR, rigPoints.poleR);
 }
@@ -428,12 +433,19 @@ function updateStickPose(A, s, dt, carrying, k, pushing, kind, isScorer) {
       lift = lerp(lift, 2.5, A.celebrate);
       raise = A.celebrate * 0.8;
       free = 1;
-    } else {
+    } else if (isScorer) {
       // Arms up! (the stick goes up over the head)
       swing = lerp(swing, -0.4, A.celebrate);
       lift = lerp(lift, 2.4, A.celebrate);
       raise = A.celebrate;
       free = 0;
+    } else {
+      // Team-mates: stick up in the right hand, the left arm raised high,
+      // so both arms read clearly
+      swing = lerp(swing, -0.4, A.celebrate);
+      lift = lerp(lift, 2.4, A.celebrate);
+      raise = A.celebrate * 0.9;
+      free = 1;
     }
     twist = lerp(twist, 0, A.celebrate);
     coil = 0;

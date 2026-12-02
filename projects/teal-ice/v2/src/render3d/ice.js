@@ -139,6 +139,19 @@ function makeIceTexture(width) {
     ctx.fillStyle = shade;
     ctx.fillRect(-half * 2, -half * 2, half * 4, half * 4);
     ctx.restore();
+    // Contact shade where the ice meets the boards (a soft dark seam, a
+    // little wider and fainter further out): free, it is in the picture
+    ctx.save();
+    rinkPath();
+    ctx.clip();
+    for (const seam of [[1.1, 0.07, 0.3], [0.3, 0.2, 0.08]]) {
+      if ('filter' in ctx) ctx.filter = 'blur(' + Math.max(1, toPixels(seam[2])).toFixed(1) + 'px)';
+      rinkPath();
+      ctx.lineWidth = toPixels(seam[0]);
+      ctx.strokeStyle = 'rgba(46, 62, 78, ' + seam[1] + ')';
+      ctx.stroke();
+    }
+    ctx.restore();
   });
   if ('filter' in pctx) pctx.filter = 'none';
 

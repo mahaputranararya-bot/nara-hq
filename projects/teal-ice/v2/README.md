@@ -74,9 +74,9 @@ browser remembers it. **F** shows how many pictures per second (FPS) the laptop 
 
 | Level | What you get | For |
 |---|---|---|
-| **LOW** | Soft round shadows under the players, a smaller, simpler crowd that sits still, no mirror image in the ice, smooth edges by a cheap filter (FXAA). About 66 draw calls | Old or slow laptops |
-| **MEDIUM** | Real soft shadows, the full moving crowd, the mirror image of players, boards and nets in the ice, proper smooth edges (MSAA). The far upper bowl uses simpler people. About 135 draw calls | A normal school laptop (the target: 60 FPS) |
-| **HIGH** | Everything, plus sharper shadows, a second blurred reflection of the arena in the ice, glow around the lights, a sharper picture on high-resolution screens. About 200 draw calls | Gaming laptops |
+| **LOW** | Soft round shadows under the players, a smaller crowd of flat painted "card" people that sits still, no mirror image in the ice, smooth edges by a cheap filter (FXAA). About 70 draw calls, about 0.22M triangles | Old or slow laptops |
+| **MEDIUM** | Real soft shadows, the full moving crowd (round people in the first rows, card people further back: they still wave and cheer), the mirror image of players, boards and nets in the ice, proper smooth edges (MSAA). About 136 draw calls, about 0.63M triangles | A normal school laptop (the target: 60 FPS) |
+| **HIGH** | Everything, plus sharper shadows, a second blurred reflection of the arena in the ice, glow around the lights, a sharper picture on high-resolution screens, round people in every seat. About 210 draw calls, about 1.5M triangles | Gaming laptops |
 | **AUTO** | Starts at the level that worked last time. The very first time it guesses from the graphics chip's name (a gaming chip HIGH, a laptop chip MEDIUM). It measures the FPS for a few seconds and steps down if the game is slower than 50 FPS (two levels if very slow). If even LOW is slow, it draws fewer pixels (80%, then 65%: a little softer picture) | The default |
 
 If the game feels slow, press **F** to see the FPS, then **G** to try a lower level, or **V**

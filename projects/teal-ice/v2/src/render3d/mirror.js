@@ -33,6 +33,7 @@
 const MIRROR3D = {
   STRENGTH: 0.22,       // how visible the mirror image is right at the ice (0..1)
   FADE: 1.3,            // metres under the ice where it has faded away (feet show most, heads least)
+  CONTACT: 0.7,         // extra strength right at the ice (skate blades, the puck, the bottom of the boards)
   TINT: 0xaec4d2,       // the ice colours the image a little blue-grey
   LAYER: 3,             // a layer the mirror camera of HIGH's real reflection doesn't see
 };
@@ -80,7 +81,8 @@ function mirrorMaterial(kind, map) {
         '#include <dithering_fragment>',
         '  // things outside the boards (players on the bench) are hidden by the boards',
         '  if (abs(vSpot.x) > ' + (RINK.length / 2 + 0.05).toFixed(2) + ' || abs(vSpot.y) > ' + (RINK.width / 2 + 0.05).toFixed(2) + ') discard;',
-        '  gl_FragColor.a = uStrength * (1.0 - smoothstep(0.0, uFade, vDepth));',
+        '  // fades with depth, plus a crisper, stronger image right at the ice (skates and blades)',
+        '  gl_FragColor.a = uStrength * (1.0 - smoothstep(0.0, uFade, vDepth)) + uStrength * ' + MIRROR3D.CONTACT.toFixed(2) + ' * exp(-vDepth * 12.0);',
       ].join('\n'));
   };
   material.customProgramCacheKey = function () { return 'ice-mirror-' + kind; };

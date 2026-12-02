@@ -85,10 +85,10 @@ function material(color, options) {
 function setBlobShadows3d(onlyShadow) {
   players3d.blobOnly = onlyShadow;
   const m = players3d.cache.shadowMaterial;
-  if (m) m.opacity = onlyShadow ? 1 : 0.6;
+  if (m) m.opacity = onlyShadow ? 1 : 0.85;
   if (!players3d.group) return;
   players3d.group.traverse(function (o) {
-    if (o.userData.blob) o.scale.setScalar(o.userData.blob * (onlyShadow ? 2 : 1.25));
+    if (o.userData.blob) o.scale.setScalar(o.userData.blob * (onlyShadow ? 2 : 1.1));
   });
 }
 
