@@ -152,6 +152,7 @@ function makePuck3d() {
   );
   disc.position.y = P.PUCK_HEIGHT / 2;
   puck.add(disc);
+  puck.userData.disc = disc;   // lifted to the puck's height (the shadow stays on the ice)
   puck.add(makeBlobShadow(0.2));
   return puck;
 }
@@ -359,6 +360,9 @@ function updatePlayers3d(alpha, dt) {
   const puck = game.puck;
   const pp = blendedSim(puck, alpha);
   simTo3d(pp.x, pp.y, 0, players3d.puck.position);
+  // A flying puck (lifted shot, saucer pass): raise the disc, keep its shadow on the ice
+  const pz = puck.pz === undefined || Math.abs((puck.z || 0) - puck.pz) > 1 ? (puck.z || 0) : lerp(puck.pz, puck.z || 0, alpha);
+  if (players3d.puck.userData.disc) players3d.puck.userData.disc.position.y = PLAYER3D.PUCK_HEIGHT / 2 + pz;
   // Stickhandling: a carried puck is DRAWN moving side to side with the
   // blade (animate.js decides how far). Only the picture moves, not the game.
   if (puck.carrier) {

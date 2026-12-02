@@ -1009,7 +1009,7 @@ the game-logic tests).
 - **GAME SPEED** (`PACES` in `src/config.js`): **BROADCAST is the default**: top speed 11 m/s,
   burst about 13 m/s, shots 20-48 m/s, passes 15-26 m/s. **ARCADE** = the old numbers
   (14 m/s, burst 22.8, shots up to 77.7). Re-tuned for BROADCAST: goalies slide slower (2.3
-  instead of 4.0 m/s) and react a bit later (0.17 s), smaller "can't catch it" speed (30), and
+  instead of 4.0 m/s; 2.45 after step 2) and react a bit later (0.17 s), smaller "can't catch it" speed (30), and
   a speed rating of 90 is 1.5% faster than 75 (in ARCADE they are equal: with a small burst,
   raw speed has to matter a little).
 - **DIFFICULTY**: BY TEAM (default, the rival's own ratings) or EASY / MEDIUM / HARD for every

@@ -521,7 +521,9 @@ function animateGoalie(shape, g, dt) {
   const rig = shape.userData.rig;
   const A = animState(shape);
   A.butterflyT = Math.max(0, A.butterflyT - dt);
-  const down = A.butterflyT > 0 || (game.phase === 'goal' && game.lastGoalTeam !== g.team);
+  // Down in the butterfly: the game logic dropped him for a low shot
+  // (g.down, goalies.js), a low save, or a goal against
+  const down = A.butterflyT > 0 || g.down > 0.5 || (game.phase === 'goal' && game.lastGoalTeam !== g.team);
   A.butterfly = approach(A.butterfly, down ? 1 : 0, down ? 16 : 5, dt);
   const b = A.butterfly;
 
@@ -569,9 +571,8 @@ function animShot(e) {
     A.shotT = 0;
     A.passT = -1;
   }
-  // The goalie being shot at drops into the butterfly
-  const goalieShape = shapeOfGoalie(game.goalies[1 - e.team]);
-  if (goalieShape) animState(goalieShape).butterflyT = ANIM.BUTTERFLY_TIME * 0.8;
+  // (The goalie being shot at drops into the butterfly by himself for a
+  // low shot, and stays up for a high one: g.down in sim/goalies.js)
 }
 
 function animPass(e) {
@@ -585,7 +586,8 @@ function animPass(e) {
 
 function animSave(e) {
   const shape = shapeOfGoalie(e.goalie);
-  if (shape) animState(shape).butterflyT = ANIM.BUTTERFLY_TIME;
+  // A low save ends in the butterfly; a high one (glove, blocker, shoulder) standing up
+  if (shape && !(e.height > 0.6)) animState(shape).butterflyT = ANIM.BUTTERFLY_TIME;
 }
 
 NHL.events.on('shot', animShot);

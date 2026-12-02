@@ -41,8 +41,8 @@ const REPLAY = {
 
 // What is recorded per body, per step
 const SKATER_FIELDS = ['x', 'y', 'vx', 'vy', 'facing', 'charge', 'skid', 'moveX', 'moveY', 'burstTimer'];
-const GOALIE_FIELDS = ['x', 'y', 'vx', 'vy', 'facing'];
-const PUCK_FIELDS = ['x', 'y', 'vx', 'vy'];
+const GOALIE_FIELDS = ['x', 'y', 'vx', 'vy', 'facing', 'down'];
+const PUCK_FIELDS = ['x', 'y', 'vx', 'vy', 'z'];
 
 const replay = {
   frames: null,       // Float32Array ring buffer
@@ -133,7 +133,7 @@ function applyStep(i) {
 // Save / restore every number the replay touches
 const SAVE_SKATER = SKATER_FIELDS.concat(['px', 'py', 'pfacing', 'charging']);
 const SAVE_GOALIE = GOALIE_FIELDS.concat(['px', 'py']);
-const SAVE_PUCK = PUCK_FIELDS.concat(['px', 'py', 'carrier']);
+const SAVE_PUCK = PUCK_FIELDS.concat(['px', 'py', 'pz', 'carrier']);
 function saveLive() {
   replay.saved = {
     skaters: game.skaters.map(function (s) { return SAVE_SKATER.map(function (n) { return s[n]; }); }),

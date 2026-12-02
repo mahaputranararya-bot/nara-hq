@@ -123,7 +123,7 @@ function drawPauseOverlay() {
 // of the pause menu. (Keep it the same as the Controls table in README.md.)
 const CONTROLS_LIST = [
   ['WASD / ARROWS', 'Skate'],
-  ['SPACE', 'Hold to charge a shot, let go to shoot'],
+  ['SPACE', 'Hold to charge, let go to shoot (longer = harder and higher)'],
   ['E', 'Pass (to the best teammate the way you point)'],
   ['SHIFT', 'Speed burst'],
   ['ESC  or  P', 'Pause menu (settings, controls, restart, quit)'],

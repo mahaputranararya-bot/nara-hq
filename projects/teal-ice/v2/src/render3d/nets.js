@@ -280,11 +280,13 @@ function updateNets3d(dt) {
     const back = -goal.opens;
     const inside = (p.x - goal.lineX) * back;            // metres behind the goal line
     const across = Math.abs(p.z - (goal.top + goal.bottom) / 2);
-    const deep = inside > RINK.goalDepth * 0.55 && across < (goal.bottom - goal.top) / 2 + 0.1;
+    const disc = players3d.puck.userData.disc;
+    const h = disc ? disc.position.y : 0;                  // puck height (a top-shelf goal bulges high)
+    const deep = inside > RINK.goalDepth * 0.55 && across < (goal.bottom - goal.top) / 2 + 0.1 && h < 1.2;
     if (deep && b.armed) {
       b.armed = false;
       b.t = 0;
-      b.centre.set(p.x + back * 0.25, 0.3, p.z);
+      b.centre.set(p.x + back * 0.25, clamp(h, 0.3, 1.0), p.z);
     }
     if (inside < 0) b.armed = true;   // out of the net again: ready for the next one
     let amount = 0;

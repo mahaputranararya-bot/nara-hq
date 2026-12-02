@@ -88,6 +88,27 @@ const CONFIG = {
   NO_PICKUP_TIME: 0.35,     // after a shot or pass, the shooter can't re-grab the puck for this long
   LOSE_PUCK_DISTANCE: 1.24, // if the puck gets stuck this far from your stick, you lose it
 
+  // --- Puck height: lifted shots, saucer passes, the crossbar, deflections ---
+  // The puck flies: "z" is its height above the ice (metres), pulled down
+  // by gravity. On the ice z = 0.
+  GRAVITY: 9.81,            // metres per second per second, like the real world
+  CROSSBAR_HEIGHT: 1.22,    // the goal is 1.22 m (4 feet) high
+  CROSSBAR_THICK: 0.07,     // a puck crossing the line this close above the crossbar hits it ("ding!")
+  PUCK_ICE_BOUNCE: 0.3,     // share of the falling speed kept when the puck bounces on the ice
+  PUCK_LAND_KEEP: 0.85,     // share of the sliding speed kept when a flying puck lands
+  STICK_HEIGHT: 0.25,       // nobody can pick up (or poke) a puck flying higher than this
+  BODY_HEIGHT: 1.8,         // flying lower than this, a hard shot can hit a skater's body
+  SHOT_LIFT_FROM: 0.25,     // a shot charged less than this stays on the ice; more lifts it...
+  SHOT_LOW: 0.3,            // ...from about this high at the net...
+  SHOT_HIGH: 1.05,          // ...to about this high at full charge (top shelf, under the 1.22 m bar)
+  SHOT_HEIGHT_ERROR: 0.22,  // how far (metres) a shot's height can be off (more for weak shooters)
+  SAUCER_MIN_PEAK: 0.35,    // a saucer pass (lifted over a stick in the lane) flies at least this high...
+  SAUCER_MAX_PEAK: 0.5,     // ...and at most this high
+  DEFLECT_REACH: 0.4,       // a shot passing this close to another player's stick blade can be tipped
+  DEFLECT_TEAMMATE: 0.4,    // chance a teammate in front of the net tips it (toward the net)
+  DEFLECT_OPPONENT: 0.3,    // chance a defender's stick knocks it off line
+  GLOVE_CATCH: 0.45,        // chance a goalie catches a high shot (above 0.75 m) in his glove
+
   // --- Shooting (hold SPACE) ---
   CHARGE_TIME: 1.0,         // seconds of holding SPACE for a full-power shot
   SHOT_MIN_SPEED: 29,       // a quick tap
@@ -250,7 +271,7 @@ const PACES = {
     PASS_MIN_SPEED: 15, PASS_MAX_SPEED: 26, CATCH_SPEED: 30,
     // Slower shots give goalies more time, so they slide slower and react
     // a little later (otherwise almost nothing goes in)
-    GOALIE_SPEED: 2.3, GOALIE_REACTION: 0.17, GOALIE_COVER_SPEED: 12.5, GOALIE_READ_SPEED: 9,
+    GOALIE_SPEED: 2.45, GOALIE_REACTION: 0.17, GOALIE_COVER_SPEED: 12.5, GOALIE_READ_SPEED: 9,
     AI_SHOOT_RANGE: 15.0, AI_AIM_ERROR: 0.30,
     // With a small burst, raw skating speed matters more: a speed rating of
     // 90 is 1.5% quicker than 75 (in ARCADE they are equal)

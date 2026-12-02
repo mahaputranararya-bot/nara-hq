@@ -37,12 +37,19 @@ function drawPuck() {
   const p = blendedPos(puck);
   // Drawn a bit bigger than the puck really is (0.07 m = about 1.4 pixels), so you can see it
   const r = Math.max(4, toPixels(puck.radius));
+  // Height (lifted shot, saucer pass): the shadow stays on the ice, the
+  // puck is drawn higher up the screen and bigger (closer to you, seen
+  // from above), and the shadow gets smaller and fainter
+  const z = puck.pz === undefined || Math.abs((puck.z || 0) - puck.pz) > 1 ? (puck.z || 0) : lerp(puck.pz, puck.z || 0, VIEW2D.alpha);
+  const lift = toPixels(z) * 0.6;
+  const grow = 1 + Math.min(z, 2) * 0.45;
+  const shadow = 1 / (1 + z * 0.8);
   ctx.beginPath();
-  ctx.ellipse(p.x + 1.5, p.y + 2, r, r * 0.8, 0, 0, Math.PI * 2);
-  ctx.fillStyle = 'rgba(0, 0, 0, 0.25)';
+  ctx.ellipse(p.x + 1.5, p.y + 2, r * shadow, r * 0.8 * shadow, 0, 0, Math.PI * 2);
+  ctx.fillStyle = 'rgba(0, 0, 0, ' + (z > 0.02 ? 0.4 * shadow : 0.25).toFixed(3) + ')';
   ctx.fill();
-  fillCircle(p.x, p.y, r, '#111');
-  strokeCircle(p.x, p.y, r - 1.2, 'rgba(255, 255, 255, 0.25)', 1);
+  fillCircle(p.x, p.y - lift, r * grow, '#111');
+  strokeCircle(p.x, p.y - lift, r * grow - 1.2, 'rgba(255, 255, 255, ' + (z > 0.02 ? 0.6 : 0.25) + ')', 1);
 }
 
 // Power bar above a skater who is charging a shot: teal, turning orange when full.

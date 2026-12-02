@@ -25,7 +25,7 @@
 //                           open for a pass when a teammate has the puck.
 //      - We just scored?    Skate over to the scorer to celebrate.
 //
-//  Provides: opponentsOf, ownGoalOf, nearestOpponentDistance,
+//  Provides: aiShotHeight, opponentsOf, ownGoalOf, nearestOpponentDistance,
 //            nearestOpponent, laneIsOpen, updateAI, aiThink, attackDirOf,
 //            and the ai... helpers below
 //  Needs:    CONFIG, RINK, GOALS, game, helpers, skaters.js, puck.js,
@@ -260,9 +260,24 @@ function aiReleaseShot(s) {
   let angle = Math.atan2(cornerY - puck.y, goal.lineX - puck.x);
   // Less accurate teams spray their shots more
   angle += randomBetween(-1, 1) * (1 - statsOf(s).accuracy) * CONFIG.AI_AIM_ERROR;
-  shoot(s, s.charge, angle);
+  shoot(s, s.charge, angle, aiShotHeight(s, goalie));
   s.charging = false;
   s.charge = 0;
+}
+
+// How high to shoot: over a goalie who is down in the butterfly; otherwise
+// a mix of low, middle and top-shelf shots. Less accurate teams miss the
+// height by more (top-shelf tries sometimes ring off the crossbar or go over).
+function aiShotHeight(s, goalie) {
+  let h;
+  const pick = randomBetween(0, 1);
+  if (goalie.down) h = 1.05;
+  else if (pick < 0.4) h = 0.08;
+  else if (pick < 0.65) h = 0.55;
+  else h = 1.08;   // top shelf, just under the bar: sometimes it rings off it or flies over
+  h *= lerp(0.8, 1, s.charge);
+  h += randomBetween(-1, 1) * (1.15 - statsOf(s).accuracy) * 0.6;
+  return Math.max(0, h);
 }
 
 function aiMaybeBurst(s) {

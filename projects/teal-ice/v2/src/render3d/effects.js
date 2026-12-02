@@ -191,7 +191,7 @@ function updateTrail(dt) {
   while (pts.length && pts[0].age > FX3D.TRAIL_TIME) pts.shift();
   const speed = Math.hypot(puck.vx, puck.vy);
   if (speed > FX3D.TRAIL_SPEED && !game.paused) {
-    pts.push({ x: puck.x, y: puck.y, age: 0, power: clamp((speed - FX3D.TRAIL_SPEED) / 40, 0.25, 1) });
+    pts.push({ x: puck.x, y: puck.y, z: puck.z || 0, age: 0, power: clamp((speed - FX3D.TRAIL_SPEED) / 40, 0.25, 1) });
     if (pts.length > FX3D.TRAIL_POINTS) pts.shift();
   }
   const geometry = effects3d.trail.geometry;
@@ -214,8 +214,8 @@ function updateTrail(dt) {
     const fade = 1 - p.age / FX3D.TRAIL_TIME;
     const along = i / (pts.length - 1);           // 0 = oldest, 1 = newest
     const w = 0.09 * along * p.power + 0.01;
-    pos.setXYZ(i * 2, p.x - dy * w, 0.05, p.y + dx * w);
-    pos.setXYZ(i * 2 + 1, p.x + dy * w, 0.05, p.y - dx * w);
+    pos.setXYZ(i * 2, p.x - dy * w, 0.05 + (p.z || 0), p.y + dx * w);
+    pos.setXYZ(i * 2 + 1, p.x + dy * w, 0.05 + (p.z || 0), p.y - dx * w);
     const k = fade * along * p.power * 0.9;
     col.setXYZ(i * 2, tint.r * k, tint.g * k, tint.b * k);
     col.setXYZ(i * 2 + 1, tint.r * k, tint.g * k, tint.b * k);

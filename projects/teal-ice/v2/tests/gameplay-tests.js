@@ -133,6 +133,196 @@ test('the same seed gives exactly the same match (ARCADE, 3000 steps)', function
 });
 
 // ---------------------------------------------------------------------
+//  STEP 2: puck height (lifted shots, crossbar, goalies, saucer, tips)
+// ---------------------------------------------------------------------
+// Put everyone except the Sharks centre far away in the corners (they
+// stay there), and give the centre the puck at (x, y).
+function soloSetup(seed, x, y) {
+  freshMatch(seed, { human: true, rival: 'LAK' });
+  const me = game.skaters.find(function (s) { return s.team === 0 && s.role === 'C'; });
+  game.skaters.forEach(function (s, i) {
+    if (s === me) return;
+    const sx = (i % 2 ? -1 : 1) * 4 - 20 + (s.team ? 0 : 0);
+    place(s, sx, i % 2 ? -11 : 11);
+    s.aiTargetX = s.x; s.aiTargetY = s.y; s.thinkTimer = 1e9;
+  });
+  place(me, x, y);
+  me.facing = 0;
+  setControlled(me);
+  game.puck.heldBy = null;
+  place(game.puck, stickPoint(me).x, stickPoint(me).y);
+  game.puck.z = 0; game.puck.vz = 0;
+  givePuckTo(me);
+  game.puck.pickupTime = -9;
+  return me;
+}
+// Run steps, keeping the others parked, collecting events
+function watch(n, names) {
+  const seen = [];
+  const fns = names.map(function (name) {
+    const fn = function (e) { seen.push({ name: name, e: e }); };
+    NHL.events.on(name, fn);
+    return [name, fn];
+  });
+  for (let i = 0; i < n; i++) {
+    for (const s of game.skaters) if (s.thinkTimer > 1e8) { s.thinkTimer = 1e9; }
+    steps(1, NO_COMMAND);
+    if (game.phase !== 'live') break;
+  }
+  fns.forEach(function (p) { NHL.events.off(p[0], p[1]); });
+  return seen;
+}
+function freezeGoalie(g, y, down) {
+  place(g, g.x, y);
+  g.targetY = y;
+  g.down = down ? 1 : 0;
+  g.downTimer = down ? 1e9 : 0;
+  g.readHeight = down ? 0 : 1;
+  g.lookTimer = 1e9;
+}
+function angleTo(me, gx, gy) {
+  const p = game.puck;
+  return Math.atan2(gy - p.y, gx - p.x);
+}
+
+test('a tapped shot stays on the ice; a fully charged one is lifted', function () {
+  let me = soloSetup(10, 10, 0);
+  shoot(me, 0.1, 0);
+  const tapLift = game.puck.vz;
+  me = soloSetup(10, 10, 0);
+  shoot(me, 1, 0);
+  const fullLift = game.puck.vz;
+  let maxZ = 0;
+  for (let i = 0; i < 30; i++) { steps(1); maxZ = Math.max(maxZ, game.puck.z); }
+  return [tapLift === 0 && fullLift > 1 && maxZ > 0.5, 'tap lift ' + tapLift.toFixed(2) + ', full lift ' + fullLift.toFixed(2) + ' m/s, highest ' + maxZ.toFixed(2) + ' m'];
+});
+
+test('gravity brings a lifted puck back down to the ice', function () {
+  soloSetup(11, -10, 0);
+  loosePuck();
+  game.puck.vx = 5; game.puck.vy = 0; game.puck.z = 1.5; game.puck.vz = 2;
+  for (const s of game.skaters) s.noPickupTimer = 99;
+  let landed = -1;
+  for (let i = 0; i < 120; i++) { steps(1); if (landed < 0 && game.puck.z === 0 && game.puck.vz === 0) landed = i; }
+  return [landed > 20 && game.puck.z === 0, 'settled after ' + landed + ' steps'];
+});
+
+test('top shelf beats a goalie down in the butterfly; the same spot low is saved', function () {
+  const goal = GOALS[1];
+  const keep = PACES.broadcast.GOALIE_SPEED;
+  PACES.broadcast.GOALIE_SPEED = 0;   // the goalie can't slide: this test is only about height
+  // high
+  let me = soloSetup(12, 14, 0);
+  freezeGoalie(game.goalies[1], 0, true);   // he went down for an earlier shot
+  game.goalies[1].lookTimer = 0;
+  shoot(me, 1, angleTo(me, goal.lineX, 0.52), 1.0);
+  const high = watch(90, ['goal', 'save']);
+  // low
+  me = soloSetup(12, 14, 0);
+  freezeGoalie(game.goalies[1], 0, true);
+  shoot(me, 1, angleTo(me, goal.lineX, 0.52), 0);
+  const low = watch(90, ['goal', 'save']);
+  PACES.broadcast.GOALIE_SPEED = keep;
+  applyPace('broadcast');
+  const hi = high.length ? high[0].name : 'none';
+  const lo = low.length ? low[0].name : 'none';
+  return [hi === 'goal' && lo === 'save', 'high: ' + hi + ', low: ' + lo];
+});
+
+test('a shot just above the bar rings off the crossbar (no goal)', function () {
+  const goal = GOALS[1];
+  const me = soloSetup(13, 16, 0);
+  freezeGoalie(game.goalies[1], -0.8, false);   // goalie out of the way
+  shoot(me, 1, angleTo(me, goal.lineX, 0.3), 1.25);
+  const ev = watch(90, ['goal', 'post']);
+  const bar = ev.find(function (x) { return x.name === 'post' && x.e.crossbar; });
+  const scored = ev.some(function (x) { return x.name === 'goal'; });
+  return [!!bar && !scored, bar ? 'crossbar ding' : 'events: ' + ev.map(function (x) { return x.name; }).join(',')];
+});
+
+test('a shot over the net is no goal and does not drop in from above', function () {
+  const goal = GOALS[1];
+  const me = soloSetup(14, 18, 0);
+  freezeGoalie(game.goalies[1], -0.8, false);
+  shoot(me, 1, angleTo(me, goal.lineX, 0.2), 2.0);
+  const ev = watch(150, ['goal', 'post']);
+  return [ev.length === 0 && game.score[0] === 0, 'events: ' + (ev.map(function (x) { return x.name; }).join(',') || 'none') + ', puck ended at x ' + game.puck.x.toFixed(1)];
+});
+
+test('a puck landing on the net roof stays out and slides off the back', function () {
+  const goal = GOALS[1];
+  soloSetup(15, 0, 0);
+  loosePuck();
+  for (const s of game.skaters) s.noPickupTimer = 99;
+  place(game.puck, goal.lineX + 0.4, 0.1);
+  game.puck.z = 1.6; game.puck.vz = 0; game.puck.vx = 0.5; game.puck.vy = 0;
+  let onRoof = false;
+  for (let i = 0; i < 120; i++) { steps(1); if (Math.abs(game.puck.z - CONFIG.CROSSBAR_HEIGHT) < 1e-9) onRoof = true; }
+  return [onRoof && game.score[0] === 0 && game.score[1] === 0 && game.puck.x > goal.lineX + 0.2 && !isInsideANet(game.puck),
+    'on roof ' + onRoof + ', ended at x ' + game.puck.x.toFixed(2) + ' (line ' + goal.lineX.toFixed(2) + ') z ' + game.puck.z.toFixed(2)];
+});
+
+test('goalies read the height: low shot = butterfly, high shot = stay up', function () {
+  const goal = GOALS[1];
+  let me = soloSetup(16, 12, 0);
+  shoot(me, 0.9, angleTo(me, goal.lineX, 0.6), 0.05);
+  let downLow = 0;
+  for (let i = 0; i < 20; i++) { steps(1); downLow = Math.max(downLow, game.goalies[1].down); }
+  me = soloSetup(16, 12, 0);
+  shoot(me, 0.9, angleTo(me, goal.lineX, 0.6), 1.05);
+  let downHigh = 0;
+  let read = 0;
+  for (let i = 0; i < 20; i++) { steps(1); downHigh = Math.max(downHigh, game.goalies[1].down); read = Math.max(read, game.goalies[1].readHeight); }
+  return [downLow === 1 && downHigh === 0 && read > 0.7, 'low shot: down ' + downLow + ', high shot: down ' + downHigh + ' (read ' + read.toFixed(2) + ' m)'];
+});
+
+test('nobody can pick up a puck flying above stick height', function () {
+  const me = soloSetup(17, 0, 0);
+  loosePuck();
+  me.noPickupTimer = 0;
+  place(game.puck, stickPoint(me).x, stickPoint(me).y);
+  game.puck.z = 0.8;
+  game.puck.vz = 0;
+  return [!canPickUp(me) && (game.puck.z = 0.1, canPickUp(me)), 'at 0.8 m: no; at 0.1 m: yes'];
+});
+
+test('a pass with a stick in the lane becomes a saucer pass over it', function () {
+  const me = soloSetup(18, -5, 0);
+  const lw = game.skaters.find(function (s) { return s.team === 0 && s.role === 'LW'; });
+  place(lw, 10, 0); lw.thinkTimer = 1e9; lw.aiTargetX = 10; lw.aiTargetY = 0;
+  const d = game.skaters.find(function (s) { return s.team === 1 && s.role === 'C'; });
+  place(d, 2.5, -1.1); d.facing = Math.PI / 2; d.thinkTimer = 1e9; d.aiTargetX = 2.5; d.aiTargetY = -1.1;
+  let saucer = false;
+  const fn = function (e) { saucer = e.saucer; };
+  NHL.events.on('pass', fn);
+  passPuck(me, lw);
+  NHL.events.off('pass', fn);
+  let maxZ = 0;
+  let got = null;
+  for (let i = 0; i < 90 && !got; i++) {
+    d.thinkTimer = 1e9; lw.thinkTimer = 1e9;
+    steps(1, NO_COMMAND);
+    maxZ = Math.max(maxZ, game.puck.z);
+    if (game.puck.carrier) got = game.puck.carrier;
+  }
+  return [saucer && maxZ >= CONFIG.SAUCER_MIN_PEAK - 0.02 && got === lw, 'saucer ' + saucer + ', peak ' + maxZ.toFixed(2) + ' m, caught by ' + (got ? got.role + ' team ' + got.team : 'nobody')];
+});
+
+test('a teammate\'s stick in front of the net can tip a shot (he gets the goal credit)', function () {
+  const keep = CONFIG.DEFLECT_TEAMMATE;
+  CONFIG.DEFLECT_TEAMMATE = 1;   // always tips, for the test
+  const me = soloSetup(19, 12, -3);
+  const rw = game.skaters.find(function (s) { return s.team === 0 && s.role === 'RW'; });
+  place(rw, 22, 0); rw.facing = Math.PI; rw.thinkTimer = 1e9; rw.aiTargetX = 22; rw.aiTargetY = 0;
+  const blade = stickPoint(rw);
+  shoot(me, 0.6, angleTo(me, blade.x, blade.y), 0);
+  const ev = watch(60, ['deflection']);
+  CONFIG.DEFLECT_TEAMMATE = keep;
+  const tip = ev[0];
+  return [!!tip && tip.e.skater === rw && game.puck.lastTouch === rw, tip ? 'tipped by ' + rw.role : 'no tip'];
+});
+
+// ---------------------------------------------------------------------
 //  Run them all
 // ---------------------------------------------------------------------
 (function runAll() {

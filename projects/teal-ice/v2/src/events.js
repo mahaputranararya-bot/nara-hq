@@ -48,14 +48,18 @@
 //  PUCK AND PLAYERS
 //    puckHit      a stick hits the puck (shot, pass or poke)  { by, power (0..1) }  -> click
 //                 Always fired together with 'shot', 'pass' or 'steal'.
-//    shot         a skater shoots             { skater, team, power (0..1), speed, x, y, angle }
-//    pass         a pass                      { from, to, team, speed, byGoalie }
+//    shot         a skater shoots             { skater, team, power (0..1), speed, x, y, angle,
+//                                              lift (upward speed), height (aimed height at the net) }
+//    pass         a pass                      { from, to, team, speed, byGoalie, saucer (lifted over a stick) }
+//    deflection   a stick tipped a shot       { skater, team, teammate (true = tipped toward the net), x, y, z }
 //    steal        a poke check knocks the puck loose  { stealer, from }
 //    pickup       a skater gets a loose puck  { skater, team }
 //    burst        a skater uses a speed burst { skater }
 //    boardHit     the puck hits the boards    { impact (speed into the boards), x, y }  -> thud
-//    post         the puck hits a goal post   { impact, goalTeam (whose goal), x, y }  -> "ding!"
-//    save         a shot hits a goalie        { goalie, team (goalie's team), speed, covered }
+//    post         the puck hits a goal post   { impact, goalTeam (whose goal), x, y, crossbar }  -> "ding!"
+//                 crossbar = true when it rang off the crossbar
+//    save         a shot hits a goalie        { goalie, team (goalie's team), speed, covered, glove, height }
+//                 glove = caught a high shot in the glove
 //                 covered = true when the goalie smothers it (holds it)       -> thud
 //    goaliePoke   a goalie pokes the puck off a skater who skated in  { goalie }
 //
@@ -87,6 +91,7 @@ NHL.events = {
     'gameStart', 'faceoff', 'puckDrop', 'periodEnd', 'periodStart', 'goal', 'gameEnd',
     'pause', 'resume',
     'puckHit', 'shot', 'pass', 'steal', 'pickup', 'burst', 'boardHit', 'post', 'save', 'goaliePoke',
+    'deflection',
     'screenChange', 'menuMove', 'menuSelect', 'menuBack', 'muteToggle', 'viewToggle', 'minimapToggle',
     'graphicsToggle', 'fpsToggle', 'audioStart',
     'focusLost', 'replayStart', 'replayEnd', 'logoChange',

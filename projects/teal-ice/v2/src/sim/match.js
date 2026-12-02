@@ -234,5 +234,6 @@ function rememberPositions() {
   if (game.puck) {
     game.puck.px = game.puck.x;
     game.puck.py = game.puck.y;
+    game.puck.pz = game.puck.z;
   }
 }

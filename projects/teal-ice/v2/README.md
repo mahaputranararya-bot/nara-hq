@@ -120,8 +120,8 @@ allows it).
 | Key | What it does |
 |---|---|
 | **W A S D** or **arrow keys** | Skate (you glide on ice, so plan your turns) |
-| **SPACE** (hold, then let go) | Charge a shot, then shoot. Full power takes about 1 second |
-| **E** | Pass. Hold a direction (or face it) and the best teammate that way gets the puck. You then control the receiver |
+| **SPACE** (hold, then let go) | Charge a shot, then shoot. Full power takes about 1 second. A quick tap stays on the ice; the longer you hold, the **harder and higher** the shot (full charge = top shelf, sometimes off the crossbar) |
+| **E** | Pass. Hold a direction (or face it) and the best teammate that way gets the puck. You then control the receiver. If an opponent's stick is in the way, the pass is flipped over it (a **saucer pass**) |
 | **SHIFT** | Speed burst. The ring around you shows when it's ready again |
 | **Esc** or **P** | Pause menu: Resume, Settings, Controls, Restart, Quit to menu (**Q** while paused also quits) |
 | **M** | Sound on/off |
@@ -155,6 +155,19 @@ browser remembers them:
 Both game speeds were balanced with hundreds of computer-vs-computer matches, so EASY,
 MEDIUM and HARD feel about the same in both (numbers in `projects/teal-ice/status.md`). The
 speed numbers are in `PACES` in `src/config.js`.
+
+### Lifted shots, saucer passes, the crossbar and tips
+The puck can fly. A quick tap of SPACE is a shot along the ice; the longer you charge, the
+harder AND higher it goes, up to top shelf at full power. Goalies read the height: for a low
+shot they drop into the butterfly (pads flat on the ice), for a high one they stay up with
+the glove ready (and sometimes catch it). So go high when the goalie is down, and low when he
+stays up. Just above the 1.22 m crossbar the puck rings off it ("ding!"); higher, it flies
+over the net (it can land on top of the net and slide off the back, but never drops in from
+above). Passes through a stick get flipped over it (saucer pass). A hard shot that passes
+right by a teammate's stick in front of the net can be tipped toward the goal (his goal if it
+goes in); a defender's stick can knock it off line. In 3D you see the puck fly with its
+shadow on the ice; in Classic 2D a flying puck is drawn bigger and higher, with a small
+shadow where it is over the ice. The numbers are in "Puck height" in `src/config.js`.
 
 ### 5 vs 5
 Each team has 5 skaters and a goalie: three forwards (left wing, centre, right wing) and two
