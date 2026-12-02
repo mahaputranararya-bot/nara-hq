@@ -821,3 +821,27 @@ to use can be loaded for any sound (O -> Load file).
   Content for logos), then Phase 7 (laptop performance pass with Nara's numbers).
 - Possible polish if Nara wants it: smarter crowd shapes near the camera; the ice mirror
   image on MEDIUM (if his laptop is fast); real recordings for the crowd and horn.
+
+## Realism pass 2 (night run 2 Dec 2026, 23:00 WIB): IN PROGRESS
+Brief (Azalea, from Nara's "the 3D still looks bad, keep improving until it looks very clean
+and ultra realistic"): fix the 5 weakest things (players, crowd, ice, boards/benches, camera),
+then Phase 6, then Phase 7. Screenshots: scratchpad `teal-ice-shots/r2-before-*` vs `r2-after-*`
+(scripts in scratchpad `r2/`: `shots.js PREFIX level`, `studio.js PREFIX level`).
+
+### Progress log (newest last)
+- `ba98832` Ice: less washed out (cooler blue-white, arena light falloff baked into the ice
+  picture: brightest at centre ice, darker and bluer at the boards and ends), crisp deep TV-red
+  and blue lines (less blur and haze), and a cheap MIRROR IMAGE (new `src/render3d/mirror.js`):
+  players, boards (ads + kick plate) and goal frames drawn a second time upside down, only
+  where the ice is, faint and fading with depth. On MEDIUM and HIGH (`mirror` in
+  `CONFIG.GRAPHICS`), about +20-28 draw calls.
+- `b1b2435` Players rebuilt (`models.js`, `animate.js`): lathe ("potter's wheel") jersey with
+  hem stripes and padded shoulders, bulky pants, socks over shin guards with stripes, skates
+  with boot/cuff/tendon guard/white holder/steel blade, two-part arms (elbow IK) with sleeve
+  stripes, padded glove cuffs and gloves, helmet with ear pieces and chin strap. Names, back
+  and shoulder numbers and a chest crest (team-code badge) for ALL players on one shared
+  picture, so all plates are 1 draw call. Animation: deeper stance, skates stay flat (ankles),
+  crossovers on hard turns, a glide pose, the bottom hand swings free at speed, the stick
+  follows the puck (the drawn puck stickhandles side to side with it), the stick reaches for
+  a loose puck, bigger shot coil, 3 scorer celebrations (arms up + jump, fist pump, one-knee).
+- Next: crowd, boards/benches, camera, then before/after review.
