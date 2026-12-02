@@ -42,8 +42,8 @@
 'use strict';
 
 const ICE3D = {
-  COLOR: '#dfeaf1',            // the ice in the middle: cool blue-white (not pure white: TV ice is a touch grey-blue)
-  FALLOFF: '#d3dee8',          // light falloff: the ice (and its lines) is multiplied by this at the
+  COLOR: '#cddbe6',            // the ice in the middle: cool blue-white (not pure white: TV ice is a touch grey-blue)
+  FALLOFF: '#c8d4e0',          // light falloff: the ice (and its lines) is multiplied by this at the
                                // boards and ends, so it is darker and bluer there (lights aim at the middle)
   LINE_RED: '#c0121f',         // the painted lines: deep, rich colours like on a TV broadcast...
   LINE_BLUE: '#0d3ca6',        // ...(the 2D view keeps its own lighter colours)
@@ -342,7 +342,7 @@ function makeIceMaterial(level) {
     roughness: 1,                    // the real roughness comes from the marks picture...
     roughnessMap: makeMarksPicture(level.scratchSize),   // ...green channel
     metalness: 0,
-    envMapIntensity: 1.25,
+    envMapIntensity: 1.0,
   });
   material.onBeforeCompile = function (shader) {
     shader.fragmentShader = shader.fragmentShader.replace(
