@@ -24,28 +24,41 @@ If the keys do nothing, click once on the game. Press **F11** for full screen.
 
 ### 3D view and Classic 2D view
 Matches are shown in **3D** from a TV-style camera in the stands on the side of the rink,
-like a real NHL broadcast: it follows the puck, looks a little ahead of the play, zooms in
-on breakaways, and swings toward the net after a goal. Press **V** at any time to switch to the **Classic 2D**
+like a real NHL broadcast: it glides after the puck on a smooth "spring", looks a little
+ahead of the play, zooms in slightly on shots and on breakaways, and after a goal it cuts to
+a close camera on the scorer's celebration. Then the **goal replay** plays in slow motion
+from a low camera by the glass (**SPACE** skips it), and the game goes back to the faceoff. Press **V** at any time to switch to the **Classic 2D**
 top-down view and back. The game itself is exactly the same in both; only the look
 changes. The browser remembers your choice.
 
 If a computer can't draw 3D (very old graphics, or 3D turned off in the browser), the
 game starts in Classic 2D by itself.
 
-In 3D the players are little hockey players made from simple shapes, in their team's
-colours, with each player's **name and number on the back** (from `roster.js`). They skate
-with real strides (faster = longer strides), lean into turns, do hockey stops, wind up
-before a shot (a harder shot = a bigger wind-up), sweep the stick on passes, and throw
-their arms up after a goal while their teammates skate over. Goalies crouch, shuffle
-across the crease and drop into the butterfly on shots and saves.
+In 3D the players are hockey players built from rounded shapes, in their team's colours:
+a jersey with hem and sleeve stripes over shoulder pads, hockey pants, striped socks,
+skates with a white holder and a steel blade, gloves, a helmet with a visor. Each player
+has his **name and number on the back**, the **number on both shoulders** and a **team
+crest on the chest** (from `roster.js`; the crest is the team's logo if you loaded one,
+see "Custom Content" below). They skate in a real hockey stance with strides (faster =
+longer strides), do **crossovers** in hard turns, glide, swing a free arm at full speed,
+lean into turns, do hockey stops, **stickhandle** the puck (the blade stays on it), wind
+up before a shot (a harder shot = a bigger wind-up), sweep the stick on passes, and after
+a goal the scorer celebrates (arms up and jump, a fist pump, or a one-knee slide) while
+his teammates skate over. Goalies crouch, shuffle across the crease and drop into the
+butterfly on shots and saves. Five players of each team sit on the **benches** on the far
+side; they watch the puck and jump up when their team scores.
 
 The arena around the rink: a full crowd (mostly in Sharks teal) that stands up, throws its
 arms up and jumps when the Sharks score (the rival's fans in one corner do the same when
-their team scores), white boards with **made-up sponsor ads**, see-through glass, a glowing
+their team scores), white boards with **made-up sponsor ads**, a yellow kick plate and a rounded teal rail,
+see-through glass with a bright edge, team benches and penalty boxes, a glowing
 LED ribbon around the stands, suites, a roof full of lamps, hanging banners and a
 **jumbotron** over centre ice with the score, the clock and "FIRAS WOULD BE PROUD!" after
-Sharks goals. The ice is glossy, with the lines softened under it, and **skate marks build
-up** during the game (hockey stops leave big snowy marks). Goals light the **red goal lamp**,
+Sharks goals. The ice is brightest in the middle (where the lights aim) with crisp red and
+blue lines and the Sharks badge (or your logo) at centre ice; the players, boards and nets
+show faintly **mirrored in the ice** (MEDIUM and HIGH); and **skate marks build up** during
+the game (hockey stops leave big snowy marks). The crowd is made of thousands of little
+people of different sizes, some with caps; fans near the ice wave and stand up. Goals light the **red goal lamp**,
 shake the camera and put a TV-style banner at the bottom of the screen. Hard shots leave a
 puck trail, stops and shots throw up ice spray, and when the Sharks win the result screen
 shows the arena with **confetti** falling. Every sponsor, banner and message is made up.
@@ -56,13 +69,27 @@ browser remembers it. **F** shows how many pictures per second (FPS) the laptop 
 
 | Level | What you get | For |
 |---|---|---|
-| **LOW** | Soft round shadows under the players, a smaller crowd that sits still, smooth edges by a cheap filter (FXAA) | Old or slow laptops |
-| **MEDIUM** | Real soft shadows, the full moving crowd, proper smooth edges (MSAA) | A normal school laptop (the target: 60 FPS) |
-| **HIGH** | Everything, plus sharper shadows, the reflection of the players and boards in the ice, glow around the lights, a sharper picture on high-resolution screens | Gaming laptops |
+| **LOW** | Soft round shadows under the players, a smaller, simpler crowd that sits still, no mirror image in the ice, smooth edges by a cheap filter (FXAA). About 66 draw calls | Old or slow laptops |
+| **MEDIUM** | Real soft shadows, the full moving crowd, the mirror image of players, boards and nets in the ice, proper smooth edges (MSAA). About 130 draw calls | A normal school laptop (the target: 60 FPS) |
+| **HIGH** | Everything, plus sharper shadows, a second blurred reflection of the arena in the ice, glow around the lights, a sharper picture on high-resolution screens. About 200 draw calls | Gaming laptops |
 | **AUTO** | Starts at the level that worked last time (HIGH the first time), measures the FPS for a few seconds and steps down if the game is slower than 50 FPS | The default |
 
 If the game feels slow, press **F** to see the FPS, then **G** to try a lower level, or **V**
 for the Classic 2D view. What each level turns on is in `CONFIG.GRAPHICS` in `src/config.js`.
+
+### Menus and Custom Content (L)
+With the 3D view on, the menus are shown over the live arena (the crowd, the lights and the
+players at centre ice). On the team-select screen the team you highlight skates out against
+the Sharks.
+
+Press **L** on the title screen for **Custom Content**: load a logo picture (PNG, JPG, WEBP
+or SVG) for any of the 32 teams. It then shows on the scoreboard, on the team cards, on the
+front of that team's jerseys and (for the Sharks) at centre ice. The browser keeps it for
+next time, even when you double-click `index.html` again; **Remove** goes back to the
+badge with the team's code. If you run the game from a small web server, pictures in
+`assets/logos/` named after the team's code (for example `assets/logos/SJS.png`) are used
+too. The game never draws official logos itself: only load pictures you are allowed to use,
+and keep this game private.
 
 ### Sound (O = sound settings)
 Every sound is made by code: skates that scrape louder the faster everyone skates, stick hits
@@ -99,6 +126,8 @@ allows it).
 | **O** (title screen, or while paused) | Sound settings: volumes, sound check, your own sound files |
 | **F** | Show/hide the FPS counter (how smoothly your laptop runs the 3D view) |
 | **C** (title screen) | Credits |
+| **L** (title screen) | Custom Content: load a logo picture for any team |
+| **SPACE** (during a goal replay) | Skip the replay |
 | Team select | Arrow keys or WASD to choose, SPACE or Enter to play, Esc to go back |
 
 ### 5 vs 5
@@ -192,11 +221,13 @@ explained in `index.html`.
 | `src/events.js` | The "announce / listen" system: the game announces things like `goal` or `shot`, and sounds and effects listen |
 | `src/sim/` | The game logic: rink, skaters, puck, goalies, computer players, match rules. It never draws and never plays sounds. `tactics.js` is each team's "coach" (who chases the puck, who marks whom, where each position stands, who is the best pass); `ai.js` is each computer player |
 | `src/render2d/` | The Classic top-down drawing, the menus, the scoreboard and the minimap |
-| `src/render3d/` | The 3D view (uses `lib/three.min.js`). `scene.js` the renderer and "camera film", `quality.js` the graphics levels (G) and FPS counter (F), `lighting.js` the arena lights, shadows and reflections, `ice.js` the ice and skate marks, `rink.js` the boards, ads and glass, `arena.js` the stands, LED ribbon and roof, `crowd.js` the fans, `jumbotron.js`, `nets.js`, `models.js` builds the players from shapes, `animate.js` moves their arms, legs and sticks, `players.js` puts them on the ice, `effects.js` spray, puck trail, goal lamps and confetti, `camera.js` the TV camera, `post.js` glow and smooth edges, `frame.js` draws each frame |
+| `src/render3d/` | The 3D view (uses `lib/three.min.js`). `scene.js` the renderer and "camera film", `quality.js` the graphics levels (G) and FPS counter (F), `lighting.js` the arena lights, shadows and reflections, `ice.js` the ice and skate marks, `rink.js` the boards, ads and glass, `arena.js` the stands, LED ribbon and roof, `crowd.js` the fans, `jumbotron.js`, `nets.js`, `models.js` builds the players from shapes, `animate.js` moves their arms, legs and sticks, `players.js` puts them on the ice (and on the benches), `mirror.js` their mirror image in the ice, `benches.js` the team benches and penalty boxes, `effects.js` spray, puck trail, goal lamps and confetti, `camera.js` the TV camera, the celebration and replay cameras, `menus.js` the menus over the live arena, `post.js` glow and smooth edges, `frame.js` draws each frame |
 | `src/views.js` | Picks 3D or Classic 2D, and the V key |
 | `lib/` | Three.js r159, the free 3D library, and `three-examples.js` (extra Three.js tools for glow, smooth edges and the ice reflection, converted to a plain script). MIT licence in `lib/THREE-LICENSE.txt`. Saved inside the folder, so no internet is needed |
 | `src/audio/` | The sounds, all made with code. `synth.js` the mixer (volumes, arena echo, limiter) and the list of every named sound, `sfx.js` game sounds, `crowd.js` the crowd you hear, `music.js` organ, goal horn, goal song and menu music, `custom.js` your own sound files |
 | `src/ui/soundmenu.js` | The sound settings screen (O) |
+| `src/ui/logos.js` | Team logos and the Custom Content screen (L) |
+| `src/replay.js` | The goal replay: records the last 7 seconds and plays them back in slow motion (the match waits) |
 | `src/ui/screens.js` | What the keys do on each screen |
 | `src/main.js` | The main loop: the game logic always runs exactly 60 steps per second, so a slow laptop never changes what happens in the game |
 
