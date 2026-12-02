@@ -18,8 +18,13 @@
 //      to where it wants to be, so it glides instead of jerking.
 //    - On a BREAKAWAY (nobody between the puck carrier and the goalie)
 //      or an odd-man rush, it zooms in a little.
-//    - After a GOAL it eases toward the net, pushes in slowly and shakes
-//      (a smooth shake, not random jitter).
+//    - It moves like a real camera on a fluid head: a "spring" that
+//      speeds up and slows down smoothly (no jerks when the puck changes
+//      direction), and the look-ahead is smoothed too.
+//    - On a SHOT it zooms in a little toward the net for a moment.
+//    - After a GOAL it shakes (a smooth shake, not random jitter), then
+//      CUTS to a close ice-level camera on the scorer's celebration, and
+//      cuts back to the TV camera for the faceoff.
 //    - On the RESULT screen it slowly circles centre ice.
 //
 //    The camera never changes the game. It uses the real time between
@@ -44,7 +49,14 @@ const CAMERA3D = {
   TRUCK: 0.62,         // share of the way the camera SLIDES along the rink (the rest it turns)
   LOOK_AHEAD: 0.35,    // look this many seconds ahead of the puck...
   MAX_LOOK_AHEAD: 5,   // ...but never more than this many metres
-  FOLLOW: 2.4,         // how fast it catches up (bigger = snappier, smaller = floatier)
+  FOLLOW: 2.4,         // how fast the tilt across the rink catches up
+  SMOOTH_TIME: 0.5,    // the spring: about how many seconds it takes to settle on a new spot
+  LEAD_SMOOTH: 2.2,    // how quickly the look-ahead follows the puck's speed (smaller = calmer)
+  SHOT_FOV: 3.5,       // degrees of zoom-in on a shot...
+  SHOT_PULL: 2.5,      // ...and metres it leans toward the net
+  SHOT_FADE: 1.1,      // how fast the shot zoom fades (per second)
+  CUT_IN_AT: 0.45,     // seconds after a goal: cut to the close celebration camera
+  CUT_FOV: 40,         // the celebration camera's field of view (it pushes in to CUT_FOV - 6)
   MAX_X: 21,           // how far from centre ice it may look (so it stops near the end boards)
   ZOOM_FOV: 27,        // field of view during a breakaway (smaller = closer)
   ZOOM_SPEED: 1.6,     // how quickly it zooms in and out
@@ -59,7 +71,25 @@ const broadcastCam = {
   zoom: 0,             // 0 = normal, 1 = full breakaway zoom
   shakeTime: 0,        // counts up during a shake (for the smooth wobble)
   orbit: 0,            // result screen: how far around the circle the camera is
+  vx: 0,               // the spring's speed (metres per second)
+  lead: 0,             // the smoothed look-ahead (metres)
+  shot: 0,             // 1 right after a shot, fading to 0
+  shotDir: 0,          // which net the shot went at (-1 / +1)
+  cut: null,           // the celebration camera: { x, y } while it is on
 };
+
+// A critically damped spring (like the "SmoothDamp" of game engines):
+// moves value toward target, speeding up and slowing down smoothly.
+// Returns the new value and the new speed.
+function springTo(value, target, speed, time, dt) {
+  const omega = 2 / Math.max(0.01, time);
+  const x = omega * dt;
+  const decay = 1 / (1 + x + 0.48 * x * x + 0.235 * x * x * x);
+  const change = value - target;
+  const temp = (speed + omega * change) * dt;
+  const newSpeed = (speed - omega * temp) * decay;
+  return { value: target + (change + temp) * decay, speed: newSpeed };
+}
 
 // Jump straight to the puck (new match, or switching to the 3D view)
 function resetCamera3d() {
@@ -67,10 +97,14 @@ function resetCamera3d() {
   broadcastCam.y = CAMERA3D.AIM_Y;
   broadcastCam.fov = CAMERA3D.FOV;
   broadcastCam.zoom = 0;
+  broadcastCam.vx = 0;
+  broadcastCam.lead = 0;
+  broadcastCam.shot = 0;
+  broadcastCam.cut = null;
 }
 
 // Where the camera wants to look: the puck, plus a bit of where it's heading
-function cameraTarget(alpha) {
+function cameraTarget(alpha, dt) {
   const puck = game.puck;
   if (!puck) return { x: 0, y: CAMERA3D.AIM_Y };
   const p = blendedSim(puck, alpha);
@@ -79,9 +113,11 @@ function cameraTarget(alpha) {
     const goal = GOALS[game.lastGoalTeam === 0 ? 1 : 0];
     return { x: clamp(goal.lineX * 0.75, -CAMERA3D.MAX_X, CAMERA3D.MAX_X), y: CAMERA3D.AIM_Y };
   }
-  const ahead = clamp(puck.vx * CAMERA3D.LOOK_AHEAD, -CAMERA3D.MAX_LOOK_AHEAD, CAMERA3D.MAX_LOOK_AHEAD);
+  const wantLead = clamp(puck.vx * CAMERA3D.LOOK_AHEAD, -CAMERA3D.MAX_LOOK_AHEAD, CAMERA3D.MAX_LOOK_AHEAD);
+  broadcastCam.lead += (wantLead - broadcastCam.lead) * (1 - Math.exp(-CAMERA3D.LEAD_SMOOTH * (dt || 0)));
+  const pull = broadcastCam.shot * broadcastCam.shotDir * CAMERA3D.SHOT_PULL;
   return {
-    x: clamp(p.x + ahead, -CAMERA3D.MAX_X, CAMERA3D.MAX_X),
+    x: clamp(p.x + broadcastCam.lead + pull, -CAMERA3D.MAX_X, CAMERA3D.MAX_X),
     y: CAMERA3D.AIM_Y + p.y * CAMERA3D.TILT_FOLLOW,
   };
 }
@@ -111,19 +147,25 @@ function breakawayAmount() {
 function updateCamera3d(dt, alpha) {
   const cam = NHL.r3d.camera;
   const C = CAMERA3D;
-  const target = cameraTarget(alpha);
-  // Cover a share of the distance each frame. Using exp() makes the
-  // glide the same on fast and slow screens.
+  const target = cameraTarget(alpha, dt);
+  // The spring (see springTo): smooth starts and stops, the same on fast
+  // and slow screens. The tilt across the rink uses a gentle glide.
+  if (dt > 0) {
+    const sx = springTo(broadcastCam.x, target.x, broadcastCam.vx, C.SMOOTH_TIME, Math.min(dt, 0.1));
+    broadcastCam.x = sx.value;
+    broadcastCam.vx = sx.speed;
+  }
   const share = 1 - Math.exp(-C.FOLLOW * dt);
-  broadcastCam.x += (target.x - broadcastCam.x) * share;
   broadcastCam.y += (target.y - broadcastCam.y) * share * 0.6;
+  broadcastCam.shot = Math.max(0, broadcastCam.shot - C.SHOT_FADE * dt);
 
   // Zoom: breakaway in, goal push-in, otherwise normal
   const wantZoom = breakawayAmount();
   broadcastCam.zoom += (wantZoom - broadcastCam.zoom) * (1 - Math.exp(-C.ZOOM_SPEED * dt));
-  let wantFov = lerp(C.FOV, C.ZOOM_FOV, broadcastCam.zoom);
+  const shotZoom = Math.min(1, broadcastCam.shot * 1.5);
+  let wantFov = lerp(C.FOV, C.ZOOM_FOV, broadcastCam.zoom) - C.SHOT_FOV * shotZoom * shotZoom * (3 - 2 * shotZoom);
   if (game.phase === 'goal') wantFov = C.GOAL_FOV;
-  broadcastCam.fov += (wantFov - broadcastCam.fov) * (1 - Math.exp(-1.2 * dt));
+  broadcastCam.fov += (wantFov - broadcastCam.fov) * (1 - Math.exp(-2 * dt));
 
   // A smooth shake after a goal (the same timer the 2D view uses):
   // a few wobbles at different speeds, dying down
@@ -171,6 +213,14 @@ function updateCamera3d(dt, alpha) {
   }
   broadcastCam.orbit = 0.4;
 
+  // After a goal: cut to the close celebration camera on the scorer
+  const sinceGoal = game.phase === 'goal' ? CONFIG.GOAL_CELEBRATION_TIME - game.phaseTimer : -1;
+  if (sinceGoal >= C.CUT_IN_AT && game.lastScorer) {
+    goalCutCamera(cam, dt, sinceGoal - C.CUT_IN_AT, shakeX, shakeY);
+    return;
+  }
+  broadcastCam.cut = null;
+
   if (Math.abs(cam.fov - broadcastCam.fov) > 0.01) {
     cam.fov = broadcastCam.fov;
     cam.updateProjectionMatrix();
@@ -180,5 +230,34 @@ function updateCamera3d(dt, alpha) {
   cam.lookAt(broadcastCam.x + shakeX * 0.5, 0, broadcastCam.y);
 }
 
+// The celebration camera: low, inside the glass, on the near side of the
+// scorer, looking at him and his teammates, slowly pushing in.
+// t = seconds since the cut.
+function goalCutCamera(cam, dt, t, shakeX, shakeY) {
+  const s = game.lastScorer;
+  const C = CAMERA3D;
+  if (!broadcastCam.cut) broadcastCam.cut = { x: s.x, y: s.y };   // the cut: jump straight there
+  const cut = broadcastCam.cut;
+  const share = 1 - Math.exp(-3 * dt);
+  cut.x += (s.x - cut.x) * share;
+  cut.y += (s.y - cut.y) * share;
+  // stand between the scorer and centre ice, on the near side
+  const towardCentre = cut.x > 0 ? -1 : 1;
+  const px = clamp(cut.x + towardCentre * (2.6 - t * 0.4), -27, 27);
+  const pz = clamp(cut.y + 4.6 - t * 0.6, -10, 11.4);
+  const fov = C.CUT_FOV - Math.min(6, t * 3);
+  if (Math.abs(cam.fov - fov) > 0.01) {
+    cam.fov = fov;
+    cam.updateProjectionMatrix();
+  }
+  cam.position.set(px + shakeX * 0.3, 1.55 + shakeY * 0.3, pz);
+  cam.lookAt(cut.x, 1.05, cut.y);
+}
+
 // Start each match looking at centre ice
 NHL.events.on('gameStart', resetCamera3d);
+// A shot: zoom in a little and lean toward the net it goes at
+NHL.events.on('shot', function (e) {
+  broadcastCam.shot = 1;
+  broadcastCam.shotDir = teamDir(e.team);
+});
