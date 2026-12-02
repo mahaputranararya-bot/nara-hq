@@ -844,4 +844,21 @@ then Phase 6, then Phase 7. Screenshots: scratchpad `teal-ice-shots/r2-before-*`
   crossovers on hard turns, a glide pose, the bottom hand swings free at speed, the stick
   follows the puck (the drawn puck stickhandles side to side with it), the stick reaches for
   a loose puck, bigger shot coil, 3 scorer celebrations (arms up + jump, fist pump, one-knee).
-- Next: crowd, boards/benches, camera, then before/after review.
+- `07e28d8` Crowd: rounded people (6-sided body wider at the shoulders, round head with hair
+  or a cap, arms, lap), smooth shading, slim/broad/tall/small (some kids), people look a
+  little left or right, empty seats in small clusters, denser on MEDIUM (93%), upper rows much
+  dimmer near the roof, lower-bowl fans wave an arm (13% at a time) and half-stand when
+  something happens, a few always stand. 10 sectors = at most 10 draw calls.
+- `3ce6742` Boards: rounded teal cap rail (light rolls over it), raised yellow kick plate,
+  bright glass top edge. New `src/render3d/benches.js`: team benches on the far side (team
+  name on the back wall, padded seat, glass behind and at the ends, doors, no glass in front)
+  with 5 real player models per team (from the roster's spare players) who watch the puck,
+  and jump up with sticks raised when their team scores; penalty boxes and timekeeper's box on
+  the near side. Bench players share the players' batches (no extra draw calls).
+- `147bfcc` Camera: a smooth spring follow with a smoothed look-ahead, a slight zoom toward
+  the net on every shot, and after a goal a quick CUT to a close ice-level celebration
+  camera on the scorer, cutting back to the TV camera for the faceoff.
+- `605ad4a` Ice a little darker/cooler (centre ice now about RGB 224,228,232 in the TV shot,
+  was 232,234,236; the boards end about 216,221,226).
+- Tested: seeded "same match with or without 3D" on MEDIUM: PASS (identical positions,
+  score, clock and event counts after 4,800 steps). Zero console errors.
