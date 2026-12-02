@@ -925,6 +925,15 @@ then Phase 6, then Phase 7. Screenshots: scratchpad `teal-ice-shots/r2-before-*`
   goalie's saves; cards appear one by one). Test `r2/endstars.js` (a full match) PASS. Shot:
   `r2-end-stars.png`.
 
+- `2d680fa` (D) Helmet numbers (back of every skater's helmet) and short hair under the
+  helmet. Shot: `r2-helmet-sheet2.png`.
+- FINAL TESTS (3 Dec, after every change above): flow 3D 72/72 PASS, flow 2D 71/71 PASS,
+  same match with or without 3D (MEDIUM) PASS (HIGH PASS earlier this run), same match with
+  or without replays PASS, with or without the intro PASS, logos 6/6, AUTO 13/13, memory
+  flat (about 73 shapes / 13 pictures over 12 matches), zero console errors everywhere.
+  Draw calls (TV camera): LOW about 71, MEDIUM about 137 (1.12M triangles), HIGH about
+  209-232. All far under the 300 limit.
+
 ### Decisions made (this run)
 - Intro, broadcast graphics, three stars, faces, net bulge and the replay are 3D-only
   presentation: Classic 2D stays simple. The match always WAITS (no game steps) during the
