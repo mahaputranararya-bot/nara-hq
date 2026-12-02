@@ -259,6 +259,17 @@ function mesh(geometry, material) {
 //  COLOURS
 // ---------------------------------------------------------------------
 const SKIN = '#d9a47e';
+// Made-up players come in a few skin tones (never anyone real): picked
+// from the shirt number, so a player always looks the same
+const SKIN_TONES = ['#e3b08b', '#c98d65', '#9a6444'];
+function skinToneOf(player) {
+  const n = player && player.number ? player.number : 0;
+  return (n * 7 + 3) % 5 < 3 ? 0 : (n % 2 === 0 ? 1 : 2);
+}
+// Colour a bit darker (for shading painted into the shape)
+function shadeHex(hex, k) {
+  return '#' + new THREE.Color(hex).multiplyScalar(k).getHexString();
+}
 const STICK_WOOD = '#262321';
 const BLADE_TAPE = '#f2f2f2';
 const SKATE_BOOT = '#17191b';
@@ -515,9 +526,8 @@ function torsoGeometry(team) {
     for (const side of [-1, 1]) {
       parts.push({ geo: new THREE.SphereGeometry(SHOULDER_CAP.r, 16, 12), color: P, pos: [0, SHOULDER_CAP.y, side * SHOULDER_CAP.z], scale: SHOULDER_CAP.scale });
     }
-    // A little lace-up "V" collar at the front, and the neck
+    // A little lace-up "V" collar at the front (the neck is part of the head: skin tones vary)
     parts.push({ geo: new THREE.BoxGeometry(0.02, 0.07, 0.06), color: S, pos: [0.105, 0.585, 0], rot: [0, 0, -0.5] });
-    parts.push({ geo: new THREE.CylinderGeometry(0.058, 0.068, 0.12, 12), color: SKIN, pos: [0.01, 0.66, 0] });
     return parts;
   });
 }
@@ -692,10 +702,18 @@ function buildSkaterModel(team, player, cell) {
   const head = new THREE.Group();
   head.position.set(0.025, 0.67, 0);
   torso.add(head);
-  head.add(mesh(teamGeometry(team, 'head', function () {
+  const tone = skinToneOf(player);
+  head.add(mesh(teamGeometry(team, 'head' + tone, function () {
     const helmet = helmetColor(team);
+    const skin = SKIN_TONES[tone];
     return [
-      { geo: new THREE.SphereGeometry(0.1, 14, 12), color: SKIN, pos: [0.025, 0.09, 0], scale: [0.98, 1.12, 0.88] },
+      // neck (in the head's own space; the head sits just above the collar)
+      { geo: new THREE.CylinderGeometry(0.056, 0.066, 0.12, 12), color: shadeHex(skin, 0.82), pos: [-0.015, -0.01, 0] },
+      { geo: new THREE.SphereGeometry(0.1, 14, 12), color: skin, pos: [0.025, 0.09, 0], scale: [0.98, 1.12, 0.88] },
+      // a generic face: jaw and chin, nose, and the visor's shadow on the cheeks
+      { geo: new THREE.SphereGeometry(0.062, 12, 8), color: shadeHex(skin, 0.93), pos: [0.062, 0.035, 0], scale: [1, 0.78, 1.25] },
+      { geo: new THREE.SphereGeometry(0.02, 8, 6), color: shadeHex(skin, 0.9), pos: [0.122, 0.078, 0], scale: [1, 1.5, 0.85] },
+      { geo: new THREE.CylinderGeometry(0.104, 0.104, 0.028, 16, 1, true, Math.PI * 0.2, Math.PI * 0.6), color: shadeHex(skin, 0.62), pos: [0.026, 0.082, 0], scale: [0.98, 1, 0.9] },
       { geo: new THREE.SphereGeometry(0.128, 20, 12, 0, Math.PI * 2, 0, Math.PI * 0.6), color: helmet, pos: [-0.01, 0.115, 0], scale: [1.12, 1, 0.98], shine: 0.82 },
       // the back of the helmet comes down lower
       { geo: new THREE.SphereGeometry(0.122, 14, 10, Math.PI * 0.55, Math.PI * 0.9, Math.PI * 0.35, Math.PI * 0.4), color: helmet, pos: [-0.012, 0.11, 0], scale: [1.12, 1, 0.98], shine: 0.82 },
@@ -813,11 +831,17 @@ function buildGoalieModel(team, player, cell) {
       { geo: new THREE.SphereGeometry(0.158, 18, 14, 0, Math.PI * 2, 0, Math.PI * 0.35), color: team.primary, pos: [0, 0.12, 0], scale: [1.08, 1.05, 0.95], shine: 0.85 },
       // the chin of the mask
       { geo: new THREE.SphereGeometry(0.09, 12, 8), color: '#f0f0f0', pos: [0.09, 0.03, 0], scale: [1, 0.8, 1.2], shine: 0.85 },
-      // The cage: a few dark bars across the face
-      { geo: new THREE.BoxGeometry(0.02, 0.15, 0.015), color: '#2a2a2a', pos: [0.16, 0.09, 0.045], shine: 1 },
-      { geo: new THREE.BoxGeometry(0.02, 0.15, 0.015), color: '#2a2a2a', pos: [0.16, 0.09, -0.045], shine: 1 },
-      { geo: new THREE.BoxGeometry(0.02, 0.015, 0.15), color: '#2a2a2a', pos: [0.165, 0.12, 0], shine: 1 },
-      { geo: new THREE.BoxGeometry(0.02, 0.015, 0.13), color: '#2a2a2a', pos: [0.165, 0.065, 0], shine: 1 },
+      // a stripe of the team's second colour down the middle of the mask
+      { geo: new THREE.SphereGeometry(0.159, 6, 14, -0.12, 0.24, 0.1, Math.PI * 0.55), color: team.secondary, pos: [0, 0.12, 0], scale: [1.08, 1.05, 0.95], shine: 0.85 },
+      // the face opening: dark (you look through the cage at the face)
+      { geo: new THREE.SphereGeometry(0.1, 14, 10), color: '#121416', pos: [0.1, 0.092, 0], scale: [0.8, 0.95, 1.2] },
+      // The cage: thin bars, the classic "cat-eye" style (2 across, 4 down)
+      { geo: new THREE.BoxGeometry(0.01, 0.008, 0.2), color: '#a7adb2', pos: [0.185, 0.12, 0], shine: 1 },
+      { geo: new THREE.BoxGeometry(0.01, 0.008, 0.17), color: '#a7adb2', pos: [0.183, 0.065, 0], shine: 1 },
+      { geo: new THREE.BoxGeometry(0.008, 0.15, 0.007), color: '#a7adb2', pos: [0.186, 0.09, 0.022], shine: 1 },
+      { geo: new THREE.BoxGeometry(0.008, 0.15, 0.007), color: '#a7adb2', pos: [0.186, 0.09, -0.022], shine: 1 },
+      { geo: new THREE.BoxGeometry(0.008, 0.13, 0.007), color: '#a7adb2', pos: [0.176, 0.09, 0.07], shine: 1 },
+      { geo: new THREE.BoxGeometry(0.008, 0.13, 0.007), color: '#a7adb2', pos: [0.176, 0.09, -0.07], shine: 1 },
     ];
   })));
 
