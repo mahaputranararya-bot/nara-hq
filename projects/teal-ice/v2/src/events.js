@@ -73,6 +73,7 @@
 //    focusLost    the window lost focus or the tab was hidden  {}  (the match auto-pauses)
 //    replayStart  the goal replay begins (the match waits)  {}  (replay.js) -> whoosh
 //    replayEnd    the goal replay ended or was skipped     {}  (replay.js) -> whoosh
+//    logoChange   a team logo was loaded or removed  { code }  (ui/logos.js: jerseys, centre ice redraw)
 //
 //  Things the game does NOT announce (read them from NHL.game instead,
 //  because they change every step): positions, speeds, the clock, and
@@ -88,7 +89,7 @@ NHL.events = {
     'puckHit', 'shot', 'pass', 'steal', 'pickup', 'burst', 'boardHit', 'post', 'save', 'goaliePoke',
     'screenChange', 'menuMove', 'menuSelect', 'menuBack', 'muteToggle', 'viewToggle', 'minimapToggle',
     'graphicsToggle', 'fpsToggle', 'audioStart',
-    'focusLost', 'replayStart', 'replayEnd',
+    'focusLost', 'replayStart', 'replayEnd', 'logoChange',
   ],
 
   listeners: {},  // name -> list of functions

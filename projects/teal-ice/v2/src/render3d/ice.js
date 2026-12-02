@@ -58,6 +58,7 @@ const ICE3D = {
   STOP_WHITE: 34,
   UPLOAD_EVERY: 0.25,          // seconds between sending new marks to the graphics card
   REFLECTION: 1.7,             // how strong the mirror image is (HIGH)
+  CENTRE_LOGO: 2.6,            // radius (metres) of the home logo / badge at centre ice
 };
 
 const ice3d = {
@@ -122,6 +123,7 @@ function makeIceTexture(width) {
       COLORS.crease = saved.crease;
     }
     ctx.restore();
+    drawCentreIceLogo();
     // Arena light falloff: the lamps aim at the middle, so the ice (lines
     // too) is brightest at centre ice and darker and bluer toward the
     // boards and the ends: an oval, the shape of the rink.
@@ -162,6 +164,45 @@ function makeIceTexture(width) {
   texture.anisotropy = NHL.r3d.renderer.capabilities.getMaxAnisotropy();
   return texture;
 }
+
+// The home team's logo at centre ice (Custom Content, ui/logos.js), or a
+// big badge with its code: painted on the ice picture, under the haze.
+function drawCentreIceLogo() {
+  const team = NHL.HOME_TEAM;
+  if (!team) return;
+  const c = worldToScreen(RINK.cx, RINK.cy);
+  const r = toPixels(ICE3D.CENTRE_LOGO);
+  ctx.save();
+  ctx.globalAlpha = 0.9;
+  const logo = typeof teamLogo === 'function' ? teamLogo(team.code) : null;
+  if (logo) {
+    drawLogoInCircle(ctx, logo, c.x, c.y, r);
+  } else {
+    ctx.fillStyle = team.secondary;
+    ctx.beginPath(); ctx.arc(c.x, c.y, r, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = team.primary;
+    ctx.beginPath(); ctx.arc(c.x, c.y, r * 0.86, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = team.accent;
+    ctx.fillRect(c.x - r * 0.86, c.y + r * 0.42, r * 1.72, r * 0.08);
+    ctx.fillStyle = '#ffffff';
+    ctx.font = Math.round(r * 0.62) + 'px "Arial Black", "Arial Bold", Impact, sans-serif';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText(team.code, c.x, c.y + r * 0.02);
+  }
+  ctx.restore();
+  // the centre faceoff dot stays visible on top
+  drawIceDot(RINK.cx, RINK.cy, RINK.centreDotRadius * 2, ICE3D.LINE_BLUE);
+}
+
+// A logo changed: paint the ice picture again (keeps the skate marks)
+NHL.events.on('logoChange', function (e) {
+  if (!ice3d.material || !NHL.HOME_TEAM) return;
+  if (e.code !== '*' && e.code !== NHL.HOME_TEAM.code) return;
+  ice3d.material.map.dispose();
+  ice3d.material.map = makeIceTexture(ice3d.textureSize);
+  ice3d.material.needsUpdate = true;
+});
 
 // ---------------------------------------------------------------------
 //  2 + 3. SHINE AND SKATE MARKS (one picture)

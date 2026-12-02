@@ -116,7 +116,8 @@ function drawViewNote(dt) {
 // alpha = how far we are between the last two game steps (0..1)
 // dt    = real seconds since the last frame
 function drawFrame(alpha, dt) {
-  const use3d = NHL.views.mode === '3d' && NHL.views.has3d && (game.screen === 'play' || game.screen === 'end');
+  // 3D: the match, the result screen and (render3d/menus.js) the menus over the live arena
+  const use3d = NHL.views.mode === '3d' && NHL.views.has3d && (game.screen === 'play' || game.screen === 'end' || isMenuScreen(game.screen));
   showCanvas3d(use3d);
   if (game.screen === 'play' && replayActive()) {
     // The goal replay draws recorded moments with the same views (replay.js)

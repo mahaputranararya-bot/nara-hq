@@ -363,9 +363,17 @@ function paintPlayerCell(i, team, player) {
   };
   drawNumber(W * 0.375, 78, 76);           // back number
   drawNumber(W * 0.875, H * 0.75 + 2, 40); // shoulder number
-  // Crest: a round badge with the team's code (Phase 6 can swap in a logo)
+  // Crest: the team's logo (Custom Content, ui/logos.js) or a round
+  // badge with the team's code
   const cx = W * 0.875;
   const cy = H * 0.25;
+  const logo = typeof teamLogo === 'function' ? teamLogo(team.code) : null;
+  if (logo) {
+    drawLogoInCircle(p, logo, cx, cy, 29);
+    p.restore();
+    modelCache.plate.texture.needsUpdate = true;
+    return;
+  }
   p.beginPath();
   p.arc(cx, cy, 27, 0, Math.PI * 2);
   p.fillStyle = edge;

@@ -7,7 +7,7 @@
 //    What the keys DO on each screen is in src/ui/screens.js.
 //    (Phase 6 replaces these with sharper HTML menus.)
 //
-//  Provides: SELECT_LAYOUT, DIFFICULTY_COLORS, drawMenuBackground,
+//  Provides: SELECT_LAYOUT, DIFFICULTY_COLORS, MENU, drawMenuBackground,
 //            drawTitleScreen, drawCreditsScreen, drawSelectScreen,
 //            drawEndScreen, drawSharkFin, drawStatBar
 //  Needs:    view.js, effects.js (confetti), COLORS, game, NHL.RIVALS,
@@ -18,8 +18,21 @@
 
 const DIFFICULTY_COLORS = { EASY: '#5fd38d', MEDIUM: COLORS.orange, HARD: '#ff5a5a' };
 
+// MENU.over3d is true while a menu is drawn over the live 3D arena
+// (render3d/menus.js): the backgrounds are then see-through dark glass.
+const MENU = { over3d: false };
+
 // Dark teal night sky fading down to the water
 function drawMenuBackground() {
+  if (MENU.over3d) {
+    const glass = ctx.createLinearGradient(0, 0, 0, VIEW_H);
+    glass.addColorStop(0, 'rgba(2, 10, 12, 0.82)');
+    glass.addColorStop(0.5, 'rgba(2, 10, 12, 0.58)');
+    glass.addColorStop(1, 'rgba(2, 10, 12, 0.86)');
+    ctx.fillStyle = glass;
+    ctx.fillRect(0, 0, VIEW_W, VIEW_H);
+    return;
+  }
   const sky = ctx.createLinearGradient(0, 0, 0, VIEW_H);
   sky.addColorStop(0, '#031012');
   sky.addColorStop(1, '#0b2b30');
@@ -51,7 +64,7 @@ function drawTitleScreen() {
   if (Math.floor(game.menuTime * 2) % 2 === 0) {
     drawText('Press SPACE to start', VIEW_W / 2, 610, 34, COLORS.orange);
   }
-  drawText('C  -  credits      O  -  sound settings      M  -  sound on/off      V  -  3D / Classic 2D view', VIEW_W / 2, 675, 18, '#9fc7cc', 'center', FONT_TEXT);
+  drawText('C  credits     L  custom content (logos)     O  sound settings     M  sound on/off     V  3D / Classic 2D', VIEW_W / 2, 675, 17, '#9fc7cc', 'center', FONT_TEXT);
   drawMuteIcon();
 }
 
@@ -140,8 +153,10 @@ function drawSharkFin(x, y, size) {
 // ---------------------------------------------------------------------
 function drawCreditsScreen() {
   drawMenuBackground();
-  drawWater(520);
-  drawSharkFin(VIEW_W / 2, 520 + Math.sin(game.menuTime * 2.2) * 3, 0.9);
+  if (!MENU.over3d) {
+    drawWater(520);
+    drawSharkFin(VIEW_W / 2, 520 + Math.sin(game.menuTime * 2.2) * 3, 0.9);
+  }
   drawText('CREDITS', VIEW_W / 2, 110, 56, COLORS.orange);
   drawText('Made by Nara for Firas', VIEW_W / 2, 230, 50, COLORS.white);
   drawText('NHL 27 — Firas Edition', VIEW_W / 2, 300, 26, '#7fe3e8', 'center', FONT_TEXT);

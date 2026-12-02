@@ -194,6 +194,7 @@ function draw3d(alpha, dt) {
   const info = r3d.renderer.info;
   info.autoReset = false;   // count everything this frame: shadows, reflection, glow
   info.reset();
+  updateMenuPreview3d(dt);
   updatePlayers3d(alpha, dt);
   updateEffects3d(dt);
   updateIce3d(dt);
@@ -212,6 +213,11 @@ function draw3d(alpha, dt) {
   ctx.clearRect(0, 0, VIEW_W, VIEW_H);
   if (game.screen === 'end') {
     drawEndOverlay3d();
+    drawFpsCounter();
+    return;
+  }
+  if (isMenuScreen(game.screen)) {
+    drawMenus3d(dt);
     drawFpsCounter();
     return;
   }

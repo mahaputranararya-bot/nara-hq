@@ -376,6 +376,11 @@ function updatePlayers3d(alpha, dt) {
   updateBatches();
 }
 
+// A logo was loaded or removed: repaint the jerseys (rebuild next frame)
+NHL.events.on('logoChange', function () {
+  players3d.builtFor = '';
+});
+
 // A new match may have new teams: rebuild then
 NHL.events.on('gameStart', function () {
   if (NHL.r3d.ready) buildPlayers3d();

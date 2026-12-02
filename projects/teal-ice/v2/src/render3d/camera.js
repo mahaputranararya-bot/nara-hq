@@ -199,6 +199,11 @@ function updateCamera3d(dt, alpha) {
     return;
   }
 
+  // Menus over the live arena (render3d/menus.js)
+  if (isMenuScreen(game.screen)) {
+    menuCamera3d(cam, dt);
+    return;
+  }
   // Result screen: a slow circle around centre ice, looking at the players
   if (game.screen === 'end') {
     broadcastCam.orbit += dt * 0.09;

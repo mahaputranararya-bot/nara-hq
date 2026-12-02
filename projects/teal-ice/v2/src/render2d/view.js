@@ -176,6 +176,12 @@ function strokeCircle(x, y, r, color, width) {
 // r = radius in pixels (18 if left out).
 function drawJerseyDot(x, y, team, r) {
   r = r || 18;
+  // A logo loaded in Custom Content (ui/logos.js) replaces the dot
+  const logo = typeof teamLogo === 'function' ? teamLogo(team.code) : null;
+  if (logo) {
+    drawLogoInCircle(ctx, logo, x, y, r * 1.1);
+    return;
+  }
   fillCircle(x, y, r, team.secondary);
   fillCircle(x, y, r * 0.83, team.primary);
   ctx.fillStyle = team.accent;
