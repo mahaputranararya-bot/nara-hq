@@ -205,6 +205,7 @@ function draw3d(alpha, dt) {
   info.reset();
   updateMenuPreview3d(dt);
   updatePlayers3d(alpha, dt);
+  if (typeof updateNets3d === 'function') updateNets3d(dt);
   updateEffects3d(dt);
   updateIce3d(dt);
   updateCamera3d(dt, alpha);

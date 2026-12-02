@@ -13,11 +13,14 @@
 //    sim/rink.js), so the puck bounces off what you see. A real NHL
 //    goal is 1.83 m wide and 1.22 m high.
 //
+//    When a goal goes in, the netting BULGES out where the puck hits
+//    and wobbles back (updateNets3d; done by the graphics card).
+//
 //    Both nets together cost only 2 draw calls: all the tubes are
 //    glued into one shape (coloured per part, using the players' shared
 //    material from models.js) and all the netting into another.
 //
-//  Provides: NET3D, tubeBetween, buildNets3d
+//  Provides: NET3D, nets3d, tubeBetween, buildNets3d, updateNets3d
 //  Needs:    THREE, NHL.r3d, simTo3d (scene.js), GOALS, RINK (sim/rink.js),
 //            mergeParts / bodyMaterial (models.js), COLORS
 // =====================================================================
@@ -31,6 +34,16 @@ const NET3D = {
   MESH_SQUARE: 0.07,   // size of one diamond of the netting (metres)
   SKIRT: 0.13,         // height of the white skirt at the bottom
   STEPS: 18,           // points along the rounded frame
+  ROWS: 4,             // the netting is cut into this many rows up the side (so it can bulge)
+  BULGE: 0.2,          // how far (metres) the netting bulges out when a goal hits it
+  BULGE_SIZE: 0.35,    // how wide the bulge is (metres)
+  BULGE_TIME: 1.6,     // seconds until it hangs still again
+};
+
+// The bulge of each net when a goal goes in (see updateNets3d)
+const nets3d = {
+  material: null,
+  bulges: [],          // per goal: { t, armed, centre (THREE.Vector3) }
 };
 
 // A round bar (cylinder) from point a to point b (THREE.Vector3s).
@@ -134,8 +147,17 @@ function buildOneNet(goal, parts, net) {
   parts.push({ geo: skirt, color: white });
   parts.push({ geo: flipped, color: white });
 
-  // Netting: the band from the base frame up to the shelf (sides + back)...
+  // Netting: the band from the base frame up to the shelf (sides + back),
+  // in a few rows so the middle can bulge out (the frame edges stay put)...
+  const mouth = new THREE.Vector3(goal.lineX, 0, (goal.top + goal.bottom) / 2);
+  const out = function (v) {   // which way is "out of the net" here (flat)
+    const dx = v.x - mouth.x;
+    const dz = v.z - mouth.z;
+    const len = Math.hypot(dx, dz) || 1;
+    return [dx / len, dz / len];
+  };
   let along = 0;
+  const N = NET3D.ROWS;
   for (let i = 0; i < NET3D.STEPS; i++) {
     const a0 = base[i];
     const a1 = base[i + 1];
@@ -147,7 +169,18 @@ function buildOneNet(goal, parts, net) {
     along = u1;
     const h0 = a0.distanceTo(b0) / NET3D.MESH_SQUARE;
     const h1 = a1.distanceTo(b1) / NET3D.MESH_SQUARE;
-    net.quad(a0, a1, b1, b0, [u0, 0], [u1, 0], [u1, h1], [u0, h0]);
+    for (let k = 0; k < N; k++) {
+      const f0 = k / N;
+      const f1 = (k + 1) / N;
+      const p00 = a0.clone().lerp(b0, f0);
+      const p10 = a1.clone().lerp(b1, f0);
+      const p11 = a1.clone().lerp(b1, f1);
+      const p01 = a0.clone().lerp(b0, f1);
+      const free0 = Math.sin(Math.PI * f0);
+      const free1 = Math.sin(Math.PI * f1);
+      net.quad(p00, p10, p11, p01, [u0, h0 * f0], [u1, h1 * f0], [u1, h1 * f1], [u0, h0 * f1],
+        [free0, free0, free1, free1], [out(a0), out(a1), out(a1), out(a0)]);
+    }
   }
   // ...and the roof, from the crossbar back to the shelf
   for (let i = 0; i < NET3D.STEPS; i++) {
@@ -164,12 +197,18 @@ function buildNets3d() {
   const parts = [];
   const positions = [];
   const uvs = [];
+  const frees = [];    // 0 = tied to the frame, 1 = free to bulge
+  const outs = [];     // the flat direction "out of the net"
   const net = {
-    quad: function (a, b, c, d, ua, ub, uc, ud) {
-      const corners = [[a, ua], [b, ub], [c, uc], [a, ua], [c, uc], [d, ud]];
+    quad: function (a, b, c, d, ua, ub, uc, ud, free, dirs) {
+      free = free || [0, 0, 0, 0];
+      dirs = dirs || [[0, 0], [0, 0], [0, 0], [0, 0]];
+      const corners = [[a, ua, 0], [b, ub, 1], [c, uc, 2], [a, ua, 0], [c, uc, 2], [d, ud, 3]];
       for (const k of corners) {
         positions.push(k[0].x, k[0].y, k[0].z);
         uvs.push(k[1][0], k[1][1]);
+        frees.push(free[k[2]]);
+        outs.push(dirs[k[2]][0], dirs[k[2]][1]);
       }
     },
   };
@@ -186,14 +225,39 @@ function buildNets3d() {
   const netGeo = new THREE.BufferGeometry();
   netGeo.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
   netGeo.setAttribute('uv', new THREE.Float32BufferAttribute(uvs, 2));
+  netGeo.setAttribute('aFree', new THREE.Float32BufferAttribute(frees, 1));
+  netGeo.setAttribute('aOut', new THREE.Float32BufferAttribute(outs, 2));
   netGeo.computeVertexNormals();
-  const netting = new THREE.Mesh(netGeo, new THREE.MeshStandardMaterial({
+  const material = new THREE.MeshStandardMaterial({
     map: makeNetTexture(),
     transparent: true,
     roughness: 0.85,
     side: THREE.DoubleSide,
     depthWrite: false,   // see-through things shouldn't hide what's behind them
-  }));
+  });
+  // The bulge: the graphics card pushes the free part of the netting out
+  // around where the puck hit (two bulges: one per net)
+  material.userData.uniforms = {
+    uBulgeA: { value: new THREE.Vector4(0, 0, 0, 0) },   // x, y, z of the hit; w = how far out
+    uBulgeB: { value: new THREE.Vector4(0, 0, 0, 0) },
+  };
+  material.onBeforeCompile = function (shader) {
+    Object.assign(shader.uniforms, material.userData.uniforms);
+    shader.vertexShader = shader.vertexShader
+      .replace('#include <common>', '#include <common>\nattribute float aFree;\nattribute vec2 aOut;\nuniform vec4 uBulgeA;\nuniform vec4 uBulgeB;')
+      .replace('#include <begin_vertex>', [
+        '#include <begin_vertex>',
+        'vec3 hitA = position - uBulgeA.xyz;',
+        'vec3 hitB = position - uBulgeB.xyz;',
+        'float size2 = ' + (NET3D.BULGE_SIZE * NET3D.BULGE_SIZE).toFixed(4) + ';',
+        'float push = uBulgeA.w * exp(-dot(hitA, hitA) / size2) + uBulgeB.w * exp(-dot(hitB, hitB) / size2);',
+        'transformed += vec3(aOut.x, 0.0, aOut.y) * push * aFree;',
+      ].join('\n'));
+  };
+  material.customProgramCacheKey = function () { return 'net-bulge'; };
+  nets3d.material = material;
+  nets3d.bulges = GOALS.map(function () { return { t: -1, armed: true, centre: new THREE.Vector3() }; });
+  const netting = new THREE.Mesh(netGeo, material);
   netting.renderOrder = 4;
   nets.add(netting);
 
@@ -201,4 +265,36 @@ function buildNets3d() {
   nets.updateMatrixWorld(true);
   NHL.r3d.scene.add(nets);
   return nets;
+}
+
+// Every frame (frame.js), after the puck is placed: when the puck gets
+// deep into a net (a goal, live or in the replay), the netting bulges out
+// there, then wobbles and hangs still again. Drawing only: the game's
+// puck is never touched.
+function updateNets3d(dt) {
+  if (!nets3d.material || !players3d.puck) return;
+  const p = players3d.puck.position;
+  const u = nets3d.material.userData.uniforms;
+  GOALS.forEach(function (goal, i) {
+    const b = nets3d.bulges[i];
+    const back = -goal.opens;
+    const inside = (p.x - goal.lineX) * back;            // metres behind the goal line
+    const across = Math.abs(p.z - (goal.top + goal.bottom) / 2);
+    const deep = inside > RINK.goalDepth * 0.55 && across < (goal.bottom - goal.top) / 2 + 0.1;
+    if (deep && b.armed) {
+      b.armed = false;
+      b.t = 0;
+      b.centre.set(p.x + back * 0.25, 0.3, p.z);
+    }
+    if (inside < 0) b.armed = true;   // out of the net again: ready for the next one
+    let amount = 0;
+    if (b.t >= 0) {
+      b.t += Math.max(0, dt || 0);
+      const t = b.t;
+      amount = NET3D.BULGE * Math.sin(Math.min(1, t / 0.09) * Math.PI / 2) * Math.exp(-2.8 * t) * (0.75 + 0.25 * Math.cos(t * 16));
+      if (t > NET3D.BULGE_TIME) b.t = -1;
+    }
+    const target = i === 0 ? u.uBulgeA.value : u.uBulgeB.value;
+    target.set(b.centre.x, b.centre.y, b.centre.z, amount);
+  });
 }
