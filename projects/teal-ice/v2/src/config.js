@@ -174,6 +174,7 @@ const CONFIG = {
       bloom: false,         // the glow around bright lights
       crowd: 0.45,          // share of seats with a person in them (0..1)
       crowdMoves: false,    // people bob and jump (cheap, done by the graphics card)
+      crowdDetail: 0,       // rounder people (64 instead of 40 triangles): 0 = nobody, 1 = lower bowl only, 2 = everyone
       scratchSize: 512,     // skate-mark picture size (pixels across)
       iceSize: 2048,        // ice picture size (pixels across)
     },
@@ -187,6 +188,7 @@ const CONFIG = {
       bloom: false,
       crowd: 0.93,
       crowdMoves: true,
+      crowdDetail: 1,
       scratchSize: 1024,
       iceSize: 2048,
     },
@@ -200,6 +202,7 @@ const CONFIG = {
       bloom: true,
       crowd: 1,
       crowdMoves: true,
+      crowdDetail: 2,
       scratchSize: 2048,
       iceSize: 4096,
     },

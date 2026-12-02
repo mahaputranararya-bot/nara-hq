@@ -50,6 +50,7 @@
 const CROWD3D = {
   SEAT_WIDTH: 0.5,       // metres between people in a row
   SECTORS: 10,           // the stands are cut into this many slices (unseen ones are skipped): at most 10 draw calls
+  LOWER_SECTORS: 6,      // ... of which this many for the lower bowl, the rest for the upper bowl
   CALM: 0.12,            // hype when nothing happens
   CALM_DOWN: 0.35,       // how fast hype fades (per second)
   AWAY_FANS: 0.12,       // share of seats with rival fans (they sit in one block)
@@ -77,7 +78,7 @@ const crowd3d = {
 // Colour channels say which part is which:
 //   red = shirt, green = skin, blue = hair (or cap), black = trousers.
 // "aPart": x = arm (-1 left, +1 right, 0 none), y = lap (stays seated).
-// simple = true (LOW graphics): one band for the body and the head and
+// simple = true (LOW graphics, and the far upper bowl on MEDIUM): one band for the body and the head and
 // arms without elbows: about half the triangles (the LOW crowd sits still).
 function makePersonGeometry(simple) {
   const positions = [];
@@ -310,7 +311,11 @@ function placePeople(density) {
         const fan = along > awayStart && along < awayStart + CROWD3D.AWAY_FANS ? 0 : 1;
         const shirt = fan ? home[Math.floor(rand() * home.length)] : rival[Math.floor(rand() * rival.length)];
         const angle = Math.atan2(n.y, n.x) + (rand() - 0.5) * 0.45;   // some look a little left or right
-        const sector = Math.floor(((Math.atan2(n.y, n.x) + Math.PI) / (Math.PI * 2)) * CROWD3D.SECTORS) % CROWD3D.SECTORS;
+        // the lower bowl and the upper bowl have their own sectors, so the
+        // far upper bowl can use the simpler person shape (crowdDetail)
+        const slices = bowl === 0 ? CROWD3D.LOWER_SECTORS : CROWD3D.SECTORS - CROWD3D.LOWER_SECTORS;
+        const turn = (Math.atan2(n.y, n.x) + Math.PI) / (Math.PI * 2);
+        const sector = (bowl === 0 ? 0 : CROWD3D.LOWER_SECTORS) + Math.floor(turn * slices) % slices;
         const kid = rand() < CROWD3D.KIDS;
         const lower = h < CROWD3D.LOWER_BOWL_TOP ? 1 : 0;
         sectors[sector].push({
@@ -340,7 +345,9 @@ function buildCrowdMeshes() {
   clearCrowd();
   const level = gfx();
   if (!crowd3d.material) crowd3d.material = makeCrowdMaterial();
-  const person = makePersonGeometry(!level.crowdMoves);
+  const detail = level.crowdDetail || 0;
+  const rounder = makePersonGeometry(false);
+  const simpler = makePersonGeometry(true);
   const sectors = placePeople(level.crowd);
   const m = new THREE.Matrix4();
   const q = new THREE.Quaternion();
@@ -348,10 +355,12 @@ function buildCrowdMeshes() {
   const pos = new THREE.Vector3();
   const scale = new THREE.Vector3();
   const color = new THREE.Color();
-  for (const people of sectors) {
-    if (!people.length) continue;
-    // Each sector gets its own copy of the shape (with its own per-person numbers)
-    const geo = person.clone();
+  sectors.forEach(function (people, s) {
+    if (!people.length) return;
+    // Each sector gets its own copy of the shape (with its own per-person numbers).
+    // The rounder shape for the lower bowl (detail 1) or everyone (detail 2).
+    const lowerBowl = s < CROWD3D.LOWER_SECTORS;
+    const geo = (detail === 2 || (detail === 1 && lowerBowl) ? rounder : simpler).clone();
     const skin = new Float32Array(people.length * 3);
     const crowd = new Float32Array(people.length * 4);
     const look = new Float32Array(people.length * 4);
@@ -382,17 +391,19 @@ function buildCrowdMeshes() {
     mesh.matrixAutoUpdate = false;
     NHL.r3d.scene.add(mesh);
     crowd3d.meshes.push(mesh);
-  }
-  person.dispose();
+  });
+  rounder.dispose();
+  simpler.dispose();
   crowd3d.builtDensity = level.crowd;
   crowd3d.builtMoves = level.crowdMoves;
+  crowd3d.builtDetail = detail;
   crowd3d.material.userData.uniforms.uMoves.value = level.crowdMoves ? 1 : 0;
 }
 
 function buildCrowd3d() {
   buildCrowdMeshes();
   onGraphicsChange(function (level) {
-    if (level.crowd !== crowd3d.builtDensity || level.crowdMoves !== crowd3d.builtMoves) buildCrowdMeshes();
+    if (level.crowd !== crowd3d.builtDensity || level.crowdMoves !== crowd3d.builtMoves || (level.crowdDetail || 0) !== crowd3d.builtDetail) buildCrowdMeshes();
     crowd3d.material.userData.uniforms.uMoves.value = level.crowdMoves ? 1 : 0;
   });
 }
