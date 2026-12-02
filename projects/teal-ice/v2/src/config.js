@@ -128,6 +128,18 @@ const CONFIG = {
   STEAL_RETRY_TIME: 0.45,   // wait between tries
   POSSESSION_GRACE: 0.45,   // someone who just got the puck can't be robbed for this long
 
+  // --- Body checks (R) ---
+  CHECK_RANGE: 3.2,         // R looks for an opponent this close (metres), roughly in front of you
+  CHECK_ANGLE: 1.2,         // ...within this angle of where you face (radians, about 70 degrees)
+  CHECK_KICK: 4.0,          // the lunge: a push toward him (metres per second)
+  CHECK_TIME: 0.35,         // how long the lunge lasts; hit him in this time or it's a miss
+  CHECK_COOLDOWN: 1.4,      // wait before the next check
+  CHECK_MIN_IMPACT: 1.2,    // closing speed (m/s) needed for the hit to knock him down
+  CHECK_DOWN_TIME: 1.0,     // a checked player is down this long (a hard hit: a bit longer)
+  CHECK_MISS_TIME: 0.7,     // a missed check leaves you off balance this long (slow to turn and push)
+  CHECK_AI_CHANCE: 0.06,    // the computer's chance to try a check when it's close (x aggression;
+                            // aggressive = HARD teams check most)
+
   // --- Switching which Sharks skater you control ---
   SWITCH_MARGIN: 3.1,       // the other skater must be this much closer to the puck to switch (stops flicker)
   SWITCH_MIN_TIME: 0.35,    // and at least this long since the last switch

@@ -3,13 +3,14 @@
 // =====================================================================
 //  What this file does:
 //    Skaters: creating them, moving them on slidey ice, the speed burst,
-//    which Sharks skater you control, bumping into each other, and
-//    poking the puck loose (stealing).
+//    which Sharks skater you control, bumping into each other, poking
+//    the puck loose (stealing) and BODY CHECKS (R).
 //
 //  Provides: makeSkater, teamOf, statsOf, maxSpeedOf, tryBurst,
 //            updateSkaterPhysics, stickPoint, setControlled,
 //            updateControlSwitch, handlePlayerInput, updateContacts,
-//            bump, tryToSteal
+//            bump, tryToSteal, tryCheck, checkTargetFor, landCheck,
+//            updateCheckTimers
 //  Needs:    CONFIG, game, GOALS, keepInsideRink, collideWithSegment,
 //            collideWithCircle, helpers, NHL.events,
 //            updateShooting / passPuck / loosePuck (puck.js),
@@ -43,6 +44,12 @@ function makeSkater(team, x, y, facing, entry) {
     charge: 0,            // shot power being charged, 0..1
     charging: false,
     stealTimer: 0,        // > 0 while waiting to try another steal
+    checkTimer: 0,        // > 0 while lunging into a body check (R)
+    checkCooldown: 0,     // > 0 while the next check isn't ready yet
+    checkTarget: null,    // who the check is aimed at
+    downTimer: 0,         // > 0 while knocked down by a check (can't skate, shoot or take the puck)
+    downX: 0, downY: 0,   // which way he was knocked (for the falling picture)
+    offBalance: 0,        // > 0 after a missed check: slow to push and turn
     // Computer-player memory:
     thinkTimer: 0,        // counts down to the next decision
     aiTargetX: x,         // where the AI wants to skate
@@ -64,7 +71,8 @@ function statsOf(s) {
 }
 
 function maxSpeedOf(s) {
-  const top = s.burstTimer > 0 ? CONFIG.BURST_MAX_SPEED : CONFIG.SKATE_MAX_SPEED;
+  let top = s.burstTimer > 0 ? CONFIG.BURST_MAX_SPEED : CONFIG.SKATE_MAX_SPEED;
+  if (s.checkTimer > 0) top *= 1.15;   // the lunge of a body check
   return top * statsOf(s).speed;
 }
 
@@ -87,17 +95,24 @@ function updateSkaterPhysics(s, dt) {
   s.burstCooldown = Math.max(0, s.burstCooldown - dt);
   s.noPickupTimer = Math.max(0, s.noPickupTimer - dt);
   s.stealTimer = Math.max(0, s.stealTimer - dt);
+  updateCheckTimers(s, dt);
+  if (s.downTimer > 0) {
+    // Knocked down: no skating, just sliding to a stop on the ice
+    s.moveX = 0;
+    s.moveY = 0;
+  }
 
   const pushing = Math.hypot(s.moveX, s.moveY) > 0.1;
+  const balance = s.offBalance > 0 ? 0.35 : 1;   // after a missed check
 
   // 1. Turn to face where we're pushing (not instantly, so turns take time)
   if (pushing) {
     const wanted = Math.atan2(s.moveY, s.moveX);
-    s.facing = turnToward(s.facing, wanted, CONFIG.TURN_SPEED * dt);
+    s.facing = turnToward(s.facing, wanted, CONFIG.TURN_SPEED * balance * dt);
   }
 
   // 2. Push: speed up in the direction of the input
-  const accel = CONFIG.SKATE_ACCEL * statsOf(s).speed;
+  const accel = CONFIG.SKATE_ACCEL * statsOf(s).speed * balance;
   s.vx += s.moveX * accel * dt;
   s.vy += s.moveY * accel * dt;
 
@@ -118,7 +133,8 @@ function updateSkaterPhysics(s, dt) {
   if (braking) dig = Math.max(dig, speedNow / 7.8);
   s.skid = Math.max(0, dig);
 
-  forward *= Math.max(0, 1 - CONFIG.GLIDE_FRICTION * dt);
+  const down = s.downTimer > 0 ? 3 : 1;   // a player on the ice slows down fast
+  forward *= Math.max(0, 1 - CONFIG.GLIDE_FRICTION * down * dt);
   sideways *= Math.max(0, 1 - CONFIG.SIDE_FRICTION * dt);
   s.vx = forward * fx - sideways * fy;
   s.vy = forward * fy + sideways * fx;
@@ -187,12 +203,13 @@ function updateControlSwitch() {
   const aimX = puck.x + puck.vx * 0.25;
   const aimY = puck.y + puck.vy * 0.25;
   const current = game.controlled;
-  const currentDist = Math.hypot(current.x - aimX, current.y - aimY);
+  const currentDist = Math.hypot(current.x - aimX, current.y - aimY) + (current.downTimer > 0 ? 20 : 0);
   let best = current;
   let bestDist = currentDist;
   for (const s of game.skaters) {
     if (s.team !== 0) continue;
-    const d = Math.hypot(s.x - aimX, s.y - aimY);
+    // A knocked-down player counts as far away (you get someone who can skate)
+    const d = Math.hypot(s.x - aimX, s.y - aimY) + (s.downTimer > 0 ? 20 : 0);
     if (d < bestDist) {
       best = s;
       bestDist = d;
@@ -207,7 +224,9 @@ function handlePlayerInput(dt, cmd) {
   const me = game.controlled;
   me.moveX = cmd.moveX;
   me.moveY = cmd.moveY;
+  if (me.downTimer > 0) return;   // knocked down: wait to get up
   if (cmd.burst) tryBurst(me);
+  if (cmd.check) tryCheck(me);
   updateShooting(me, dt, cmd);
   if (cmd.pass && game.puck.carrier === me && game.phase === 'live') {
     // Pass the way you're pushing the keys (or the way you face, if you
@@ -231,9 +250,16 @@ function updateContacts() {
   const list = game.skaters;
   for (let i = 0; i < list.length; i++) {
     for (let j = i + 1; j < list.length; j++) {
-      if (bump(list[i], list[j])) {
-        tryToSteal(list[i], list[j]);
-        tryToSteal(list[j], list[i]);
+      const a = list[i];
+      const b = list[j];
+      // Closing speed BEFORE the bump (a body check needs it)
+      const closing = (a.vx - b.vx) * (b.x - a.x) + (a.vy - b.vy) * (b.y - a.y);
+      if (bump(a, b)) {
+        const d = Math.max(0.01, distance(a, b));
+        if (a.checkTimer > 0 && a.team !== b.team) landCheck(a, b, closing / d);
+        else if (b.checkTimer > 0 && a.team !== b.team) landCheck(b, a, closing / d);
+        tryToSteal(a, b);
+        tryToSteal(b, a);
       }
     }
     // Goalies are like solid posts for skaters
@@ -284,6 +310,7 @@ function tryToSteal(stealer, carrier) {
   const puck = game.puck;
   if (puck.carrier !== carrier || stealer.team === carrier.team) return;
   if (stealer.stealTimer > 0 || game.phase !== 'live') return;
+  if (stealer.downTimer > 0) return;   // knocked down: no stick
   if (game.time - puck.pickupTime < CONFIG.POSSESSION_GRACE) return;
   stealer.stealTimer = CONFIG.STEAL_RETRY_TIME;
   const chance = CONFIG.STEAL_CHANCE * lerp(0.6, 1.4, statsOf(stealer).aggression);
@@ -297,5 +324,98 @@ function tryToSteal(stealer, carrier) {
     puck.vy = carrier.vy * 0.5 + Math.sin(angle) * 8.3;
     NHL.events.emit('steal', { stealer: stealer, from: carrier });
     NHL.events.emit('puckHit', { by: stealer, power: 0.15 });
+  }
+}
+
+
+// ---------------------------------------------------------------------
+//  BODY CHECKS (R for you; the computer checks too)
+// ---------------------------------------------------------------------
+// R: lunge at the nearest opponent roughly in front of you. Touch him
+// hard enough while lunging and he goes down for about a second and
+// loses the puck. Miss, and you are off balance for a moment (slow to
+// turn and push): out of position. (Step 4 adds the stamina it costs.)
+function tryCheck(s) {
+  if (s.checkCooldown > 0 || s.downTimer > 0 || game.phase !== 'live') return false;
+  const target = checkTargetFor(s);
+  s.checkTimer = CONFIG.CHECK_TIME;
+  s.checkCooldown = CONFIG.CHECK_COOLDOWN;
+  s.checkTarget = target;
+  // Lunge toward him (or straight ahead if nobody is there: a sure miss)
+  const angle = target ? Math.atan2(target.y - s.y, target.x - s.x) : s.facing;
+  s.facing = turnToward(s.facing, angle, 0.6);
+  s.vx += Math.cos(angle) * CONFIG.CHECK_KICK;
+  s.vy += Math.sin(angle) * CONFIG.CHECK_KICK;
+  if (typeof spendEnergy === 'function') spendEnergy(s, 'check');   // stamina (step 4)
+  NHL.events.emit('checkStart', { skater: s, target: target });
+  return true;
+}
+
+// The opponent to check: the closest one in front of you, within range
+// (the puck carrier counts as a little closer, so he is preferred)
+function checkTargetFor(s) {
+  let best = null;
+  let bestScore = Infinity;
+  for (const o of game.skaters) {
+    if (o.team === s.team || o.downTimer > 0) continue;
+    const d = distance(s, o);
+    if (d > CONFIG.CHECK_RANGE) continue;
+    const off = Math.abs(wrapAngle(Math.atan2(o.y - s.y, o.x - s.x) - s.facing));
+    if (off > CONFIG.CHECK_ANGLE) continue;
+    const score = d + off - (game.puck.carrier === o ? 1 : 0);
+    if (score < bestScore) {
+      best = o;
+      bestScore = score;
+    }
+  }
+  return best;
+}
+
+// The checker touched an opponent while lunging
+function landCheck(hitter, target, closing) {
+  if (target.downTimer > 0) return;
+  hitter.checkTimer = 0;
+  if (closing < CONFIG.CHECK_MIN_IMPACT) {
+    hitter.offBalance = CONFIG.CHECK_MISS_TIME * 0.5;   // bounced off him
+    NHL.events.emit('checkMiss', { skater: hitter, bounced: true });
+    return;
+  }
+  const power = clamp(closing / 8, 0.3, 1);
+  const nx = (target.x - hitter.x) / Math.max(0.01, distance(hitter, target));
+  const ny = (target.y - hitter.y) / Math.max(0.01, distance(hitter, target));
+  target.downTimer = CONFIG.CHECK_DOWN_TIME * lerp(0.85, 1.25, power);
+  target.downX = nx;
+  target.downY = ny;
+  target.vx += nx * closing * 0.6;
+  target.vy += ny * closing * 0.6;
+  target.charging = false;
+  target.charge = 0;
+  target.burstTimer = 0;
+  const hadPuck = game.puck.carrier === target;
+  if (hadPuck) {
+    // He loses the puck: it squirts away
+    const puck = game.puck;
+    loosePuck();
+    target.noPickupTimer = target.downTimer;
+    const a = Math.atan2(ny, nx) + randomBetween(-1.0, 1.0);
+    puck.vx = target.vx * 0.5 + Math.cos(a) * 4;
+    puck.vy = target.vy * 0.5 + Math.sin(a) * 4;
+    puck.lastTeam = hitter.team;
+  }
+  NHL.events.emit('bodyCheck', { hitter: hitter, target: target, power: power, hadPuck: hadPuck, x: target.x, y: target.y });
+}
+
+function updateCheckTimers(s, dt) {
+  s.checkCooldown = Math.max(0, s.checkCooldown - dt);
+  s.downTimer = Math.max(0, s.downTimer - dt);
+  s.offBalance = Math.max(0, s.offBalance - dt);
+  if (s.checkTimer > 0) {
+    s.checkTimer -= dt;
+    if (s.checkTimer <= 0) {
+      // The lunge ended without hitting anyone: a miss, off balance
+      s.checkTimer = 0;
+      s.offBalance = CONFIG.CHECK_MISS_TIME;
+      NHL.events.emit('checkMiss', { skater: s, bounced: false });
+    }
   }
 }

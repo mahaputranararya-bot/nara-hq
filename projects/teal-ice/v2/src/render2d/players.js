@@ -52,6 +52,37 @@ function drawPuck() {
   strokeCircle(p.x, p.y - lift, r * grow - 1.2, 'rgba(255, 255, 255, ' + (z > 0.02 ? 0.6 : 0.25) + ')', 1);
 }
 
+// A skater knocked down by a body check: lying on the ice (a long shape
+// in his team colour pointing the way he fell), his stick beside him
+function drawDownSkater(s) {
+  const team = teamOf(s);
+  const p = blendedPos(s);
+  const r = toPixels(s.radius);
+  const a = Math.atan2(s.downY || 0, s.downX || 1);
+  ctx.save();
+  ctx.translate(p.x, p.y);
+  ctx.rotate(a);
+  ctx.beginPath();
+  ctx.ellipse(r * 0.5 + 3, 4, r * 1.25, r * 0.55, 0, 0, Math.PI * 2);
+  ctx.fillStyle = 'rgba(0, 0, 0, 0.2)';
+  ctx.fill();
+  ctx.beginPath();
+  ctx.ellipse(r * 0.5, 0, r * 1.2, r * 0.5, 0, 0, Math.PI * 2);
+  ctx.fillStyle = team.primary;
+  ctx.fill();
+  ctx.lineWidth = 2;
+  ctx.strokeStyle = COLORS.black;
+  ctx.stroke();
+  fillCircle(r * 1.75, 0, r * 0.38, team.secondary);   // helmet
+  ctx.strokeStyle = '#3a2a1a';
+  ctx.lineWidth = 3;
+  ctx.beginPath();
+  ctx.moveTo(-r * 0.2, r * 0.9);
+  ctx.lineTo(r * 1.6, r * 1.2);
+  ctx.stroke();
+  ctx.restore();
+}
+
 // Power bar above a skater who is charging a shot: teal, turning orange when full.
 function drawPowerBar(s) {
   if (!s.charging) return;
@@ -69,6 +100,10 @@ function drawPowerBar(s) {
 // A skater seen from above: shadow, stick, shoulders (jersey), helmet.
 // The shapes are v1's skater (15 pixels wide), scaled by k to the real size.
 function drawSkater(s) {
+  if ((s.downTimer || 0) > 0) {
+    drawDownSkater(s);
+    return;
+  }
   const team = teamOf(s);
   const p = blendedPos(s);
   const facing = blendedFacing(s);

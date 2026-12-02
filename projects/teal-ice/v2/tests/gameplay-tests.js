@@ -323,6 +323,97 @@ test('a teammate\'s stick in front of the net can tip a shot (he gets the goal c
 });
 
 // ---------------------------------------------------------------------
+//  STEP 3: body checks (R)
+// ---------------------------------------------------------------------
+const CHECK_CMD = { moveX: 1, moveY: 0, burst: false, pass: false, check: true, shootHeld: false, shootReleased: false };
+const SKATE_CMD = { moveX: 1, moveY: 0, burst: false, pass: false, check: false, shootHeld: false, shootReleased: false };
+// You (Sharks C) skating at the rival centre, who has the puck
+function checkSetup(seed, gap) {
+  const me = soloSetup(seed, 0, 0);
+  const him = game.skaters.find(function (s) { return s.team === 1 && s.role === 'C'; });
+  loosePuck();
+  place(me, 3, 0); me.vx = 6; me.facing = 0; me.stealTimer = 99;
+  place(him, 3 + gap, 0.3); him.facing = Math.PI; him.thinkTimer = 1e9; him.aiTargetX = him.x; him.aiTargetY = him.y;
+  place(game.puck, stickPoint(him).x, stickPoint(him).y);
+  givePuckTo(him);
+  game.puck.pickupTime = -9;
+  setControlled(me);
+  return { me: me, him: him };
+}
+
+test('R: a check on the puck carrier knocks him down about 1 s and he loses the puck', function () {
+  const t = checkSetup(30, 2.2);
+  let hit = null;
+  const fn = function (e) { hit = e; };
+  NHL.events.on('bodyCheck', fn);
+  steps(1, CHECK_CMD);
+  for (let i = 0; i < 30 && !hit; i++) steps(1, SKATE_CMD);
+  NHL.events.off('bodyCheck', fn);
+  const downFor = t.him.downTimer;
+  const lost = game.puck.carrier !== t.him;
+  // He can't pick the puck up or skate while down
+  t.him.noPickupTimer = 0;
+  place(game.puck, stickPoint(t.him).x, stickPoint(t.him).y);
+  loosePuck();
+  const canPick = canPickUp(t.him);
+  return [!!hit && hit.target === t.him && hit.hadPuck && lost && downFor > 0.8 && downFor < 1.4 && !canPick,
+    hit ? 'down ' + downFor.toFixed(2) + ' s, power ' + hit.power.toFixed(2) + ', lost puck ' + lost : 'no hit'];
+});
+
+test('a checked player gets back up and skates again', function () {
+  const t = checkSetup(31, 2.2);
+  steps(1, CHECK_CMD);
+  for (let i = 0; i < 20; i++) steps(1, SKATE_CMD);
+  const wasDown = t.him.downTimer > 0;
+  for (let i = 0; i < 90; i++) steps(1, NO_COMMAND);
+  t.him.thinkTimer = 0;
+  for (let i = 0; i < 30; i++) steps(1, NO_COMMAND);
+  return [wasDown && t.him.downTimer === 0, 'down then up (downTimer ' + t.him.downTimer + ')'];
+});
+
+test('a missed check leaves you off balance (out of position)', function () {
+  const me = soloSetup(32, 0, 0);
+  place(me, -10, 0);
+  let miss = false;
+  const fn = function () { miss = true; };
+  NHL.events.on('checkMiss', fn);
+  steps(1, CHECK_CMD);   // nobody in front: a sure miss
+  for (let i = 0; i < 25; i++) steps(1, SKATE_CMD);
+  NHL.events.off('checkMiss', fn);
+  const off = me.offBalance;
+  // How much speed does an off-balance push add, compared with a normal one?
+  place(me, -10, 0); me.offBalance = 0.5; steps(10, SKATE_CMD); const slow = me.vx;
+  place(me, -10, 0); me.offBalance = 0; steps(10, SKATE_CMD); const normal = me.vx;
+  return [miss && off > 0.4 && slow < normal * 0.6, 'off balance ' + off.toFixed(2) + ' s; speed after 10 steps ' + slow.toFixed(2) + ' vs ' + normal.toFixed(2)];
+});
+
+test('checks have a cooldown (no spamming R)', function () {
+  const me = soloSetup(33, 0, 0);
+  let starts = 0;
+  const fn = function () { starts += 1; };
+  NHL.events.on('checkStart', fn);
+  for (let i = 0; i < 30; i++) steps(1, CHECK_CMD);
+  NHL.events.off('checkStart', fn);
+  return [starts === 1, starts + ' check(s) in half a second of holding R'];
+});
+
+test('the computer checks too, and HARD teams check more than EASY ones', function () {
+  const count = [0, 0];
+  function run(level) {
+    let n = 0;
+    const fn = function (e) { if (e.hitter.team === 1) n += 1; };
+    NHL.events.on('bodyCheck', fn);
+    for (let k = 0; k < 4; k++) { freshMatch(40 + k, { rival: 'CHI', difficulty: level }); steps(60 * 120); }
+    NHL.events.off('bodyCheck', fn);
+    return n;
+  }
+  count[0] = run('easy');
+  count[1] = run('hard');
+  freshMatch(1);
+  return [count[1] > count[0] && count[0] > 0, 'rival hits in 4 x 2 min: EASY ' + count[0] + ', HARD ' + count[1]];
+});
+
+// ---------------------------------------------------------------------
 //  Run them all
 // ---------------------------------------------------------------------
 (function runAll() {

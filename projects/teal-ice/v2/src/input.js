@@ -130,6 +130,7 @@ function readCommand() {
     moveY: move.y,
     burst: wasPressed('ShiftLeft') || wasPressed('ShiftRight'),
     pass: wasPressed('KeyE'),
+    check: wasPressed('KeyR'),   // body check
     shootHeld: shootButton.held,
     shootReleased: shootButton.released,
   };

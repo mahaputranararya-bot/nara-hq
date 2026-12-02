@@ -51,6 +51,10 @@
 //    shot         a skater shoots             { skater, team, power (0..1), speed, x, y, angle,
 //                                              lift (upward speed), height (aimed height at the net) }
 //    pass         a pass                      { from, to, team, speed, byGoalie, saucer (lifted over a stick) }
+//    checkStart   a skater lunges into a body check (R)  { skater, target (or null) }
+//    bodyCheck    a check knocked someone down  { hitter, target, power (0..1), hadPuck, x, y }
+//                                              -> hit sound, crowd "ooh", small camera shake
+//    checkMiss    a check missed (or bounced off)  { skater, bounced }
 //    deflection   a stick tipped a shot       { skater, team, teammate (true = tipped toward the net), x, y, z }
 //    steal        a poke check knocks the puck loose  { stealer, from }
 //    pickup       a skater gets a loose puck  { skater, team }
@@ -91,7 +95,7 @@ NHL.events = {
     'gameStart', 'faceoff', 'puckDrop', 'periodEnd', 'periodStart', 'goal', 'gameEnd',
     'pause', 'resume',
     'puckHit', 'shot', 'pass', 'steal', 'pickup', 'burst', 'boardHit', 'post', 'save', 'goaliePoke',
-    'deflection',
+    'deflection', 'checkStart', 'bodyCheck', 'checkMiss',
     'screenChange', 'menuMove', 'menuSelect', 'menuBack', 'muteToggle', 'viewToggle', 'minimapToggle',
     'graphicsToggle', 'fpsToggle', 'audioStart',
     'focusLost', 'replayStart', 'replayEnd', 'logoChange',

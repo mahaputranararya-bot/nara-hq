@@ -196,6 +196,12 @@ registerSound('crowd_gasp', {
     crowdVoice(m, 'crowd', t, 1.1, 'ooh', 0.32, 260, 0.82);
   },
 });
+registerSound('crowd_ooh', {
+  bus: 'crowd', label: 'Crowd "ooh" (big hit)', gap: 1.2,
+  make: function (m, t) {
+    crowdVoice(m, 'crowd', t, 0.9, 'oh', 0.3, 200, 0.75);
+  },
+});
 registerSound('crowd_chant', {
   bus: 'crowd', label: 'Chant: "Let\'s go Sharks!" + claps', gap: 6,
   make: function (m, t) {
@@ -278,6 +284,11 @@ NHL.events.on('shot', function (e) {
 NHL.events.on('save', function (e) {
   // the rival's goalie (team 1) stopped a Sharks shot: "ohhh"
   if (e.team === 1 && e.speed > 20) playSound('crowd_groan', null, 0.1);
+});
+NHL.events.on('bodyCheck', function (e) {
+  // A big hit: "OOOH!" (louder cheering when a Shark makes it)
+  if (e.power > 0.35) playSound('crowd_ooh', null, 0.08);
+  excite(e.hitter && e.hitter.team === 0 ? 0.25 : 0.1);
 });
 NHL.events.on('post', function (e) {
   if (e.impact > 10.4) playSound('crowd_gasp', null, 0.12);

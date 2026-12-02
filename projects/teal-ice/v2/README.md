@@ -123,6 +123,7 @@ allows it).
 | **SPACE** (hold, then let go) | Charge a shot, then shoot. Full power takes about 1 second. A quick tap stays on the ice; the longer you hold, the **harder and higher** the shot (full charge = top shelf, sometimes off the crossbar) |
 | **E** | Pass. Hold a direction (or face it) and the best teammate that way gets the puck. You then control the receiver. If an opponent's stick is in the way, the pass is flipped over it (a **saucer pass**) |
 | **SHIFT** | Speed burst. The ring around you shows when it's ready again |
+| **R** | **Body check**: lunge at the closest opponent in front of you. Hit him hard and he goes down for about a second and loses the puck. Miss and you are off balance for a moment |
 | **Esc** or **P** | Pause menu: Resume, Settings, Controls, Restart, Quit to menu (**Q** while paused also quits) |
 | **M** | Sound on/off |
 | **V** | Switch 3D view / Classic 2D view |
@@ -168,6 +169,16 @@ right by a teammate's stick in front of the net can be tipped toward the goal (h
 goes in); a defender's stick can knock it off line. In 3D you see the puck fly with its
 shadow on the ice; in Classic 2D a flying puck is drawn bigger and higher, with a small
 shadow where it is over the ice. The numbers are in "Puck height" in `src/config.js`.
+
+### Body checks (R)
+Press **R** near an opponent (in front of you, within about 3 m) to lunge into a body check.
+If you hit him while lunging, hard enough, he goes down on the ice for about a second (he
+can't skate, shoot or touch the puck) and loses the puck if he had it. You hear the hit, the
+crowd goes "ooh" and the camera shakes a little. A miss (nobody there, or too soft) leaves
+you off balance for about half a second: slow to turn and push, so you are out of position.
+After a check you wait about 1.4 s before the next one. The computer checks too, mostly the
+puck carrier, and HARD teams check much more than EASY ones. A knocked-down Shark is skipped
+when the game picks who you control. The numbers are in "Body checks" in `src/config.js`.
 
 ### 5 vs 5
 Each team has 5 skaters and a goalie: three forwards (left wing, centre, right wing) and two

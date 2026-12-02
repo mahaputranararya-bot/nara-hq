@@ -153,5 +153,9 @@ NHL.events.on('goal', function (e) {
   if (e.team === 0) celebrate(GOALS[1], [COLORS.teal, COLORS.orange, COLORS.white]);
   else celebrate(GOALS[0], [game.teams[1].primary, game.teams[1].accent]);
 });
+// A body check: a small shake (much smaller than a goal's), 2D and 3D
+NHL.events.on('bodyCheck', function (e) {
+  effects.shakeTimer = Math.max(effects.shakeTimer, CONFIG.SHAKE_TIME * lerp(0.15, 0.32, e.power || 0.5));
+});
 NHL.events.on('gameStart', clearEffects);
 NHL.events.on('gameEnd', clearEffects);

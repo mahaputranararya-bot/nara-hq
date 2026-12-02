@@ -347,6 +347,7 @@ function updatePlayers3d(alpha, dt) {
     simTo3d(p.x, p.y, 0, shape.position);
     shape.userData.turn.rotation.y = -blendedFacing3d(s, alpha);
     animateSkater(shape, s, animDt);
+    poseKnockedDown(shape, s, animDt);
   });
   for (const shape of players3d.bench) poseBenchPlayer(shape, animDt);
   game.goalies.forEach(function (g, i) {
@@ -385,6 +386,25 @@ function updatePlayers3d(alpha, dt) {
   }
   updateBatches();
 }
+
+// A body check knocked him down: tip the whole player over toward where
+// he was hit (pivoting at the skates), then he gets back up
+const fallAxis = new THREE.Vector3();
+function poseKnockedDown(shape, s, dt) {
+  const A = animState(shape);
+  const down = (s.downTimer || 0) > 0;
+  A.fall = approach(A.fall || 0, down ? 1 : 0, down ? 10 : 4, dt > 0 ? dt : (down ? 1 : 0));
+  if (A.fall < 0.002) {
+    if (!shape.quaternion.equals(IDENTITY_QUAT)) shape.quaternion.identity();
+    return;
+  }
+  if (down) { A.fallX = s.downX || 1; A.fallY = s.downY || 0; }
+  const len = Math.hypot(A.fallX || 1, A.fallY || 0) || 1;
+  // Rotating the "up" direction toward (fallX, fallY) on the ice: axis = up x fall
+  fallAxis.set((A.fallY || 0) / len, 0, -(A.fallX || 1) / len);
+  shape.quaternion.setFromAxisAngle(fallAxis, A.fall * 1.3);
+}
+const IDENTITY_QUAT = new THREE.Quaternion();
 
 // A logo was loaded or removed: repaint the jerseys (rebuild next frame)
 NHL.events.on('logoChange', function () {

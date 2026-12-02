@@ -126,6 +126,7 @@ const CONTROLS_LIST = [
   ['SPACE', 'Hold to charge, let go to shoot (longer = harder and higher)'],
   ['E', 'Pass (to the best teammate the way you point)'],
   ['SHIFT', 'Speed burst'],
+  ['R', 'Body check (knock the puck carrier down)'],
   ['ESC  or  P', 'Pause menu (settings, controls, restart, quit)'],
   ['M', 'Sound on / off'],
   ['V', '3D view / Classic 2D view'],

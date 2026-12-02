@@ -88,6 +88,17 @@ registerSound('board_thud', {
     mixNoise(m, 'sfx', 'bandpass', 1500, t, 0.03, 0.18 * loud, 1.5);   // the hard "knock"
   },
 });
+registerSound('body_check', {
+  bus: 'sfx', label: 'Body check (hit)', gap: 0.15, test: { power: 1 },
+  make: function (m, t, o) {
+    const loud = clamp(o.power || 0.6, 0.3, 1);
+    // a deep body thump, pads cracking, and the boards booming behind
+    mixTone(m, 'sfx', 'sine', 72, t, 0.22, 0.55 * loud, 40);
+    mixNoise(m, 'sfx', 'lowpass', 380, t, 0.16, 0.5 * loud);
+    mixNoise(m, 'sfx', 'bandpass', 1100, t, 0.05, 0.3 * loud, 1.2);
+    mixTone(m, 'sfx', 'sine', 118, t + 0.03, 0.3, 0.25 * loud, 70);
+  },
+});
 registerSound('glass_rattle', {
   bus: 'sfx', label: 'Puck rattles the glass', gap: 0.25, test: { impact: 45 },
   make: function (m, t, o) {
@@ -321,6 +332,8 @@ NHL.events.on('boardHit', function (e) {
   if (nearEnd && e.impact > 24) playSound('glass_rattle', { impact: e.impact, x: e.x });
   else playSound('board_thud', { impact: e.impact, x: e.x });
 });
+NHL.events.on('bodyCheck', function (e) { playSound('body_check', { power: e.power, x: e.x }); });
+NHL.events.on('deflection', function (e) { playSound('stick_hit', { power: 0.2, x: e.x }); });
 NHL.events.on('save', function (e) {
   const x = e.goalie ? e.goalie.x : undefined;
   playSound('save_pad', { speed: e.speed, x: x });

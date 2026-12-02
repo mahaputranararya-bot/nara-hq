@@ -25,7 +25,7 @@
 //                           open for a pass when a teammate has the puck.
 //      - We just scored?    Skate over to the scorer to celebrate.
 //
-//  Provides: aiShotHeight, opponentsOf, ownGoalOf, nearestOpponentDistance,
+//  Provides: aiShotHeight, aiMaybeCheck, opponentsOf, ownGoalOf, nearestOpponentDistance,
 //            nearestOpponent, laneIsOpen, updateAI, aiThink, attackDirOf,
 //            and the ai... helpers below
 //  Needs:    CONFIG, RINK, GOALS, game, helpers, skaters.js, puck.js,
@@ -77,7 +77,7 @@ function updateAI(s, dt) {
     aiCelebrate(s);
     return;
   }
-  if (game.phase !== 'live') {   // otherwise (between periods...) just glide
+  if (game.phase !== 'live' || s.downTimer > 0) {   // between periods, or knocked down: just glide
     s.moveX = 0;
     s.moveY = 0;
     return;
@@ -162,6 +162,18 @@ function aiPress(s, carrier) {
   const y = carrier.y + carrier.vy * 0.25 + Math.sin(toNet) * 0.62;
   setAiTarget(s, x, y, true);
   if (distance(s, carrier) > 7.8) aiMaybeBurst(s);
+  else aiMaybeCheck(s, carrier);
+}
+
+// Close to the puck carrier and facing him? Sometimes throw a body check.
+// Aggressive (HARD) teams check much more often than EASY ones.
+function aiMaybeCheck(s, carrier) {
+  if (s.checkCooldown > 0 || carrier.downTimer > 0) return;
+  const d = distance(s, carrier);
+  if (d > 2.6) return;
+  const off = Math.abs(wrapAngle(Math.atan2(carrier.y - s.y, carrier.x - s.x) - s.facing));
+  if (off > 0.8) return;
+  if (randomBetween(0, 1) < CONFIG.CHECK_AI_CHANCE * statsOf(s).aggression * statsOf(s).aggression * 2) tryCheck(s);
 }
 
 function aiWithPuck(s) {

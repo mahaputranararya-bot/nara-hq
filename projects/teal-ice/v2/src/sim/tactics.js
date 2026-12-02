@@ -182,6 +182,7 @@ function pressCost(s, team) {
   const dy = target.y - s.y;
   const d = Math.hypot(dx, dy);
   let cost = d;
+  if (s.downTimer > 0) cost += 20;   // knocked down: let someone else go
   if (d > 0.01) cost -= ((s.vx * dx + s.vy * dy) / d) * 0.25;   // closing speed helps
   if (puck.carrier && uOf(team, s.x) > uOf(team, target.x) + 1) cost += 3;
   if (!roleOf(s).forward && uOf(team, target.x) > TACTICS.BLUE_U) cost += 4;
