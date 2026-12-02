@@ -1,6 +1,6 @@
 # Teal Ice: status
 
-**CEO:** Games CEO · **Started:** 29 Nov 2026 · **Last updated:** 1 Dec 2026 (v2 Phase 3)
+**CEO:** Games CEO · **Started:** 29 Nov 2026 · **Last updated:** 2 Dec 2026 (v2 Phase 5 in progress)
 **Spec (source of truth):** `projects/teal-ice/spec.md` · **Guide for Nara:** `projects/teal-ice/README.md`
 
 A browser arcade ice-hockey game, a gift from Nara to his friend Firas (Sharks fan).
@@ -147,8 +147,8 @@ Nara's decisions:
 | 1 | 3D rink + broadcast camera (capsule players), V toggles 2D/3D | **Done** |
 | 2 | Real 5v5 + positional AI, minimap (N) | **Done** |
 | 3 | Player models + animations | **Done** |
-| 4 | Audio system (mixer, reactive crowd, organ, goal song, custom sounds) | Not started |
-| 5 | Arena, crowd, effects | Not started |
+| 4 | Audio system (mixer, reactive crowd, organ, goal song, custom sounds) | Not started (moved after Phase 5) |
+| 5 | Arena, crowd, effects (visual overhaul) | **In progress** (2 Dec 2026) |
 | 6 | Replays, menus, logos, polish | Not started |
 | 7 | Laptop performance pass | Not started |
 
@@ -543,3 +543,45 @@ How it was tested (headless Chromium 1280x720; scripts in the scratchpad `p3/`):
   (read from NHL.game), release = `shot` (power 0..1), butterfly = `save` / `shot`.
 - During the goal celebration the scorer's teammates skate toward him (positions change
   during the `goal` phase now), which is handy for crowd and skate sounds.
+
+## Phase 5 (visual overhaul): in progress (2 Dec 2026)
+
+**Decision (Nara, via Azalea, 2 Dec 2026): Phase 5 (visuals) comes BEFORE Phase 4 (audio).**
+Nara's words: "the 3D still looks bad. Keep improving until it looks very clean and ultra
+realistic, highly engaging." Phase 4 starts after Phase 5 is done.
+
+### Step 1: critique of the Phase 3 look (art-director eye, TV hockey broadcast)
+Screenshots of the old look (same moments are re-taken after each improvement, scratchpad
+`teal-ice-shots/before-*.png`): wide gameplay, ice-level close-up, arena view, behind the
+net, and a goal. The 10 biggest reasons it looks "cheap", worst first:
+
+1. **The void.** Outside the boards there is nothing: a flat dark-teal floor, no stands, no
+   crowd, no glass, no lights. It looks like a rink floating in space or a table-top game.
+2. **Broken boards.** The inside face of the boards is wound the wrong way, so the graphics
+   card skips it and you see the dark floor through it: the far boards read as a black band.
+   The near boards are a plain grey slab at the bottom of the screen. No glass, no
+   stanchions, no ads.
+3. **Flat lighting, no shadows, no colour management.** One sky light plus one sun-like light,
+   no tone mapping (bright things just clip to white), no real shadows. Players float on the
+   ice with only a faint round blob under them.
+4. **Plain white ice with no depth.** Matte, one flat colour, no shine, no reflections of the
+   lights or players, no skate marks. The lines are razor-sharp stickers ON the ice instead of
+   paint seen through it.
+5. **Camera too high, too far and too steep** (23 m up, about 39 degrees down). Players are
+   only 50-60 pixels tall and it reads like a board game seen from above; the far stands
+   (which make a broadcast feel like a broadcast) are never in the picture.
+6. **Players read as dark silhouettes.** Every material is the same matte plastic (no glossy
+   helmets, no fabric feel), dark pants plus dark jerseys (LA) become one black blob, and
+   there is no light on the side facing the camera.
+7. **No reflections at all.** Nothing reflects anything: no environment, so helmets, posts and
+   the ice have no highlights. That is the single biggest "video game from 2005" signal.
+8. **Nets look like wire cages.** Thin red tubes, a coarse white grid, 15 separate pieces each;
+   no white base frame, no depth to the mesh.
+9. **Goals have no drama.** No goal lamp, no crowd, no camera move, no glow; the GOAL! banner
+   covers the middle of the screen so you can't even see the celebration. Ice spray is tiny dots.
+10. **Jagged thin lines and no finishing.** Sticks, net mesh and far lines shimmer; no
+    vignette/grading; the bottom edge (near boards) looks unfinished; no jumbotron.
+
+Plan: fix in order of impact: renderer + lighting + shadows + environment reflections +
+board fix (3, 7, 2) -> camera (5) -> arena: stands, crowd, glass, ads, jumbotron (1) -> ice
+(4) -> players (6) -> nets (8) -> effects, goal lamp, bloom (9) -> presets/AA/vignette (10).
