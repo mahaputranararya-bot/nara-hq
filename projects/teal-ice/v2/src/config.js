@@ -156,6 +156,52 @@ const CONFIG = {
 
   // --- Sound ---
   VOLUME: 0.6,              // 0 = silent, 1 = loudest (M mutes in the game)
+
+  // --- 3D graphics quality (only the looks; never changes the game) ---
+  // Press G in the game to switch: AUTO -> LOW -> MEDIUM -> HIGH -> AUTO.
+  // The browser remembers your choice. F shows the frames per second.
+  // AUTO starts at the level that worked last time (HIGH the first time),
+  // measures the frames per second for a few seconds of play, and steps
+  // down one level if it is below AUTO_MIN_FPS.
+  GRAPHICS: {
+    low: {
+      label: 'LOW',
+      maxPixelRatio: 1,     // never draw more pixels than the screen's CSS size
+      msaa: false,          // smooth edges with FXAA (a cheap blur of jagged edges) instead
+      shadows: 0,           // 0 = soft round "blob" shadows only; a number = real shadow map size
+      reflection: false,    // the faint mirror image of players in the ice
+      bloom: false,         // the glow around bright lights
+      crowd: 0.45,          // share of seats with a person in them (0..1)
+      crowdMoves: false,    // people bob and jump (cheap, done by the graphics card)
+      scratchSize: 512,     // skate-mark picture size (pixels across)
+      iceSize: 2048,        // ice picture size (pixels across)
+    },
+    medium: {
+      label: 'MEDIUM',
+      maxPixelRatio: 1.25,
+      msaa: true,           // proper smooth edges (multisampling)
+      shadows: 1024,
+      reflection: false,
+      bloom: false,
+      crowd: 0.85,
+      crowdMoves: true,
+      scratchSize: 1024,
+      iceSize: 2048,
+    },
+    high: {
+      label: 'HIGH',
+      maxPixelRatio: 2,
+      msaa: true,
+      shadows: 2048,
+      reflection: true,
+      bloom: true,
+      crowd: 1,
+      crowdMoves: true,
+      scratchSize: 2048,
+      iceSize: 4096,
+    },
+  },
+  AUTO_MIN_FPS: 50,         // AUTO steps down when a few seconds of play average below this
 };
 NHL.CONFIG = CONFIG;
 

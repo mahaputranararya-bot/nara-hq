@@ -43,6 +43,8 @@ window.addEventListener('keydown', function (e) {
   if (e.code === 'KeyM' && !e.repeat) NHL.events.emit('muteToggle');
   if (e.code === 'KeyV' && !e.repeat) NHL.events.emit('viewToggle');
   if (e.code === 'KeyN' && !e.repeat) NHL.events.emit('minimapToggle');
+  if (e.code === 'KeyG' && !e.repeat) NHL.events.emit('graphicsToggle');   // 3D graphics quality
+  if (e.code === 'KeyF' && !e.repeat) NHL.events.emit('fpsToggle');        // frames-per-second counter
   // Only a press made DURING a match can charge a shot
   if (e.code === 'Space' && !e.repeat && game.screen === 'play') shootButton.held = true;
 });

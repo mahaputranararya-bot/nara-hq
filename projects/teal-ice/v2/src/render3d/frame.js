@@ -7,16 +7,17 @@
 //         game says they are (blended between steps, like the 2D view);
 //      2. renders the 3D picture on the bottom canvas;
 //      3. draws the OVERLAY on the top canvas (which is see-through):
-//         the scoreboard, FACEOFF / GOAL! / period messages, the shot
-//         power bar above your skater, the minimap (N), the pause screen
-//         and the "sound off" note. These are the same drawing functions the 2D
-//         view uses (render2d/hud.js).
+//         the scoreboard, FACEOFF / period messages, the shot power bar
+//         above your skater, the minimap (N), the pause screen, the
+//         "sound off" note and the FPS counter (F). Most are the same
+//         drawing functions the 2D view uses (render2d/hud.js). The GOAL
+//         banner is a slimmer "lower third" here, like on TV, so you can
+//         still see the goal lamp, the crowd and the celebration.
 //    It only READS the game; drawing never changes the match.
 //
 //  Provides: start3dWorld, draw3d, projectToScreen
 //  Needs:    everything else in src/render3d, render2d (ctx, hud.js,
-//            minimap.js),
-//            game, CONFIG, COLORS
+//            minimap.js), game, CONFIG, COLORS
 // =====================================================================
 
 'use strict';
@@ -27,10 +28,16 @@ let world3dBuilt = false;
 function start3dWorld() {
   if (world3dBuilt) return true;
   if (!setup3d()) return false;
+  buildLights3d();
+  buildIce3d();
   buildRink3d();
+  buildArena3d();
+  buildCrowd3d();
+  buildJumbotron3d();
   buildNets3d();
   buildEffects3d();
   buildPlayers3d();
+  buildPost3d();
   resetCamera3d();
   world3dBuilt = true;
   return true;
@@ -70,15 +77,51 @@ function drawPowerBar3d(s, alpha) {
 
 // alpha = how far we are between the last two game steps (0..1)
 // dt    = real seconds since the last frame
+// The GOAL banner as a TV "lower third": a strip near the bottom of the
+// screen, so the goal itself stays in view
+function drawGoalBanner3d() {
+  const sharksGoal = game.lastGoalTeam === 0;
+  const shown = CONFIG.GOAL_CELEBRATION_TIME - game.phaseTimer;   // seconds since the goal
+  const slide = Math.min(1, shown / 0.3);
+  const ease = 1 - Math.pow(1 - slide, 3);
+  const w = 760;
+  const x = VIEW_W / 2 - w / 2 + (1 - ease) * -VIEW_W;
+  const y = VIEW_H - 190;
+  const stripe = sharksGoal ? COLORS.teal : game.teams[1].primary;
+  ctx.fillStyle = 'rgba(8, 14, 16, 0.9)';
+  ctx.fillRect(x, y, w, 120);
+  ctx.fillStyle = stripe;
+  ctx.fillRect(x, y, 12, 120);
+  ctx.fillRect(x, y + 114, w, 6);
+  if (sharksGoal) {
+    ctx.fillStyle = COLORS.orange;
+    ctx.fillRect(x + 12, y + 108, w - 12, 3);
+  }
+  drawBigText('GOAL!', x + 150, y + 52, 64, sharksGoal ? COLORS.orange : COLORS.white);
+  const message = sharksGoal ? 'FIRAS WOULD BE PROUD!' : game.teams[1].name.toUpperCase() + ' SCORE';
+  drawTextToFit(message, x + 500, y + 44, sharksGoal ? 30 : 24, 470, sharksGoal ? '#5ce8ef' : '#cfd8dc');
+  if (game.lastScorer) {
+    drawText('Scored by ' + playerLabel(game.lastScorer.player), x + 500, y + 84, 18, '#9fc7cc', 'center', FONT_TEXT);
+  }
+}
+
 function draw3d(alpha, dt) {
   const r3d = NHL.r3d;
+  const info = r3d.renderer.info;
+  info.autoReset = false;   // count everything this frame: shadows, reflection, glow
+  info.reset();
   updatePlayers3d(alpha, dt);
-  updateEffects3d();
+  updateEffects3d(dt);
+  updateIce3d(dt);
   updateCamera3d(dt, alpha);
-  r3d.renderer.render(r3d.scene, r3d.camera);
+  updateLights3d(broadcastCam.x, broadcastCam.y);
+  if (typeof updateArena3d === 'function') updateArena3d(dt);
+  measureFps(dt);
+  renderPost3d(dt);
+  afterRenderIce3d();
   // How many separate things the graphics card drew this frame (for testing speed)
-  r3d.drawCalls = r3d.renderer.info.render.calls;
-  r3d.triangles = r3d.renderer.info.render.triangles;
+  r3d.drawCalls = info.render.calls;
+  r3d.triangles = info.render.triangles;
 
   // The overlay on the see-through top canvas
   resetCanvasTransform();
@@ -86,7 +129,9 @@ function draw3d(alpha, dt) {
   for (const s of game.skaters) drawPowerBar3d(s, alpha);
   drawMinimap(alpha);   // N shows / hides it (render2d/minimap.js)
   drawHud();
-  drawMatchMessages();
+  if (game.phase === 'goal') drawGoalBanner3d();
+  else drawMatchMessages();
   if (game.paused) drawPauseOverlay();
   drawMuteIcon();
+  drawFpsCounter();
 }

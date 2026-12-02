@@ -5,9 +5,15 @@
 //    Sets up the 3D view with Three.js (lib/three.min.js):
 //      - checks that this computer can draw 3D at all (WebGL). If not,
 //        the game quietly uses the Classic 2D view instead;
-//      - makes the renderer (draws on the "view3d" canvas), the scene
-//        (the list of everything in the 3D world) and the lights;
+//      - makes the renderer (draws on the "view3d" canvas) and the scene
+//        (the list of everything in the 3D world);
+//      - sets up the "camera film": colours are worked out in real light
+//        units and then squeezed into what a screen can show with ACES
+//        filmic tone mapping (the same idea film and TV cameras use), so
+//        bright ice and lights roll off softly instead of clipping to
+//        flat white;
 //      - simTo3d(): THE ONE PLACE where the game's metres become 3D.
+//    The lights are in lighting.js, the graphics levels in quality.js.
 //
 //  HOW THE GAME'S 2D WORLD BECOMES 3D
 //    The game logic (src/sim) lives on a flat sheet of ice, with x along
@@ -19,12 +25,19 @@
 //    so pressing W / Up (game y gets smaller) moves away from the camera:
 //    "up" on the screen, just like in the 2D view.
 //
-//  Provides: NHL.r3d (renderer, scene, camera, ready, failReason),
-//            simTo3d, setup3d, resize3d, darkerColor
-//  Needs:    THREE (lib/three.min.js), COLORS, VIEW_W, VIEW_H
+//  Provides: NHL.r3d (renderer, scene, camera, ready, failReason,
+//            contextMsaa), SCENE3D, simTo3d, setup3d, resize3d,
+//            darkerColor
+//  Needs:    THREE (lib/three.min.js), quality.js, COLORS, VIEW_W, VIEW_H
 // =====================================================================
 
 'use strict';
+
+const SCENE3D = {
+  EXPOSURE: 1.0,          // overall brightness of the "camera film" (tone mapping)
+  BACKGROUND: 0x05090b,   // the darkness high up in the arena
+  FOG_DENSITY: 0.0065,    // far-away things fade a little into the dark (depth)
+};
 
 // Everything about the 3D view lives here
 NHL.r3d = {
@@ -34,6 +47,7 @@ NHL.r3d = {
   renderer: null,
   scene: null,
   camera: null,
+  contextMsaa: false, // true if the canvas itself smooths edges (chosen once, at start)
 };
 
 // Game metres (x, y) + a height in metres -> a 3D point.
@@ -61,7 +75,7 @@ function darkerColor(hex, amount) {
   return new THREE.Color(hex).multiplyScalar(1 - amount);
 }
 
-// Make the renderer, scene and lights. Returns true if 3D works.
+// Make the renderer and scene. Returns true if 3D works.
 function setup3d() {
   const r3d = NHL.r3d;
   if (typeof THREE === 'undefined') {
@@ -72,49 +86,58 @@ function setup3d() {
     r3d.failReason = 'this browser or computer cannot draw 3D (no WebGL)';
     return false;
   }
+  // Smooth edges: the canvas itself can do it ("multisampling", MSAA),
+  // but that must be decided when the canvas is first used. LOW uses a
+  // cheaper trick (FXAA, post.js) instead. If the level changes later,
+  // post.js fills the gap, so every level always gets smooth edges.
+  const level = startingGraphicsLevel();
+  r3d.contextMsaa = CONFIG.GRAPHICS[level].msaa;
   try {
-    r3d.renderer = new THREE.WebGLRenderer({ canvas: r3d.canvas, antialias: true });
+    r3d.renderer = new THREE.WebGLRenderer({
+      canvas: r3d.canvas,
+      antialias: r3d.contextMsaa,
+      powerPreference: 'high-performance',   // laptops with two graphics chips: use the faster one
+    });
   } catch (err) {
     r3d.failReason = 'the 3D renderer could not start (' + err.message + ')';
     return false;
   }
   const renderer = r3d.renderer;
-  renderer.setClearColor(0x071214);                 // the dark arena behind the rink
-  renderer.outputColorSpace = THREE.SRGBColorSpace; // colours look like the 2D view
+  renderer.setClearColor(SCENE3D.BACKGROUND);
+  renderer.outputColorSpace = THREE.SRGBColorSpace;     // correct colours on normal screens
+  renderer.toneMapping = THREE.ACESFilmicToneMapping;   // filmic roll-off of bright light
+  renderer.toneMappingExposure = SCENE3D.EXPOSURE;
+  renderer.shadowMap.type = THREE.PCFSoftShadowMap;     // soft-edged shadows
+  renderer.shadowMap.enabled = false;                   // lighting.js turns them on per level
 
   const scene = new THREE.Scene();
+  scene.background = new THREE.Color(SCENE3D.BACKGROUND);
+  scene.fog = new THREE.FogExp2(SCENE3D.BACKGROUND, SCENE3D.FOG_DENSITY);
   r3d.scene = scene;
 
-  // Lights: a soft light from everywhere (sky above, darker below) plus
-  // one strong "arena roof" light from high above, a bit to the camera's
-  // side, which gives the ice its shine. Together they light the flat ice
-  // at about 100%, so the ice and line colours look like the 2D view.
-  // (Three.js divides by pi inside, which is why the numbers look odd.)
-  const hemi = new THREE.HemisphereLight(0xffffff, 0x445566, 1.9);
-  scene.add(hemi);
-  const roof = new THREE.DirectionalLight(0xffffff, 1.5);
-  roof.position.set(-8, 30, 18);
-  scene.add(roof);
-
   // The camera. Its position is set every frame by camera.js.
-  r3d.camera = new THREE.PerspectiveCamera(36, VIEW_W / VIEW_H, 0.5, 400);
+  r3d.camera = new THREE.PerspectiveCamera(34, VIEW_W / VIEW_H, 0.3, 400);
+  r3d.camera.layers.enable(1);   // layer 1 = things the ice reflection skips (crowd, stands)
 
   resize3d();
   window.addEventListener('resize', resize3d);
+  onGraphicsChange(resize3d);   // each level has its own sharpness limit
   r3d.ready = true;
   return true;
 }
 
 // Match the 3D picture to the canvas's size on screen. Sharp on
-// high-resolution screens, but at most 2x (more would be slow).
+// high-resolution screens, but only up to the level's limit
+// (maxPixelRatio), because every extra pixel costs time.
 function resize3d() {
   const r3d = NHL.r3d;
   if (!r3d.renderer) return;
   const box = r3d.canvas.getBoundingClientRect();
   const width = Math.max(1, Math.round(box.width));
   const height = Math.max(1, Math.round(box.height));
-  r3d.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+  r3d.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, gfx().maxPixelRatio));
   r3d.renderer.setSize(width, height, false);   // false = leave the CSS size alone (style.css)
   r3d.camera.aspect = width / height;
   r3d.camera.updateProjectionMatrix();
+  if (typeof resizePost3d === 'function') resizePost3d();
 }

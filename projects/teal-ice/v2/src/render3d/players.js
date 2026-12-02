@@ -68,6 +68,20 @@ function material(color, options) {
   return players3d.cache[key];
 }
 
+// LOW graphics: a soft round "blob" shadow is the only shadow, so it is
+// bigger and darker. MEDIUM/HIGH have real shadows from the lights
+// (lighting.js); the blob stays as a small, faint "contact shadow" right
+// under the skates, where real ice is darkest.
+function setBlobShadows3d(onlyShadow) {
+  players3d.blobOnly = onlyShadow;
+  const m = players3d.cache.shadowMaterial;
+  if (m) m.opacity = onlyShadow ? 1 : 0.55;
+  if (!players3d.group) return;
+  players3d.group.traverse(function (o) {
+    if (o.userData.blob) o.scale.setScalar(onlyShadow ? 1 : 0.62);
+  });
+}
+
 // The soft round shadow under every player and the puck
 function makeBlobShadow(radius) {
   if (!players3d.cache.shadowTexture) {
@@ -87,6 +101,7 @@ function makeBlobShadow(radius) {
     });
   }
   const shadow = new THREE.Mesh(new THREE.PlaneGeometry(radius * 2, radius * 2), players3d.cache.shadowMaterial);
+  shadow.userData.blob = true;
   shadow.rotation.x = -Math.PI / 2;
   shadow.position.y = 0.004;   // just above the ice, so it doesn't flicker
   shadow.renderOrder = 1;
@@ -195,9 +210,14 @@ function buildPlayers3d() {
   players3d.ring = makeControlRing();
   players3d.burstShown = -1;
   group.add(players3d.ring);
+  // Bodies, sticks and the puck cast real shadows (MEDIUM/HIGH)
+  group.traverse(function (o) {
+    if (o.isMesh && !o.userData.blob && !o.userData.ownMaterial && !o.material.transparent) o.castShadow = true;
+  });
   NHL.r3d.scene.add(group);
   players3d.group = group;
   players3d.builtFor = buildKey();
+  setBlobShadows3d(!(gfx().shadows > 0));
 }
 
 // Which teams, players and how many: when this changes, rebuild
