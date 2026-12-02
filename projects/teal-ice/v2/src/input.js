@@ -131,6 +131,7 @@ function readCommand() {
     burst: wasPressed('ShiftLeft') || wasPressed('ShiftRight'),
     pass: wasPressed('KeyE'),
     check: wasPressed('KeyR'),   // body check
+    change: wasPressed('KeyX'),  // change lines now
     shootHeld: shootButton.held,
     shootReleased: shootButton.released,
   };

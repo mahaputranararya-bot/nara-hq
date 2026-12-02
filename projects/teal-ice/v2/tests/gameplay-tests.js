@@ -414,6 +414,108 @@ test('the computer checks too, and HARD teams check more than EASY ones', functi
 });
 
 // ---------------------------------------------------------------------
+//  STEP 4: stamina and line changes
+// ---------------------------------------------------------------------
+function sharks(role) { return game.skaters.find(function (s) { return s.team === 0 && s.role === role; }); }
+
+test('energy drains faster at full speed than standing; the bench refills', function () {
+  const me = soloSetup(50, -20, 0);
+  me.entry.energy = 1;
+  const other = sharks('LD');
+  other.entry.energy = 1;
+  for (let i = 0; i < 300; i++) {
+    for (const s of game.skaters) if (s !== me && s.thinkTimer > 1e8) s.thinkTimer = 1e9;
+    steps(1, SKATE_CMD);
+    if (me.x > 18) place(me, -20, 0);
+  }
+  const skated = 1 - me.entry.energy;
+  const stood = 1 - other.entry.energy;
+  const bench = offIcePlayers(0)[0];
+  bench.energy = 0.2;
+  steps(60 * 5, NO_COMMAND);
+  return [skated > stood * 2 && skated > 0.05 && bench.energy > 0.3,
+    '5 s at full speed: -' + skated.toFixed(3) + ', standing: -' + stood.toFixed(3) + '; bench 0.20 -> ' + bench.energy.toFixed(2) + ' in 5 s'];
+});
+
+test('a tired player skates slower and shoots weaker', function () {
+  const me = soloSetup(51, 0, 0);
+  me.entry.energy = 1;
+  const fresh = maxSpeedOf(me);
+  let freshShot = 0;
+  const fn = function (e) { freshShot = e.speed; };
+  NHL.events.on('shot', fn);
+  shoot(me, 1, 0, 0);
+  const me2 = soloSetup(51, 0, 0);
+  me2.entry.energy = 0.05;
+  const tired = maxSpeedOf(me2);
+  const keepFresh = freshShot;
+  shoot(me2, 1, 0, 0);
+  NHL.events.off('shot', fn);
+  return [tired < fresh * 0.9 && freshShot < keepFresh * 0.92 + 1e-9 && freshShot < keepFresh,
+    'top speed ' + fresh.toFixed(2) + ' -> ' + tired.toFixed(2) + ' m/s; shot ' + keepFresh.toFixed(1) + ' -> ' + freshShot.toFixed(1) + ' m/s'];
+});
+
+test('auto line change: tired forwards skate to the bench and line 2 comes on', function () {
+  freshMatch(52, { rival: 'CHI' });
+  const line2 = game.lines[0].forwards[1].map(function (e) { return e.player; });
+  for (const s of game.skaters) if (s.team === 0 && unitOf(s) === 'F') s.entry.energy = 0.2;
+  let called = false;
+  const fn = function (e) { if (e.team === 0 && e.unit === 'F') called = true; };
+  NHL.events.on('lineChangeCall', fn);
+  let t = 0;
+  while (t < 60 * 25 && game.lines[0].fOn === 0) {
+    steps(1);
+    t += 1;
+    if (game.phase !== 'live' && game.phase !== 'goal') steps(1);
+  }
+  NHL.events.off('lineChangeCall', fn);
+  const onIce = game.skaters.filter(function (s) { return s.team === 0 && unitOf(s) === 'F'; }).map(function (s) { return s.player; });
+  const ok = called && game.lines[0].fOn === 1 && onIce.every(function (p) { return line2.indexOf(p) >= 0; });
+  return [ok, 'called ' + called + ', line 2 on after ' + (t / 60).toFixed(1) + ' s: ' + onIce.map(function (p) { return '#' + p.number; }).join(' ')];
+});
+
+test('X changes the line and the pair now (and you get a skater who stays on)', function () {
+  freshMatch(53, { human: true, rival: 'CHI' });
+  const me = game.controlled;
+  if (game.puck.carrier === me) loosePuck();
+  const before = game.skaters.filter(function (s) { return s.team === 0; }).map(function (s) { return s.player; });
+  steps(1, { moveX: 0, moveY: 0, burst: false, pass: false, check: false, change: true, shootHeld: false, shootReleased: false });
+  const wanted = game.lines[0].wantF && game.lines[0].wantD;
+  for (let i = 0; i < 60 * 15 && (game.lines[0].fOn === 0 || game.lines[0].dOn === 0); i++) steps(1, NO_COMMAND);
+  const after = game.skaters.filter(function (s) { return s.team === 0; }).map(function (s) { return s.player; });
+  const allNew = after.every(function (p) { return before.indexOf(p) < 0; });
+  return [wanted && allNew && game.lines[0].fOn === 1 && game.lines[0].dOn === 1,
+    'line ' + (game.lines[0].fOn + 1) + ', pair ' + (game.lines[0].dOn + 1) + ' on; all 5 new: ' + allNew];
+});
+
+test('at a faceoff a tired unit changes instantly', function () {
+  freshMatch(54, { rival: 'CHI' });
+  for (const s of game.skaters) if (s.team === 1 && unitOf(s) === 'D') s.entry.energy = 0.3;
+  startFaceoff();
+  return [game.lines[1].dOn === 1 && game.skaters.every(function (s) { return s.team !== 1 || unitOf(s) !== 'D' || s.entry.energy === 1; }),
+    'rival pair ' + (game.lines[1].dOn + 1) + ' on'];
+});
+
+test('both teams change lines during a match; AUTO OFF stops only the Sharks', function () {
+  const count = function () {
+    const n = [0, 0];
+    const fn = function (e) { n[e.team] += 1; };
+    NHL.events.on('lineChange', fn);
+    steps(60 * 150);
+    NHL.events.off('lineChange', fn);
+    return n;
+  };
+  freshMatch(55, { rival: 'CHI' });
+  const on = count();
+  NHL.gameSettings.autoLines = false;
+  freshMatch(55, { rival: 'CHI' });
+  const off = count();
+  NHL.gameSettings.autoLines = true;
+  freshMatch(1);
+  return [on[0] > 0 && on[1] > 0 && off[0] === 0 && off[1] > 0, 'swaps in 2.5 min: auto ' + on.join('/') + ' (Sharks/rival), Sharks auto off ' + off.join('/')];
+});
+
+// ---------------------------------------------------------------------
 //  Run them all
 // ---------------------------------------------------------------------
 (function runAll() {

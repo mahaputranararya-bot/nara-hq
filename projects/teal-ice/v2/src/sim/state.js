@@ -39,6 +39,7 @@ const game = {
   difficultyLabel: '', // the rival's EASY / MEDIUM / HARD for this match (the DIFFICULTY setting can change it)
   skaters: [],       // the ten skaters: 5 Sharks (LW, C, RW, LD, RD), then 5 rivals
   plans: [null, null], // each team's "coach" plan: who presses, etc. (sim/tactics.js)
+  lines: null,       // each team's lines, pairs and energy (sim/lines.js)
   goalies: [],       // [Sharks goalie, rival goalie]
   controlled: null,  // the Sharks skater the keyboard is moving
   lastSwitchTime: 0, // when control last jumped to another Sharks skater

@@ -8,7 +8,8 @@
 //      RESUME             back to the game (Esc or P also resume)
 //      SETTINGS           game speed, difficulty, camera, view, graphics,
 //                         sound, minimap, FPS counter
-//      LINES & STRATEGY   (added by the line-change step)
+//      LINES & STRATEGY   who is on the ice, energy bars, auto line changes
+//                         on/off, change now, strategy (sim/lines.js)
 //      INSTANT REPLAY     (added by the free-camera replay step)
 //      CONTROLS           every key in the game
 //      RESTART            a new match against the same rival (asks first)
@@ -41,6 +42,14 @@ const PACE_SAVE_KEY = 'nhl27-firas-pace';              // 'broadcast' or 'arcade
 const DIFFICULTY_SAVE_KEY = 'nhl27-firas-difficulty';  // 'team', 'easy', 'medium' or 'hard'
 const DIFFICULTY_ORDER = ['team', 'easy', 'medium', 'hard'];
 const DIFFICULTY_NAMES = { team: 'BY TEAM', easy: 'EASY', medium: 'MEDIUM', hard: 'HARD' };
+const AUTOLINES_SAVE_KEY = 'nhl27-firas-autolines';    // 'on' or 'off'
+const STRATEGY_SAVE_KEY = 'nhl27-firas-strategy';      // 'balanced', 'attack' or 'defend'
+const STRATEGY_ORDER = ['balanced', 'attack', 'defend'];
+const STRATEGY_HELP = {
+  balanced: 'BALANCED: the defence hold the blue line when you attack.',
+  attack: 'ATTACK: the defence pinch in deep to help score, but the other team gets more breakaways.',
+  defend: 'DEFEND: the defence stay back at the blue line and behind the play: safer, fewer chances.',
+};
 
 const pauseMenu = {
   page: 'main',     // 'main', 'settings', 'controls' (later steps add more pages)
@@ -65,6 +74,10 @@ function loadGameSettings() {
   if (PACES[pace]) NHL.gameSettings.pace = pace;
   const difficulty = readSetting(DIFFICULTY_SAVE_KEY);
   if (DIFFICULTY_ORDER.indexOf(difficulty) >= 0) NHL.gameSettings.difficulty = difficulty;
+  const autoLines = readSetting(AUTOLINES_SAVE_KEY);
+  if (autoLines === 'on' || autoLines === 'off') NHL.gameSettings.autoLines = autoLines === 'on';
+  const strategy = readSetting(STRATEGY_SAVE_KEY);
+  if (STRATEGY_ORDER.indexOf(strategy) >= 0) NHL.gameSettings.strategy = strategy;
   applyPace(NHL.gameSettings.pace);
 }
 
@@ -323,7 +336,7 @@ function drawPauseHeader() {
     L.panelX + 4, y + 44, 14, '#9fc7cc', 'left', FONT_TEXT);
 }
 
-function drawPauseList(items) {
+function drawPauseList(items, noHelp) {
   const L = PAUSE_LOOK;
   const hasValues = items.some(function (it) { return it.value; });
   items.forEach(function (item, i) {
@@ -352,7 +365,7 @@ function drawPauseList(items) {
   });
   // What the highlighted line does
   const item = items[clamp(pauseMenu.index, 0, items.length - 1)];
-  if (item) {
+  if (item && !noHelp) {
     const help = typeof item.help === 'function' ? item.help() : item.help;
     if (help) drawWrapped(help, 600, 240, 560, 22, '#dff4f6');
   }
@@ -425,5 +438,88 @@ function drawPauseFooter() {
   ctx.fillRect(0, VIEW_H - 40, VIEW_W, 3);
   drawText(text, VIEW_W / 2, VIEW_H - 19, 16, '#cfe9ec', 'center', FONT_TEXT);
 }
+
+// ---------------------------------------------------------------------
+//  LINES & STRATEGY page (stamina and line changes: sim/lines.js)
+// ---------------------------------------------------------------------
+const LINES_ITEMS = [
+  { id: 'autolines', label: 'AUTO LINE CHANGES',
+    value: function () { return NHL.gameSettings.autoLines ? 'ON' : 'OFF'; },
+    change: function () {
+      NHL.gameSettings.autoLines = !NHL.gameSettings.autoLines;
+      writeSetting(AUTOLINES_SAVE_KEY, NHL.gameSettings.autoLines ? 'on' : 'off');
+      if (game.lines) game.lines[0].auto = NHL.gameSettings.autoLines;
+    } },
+  { id: 'changenow', label: 'CHANGE LINES NOW (X)',
+    value: function () { return game.lines && (game.lines[0].wantF || game.lines[0].wantD) ? 'CALLED' : ''; },
+    enter: function () { requestLineChange(0, 'both', true); } },
+  { id: 'strategy', label: 'STRATEGY',
+    value: function () { return NHL.gameSettings.strategy.toUpperCase(); },
+    change: function (dir) {
+      NHL.gameSettings.strategy = stepIn(STRATEGY_ORDER, NHL.gameSettings.strategy, dir);
+      writeSetting(STRATEGY_SAVE_KEY, NHL.gameSettings.strategy);
+    } },
+];
+
+PAUSE_PAGES.lines = {
+  title: 'LINES & STRATEGY',
+  items: function () { return LINES_ITEMS; },
+  footer: 'W/S choose     A/D change     ENTER select     ESC back',
+  draw: function () {
+    drawPauseList(LINES_ITEMS, true);
+    const item = LINES_ITEMS[clamp(pauseMenu.index, 0, LINES_ITEMS.length - 1)];
+    let help = '';
+    if (item.id === 'autolines') help = 'ON: your tired players go to the bench by themselves (when the puck is out of your zone, or at a faceoff). X always changes now.';
+    else if (item.id === 'changenow') help = 'ENTER: the line and the pair on the ice skate to the bench and the others jump on.';
+    else help = STRATEGY_HELP[NHL.gameSettings.strategy];
+    drawWrapped(help, PAUSE_LOOK.panelX, PAUSE_LOOK.top + 3 * (PAUSE_LOOK.itemH + PAUSE_LOOK.itemGap) + 18, PAUSE_LOOK.panelW, 17, '#dff4f6');
+    drawLinesTable(600, 206);
+  },
+};
+addPauseItem({ id: 'lines', label: 'LINES & STRATEGY', help: 'Who is on the ice, everyone\'s energy, line changes, strategy.',
+  run: function () { openPausePage('lines'); } }, 'controls');
+
+// The Sharks' lines with every player's energy
+function drawLinesTable(x, y) {
+  if (!game.lines) return;
+  const lines = game.lines[0];
+  const onIce = game.skaters.filter(function (s) { return s.team === 0; }).map(function (s) { return s.entry; });
+  const groups = [
+    ['FORWARDS', lines.forwards, 'LINE', lines.fOn],
+    ['DEFENCE', lines.defence, 'PAIR', lines.dOn],
+  ];
+  let row = y;
+  ctx.fillStyle = 'rgba(8, 14, 16, 0.85)';
+  roundedRectPath(x - 16, y - 18, 600, 336, 8);
+  ctx.fill();
+  for (const g of groups) {
+    drawText(g[0], x, row, 18, COLORS.teal, 'left');
+    row += 28;
+    g[1].forEach(function (unit, k) {
+      const on = unit.some(function (e) { return onIce.indexOf(e) >= 0; });
+      drawText(g[2] + ' ' + (k + 1), x, row + 2, 15, on ? COLORS.white : '#7d9497', 'left');
+      if (on) {
+        ctx.fillStyle = COLORS.orange;
+        roundedRectPath(x + 66, row - 8, 62, 18, 4);
+        ctx.fill();
+        drawText('ON ICE', x + 97, row + 1, 11, COLORS.black, 'center');
+      }
+      unit.forEach(function (e, j) {
+        const yy = row + j * 22;
+        drawTextToFit('#' + e.player.number + '  ' + e.player.name, x + 145, yy + 1, 15, 230, on ? '#dff4f6' : '#9fb3b6', 'left', FONT_TEXT);
+        drawEnergyBar(x + 390, yy - 4, 150, 9, e.energy);
+      });
+      row += unit.length * 22 + 10;
+    });
+    row += 8;
+  }
+}
+
+// "LINE CHANGE" note when the Sharks change
+NHL.events.on('lineChangeCall', function (e) {
+  if (e.team === 0 && game.screen === 'play' && typeof showNote === 'function') {
+    showNote(e.manual ? 'LINE CHANGE!' : 'LINE CHANGE: tired legs off, fresh legs on');
+  }
+});
 
 loadGameSettings();

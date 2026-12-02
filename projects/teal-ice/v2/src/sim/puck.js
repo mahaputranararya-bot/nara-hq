@@ -430,7 +430,7 @@ function aimAssist(s, angle) {
 function shoot(s, power, angle, height) {
   const puck = game.puck;
   if (puck.carrier !== s) return;
-  const speed = lerp(CONFIG.SHOT_MIN_SPEED, CONFIG.SHOT_MAX_SPEED, power) * statsOf(s).shotPower;
+  const speed = lerp(CONFIG.SHOT_MIN_SPEED, CONFIG.SHOT_MAX_SPEED, power) * statsOf(s).shotPower * shotTiredFactor(s);
   if (height === undefined) height = shotHeightFor(s, power);
   loosePuck();
   s.facing = angle;

@@ -129,7 +129,9 @@ function drawScorebug3d() {
   ctx.fillStyle = 'rgba(7, 13, 15, 0.82)';
   ctx.fillRect(x, y + h + 5, w, 19);
   const you = game.controlled ? 'YOU: ' + playerLabel(game.controlled.player) : 'COMPUTER vs COMPUTER';
-  drawTextToFit(you, x + 10, y + h + 15, 13, w * 0.62, '#7fe3e8', 'left', FONT_TEXT);
+  drawTextToFit(you, x + 10, y + h + 15, 13, w * 0.42, '#7fe3e8', 'left', FONT_TEXT);
+  // your energy (stamina, sim/lines.js)
+  if (game.controlled) drawEnergyBar(x + w * 0.46, y + h + 12, w * 0.2, 6, energyOf(game.controlled));
   // shots on goal (stats.js), like the TV scorebug
   const sog = typeof matchStats !== 'undefined' ? matchStats.shots : null;
   drawText(sog ? 'SOG ' + sog[0] + ' · ' + sog[1] : away.code + ' · ' + (game.difficultyLabel || away.difficulty), x + w - 10, y + h + 15, 13, '#9fc7cc', 'right', FONT_TEXT);

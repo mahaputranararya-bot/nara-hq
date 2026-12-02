@@ -47,7 +47,7 @@ const FACEOFF_SPOTS = [0, 1].map(function (team) {
 });
 
 // "Nobody is pressing anything": used when the computer plays alone (tests).
-const NO_COMMAND = { moveX: 0, moveY: 0, burst: false, pass: false, check: false, shootHeld: false, shootReleased: false };
+const NO_COMMAND = { moveX: 0, moveY: 0, burst: false, pass: false, check: false, change: false, shootHeld: false, shootReleased: false };
 
 // Set up a new match against a rival (a team code like 'LAK').
 // seed: the random seed. Leave it out for a different match every time;
@@ -75,6 +75,7 @@ function startMatch(rivalCode, seed) {
       game.skaters.push(makeSkater(team, spot.x, spot.y, team === 0 ? 0 : Math.PI, entry));
     });
   }
+  setupLines();   // energy and the 2 lines + 2 pairs of each team (lines.js)
   game.goalies = [makeGoalie(0, game.teams[0].lineup.goalie), makeGoalie(1, game.teams[1].lineup.goalie)];
   game.puck = makePuck(RINK.cx, RINK.cy);
   game.period = 1;
@@ -130,6 +131,7 @@ function updateMatch(dt, cmd) {
   updateContacts();
   for (const g of game.goalies) updateGoalie(g, dt);
   updatePuck(dt);
+  updateLines(dt);   // energy, line changes (lines.js)
 
   if (game.phase === 'live') {
     updateClock(dt);
@@ -192,6 +194,7 @@ function endGame() {
 
 // Everyone back to their faceoff spots, puck at centre ice
 function lineUpForFaceoff() {
+  changeLinesAtStoppage();   // finish or make line changes at the stoppage (lines.js)
   let i = 0;
   for (let team = 0; team < 2; team++) {
     for (const spot of FACEOFF_SPOTS[team]) {
@@ -211,6 +214,7 @@ function lineUpForFaceoff() {
       s.checkCooldown = 0;
       s.downTimer = 0;
       s.offBalance = 0;
+      s.changing = false;
       s.thinkTimer = randomBetween(0.05, 0.25);
     }
   }

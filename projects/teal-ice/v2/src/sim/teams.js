@@ -17,7 +17,9 @@
 //    team.stats      { speed, shotPower, accuracy, aggression, goalie }
 //    team.overall    the average rating;  team.difficulty  'EASY' / 'MEDIUM' / 'HARD'
 //    team.players    the checked roster [{ name, number, position }]
-//    team.lineup     who starts (5v5): { skaters: [LW, C, RW, LD, RD], goalie }
+//    team.lineup     who starts (5v5): { skaters: [LW, C, RW, LD, RD], goalie,
+//                    lines: { forwards: [[LW, C, RW], [LW, C, RW]], defence: [[LD, RD], [LD, RD]] } }
+//                    (the 2 forward lines and 2 defence pairs for line changes)
 //                    Each skater entry is { player, role }. Role is the
 //                    position on the ice: LW / C / RW (the 3 forwards) and
 //                    LD / RD (the 2 defence). See LINEUP_ROLES below.
@@ -185,9 +187,24 @@ function pickLineup(code, players, problems) {
   fill(forwards, 'F', 3);
   fill(defence, 'D', 2);
   const picks = [forwards[0], forwards[1], forwards[2], defence[0], defence[1]];
+  // LINES (for line changes, sim/lines.js): 2 forward lines of 3 and 2
+  // defence pairs. A short roster gets quiet placeholders for line 2.
+  const lineF = forwards.slice(0, 6);
+  const lineD = defence.slice(0, 4);
+  function fillQuiet(list, pos, needed) {
+    while (list.length < needed) {
+      let number = PLACEHOLDER_NUMBERS[pos][list.length] || 60 + list.length;
+      while (used[number]) number = (number + 1) % 100;
+      used[number] = true;
+      list.push({ name: POSITION_NAMES[pos] + ' ' + (list.length + 1), number: number, position: pos, placeholder: true });
+    }
+  }
+  fillQuiet(lineF, 'F', 6);
+  fillQuiet(lineD, 'D', 4);
   return {
     skaters: LINEUP_ROLES.map(function (r, i) { return { player: picks[i], role: r.role }; }),
     goalie: players.find(function (p) { return p.position === 'G'; }),
+    lines: { forwards: [lineF.slice(0, 3), lineF.slice(3, 6)], defence: [lineD.slice(0, 2), lineD.slice(2, 4)] },
   };
 }
 

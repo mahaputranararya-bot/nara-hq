@@ -47,7 +47,8 @@
 //  Provides: TACTICS, teamDir, uOf, vOf, teamPoint, roleOf, makePlan,
 //            resetPlans, updateTactics, possessionMode, looseIsOurs,
 //            pressCost, markSpot, slotSpot, positionSpot, getOpenSpot,
-//            shotQuality, passValue, bestPassTarget, passSpeedFor
+//            shotQuality, passValue, bestPassTarget, passSpeedFor,
+//            strategyPush
 //  Needs:    CONFIG, RINK, GOALS, game, helpers, LINEUP_ROLES (teams.js),
 //            keepInsideRink (rink.js)
 // =====================================================================
@@ -182,7 +183,7 @@ function pressCost(s, team) {
   const dy = target.y - s.y;
   const d = Math.hypot(dx, dy);
   let cost = d;
-  if (s.downTimer > 0) cost += 20;   // knocked down: let someone else go
+  if (s.downTimer > 0 || s.changing) cost += 20;   // knocked down, or going to the bench: let someone else go
   if (d > 0.01) cost -= ((s.vx * dx + s.vy * dy) / d) * 0.25;   // closing speed helps
   if (puck.carrier && uOf(team, s.x) > uOf(team, target.x) + 1) cost += 3;
   if (!roleOf(s).forward && uOf(team, target.x) > TACTICS.BLUE_U) cost += 4;
@@ -336,6 +337,16 @@ function positionSpot(s) {
   return keepAwayFromPuck(s, spot);
 }
 
+// The Sharks' STRATEGY (pause menu -> LINES & STRATEGY): how far up the
+// ice the defence play when attacking. ATTACK = 4 m deeper (more chances,
+// but more odd-man rushes against), DEFEND = 1.2 m further back.
+// The computer team always plays BALANCED.
+function strategyPush(team) {
+  if (team !== 0) return 0;
+  const st = NHL.gameSettings.strategy;
+  return st === 'attack' ? 4 : st === 'defend' ? -1.2 : 0;
+}
+
 // Is this skater the forward who goes to the front of the net?
 // The centre, unless the centre has the puck: then the winger on the
 // side away from the puck.
@@ -363,12 +374,14 @@ function attackSpot(s, holder) {
       u = clamp(hu - 6, -24, T.BLUE_U - 1);
       v = role.lane * 2 + hv * 0.3;
     } else if (hu > T.BLUE_U) {
-      // In their zone: hold the blue line, at "the point"
-      u = T.BLUE_U + 1.4;
-      v = role.lane * 6.5 + hv * 0.2;
+      // In their zone: hold the blue line, at "the point". STRATEGY
+      // (Sharks only): ATTACK pinches the defence in deeper, DEFEND keeps
+      // them right at the line.
+      u = T.BLUE_U + 1.4 + strategyPush(team);
+      v = role.lane * (strategyPush(team) > 0 ? 5 : 6.5) + hv * 0.2;
     } else {
       // Further back: stay behind the play, wide near our own net
-      u = clamp(hu - 7, -24, T.BLUE_U - 1);
+      u = clamp(hu - 7 + strategyPush(team) * 0.5, -24, T.BLUE_U - 1);
       v = role.lane * (hu < -15 ? 8.5 : 5.5);
     }
   } else if (hu > T.BLUE_U) {

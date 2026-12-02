@@ -102,6 +102,10 @@ function aiThink(s) {
 
   if (carrier === s) {
     aiWithPuck(s);
+  } else if (s.changing) {
+    // Line change: skate to our bench door (lines.js swaps him there)
+    const door = benchDoor(s.team);
+    setAiTarget(s, door.x, door.y, true);
   } else if (plan.presser === s && carrier) {
     aiPress(s, carrier);
   } else if (plan.presser === s && !puck.heldBy) {

@@ -215,9 +215,35 @@ function clearPlayers3d() {
   players3d.group = null;
 }
 
-// Who sits on the bench: the team's skaters who are not in the line-up
-// (roster.js order), or a numbered placeholder if there are not enough.
+// The player this skater started the match with (line 1 / pair 1)
+function startingPlayerOf(s) {
+  const L = game.teams[s.team].lineup;
+  const k = LINEUP_ROLES.findIndex(function (r) { return r.role === s.role; });
+  return L.skaters[k] ? L.skaters[k].player : s.player;
+}
+
+// After line changes: repaint the names and numbers of the players on the
+// ice and on the benches (one shared picture, see paintPlayerCell)
+function repaintLineCells() {
+  game.skaters.forEach(function (s, i) { paintPlayerCell(i, teamOf(s), s.player); });
+  players3d.bench.forEach(function (shape, k) {
+    const seat = shape.userData.bench;
+    const team = game.teams[seat.team];
+    if (team) paintPlayerCell(game.skaters.length + game.goalies.length + k, team, benchPlayer(team, seat.i));
+  });
+  players3d.cellsDirty = false;
+}
+NHL.events.on('lineChange', function () { players3d.cellsDirty = true; });
+
+// Who sits on the bench: the players of the other line and pair (lines.js);
+// before a match, the team's skaters who are not in the line-up (roster.js
+// order), or a numbered placeholder if there are not enough.
 function benchPlayer(team, i) {
+  const index = game.teams.indexOf(team);
+  if (game.lines && index >= 0 && typeof offIcePlayers === 'function') {
+    const off = offIcePlayers(index);
+    if (off[i]) return off[i].player;
+  }
   const playing = {};
   if (team.lineup) {
     for (const s of team.lineup.skaters) if (s.player) playing[s.player.number] = true;
@@ -327,9 +353,14 @@ function updateBatches() {
 
 // Which teams, players and how many: when this changes, rebuild
 function buildKey() {
-  const names = game.skaters.concat(game.goalies).map(function (p) {
-    return p.player ? p.player.number + p.player.name : '-';
-  }).join(',');
+  // (Skaters by their STARTING player: a line change only repaints the
+  // names and numbers, see repaintLineCells, instead of rebuilding all)
+  const names = game.skaters.map(function (s) {
+    const p = s.entry && game.lines ? startingPlayerOf(s) : s.player;
+    return p ? p.number + p.name : '-';
+  }).concat(game.goalies.map(function (g) {
+    return g.player ? g.player.number + g.player.name : '-';
+  })).join(',');
   return game.teams.map(function (t) { return t ? t.code + t.primary + t.secondary + t.accent : '-'; }).join('|') +
     '|' + game.skaters.length + '|' + game.goalies.length + '|' + names;
 }
@@ -339,6 +370,7 @@ function buildKey() {
 // dt    = real seconds since the last frame (for the animations)
 function updatePlayers3d(alpha, dt) {
   if (!players3d.group || players3d.builtFor !== buildKey()) buildPlayers3d();
+  if (players3d.cellsDirty) repaintLineCells();
   const animDt = game.paused ? 0 : Math.min(dt || 0, 0.1);
 
   game.skaters.forEach(function (s, i) {

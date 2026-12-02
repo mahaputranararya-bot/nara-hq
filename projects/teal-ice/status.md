@@ -1074,3 +1074,67 @@ Also passed after the commit: flow 2D 71/71, "same match with or without 3D" (ME
   gives him the credit). Flow 3D 72/72, flow 2D 71/71, same match with or without 3D PASS,
   zero console errors. Shots: `g-s2-3d-topshelf.png` (puck in the air with its shadow,
   goalie standing up for a high shot), `g-s2-2d-topshelf.png`, `g-s2-*-low.png`.
+
+### Step 3: body checks (R): DONE
+- **R** lunges at the closest opponent in front of you (within about 3.2 m, about 70 degrees;
+  the puck carrier is preferred). Contact during the 0.35 s lunge with a closing speed of at
+  least 1.2 m/s knocks him down for about 1 s (longer for a harder hit): he can't skate,
+  shoot, poke or take the puck, and loses the puck if he had it (it squirts away). A miss
+  (nobody there, or too soft) leaves you off balance for 0.7 s (pushing and turning at 35%):
+  out of position. 1.4 s between checks. Costs energy (step 4).
+- The computer checks too: mostly the player pressing the carrier, when close and facing him;
+  the chance goes with the team's aggression squared, so HARD teams check about 2-3x as much
+  as EASY ones. About 12-20 hits per match (both teams together).
+- Hit sound (new `body_check`, also in the sound check list), crowd "ooh" (new `crowd_ooh`),
+  a small camera shake (2D and 3D, a third of a goal's). In 3D the checked player tips over
+  onto the ice toward where he was hit and gets back up; in Classic 2D he is drawn lying on
+  the ice. A knocked-down Shark is skipped when the game picks who you control.
+- New events `checkStart`, `bodyCheck`, `checkMiss`. The replay records who is down.
+- Tests (step 3): `gameplay-tests.html` 22/22 (5 new: a check knocks the carrier down about
+  1 s and he loses the puck and can't pick it up; he gets back up; a miss leaves you off
+  balance; the cooldown; the computer checks and HARD more than EASY: 16 vs 5 rival hits in
+  4 x 2 min). Flow 3D 72/72, flow 2D 71/71, same match with or without 3D PASS. Shots:
+  `g-s3-3d-hit.png` (a Bruin lying on the ice after a Sharks check), `g-s3-2d-hit.png`.
+- Balance after step 3 (100 matches each): BROADCAST EASY 100-0 / 98-2, MEDIUM 69-31 / 72-28,
+  HARD 21-79 / 29-71, 7.5-8.4 goals. ARCADE EASY 100-0, MEDIUM 54-46 / 61-39, HARD 21-79,
+  7-8 goals.
+
+### Step 4: stamina + line changes: DONE
+- New `src/sim/lines.js`. **Energy** per player (0-1): skating drains it (0.0035/s standing,
+  up to about 0.017/s at full speed), a burst costs 0.035, a check 0.05, being hit 0.04; the
+  bench refills 0.035/s. Under half = slower (down to 86% top speed) and weaker shots (down to
+  88%). Energy bar next to YOU on the scoreboard (3D and 2D).
+- **Lines (my choice, explained):** the roster has 6F/4D/2G, so each team has **2 forward lines**
+  (F1-3, F4-6) and **2 defence pairs** (D1-2, D3-4); forwards and defence change separately,
+  like real hockey. Real teams dress 4 lines + 3 pairs, but 2 + 2 is what the roster holds,
+  and the 5 bench seats in 3D fit exactly the 3F + 2D who are off.
+- **Automatic changes:** when the unit on the ice averages under 45% and the bench unit is
+  over 70%, the coach calls a change; it starts only when safe (puck out of our zone, or we
+  have it). Tired players skate to their bench door (x = -8 / +8 on the far boards) and swap
+  there; after 7 s they swap anyway. At a faceoff, changes are instant (also for a unit under
+  60% when the bench is fresher). About 4 forward and 4 defence changes per team per match.
+- **Manual key: X** ("eXchange"; free in a match, easy to reach next to the movement keys):
+  changes the line AND the pair now. Also "CHANGE LINES NOW" in the pause menu.
+- Your skater is never taken off while he has the puck; otherwise you are switched to the
+  teammate nearest the puck who stays on (if everyone is leaving, you wait for a fresh one).
+- The computer changes lines the same way (always automatic).
+- **3D benches:** the bench shows the 5 players who are off right now; when someone changes,
+  the names and numbers on the ice and on the bench are repainted (no rebuild, no hitch).
+- **Pause -> LINES & STRATEGY:** both lines and pairs with ON ICE tags and everyone's energy
+  bar; AUTO LINE CHANGES on/off; CHANGE LINES NOW; STRATEGY BALANCED / ATTACK (defence pinch
+  4 m deeper) / DEFEND (defence 1.2 m further back). Remembered by the browser. Honest note:
+  in computer-vs-computer tests the strategy changes little (vs MEDIUM: ATTACK 4.5-3.1 goals,
+  DEFEND 4.3-2.8, BALANCED 4.5-3.0 per match).
+- New events `lineChangeCall`, `lineChange`; a "LINE CHANGE" note shows when the Sharks change.
+- Tests (step 4): `gameplay-tests.html` 28/28 (6 new: energy drains more at full speed and the
+  bench refills; tired = slower (11.16 -> 9.76 m/s) and weaker shots (48 -> 42.8 m/s); auto
+  change brings line 2 on; X changes line and pair; a faceoff changes a tired unit instantly;
+  both teams change, and AUTO OFF stops only the Sharks). `lines-ui.js` 3D 12/12 (X, the
+  bench shows who came off, the LINES & STRATEGY page, settings remembered).
+  Shots: `g-s4-3d-linespage2.png`, `g-s4-3d-afterchange.png`, `g-s4-3d-tired.png`.
+- Balance after step 4 (BROADCAST, 200 matches per level): EASY 200-0, MEDIUM 143-57 (72%),
+  HARD 43-157 (22%), 7.3-7.9 goals per match. ARCADE (200): EASY 200-0, MEDIUM 111-89 (56%),
+  HARD 60-140 (30%), 7.0-8.3 goals.
+- One tiny "escape" in 600 ARCADE test matches: a skater squeezed 0.101 m into the end boards
+  behind a net for one step (the test limit is 0.1 m; his centre stayed inside). Harmless, it
+  fixes itself the next step; noted, not changed.

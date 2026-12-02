@@ -123,6 +123,7 @@ allows it).
 | **SPACE** (hold, then let go) | Charge a shot, then shoot. Full power takes about 1 second. A quick tap stays on the ice; the longer you hold, the **harder and higher** the shot (full charge = top shelf, sometimes off the crossbar) |
 | **E** | Pass. Hold a direction (or face it) and the best teammate that way gets the puck. You then control the receiver. If an opponent's stick is in the way, the pass is flipped over it (a **saucer pass**) |
 | **SHIFT** | Speed burst. The ring around you shows when it's ready again |
+| **X** | **Change lines now**: your line and defence pair skate to the bench and the fresh ones jump on (see Lines below) |
 | **R** | **Body check**: lunge at the closest opponent in front of you. Hit him hard and he goes down for about a second and loses the puck. Miss and you are off balance for a moment |
 | **Esc** or **P** | Pause menu: Resume, Settings, Controls, Restart, Quit to menu (**Q** while paused also quits) |
 | **M** | Sound on/off |
@@ -180,6 +181,28 @@ After a check you wait about 1.4 s before the next one. The computer checks too,
 puck carrier, and HARD teams check much more than EASY ones. A knocked-down Shark is skipped
 when the game picks who you control. The numbers are in "Body checks" in `src/config.js`.
 
+### Energy and line changes (X)
+Every player has **energy** (the small bar next to YOU on the scoreboard). Skating drains
+it (more at full speed); bursts, checks and getting hit cost a chunk; sitting on the bench
+fills it up again (empty to full in about 30 seconds). A tired player (under half) skates
+slower and shoots weaker.
+
+Each team has 6 forwards and 4 defence in `roster.js`, so it has **2 forward lines** (forwards
+1-3 and 4-6) and **2 defence pairs** (defence 1-2 and 3-4). One line and one pair play; the
+others sit on the bench (in 3D you see them there, and they really swap: the names and
+numbers on the bench change).
+- **Automatic** (on by default): when the players on the ice get tired and the bench is
+  rested, the tired ones skate to their bench door and fresh ones jump on, but only when the
+  puck is out of your own zone (or you have it). At a faceoff the change is instant.
+- **X** (or CHANGE LINES NOW in the pause menu) changes the line AND the pair right away.
+- The skater you control is never taken off while he has the puck; otherwise you are switched
+  to a teammate who stays on. The computer changes its lines the same way.
+- **Esc -> LINES & STRATEGY** shows who is on the ice and everyone's energy, turns
+  AUTO LINE CHANGES on or off, and sets the STRATEGY: BALANCED, ATTACK (your defence pinch in
+  deep: more chances, more breakaways against) or DEFEND (your defence stay back).
+- Real NHL teams dress 4 lines and 3 pairs; this roster has 2 + 2, which also fits the 5
+  seats on each 3D bench exactly. The numbers are at the top of `src/sim/lines.js`.
+
 ### 5 vs 5
 Each team has 5 skaters and a goalie: three forwards (left wing, centre, right wing) and two
 defence (left and right). You control one Sharks skater at a time (the orange ring):
@@ -221,7 +244,8 @@ Rules:
 - Numbers go from 0 to 99, all different inside one team.
 - Who plays: the **first 3 forwards** (left wing, centre, right wing, in that order), the
   **first 2 defence** (left, right) and the **first goalie**. Change the order of the lines
-  to change who starts. A team with too few forwards or defence gets placeholder players
+  to change who starts. Forwards 4-6 are **line 2** and defence 3-4 are **pair 2** (they
+  come on in line changes). A team with too few forwards or defence gets placeholder players
   for the missing spots.
 
 If you make a mistake, the game still works. A broken team gets placeholder players, and

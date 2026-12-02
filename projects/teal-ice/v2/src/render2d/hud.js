@@ -9,7 +9,7 @@
 //
 //  Provides: periodLabel, clockText, drawHud, drawMatchMessages,
 //            drawGoalBanner, drawPauseOverlay, drawControlsHelp, drawMuteIcon,
-//            CONTROLS_LIST
+//            CONTROLS_LIST, drawEnergyBar
 //  Needs:    view.js, CONFIG, COLORS, game, NHL.audio
 // =====================================================================
 
@@ -47,7 +47,8 @@ function drawHud() {
   drawJerseyDot(42, 38, home);
   drawTextToFit(home.name.toUpperCase(), 72, 34, 24, 400, COLORS.white, 'left');
   if (game.controlled) {
-    drawTextToFit('YOU: ' + playerLabel(game.controlled.player), 72, 64, 15, 380, '#7fe3e8', 'left', FONT_TEXT);
+    drawTextToFit('YOU: ' + playerLabel(game.controlled.player), 72, 64, 15, 250, '#7fe3e8', 'left', FONT_TEXT);
+    drawEnergyBar(330, 60, 100, 8, energyOf(game.controlled));
   }
   drawText(String(game.score[0]), 520, 44, 50, COLORS.white);
 
@@ -114,6 +115,15 @@ function drawGoalBanner() {
   ctx.restore();
 }
 
+// A small energy bar (stamina, sim/lines.js): green, orange when tired, red
+function drawEnergyBar(x, y, w, h, energy) {
+  const e = clamp(energy, 0, 1);
+  ctx.fillStyle = 'rgba(0, 0, 0, 0.55)';
+  ctx.fillRect(x - 1, y - 1, w + 2, h + 2);
+  ctx.fillStyle = e > 0.5 ? '#5fd38d' : e > 0.25 ? COLORS.orange : '#ff5a5a';
+  ctx.fillRect(x, y, w * e, h);
+}
+
 // The pause menu (Esc or P) is in ui/pausemenu.js
 function drawPauseOverlay() {
   drawPauseMenu();
@@ -127,6 +137,7 @@ const CONTROLS_LIST = [
   ['E', 'Pass (to the best teammate the way you point)'],
   ['SHIFT', 'Speed burst'],
   ['R', 'Body check (knock the puck carrier down)'],
+  ['X', 'Change lines now (forwards and defence)'],
   ['ESC  or  P', 'Pause menu (settings, controls, restart, quit)'],
   ['M', 'Sound on / off'],
   ['V', '3D view / Classic 2D view'],

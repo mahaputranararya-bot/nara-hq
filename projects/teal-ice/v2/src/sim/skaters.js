@@ -73,7 +73,7 @@ function statsOf(s) {
 function maxSpeedOf(s) {
   let top = s.burstTimer > 0 ? CONFIG.BURST_MAX_SPEED : CONFIG.SKATE_MAX_SPEED;
   if (s.checkTimer > 0) top *= 1.15;   // the lunge of a body check
-  return top * statsOf(s).speed;
+  return top * statsOf(s).speed * tiredFactor(s);   // tired = slower (lines.js)
 }
 
 // Start a speed burst if it has recharged.
@@ -81,6 +81,7 @@ function tryBurst(s) {
   if (s.burstCooldown > 0) return false;
   s.burstTimer = CONFIG.BURST_TIME;
   s.burstCooldown = CONFIG.BURST_COOLDOWN;
+  spendEnergy(s, 'burst');
   // A quick shove in the facing direction makes the burst feel instant
   s.vx += Math.cos(s.facing) * CONFIG.BURST_KICK;
   s.vy += Math.sin(s.facing) * CONFIG.BURST_KICK;
@@ -112,7 +113,7 @@ function updateSkaterPhysics(s, dt) {
   }
 
   // 2. Push: speed up in the direction of the input
-  const accel = CONFIG.SKATE_ACCEL * statsOf(s).speed * balance;
+  const accel = CONFIG.SKATE_ACCEL * statsOf(s).speed * balance * tiredFactor(s);
   s.vx += s.moveX * accel * dt;
   s.vy += s.moveY * accel * dt;
 
@@ -203,13 +204,13 @@ function updateControlSwitch() {
   const aimX = puck.x + puck.vx * 0.25;
   const aimY = puck.y + puck.vy * 0.25;
   const current = game.controlled;
-  const currentDist = Math.hypot(current.x - aimX, current.y - aimY) + (current.downTimer > 0 ? 20 : 0);
+  const currentDist = Math.hypot(current.x - aimX, current.y - aimY) + (current.downTimer > 0 || current.changing ? 20 : 0);
   let best = current;
   let bestDist = currentDist;
   for (const s of game.skaters) {
     if (s.team !== 0) continue;
     // A knocked-down player counts as far away (you get someone who can skate)
-    const d = Math.hypot(s.x - aimX, s.y - aimY) + (s.downTimer > 0 ? 20 : 0);
+    const d = Math.hypot(s.x - aimX, s.y - aimY) + (s.downTimer > 0 || s.changing ? 20 : 0);
     if (d < bestDist) {
       best = s;
       bestDist = d;
@@ -224,6 +225,7 @@ function handlePlayerInput(dt, cmd) {
   const me = game.controlled;
   me.moveX = cmd.moveX;
   me.moveY = cmd.moveY;
+  if (cmd.change) requestLineChange(0, 'both', true);   // X: change lines now (lines.js)
   if (me.downTimer > 0) return;   // knocked down: wait to get up
   if (cmd.burst) tryBurst(me);
   if (cmd.check) tryCheck(me);
@@ -346,7 +348,7 @@ function tryCheck(s) {
   s.facing = turnToward(s.facing, angle, 0.6);
   s.vx += Math.cos(angle) * CONFIG.CHECK_KICK;
   s.vy += Math.sin(angle) * CONFIG.CHECK_KICK;
-  if (typeof spendEnergy === 'function') spendEnergy(s, 'check');   // stamina (step 4)
+  spendEnergy(s, 'check');   // stamina (lines.js)
   NHL.events.emit('checkStart', { skater: s, target: target });
   return true;
 }
@@ -391,6 +393,7 @@ function landCheck(hitter, target, closing) {
   target.charging = false;
   target.charge = 0;
   target.burstTimer = 0;
+  spendEnergy(target, 'hit');
   const hadPuck = game.puck.carrier === target;
   if (hadPuck) {
     // He loses the puck: it squirts away
