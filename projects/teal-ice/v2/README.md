@@ -64,6 +64,25 @@ browser remembers it. **F** shows how many pictures per second (FPS) the laptop 
 If the game feels slow, press **F** to see the FPS, then **G** to try a lower level, or **V**
 for the Classic 2D view. What each level turns on is in `CONFIG.GRAPHICS` in `src/config.js`.
 
+### Sound (O = sound settings)
+Every sound is made by code: skates that scrape louder the faster everyone skates, stick hits
+and slapshot cracks, the post "ding", board thuds and glass rattles, hockey-stop sprays, the
+referee's whistle, a crowd that murmurs, builds up on shots and breakaways, **roars** on Sharks
+goals, groans on big saves, boos rival goals and chants **"Let's go Sharks!"** with claps, an
+**arena organ** with short jingles at faceoffs, the **goal horn** and an original **Sharks goal
+song**, and relaxed music on the menus. Everything echoes a little, like in a big arena.
+
+Press **O** on the title screen (or while paused) for the **sound settings**:
+- sliders for **Master, Music, Game sounds and Crowd** (the browser remembers them);
+- the **sound check**: every sound with its name, a **Play** button, and **Load file** to use
+  your own sound file (mp3, wav, ogg) instead. The browser keeps your file for next time, even
+  when you double-click `index.html`. **Remove** goes back to the sound made by code.
+- If you run the game from a small web server (not double-clicked), you can also put files in
+  `assets/sounds/`, named after the sound, e.g. `assets/sounds/goal_horn.mp3`.
+
+Only use sounds you are allowed to use (your own recordings, or free sounds whose licence
+allows it).
+
 ## Controls
 
 | Key | What it does |
@@ -77,6 +96,7 @@ for the Classic 2D view. What each level turns on is in `CONFIG.GRAPHICS` in `sr
 | **V** | Switch 3D view / Classic 2D view |
 | **N** | Minimap on/off (a small top-down rink in the corner of the 3D view; the browser remembers it) |
 | **G** | 3D graphics level: AUTO, LOW, MEDIUM, HIGH (the browser remembers it) |
+| **O** (title screen, or while paused) | Sound settings: volumes, sound check, your own sound files |
 | **F** | Show/hide the FPS counter (how smoothly your laptop runs the 3D view) |
 | **C** (title screen) | Credits |
 | Team select | Arrow keys or WASD to choose, SPACE or Enter to play, Esc to go back |
@@ -175,7 +195,8 @@ explained in `index.html`.
 | `src/render3d/` | The 3D view (uses `lib/three.min.js`). `scene.js` the renderer and "camera film", `quality.js` the graphics levels (G) and FPS counter (F), `lighting.js` the arena lights, shadows and reflections, `ice.js` the ice and skate marks, `rink.js` the boards, ads and glass, `arena.js` the stands, LED ribbon and roof, `crowd.js` the fans, `jumbotron.js`, `nets.js`, `models.js` builds the players from shapes, `animate.js` moves their arms, legs and sticks, `players.js` puts them on the ice, `effects.js` spray, puck trail, goal lamps and confetti, `camera.js` the TV camera, `post.js` glow and smooth edges, `frame.js` draws each frame |
 | `src/views.js` | Picks 3D or Classic 2D, and the V key |
 | `lib/` | Three.js r159, the free 3D library, and `three-examples.js` (extra Three.js tools for glow, smooth edges and the ice reflection, converted to a plain script). MIT licence in `lib/THREE-LICENSE.txt`. Saved inside the folder, so no internet is needed |
-| `src/audio/` | The sounds (made with code) |
+| `src/audio/` | The sounds, all made with code. `synth.js` the mixer (volumes, arena echo, limiter) and the list of every named sound, `sfx.js` game sounds, `crowd.js` the crowd you hear, `music.js` organ, goal horn, goal song and menu music, `custom.js` your own sound files |
+| `src/ui/soundmenu.js` | The sound settings screen (O) |
 | `src/ui/screens.js` | What the keys do on each screen |
 | `src/main.js` | The main loop: the game logic always runs exactly 60 steps per second, so a slow laptop never changes what happens in the game |
 
