@@ -8,7 +8,8 @@
 //    (Phase 6 replaces the scoreboard with a TV-style "scoreboard bug".)
 //
 //  Provides: periodLabel, clockText, drawHud, drawMatchMessages,
-//            drawGoalBanner, drawPauseOverlay, drawControlsHelp, drawMuteIcon
+//            drawGoalBanner, drawPauseOverlay, drawControlsHelp, drawMuteIcon,
+//            CONTROLS_LIST
 //  Needs:    view.js, CONFIG, COLORS, game, NHL.audio
 // =====================================================================
 
@@ -52,7 +53,7 @@ function drawHud() {
 
   drawJerseyDot(VIEW_W - 42, 38, away);
   drawTextToFit(away.name.toUpperCase(), VIEW_W - 72, 34, 24, 400, COLORS.white, 'right');
-  drawText(away.code + '  ·  ' + away.difficulty, VIEW_W - 72, 64, 15, '#9fc7cc', 'right', FONT_TEXT);
+  drawText(away.code + '  ·  ' + (game.difficultyLabel || away.difficulty), VIEW_W - 72, 64, 15, '#9fc7cc', 'right', FONT_TEXT);
   drawText(String(game.score[1]), VIEW_W - 520, 44, 50, COLORS.white);
 
   // Centre box: period and clock
@@ -113,27 +114,32 @@ function drawGoalBanner() {
   ctx.restore();
 }
 
+// The pause menu (Esc or P) is in ui/pausemenu.js
 function drawPauseOverlay() {
-  ctx.fillStyle = 'rgba(5, 11, 12, 0.72)';
-  ctx.fillRect(0, 0, VIEW_W, VIEW_H);
-  drawText('PAUSED', VIEW_W / 2, 220, 72, COLORS.white);
-  drawText('P  -  resume', VIEW_W / 2, 300, 26, COLORS.orange);
-  drawText('Q  -  quit to the title screen      O  -  sound settings', VIEW_W / 2, 340, 22, COLORS.white, 'center', FONT_TEXT);
-  drawControlsHelp(450);
+  drawPauseMenu();
 }
 
-// The list of controls, centred at height y
+// Every key in a match: [key, what it does]. Shown on the CONTROLS page
+// of the pause menu. (Keep it the same as the Controls table in README.md.)
+const CONTROLS_LIST = [
+  ['WASD / ARROWS', 'Skate'],
+  ['SPACE', 'Hold to charge a shot, let go to shoot'],
+  ['E', 'Pass (to the best teammate the way you point)'],
+  ['SHIFT', 'Speed burst'],
+  ['ESC  or  P', 'Pause menu (settings, controls, restart, quit)'],
+  ['M', 'Sound on / off'],
+  ['V', '3D view / Classic 2D view'],
+  ['N', 'Minimap on / off'],
+  ['G', '3D graphics level (AUTO / LOW / MEDIUM / HIGH)'],
+  ['F', 'Frames-per-second counter'],
+  ['O  (paused)', 'Sound settings'],
+  ['SPACE  (intro, replay)', 'Skip the TV intro or the goal replay'],
+];
+
+// The list of controls, centred at height y (short version)
 function drawControlsHelp(y) {
-  const lines = [
-    'WASD / arrow keys  -  skate',
-    'SPACE  -  hold to charge a shot, let go to shoot',
-    'E  -  pass (to the best teammate the way you point)',
-    'SHIFT  -  speed burst',
-    'P  -  pause     M  -  sound on/off     V  -  3D / Classic 2D     N  -  minimap',
-    'G  -  3D graphics level (LOW / MEDIUM / HIGH / AUTO)     F  -  frames per second',
-  ];
-  for (let i = 0; i < lines.length; i++) {
-    drawText(lines[i], VIEW_W / 2, y + i * 30, 20, '#cfe9ec', 'center', FONT_TEXT);
+  for (let i = 0; i < CONTROLS_LIST.length; i++) {
+    drawText(CONTROLS_LIST[i][0] + '  -  ' + CONTROLS_LIST[i][1], VIEW_W / 2, y + i * 26, 18, '#cfe9ec', 'center', FONT_TEXT);
   }
 }
 

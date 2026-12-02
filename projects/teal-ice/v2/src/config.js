@@ -24,7 +24,8 @@
 //    numbers to change (GOALIE_SPEED is the simplest one).
 //
 //  Provides: NHL (the shared object), CONFIG (= NHL.CONFIG),
-//            COLORS (= NHL.COLORS)
+//            COLORS (= NHL.COLORS), PACES, PACE_ORDER, applyPace,
+//            NHL.gameSettings
 //  Needs:    nothing. This file must load first (see index.html).
 // =====================================================================
 
@@ -46,6 +47,10 @@ const CONFIG = {
   SIM_RATE: 60,             // the game logic always runs exactly 60 steps per second
   MAX_STEPS_PER_FRAME: 5,   // after a very slow frame, catch up at most this many steps
                             // (then the game slows down a little instead of freezing)
+
+  // NOTE: the speed numbers below (skating, burst, shots, passes, goalies,
+  // computer shooting) are the ARCADE values. GAME SPEED in the pause menu
+  // swaps in a set from PACES (further down): BROADCAST is the default.
 
   // --- Skaters ---
   SKATER_RADIUS: 0.6,       // body size. A real player is about 0.5 m across the shoulders;
@@ -117,6 +122,7 @@ const CONFIG = {
   GOALIE_ANGLE: 0.75,       // how strongly the goalie slides toward the puck's side ("plays the
                             // angle"). Bigger = covers the near post better, leaves the far side open.
   GOALIE_REACTION: 0.12,    // seconds before a goalie reacts to a new shot
+  GOALIE_READ_SPEED: 13,    // a loose puck coming at the net faster than this is "a shot": the goalie slides to meet it
   GOALIE_BOUNCE: 0.4,       // rebounds keep this share of the shot's speed
   GOALIE_COVER_SPEED: 18.1, // pucks slower than this get smothered by the goalie
   GOALIE_HOLD_TIME: 0.8,    // how long a goalie holds a covered puck before passing it out
@@ -211,6 +217,68 @@ const CONFIG = {
   AUTO_MIN_FPS: 50,         // AUTO steps down when a few seconds of play average below this
 };
 NHL.CONFIG = CONFIG;
+
+// ---------------------------------------------------------------------
+//  GAME SPEED (the "pace"): Esc -> Settings -> GAME SPEED
+// ---------------------------------------------------------------------
+//  Two sets of speed numbers. applyPace() copies one set over the
+//  numbers in CONFIG above, so the rest of the game just reads CONFIG.
+//    BROADCAST (the default): close to a real NHL game on TV. Top speed
+//      about 11 m/s (40 km/h), a small burst, the hardest slapshot about
+//      48 m/s (173 km/h, near the real record).
+//    ARCADE: the original, faster v1 feel (the numbers above).
+//  Every number not listed here is the same in both.
+//  The goalie, steal and computer numbers in BROADCAST were re-tuned with
+//  computer-vs-computer matches so Easy / Medium / Hard still feel right
+//  (see the "balance" notes in status.md).
+const PACES = {
+  arcade: {
+    label: 'ARCADE',
+    SKATE_ACCEL: 39.4, SKATE_MAX_SPEED: 14.0, TURN_SPEED: 11, OVERSPEED_SLOWDOWN: 46.6,
+    BURST_MAX_SPEED: 22.8, BURST_KICK: 8.8, BURST_TIME: 0.35, BURST_COOLDOWN: 2.5,
+    SHOT_MIN_SPEED: 29, SHOT_MAX_SPEED: 77.7,
+    PASS_MIN_SPEED: 24.9, PASS_MAX_SPEED: 39.4, CATCH_SPEED: 42.5,
+    GOALIE_SPEED: 4.0, GOALIE_REACTION: 0.12, GOALIE_COVER_SPEED: 18.1, GOALIE_READ_SPEED: 13,
+    AI_SHOOT_RANGE: 16.6, AI_AIM_ERROR: 0.30,
+    RATING_SPEED: [0.94, 0.96, 1.00, 1.00, 1.01],   // = RATINGS.speed above
+  },
+  broadcast: {
+    label: 'BROADCAST',
+    SKATE_ACCEL: 31.0, SKATE_MAX_SPEED: 11.0, TURN_SPEED: 10, OVERSPEED_SLOWDOWN: 40,
+    BURST_MAX_SPEED: 12.8, BURST_KICK: 2.6, BURST_TIME: 0.45, BURST_COOLDOWN: 3.0,
+    SHOT_MIN_SPEED: 20, SHOT_MAX_SPEED: 48,
+    PASS_MIN_SPEED: 15, PASS_MAX_SPEED: 26, CATCH_SPEED: 30,
+    // Slower shots give goalies more time, so they slide slower and react
+    // a little later (otherwise almost nothing goes in)
+    GOALIE_SPEED: 2.3, GOALIE_REACTION: 0.17, GOALIE_COVER_SPEED: 12.5, GOALIE_READ_SPEED: 9,
+    AI_SHOOT_RANGE: 15.0, AI_AIM_ERROR: 0.30,
+    // With a small burst, raw skating speed matters more: a speed rating of
+    // 90 is 1.5% quicker than 75 (in ARCADE they are equal)
+    RATING_SPEED: [0.94, 0.96, 1.00, 1.015, 1.025],
+  },
+};
+const PACE_ORDER = ['broadcast', 'arcade'];
+NHL.PACES = PACES;
+
+// The settings that change the GAME (not just the looks). The pause menu
+// (ui/pausemenu.js) changes them and the browser remembers them; the game
+// logic only reads them here, so a test can set them and get the same
+// match every time.
+//   pace:       'broadcast' or 'arcade'
+//   difficulty: 'team' (the rival's own ratings) or 'easy' / 'medium' / 'hard'
+NHL.gameSettings = { pace: 'broadcast', difficulty: 'team' };
+
+// Copy one pace's numbers into CONFIG. Called when a match starts and
+// when you change GAME SPEED in the pause menu.
+function applyPace(name) {
+  const pace = PACES[name] || PACES.broadcast;
+  NHL.gameSettings.pace = PACES[name] ? name : 'broadcast';
+  for (const key in pace) {
+    if (key === 'RATING_SPEED') CONFIG.RATINGS.speed = pace[key].slice();
+    else if (key !== 'label') CONFIG[key] = pace[key];
+  }
+}
+applyPace('broadcast');
 
 // Colours used all over the game (teal / black / white / orange theme)
 const COLORS = {

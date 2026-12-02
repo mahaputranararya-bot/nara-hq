@@ -5,7 +5,7 @@
 //    What the keys do on each screen, and how you move between them:
 //      title  --SPACE-->  select  --SPACE/Enter-->  play  -->  end  --SPACE-->  title
 //      title  --C-->  credits  --SPACE or C-->  title
-//      play:  P pauses (Q while paused quits to the title)
+//      play:  Esc or P opens the pause menu (ui/pausemenu.js)
 //    (The screens are drawn by src/render2d/screens.js. Phase 6 turns
 //    them into HTML menus.)
 //
@@ -102,9 +102,14 @@ function setPaused(paused, auto) {
 }
 
 function updatePlay(dt) {
-  if (wasPressed('KeyP')) setPaused(!game.paused, false);
+  // Paused: the pause menu has the keys (ui/pausemenu.js)
   if (game.paused) {
-    if (wasPressed('KeyQ')) goToScreen('title');
+    updatePauseMenu(dt);
+    return;
+  }
+  // Esc or P pauses (also during the TV intro and the goal replay)
+  if (wasPressed('Escape') || wasPressed('KeyP')) {
+    setPaused(true, false);
     return;
   }
   // The TV intro before the opening faceoff (intro.js): the match waits

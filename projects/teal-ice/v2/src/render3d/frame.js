@@ -132,7 +132,7 @@ function drawScorebug3d() {
   drawTextToFit(you, x + 10, y + h + 15, 13, w * 0.62, '#7fe3e8', 'left', FONT_TEXT);
   // shots on goal (stats.js), like the TV scorebug
   const sog = typeof matchStats !== 'undefined' ? matchStats.shots : null;
-  drawText(sog ? 'SOG ' + sog[0] + ' · ' + sog[1] : away.code + ' · ' + away.difficulty, x + w - 10, y + h + 15, 13, '#9fc7cc', 'right', FONT_TEXT);
+  drawText(sog ? 'SOG ' + sog[0] + ' · ' + sog[1] : away.code + ' · ' + (game.difficultyLabel || away.difficulty), x + w - 10, y + h + 15, 13, '#9fc7cc', 'right', FONT_TEXT);
 }
 
 // The GOAL banner as a TV "lower third": a strip near the bottom of the

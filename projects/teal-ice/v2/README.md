@@ -123,17 +123,38 @@ allows it).
 | **SPACE** (hold, then let go) | Charge a shot, then shoot. Full power takes about 1 second |
 | **E** | Pass. Hold a direction (or face it) and the best teammate that way gets the puck. You then control the receiver |
 | **SHIFT** | Speed burst. The ring around you shows when it's ready again |
-| **P** | Pause (**Q** while paused quits to the title screen) |
+| **Esc** or **P** | Pause menu: Resume, Settings, Controls, Restart, Quit to menu (**Q** while paused also quits) |
 | **M** | Sound on/off |
 | **V** | Switch 3D view / Classic 2D view |
 | **N** | Minimap on/off (a small top-down rink in the corner of the 3D view; the browser remembers it) |
 | **G** | 3D graphics level: AUTO, LOW, MEDIUM, HIGH (the browser remembers it) |
 | **O** (title screen, or while paused) | Sound settings: volumes, sound check, your own sound files |
+| Pause menu | **W/S** or arrows to choose, **ENTER/SPACE** to select, **A/D** or arrows to change a setting, **Esc** to go back |
 | **F** | Show/hide the FPS counter (how smoothly your laptop runs the 3D view) |
 | **C** (title screen) | Credits |
 | **L** (title screen) | Custom Content: load a logo picture for any team |
-| **SPACE** (during the TV intro or a goal replay) | Skip it |
+| **SPACE** or **Enter** (during the TV intro or a goal replay) | Skip it (**Esc** now pauses instead) |
 | Team select | Arrow keys or WASD to choose, SPACE or Enter to play, Esc to go back |
+
+### Pause menu and settings (Esc)
+Press **Esc** (or **P**) during a match for the TV-style pause menu over the frozen game:
+**Resume**, **Settings**, **Controls** (every key), **Restart** (a new match against the same
+team; it asks first) and **Quit to menu** (asks first). Settings work right away and the
+browser remembers them:
+
+| Setting | Choices |
+|---|---|
+| **Game speed** | **BROADCAST** (the default): close to a real NHL game on TV. Top skating speed about 11 m/s (40 km/h), a small burst (about 13 m/s), the hardest slapshot about 48 m/s (173 km/h, near the real record). **ARCADE**: the original fast feel (14 m/s, a big burst to 23 m/s, rocket shots up to 78 m/s) |
+| **Difficulty** | **BY TEAM** (the rival's own ratings, the EASY / MEDIUM / HARD on the team cards), or **EASY / MEDIUM / HARD** for every rival |
+| **View** | 3D or Classic 2D (same as **V**) |
+| **3D graphics** | AUTO / LOW / MEDIUM / HIGH (same as **G**) |
+| **Sound** | On / off (same as **M**); **Sound settings...** opens the sound screen (same as **O**) |
+| **Minimap** | On / off (same as **N**) |
+| **FPS counter** | On / off (same as **F**) |
+
+Both game speeds were balanced with hundreds of computer-vs-computer matches, so EASY,
+MEDIUM and HARD feel about the same in both (numbers in `projects/teal-ice/status.md`). The
+speed numbers are in `PACES` in `src/config.js`.
 
 ### 5 vs 5
 Each team has 5 skaters and a goalie: three forwards (left wing, centre, right wing) and two
@@ -206,6 +227,9 @@ The easiest ones to try:
 - `PERIOD_SECONDS`: length of a period (120 = 2 minutes).
 - `GOALIE_SPEED`: higher = goalies save more = fewer goals.
 - `SKATE_MAX_SPEED`: how fast everyone skates.
+- Important: the speed numbers (skating, burst, shots, passes, `GOALIE_SPEED`...) have one
+  set per **game speed** in `PACES`, further down in the same file. Those replace the
+  numbers at the top when a match starts, so change them in `PACES` (`broadcast` or `arcade`).
 
 The 3D camera's numbers (height, angle, how fast it follows, the breakaway zoom) are at
 the top of `src/render3d/camera.js`. The lights are at the top of
@@ -236,6 +260,8 @@ explained in `index.html`.
 | `src/intro.js` | The TV intro before the opening faceoff (3D only; the match waits) |
 | `src/stats.js` | Match stats for the TV graphics: shots on goal, goals per period, scorers, assists and the three stars (it only listens, never changes the game) |
 | `src/ui/screens.js` | What the keys do on each screen |
+| `src/ui/pausemenu.js` | The pause menu (Esc) and the game settings (game speed, difficulty...) |
+| `tests/gameplay-tests.html` | Double-click it to run the game-logic tests (PASS / FAIL list) |
 | `src/main.js` | The main loop: the game logic always runs exactly 60 steps per second, so a slow laptop never changes what happens in the game |
 
 Tip: open the browser console (**F12**) and type `NHL` to look inside the game.

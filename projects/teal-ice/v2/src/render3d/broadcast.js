@@ -92,7 +92,7 @@ function drawMatchupCard(t) {
   ctx.fillRect(x, y + h - 30, w, 30);
   ctx.fillStyle = COLORS.orange;
   ctx.fillRect(x, y + h - 30, w, 2);
-  drawText(periodName(0) + '   ·   FACEOFF   ·   ' + away.code + ' ' + String(away.difficulty).toUpperCase(),
+  drawText(periodName(0) + '   ·   FACEOFF   ·   ' + away.code + ' ' + String(game.difficultyLabel || away.difficulty).toUpperCase(),
     VIEW_W / 2, y + h - 14, 16, COLORS.white, 'center', FONT_TEXT);
   ctx.restore();
 }

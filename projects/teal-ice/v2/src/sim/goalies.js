@@ -51,7 +51,7 @@ function resetGoalie(g) {
 
 function updateGoalie(g, dt) {
   const goal = GOALS[g.team];
-  const quickness = game.teams[g.team].stats.goalie;
+  const quickness = game.stats[g.team].goalie;
   g.ignorePuckTimer = Math.max(0, g.ignorePuckTimer - dt);
 
   // Holding a covered puck? Pass it out after a moment.
@@ -86,7 +86,7 @@ function goalieTargetY(g) {
   const front = (puck.x - g.x) * goal.opens;     // how far out in front the puck is
   const speedAtNet = -puck.vx * goal.opens;      // how fast it's coming toward the net
   let y;
-  if (!puck.carrier && speedAtNet > 13 && front > 0) {
+  if (!puck.carrier && speedAtNet > CONFIG.GOALIE_READ_SPEED && front > 0) {
     // A shot is coming: slide to where it will cross our line
     y = puck.y + puck.vy * (front / speedAtNet);
   } else if (front > 0.15) {

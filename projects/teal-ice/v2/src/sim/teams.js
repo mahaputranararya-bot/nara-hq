@@ -23,6 +23,8 @@
 //                    LD / RD (the 2 defence). See LINEUP_ROLES below.
 //
 //  Provides: prepareTeams, findTeam, statsFromRatings, checkRoster,
+//            matchStatsFor, matchDifficultyLabel, applyMatchDifficulty,
+//            DIFFICULTY_RATINGS,
 //            LINEUP_ROLES, pickLineup,
 //            NHL.HOME_TEAM, NHL.RIVALS, NHL.ROSTER, NHL.dataProblems
 //  Needs:    CONFIG (config.js), NHL.TEAMS (data/teams.js),
@@ -259,6 +261,33 @@ function prepareTeams() {
   if (problems.length > 0) {
     console.warn('NHL 27: found ' + problems.length + ' problem(s) in the data files:\n  ' + problems.join('\n  '));
   }
+}
+
+// The DIFFICULTY setting (Esc -> Settings): 'team' plays the rival with
+// its own ratings from data/teams.js; EASY / MEDIUM / HARD give the rival
+// 60 / 75 / 90 in every rating instead. Only the rival changes: the
+// Sharks always play with their own ratings.
+const DIFFICULTY_RATINGS = { easy: 60, medium: 75, hard: 90 };
+
+// The game numbers a team plays with in this match (see game.stats)
+function matchStatsFor(team, isRival) {
+  const level = isRival ? DIFFICULTY_RATINGS[NHL.gameSettings.difficulty] : undefined;
+  if (level) return statsFromRatings({ speed: level, shooting: level, goalie: level });
+  return statsFromRatings(team);
+}
+
+// The rival's difficulty label for this match
+function matchDifficultyLabel(team) {
+  const level = DIFFICULTY_RATINGS[NHL.gameSettings.difficulty];
+  return level ? difficultyOf(level) : team.difficulty;
+}
+
+// Use the current DIFFICULTY setting for the match being played (called
+// when a match starts, and when the setting changes during a match).
+function applyMatchDifficulty() {
+  if (!game.teams[0]) return;
+  game.stats = [matchStatsFor(game.teams[0], false), matchStatsFor(game.teams[1], true)];
+  game.difficultyLabel = matchDifficultyLabel(game.teams[1]);
 }
 
 function findTeam(code) {

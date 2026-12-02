@@ -984,3 +984,53 @@ Shots: scratchpad `teal-ice-shots/r3-before-*` vs `r3-after-*`, comparison sheet
   Shots: `r3-cmp-wide.png`, `r3-cmp-close.png`.
 - Draw calls / triangles (TV camera): LOW 70 / 0.22M (was 71 / 0.45M), MEDIUM 136 / 0.63M
   (was 137 / 1.12M), HIGH 209 / 1.46M (was 209 / 1.54M).
+
+**Round 3 is PARKED (3 Dec 2026).** Nara switched to gameplay. Commits `1dd15ba` and `a0ef7e1`
+(card crowd, sleeves and shoulders, goalie gear) stay as they are: they work (zero console
+errors) and are only to be touched again if something breaks.
+
+## Gameplay round (3 Dec 2026): plan in `PLAN-v2-gameplay.md`
+Order (Nara's decision): 1 Esc pause + game speed, 2 lifted shots, 3 body checks (R),
+4 stamina + line changes, 5 camera modes + free-camera replay. Each step ends playable,
+tested, committed and pushed. Screenshots: scratchpad `teal-ice-shots/g-*`. Test scripts:
+scratchpad `gp/` (`simtests.js`, `pause.js`, `balance.js`, `flow.js`, `determinism.js`), plus a
+new test page IN the repo: `v2/tests/gameplay-tests.html` (double-click: PASS / FAIL list of
+the game-logic tests).
+
+### Step 1: Esc pause menu + game speed: DONE
+- **Esc** (or P) opens a TV-style **pause menu** over the frozen match (score, period and
+  clock at the top): RESUME, SETTINGS, CONTROLS, RESTART (asks first), QUIT TO MENU (asks
+  first; Q still quits too). W/S choose, ENTER select, A/D change a setting, Esc back.
+  New file `src/ui/pausemenu.js`; works the same in 3D and Classic 2D. Esc during the TV intro
+  or a goal replay now PAUSES them (SPACE/Enter still skip).
+- **SETTINGS** (work right away, remembered): GAME SPEED, DIFFICULTY, VIEW, 3D GRAPHICS,
+  SOUND, SOUND SETTINGS..., MINIMAP, FPS COUNTER. (CAMERA comes in step 5; LINES & STRATEGY
+  in step 4; INSTANT REPLAY in step 5.)
+- **GAME SPEED** (`PACES` in `src/config.js`): **BROADCAST is the default**: top speed 11 m/s,
+  burst about 13 m/s, shots 20-48 m/s, passes 15-26 m/s. **ARCADE** = the old numbers
+  (14 m/s, burst 22.8, shots up to 77.7). Re-tuned for BROADCAST: goalies slide slower (2.3
+  instead of 4.0 m/s) and react a bit later (0.17 s), smaller "can't catch it" speed (30), and
+  a speed rating of 90 is 1.5% faster than 75 (in ARCADE they are equal: with a small burst,
+  raw speed has to matter a little).
+- **DIFFICULTY**: BY TEAM (default, the rival's own ratings) or EASY / MEDIUM / HARD for every
+  rival (60 / 75 / 90 ratings). The Sharks always keep their own ratings.
+- Found and fixed while testing: with a gentle "slow down after a burst" number the skaters
+  slowly crept past the top speed (up to 14 m/s); the BROADCAST number is now high enough
+  that 11 m/s really is the top (test checks it).
+
+Balance (computer vs computer, Sharks vs a rival with all ratings 60 / 75 / 90, full 3 x 2:00
+matches + OT):
+
+| Game speed | EASY (W-L) | MEDIUM (W-L) | HARD (W-L) | Goals per game (E / M / H) |
+|---|---|---|---|---|
+| ARCADE (100 each, unchanged) | 100-0 | 66-34 | 24-76 | 7.8 / 7.5 / 6.7 |
+| BROADCAST (200 each, 2 seed sets) | 200-0 | 134-66 (67%) | 58-142 (29%) | 6.5 / 7.1 / 7.3 |
+
+Tests (step 1): `gameplay-tests.html` 7/7 (broadcast default, arcade numbers, real top
+speed 11.16 m/s for the Sharks and burst 13.1, a full shot leaves at 48 m/s, difficulty
+override, same seed = same match in both speeds); `pause.js` 3D and 2D 27/27 each (Esc
+pauses, also in the intro, time stands still, settings change right away and are remembered
+after a reload, restart/quit ask first, P still works); flow 3D 72/72; balance: no escapes,
+no skater in a net, no missed goals, no NaN; zero console errors.
+Shots: `g-s1-3d-pause-main.png`, `g-s1-3d-settings.png`, `g-s1-3d-controls.png`,
+`g-s1-3d-confirm.png`, `g-s1-2d-*.png`.

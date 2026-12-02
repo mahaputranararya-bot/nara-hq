@@ -1,0 +1,39 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>NHL 27 — gameplay tests</title>
+  <link rel="icon" href="data:,">
+  <style>
+    body { background: #0b0f10; color: #dff4f6; font: 15px/1.5 Arial, sans-serif; margin: 30px; }
+    h1 { color: #00a3ad; margin: 0 0 6px; }
+    .pass { color: #5fd38d; } .fail { color: #ff5a5a; font-weight: bold; }
+    #summary { font-size: 22px; margin: 12px 0 20px; }
+    li { margin: 2px 0; }
+  </style>
+</head>
+<body>
+  <h1>NHL 27 — gameplay tests</h1>
+  <div>Double-click this file to run the game-logic tests (no drawing, no sound). It takes a few seconds.</div>
+  <div id="summary">Running...</div>
+  <ol id="list"></ol>
+
+  <!-- Only the game logic, in the same order as index.html -->
+  <script src="../src/config.js"></script>
+  <script src="../src/events.js"></script>
+  <script src="../src/helpers.js"></script>
+  <script src="../data/teams.js"></script>
+  <script src="../roster.js"></script>
+  <script src="../src/sim/state.js"></script>
+  <script src="../src/sim/teams.js"></script>
+  <script src="../src/sim/rink.js"></script>
+  <script src="../src/sim/skaters.js"></script>
+  <script src="../src/sim/puck.js"></script>
+  <script src="../src/sim/goalies.js"></script>
+  <script src="../src/sim/ai.js"></script>
+  <script src="../src/sim/tactics.js"></script>
+  <script src="../src/sim/match.js"></script>
+  <script src="../src/stats.js"></script>
+  <script src="gameplay-tests.js"></script>
+</body>
+</html>

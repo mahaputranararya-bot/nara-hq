@@ -55,6 +55,8 @@ const NO_COMMAND = { moveX: 0, moveY: 0, burst: false, pass: false, shootHeld: f
 function startMatch(rivalCode, seed) {
   const rival = findTeam(rivalCode) || NHL.RIVALS[0];
   game.teams = [NHL.HOME_TEAM, rival];
+  applyPace(NHL.gameSettings.pace);   // GAME SPEED (config.js)
+  applyMatchDifficulty();             // DIFFICULTY (teams.js)
   game.seed = seed === undefined ? Math.floor(Math.random() * 4294967296) : seed;
   NHL.rng.seed(game.seed);
   game.score = [0, 0];

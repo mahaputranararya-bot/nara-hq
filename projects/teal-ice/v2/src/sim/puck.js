@@ -268,7 +268,7 @@ function shoot(s, power, angle) {
   puck.vx = Math.cos(angle) * speed;
   puck.vy = Math.sin(angle) * speed;
   // Goalies need a moment to react to a new shot (see GOALIE_REACTION)
-  for (const g of game.goalies) g.lookTimer = CONFIG.GOALIE_REACTION / game.teams[g.team].stats.goalie;
+  for (const g of game.goalies) g.lookTimer = CONFIG.GOALIE_REACTION / game.stats[g.team].goalie;
   NHL.events.emit('shot', { skater: s, team: s.team, power: power, speed: speed, x: puck.x, y: puck.y, angle: angle });
   NHL.events.emit('puckHit', { by: s, power: 0.3 + power * 0.7 });
 }

@@ -60,7 +60,7 @@ function teamOf(s) {
 
 // That team's game numbers (speed, shotPower, accuracy, aggression, goalie)
 function statsOf(s) {
-  return game.teams[s.team].stats;
+  return game.stats[s.team];   // set when the match starts (matchStatsFor in teams.js)
 }
 
 function maxSpeedOf(s) {

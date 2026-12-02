@@ -35,6 +35,8 @@ const game = {
   lastGoalTeam: 0,   // which team scored last
   lastScorer: null,  // the skater who scored last (or null)
   teams: [null, null], // [home, rival]: team objects from NHL.TEAMS (see sim/teams.js)
+  stats: [null, null], // the game numbers each team plays with this match (matchStatsFor in teams.js)
+  difficultyLabel: '', // the rival's EASY / MEDIUM / HARD for this match (the DIFFICULTY setting can change it)
   skaters: [],       // the ten skaters: 5 Sharks (LW, C, RW, LD, RD), then 5 rivals
   plans: [null, null], // each team's "coach" plan: who presses, etc. (sim/tactics.js)
   goalies: [],       // [Sharks goalie, rival goalie]
