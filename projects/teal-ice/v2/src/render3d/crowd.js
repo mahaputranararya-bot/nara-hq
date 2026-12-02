@@ -50,7 +50,7 @@
 const CROWD3D = {
   SEAT_WIDTH: 0.5,       // metres between people in a row
   SECTORS: 10,           // the stands are cut into this many slices (unseen ones are skipped): at most 10 draw calls
-  LOWER_SECTORS: 6,      // ... of which this many for the lower bowl, the rest for the upper bowl
+  LOWER_SECTORS: 6,      // ... of which this many for the round people, the rest for the cards
   CALM: 0.12,            // hype when nothing happens
   CALM_DOWN: 0.35,       // how fast hype fades (per second)
   AWAY_FANS: 0.12,       // share of seats with rival fans (they sit in one block)
@@ -181,6 +181,222 @@ function makePersonGeometry(simple) {
   return geo;
 }
 
+// ---------------------------------------------------------------------
+//  CARD PEOPLE (far away): a flat painted picture that always turns to
+//  face the camera, 2 triangles instead of 64. From the TV camera the
+//  far stands look the same, for a fraction of the work. The picture
+//  has 4 poses (sitting, hands together, waving, both arms up); the
+//  shader picks one, so card people still wave and cheer.
+//  The picture holds "masks", not colours: red = shirt, green = skin,
+//  blue = light and shade; the rest is hair (or trousers low down).
+//  Each person's own shirt, skin and hair colours are mixed in by the
+//  graphics card.
+// ---------------------------------------------------------------------
+const CARD3D = {
+  WIDTH: 0.78,          // metres
+  HEIGHT: 1.56,
+  BOTTOM: 0.3,          // the card starts this high above the seat
+  CELL_W: 128,          // pixels per pose in the picture
+  CELL_H: 256,
+  POSES: 4,
+  PANTS_V: 0.26,        // below this height on the card (0..1), dark = trousers; above = hair
+  LIGHT: 0.68,          // brightness, to match the round people next to them (measured)
+};
+
+function makeCardAtlas() {
+  const C = CARD3D;
+  const canvas = document.createElement('canvas');
+  canvas.width = C.CELL_W * C.POSES;
+  canvas.height = C.CELL_H;
+  const c = canvas.getContext('2d');
+  const k = C.CELL_W / C.WIDTH;   // pixels per metre
+  const top = C.BOTTOM + C.HEIGHT;
+  const SHIRT = 'rgb(255, 0, 0)';
+  const SKIN = 'rgb(0, 255, 0)';
+  const DARK = 'rgb(0, 0, 0)';
+  for (let pose = 0; pose < C.POSES; pose++) {
+    const ox = pose * C.CELL_W;
+    const X = function (x) { return ox + (x + C.WIDTH / 2) * k; };
+    const Y = function (y) { return (top - y) * k; };
+    const poly = function (pts, color) {
+      c.beginPath();
+      pts.forEach(function (p, i) { if (i) c.lineTo(X(p[0]), Y(p[1])); else c.moveTo(X(p[0]), Y(p[1])); });
+      c.closePath();
+      c.fillStyle = color;
+      c.fill();
+    };
+    const limb = function (pts, width, color) {
+      c.beginPath();
+      pts.forEach(function (p, i) { if (i) c.lineTo(X(p[0]), Y(p[1])); else c.moveTo(X(p[0]), Y(p[1])); });
+      c.lineWidth = width * k;
+      c.lineCap = 'round';
+      c.lineJoin = 'round';
+      c.strokeStyle = color;
+      c.stroke();
+    };
+    const dot = function (x, y, r, color) {
+      c.beginPath();
+      c.arc(X(x), Y(y), r * k, 0, Math.PI * 2);
+      c.fillStyle = color;
+      c.fill();
+    };
+    // lap (knees toward the ice), body, neck, head, hair
+    poly([[-0.17, 0.34], [0.17, 0.34], [0.18, 0.5], [-0.18, 0.5]], DARK);
+    poly([[-0.18, 0.44], [0.18, 0.44], [0.205, 0.74], [0.17, 0.88], [0.08, 0.925], [-0.08, 0.925], [-0.17, 0.88], [-0.205, 0.74]], SHIRT);
+    poly([[-0.035, 0.9], [0.035, 0.9], [0.035, 0.97], [-0.035, 0.97]], SKIN);
+    c.beginPath();
+    c.ellipse(X(0), Y(1.05), 0.072 * k, 0.09 * k, 0, 0, Math.PI * 2);
+    c.fillStyle = SKIN;
+    c.fill();
+    c.save();
+    c.beginPath();
+    c.rect(ox, 0, C.CELL_W, Y(1.075));
+    c.clip();
+    c.beginPath();
+    c.ellipse(X(0), Y(1.085), 0.078 * k, 0.075 * k, 0, 0, Math.PI * 2);
+    c.fillStyle = DARK;
+    c.fill();
+    c.restore();
+    // arms
+    const down = function (side) {
+      limb([[side * 0.195, 0.86], [side * 0.2, 0.62], [side * 0.125, 0.51]], 0.07, SHIRT);
+      dot(side * 0.115, 0.5, 0.036, SKIN);
+    };
+    const up = function (side, reach) {
+      limb([[side * 0.19, 0.86], [side * 0.27, 1.13], [side * (0.27 + 0.03 * reach), 1.43]], 0.07, SHIRT);
+      dot(side * (0.27 + 0.03 * reach), 1.48, 0.04, SKIN);
+    };
+    if (pose === 0) {
+      down(-1); down(1);
+    } else if (pose === 1) {
+      // hands together in front
+      for (const side of [-1, 1]) limb([[side * 0.195, 0.86], [side * 0.205, 0.64], [side * 0.03, 0.6]], 0.07, SHIRT);
+      dot(0, 0.6, 0.045, SKIN);
+    } else if (pose === 2) {
+      down(-1); up(1, 1);
+    } else {
+      up(-1, 1); up(1, 1);
+    }
+  }
+  // Light and shade in the blue channel: lighter up high (shoulders,
+  // head), darker low down and at each part's edges (looks round)
+  const img = c.getImageData(0, 0, canvas.width, canvas.height);
+  const d = img.data;
+  const W = canvas.width;
+  const edge = 0.06 * k;
+  for (let y = 0; y < canvas.height; y++) {
+    const metres = top - y / k;
+    const vert = Math.max(0, Math.min(1, (metres - 0.38) / 0.8));
+    let x = 0;
+    while (x < W) {
+      if (d[(y * W + x) * 4 + 3] < 128) { x++; continue; }
+      let end = x;
+      while (end < W && d[(y * W + end) * 4 + 3] >= 128 && (end % C.CELL_W) !== 0 || end === x) end++;
+      for (let i = x; i < end; i++) {
+        const near = Math.min(i - x, end - 1 - i);
+        const round = 0.62 + 0.38 * Math.min(1, near / edge);
+        d[(y * W + i) * 4 + 2] = Math.round(255 * (0.45 + 0.55 * vert) * round);
+      }
+      x = end;
+    }
+  }
+  c.putImageData(img, 0, 0);
+  const texture = new THREE.CanvasTexture(canvas);
+  texture.colorSpace = THREE.NoColorSpace;   // masks, not colours
+  texture.anisotropy = 4;
+  return texture;
+}
+
+// The card: a flat rectangle (the shader turns it to the camera)
+function makeCardGeometry() {
+  const geo = new THREE.PlaneGeometry(CARD3D.WIDTH, CARD3D.HEIGHT);
+  geo.translate(0, CARD3D.BOTTOM + CARD3D.HEIGHT / 2, 0);
+  return geo;
+}
+
+function makeCrowdCardMaterial() {
+  const material = new THREE.MeshBasicMaterial({ map: makeCardAtlas(), alphaTest: 0.45 });
+  const u = crowd3d.material.userData.uniforms;   // the same time and hype as the round people
+  material.userData.uniforms = u;
+  material.onBeforeCompile = function (shader) {
+    Object.assign(shader.uniforms, u);
+    shader.vertexShader = shader.vertexShader
+      .replace('#include <common>', [
+        '#include <common>',
+        'attribute vec3 aSkin;',
+        'attribute vec4 aCrowd;',
+        'attribute vec4 aLook;',
+        'uniform float uTime;',
+        'uniform float uHomeHype;',
+        'uniform float uAwayHype;',
+        'uniform float uMoves;',
+        'varying vec3 vShirt;',
+        'varying vec3 vSkinC;',
+        'varying vec3 vHair;',
+        'varying float vLight;',
+        'float crowdHash(float n) { return fract(sin(n) * 43758.5453); }',
+      ].join('\n'))
+      .replace('#include <uv_vertex>', [
+        '#include <uv_vertex>',
+        '  // the same moods as the round people (see makeCrowdMaterial)',
+        '  float hype = mix(uAwayHype, uHomeHype, aCrowd.z);',
+        '  float keen = aCrowd.w;',
+        '  float low = aLook.y;',
+        '  float t = uTime;',
+        '  float standUp = smoothstep(0.3, 0.7, hype * (0.55 + 0.6 * keen));',
+        '  standUp = max(standUp, low * smoothstep(0.18, 0.45, hype) * 0.5 * step(0.4, keen));',
+        '  standUp = max(standUp, aLook.z);',
+        '  standUp *= uMoves;',
+        '  float armsUp = standUp * step(0.35, keen) * smoothstep(0.6, 0.85, hype);',
+        '  float window = floor(t * 0.25 + aLook.w * 7.0);',
+        '  float waving = low * step(1.0 - ' + CROWD3D.WAVERS.toFixed(2) + ', crowdHash(window * 1.7 + aLook.w * 91.0)) * uMoves;',
+        '  float pose = armsUp > 0.5 ? 3.0 : (waving > 0.5 ? 2.0 : step(0.6, fract(aLook.w * 13.7)));',
+        '  vMapUv = vec2((pose + uv.x) / ' + CARD3D.POSES.toFixed(1) + ', uv.y);',
+      ].join('\n'))
+      .replace('#include <color_vertex>', [
+        '#include <color_vertex>',
+        '  vShirt = instanceColor;',
+        '  vSkinC = aSkin;',
+        '  vec3 hairColor = mix(vec3(0.035, 0.028, 0.022), vec3(0.3, 0.2, 0.11), fract(aCrowd.w * 7.3));',
+        '  vHair = mix(hairColor, instanceColor * 0.8, aLook.x);',
+        '  float seatHeight = (instanceMatrix * vec4(0.0, 0.0, 0.0, 1.0)).y;',
+        '  vLight = ' + CARD3D.LIGHT.toFixed(2) + ' * mix(' + ARENA3D.STANDS_LIGHT_LOW.toFixed(3) + ', ' + ARENA3D.STANDS_LIGHT_HIGH.toFixed(3) + ', clamp(seatHeight / ' + ARENA3D.STANDS_LIGHT_TOP.toFixed(1) + ', 0.0, 1.0));',
+      ].join('\n'))
+      .replace('#include <project_vertex>', [
+        '  // stand the card up where the person sits, turned to face the camera',
+        '  vec3 origin = (instanceMatrix * vec4(0.0, 0.0, 0.0, 1.0)).xyz;',
+        '  float tall = length(instanceMatrix[1].xyz);',
+        '  float wide = length(instanceMatrix[2].xyz);',
+        '  vec2 toCam = normalize(cameraPosition.xz - origin.xz);',
+        '  vec3 across = vec3(toCam.y, 0.0, -toCam.x);',
+        '  float bob = (sin(t * aCrowd.y + aCrowd.x) * 0.5 + 0.5) * 0.03 * uMoves;',
+        '  float jump = max(0.0, sin(t * 8.0 + aCrowd.x * 3.0)) * 0.2 * armsUp;',
+        '  vec3 world = origin + across * position.x * wide + vec3(0.0, position.y * tall + standUp * 0.4 + bob + jump, 0.0);',
+        '  vec4 mvPosition = viewMatrix * vec4(world, 1.0);',
+        '  gl_Position = projectionMatrix * mvPosition;',
+      ].join('\n'));
+    shader.fragmentShader = shader.fragmentShader
+      .replace('#include <common>', [
+        '#include <common>',
+        'varying vec3 vShirt;',
+        'varying vec3 vSkinC;',
+        'varying vec3 vHair;',
+        'varying float vLight;',
+      ].join('\n'))
+      .replace('#include <map_fragment>', [
+        '  vec4 masks = texture2D(map, vMapUv);',
+        '  vec3 person = vMapUv.y < ' + CARD3D.PANTS_V.toFixed(2) + ' ? vec3(0.06, 0.07, 0.09) : vHair;',
+        '  person = mix(person, vShirt, masks.r);',
+        '  person = mix(person, vSkinC, masks.g);',
+        '  diffuseColor.rgb = person * (0.3 + 0.8 * masks.b) * vLight;',
+        '  diffuseColor.a = masks.a;',
+      ].join('\n'))
+      .replace('#include <color_fragment>', '');
+  };
+  material.customProgramCacheKey = function () { return 'crowd-card'; };
+  return material;
+}
+
 // The shared material: a cheap matte ("Lambert") one, plus our shader code
 function makeCrowdMaterial() {
   const material = new THREE.MeshLambertMaterial({ vertexColors: true });
@@ -263,8 +479,7 @@ function makeCrowdMaterial() {
 // Find every seat with a person in it, sorted into sectors
 function placePeople(density) {
   const rand = seededRandom(1234);
-  const sectors = [];
-  for (let s = 0; s < CROWD3D.SECTORS; s++) sectors.push([]);
+  const people = [];
   const home = [COLORS.teal, COLORS.teal, COLORS.teal, COLORS.teal, COLORS.tealDark, '#0b0f10', '#0b0f10', '#ffffff', COLORS.orange,
     '#3c4a50', '#5a6b73', '#1d3c44', '#8a9aa0', '#2b2f33'];
   const rival = game.teams[1] ? [game.teams[1].primary, game.teams[1].primary, game.teams[1].secondary, '#3c4a50'] : ['#888888'];
@@ -311,14 +526,11 @@ function placePeople(density) {
         const fan = along > awayStart && along < awayStart + CROWD3D.AWAY_FANS ? 0 : 1;
         const shirt = fan ? home[Math.floor(rand() * home.length)] : rival[Math.floor(rand() * rival.length)];
         const angle = Math.atan2(n.y, n.x) + (rand() - 0.5) * 0.45;   // some look a little left or right
-        // the lower bowl and the upper bowl have their own sectors, so the
-        // far upper bowl can use the simpler person shape (crowdDetail)
-        const slices = bowl === 0 ? CROWD3D.LOWER_SECTORS : CROWD3D.SECTORS - CROWD3D.LOWER_SECTORS;
-        const turn = (Math.atan2(n.y, n.x) + Math.PI) / (Math.PI * 2);
-        const sector = (bowl === 0 ? 0 : CROWD3D.LOWER_SECTORS) + Math.floor(turn * slices) % slices;
+        const turn = (Math.atan2(n.y, n.x) + Math.PI) / (Math.PI * 2);   // 0..1 around the arena (for sectors)
         const kid = rand() < CROWD3D.KIDS;
         const lower = h < CROWD3D.LOWER_BOWL_TOP ? 1 : 0;
-        sectors[sector].push({
+        people.push({
+          bowl: bowl, row: i, turn: turn,
           x: x, y: y, h: h, facing: angle + Math.PI,   // face the ice
           shirt: shirt, skin: skins[Math.floor(rand() * skins.length)],
           crowd: [rand() * 6.28, 1.2 + rand() * 1.6, fan, rand()],
@@ -329,7 +541,21 @@ function placePeople(density) {
       }
     }
   }
+  return people;
+}
+
+// Cut a list of people into "count" slices around the arena
+function intoSectors(people, count) {
+  const sectors = [];
+  for (let k = 0; k < count; k++) sectors.push([]);
+  for (const p of people) sectors[Math.floor(p.turn * count) % count].push(p);
   return sectors;
+}
+
+// Is this person a flat card at this graphics level? (crowdCards)
+function isCard(p, level) {
+  const from = level.crowdCards === undefined ? 99 : level.crowdCards;
+  return p.bowl === 1 ? from < 99 : p.row >= from;
 }
 
 function clearCrowd() {
@@ -345,10 +571,15 @@ function buildCrowdMeshes() {
   clearCrowd();
   const level = gfx();
   if (!crowd3d.material) crowd3d.material = makeCrowdMaterial();
-  const detail = level.crowdDetail || 0;
+  if (!crowd3d.cardMaterial) crowd3d.cardMaterial = makeCrowdCardMaterial();
   const rounder = makePersonGeometry(false);
-  const simpler = makePersonGeometry(true);
-  const sectors = placePeople(level.crowd);
+  const card = makeCardGeometry();
+  const people = placePeople(level.crowd);
+  const shaped = people.filter(function (p) { return !isCard(p, level); });
+  const cards = people.filter(function (p) { return isCard(p, level); });
+  // at most CROWD3D.SECTORS draw calls in all
+  const shapedSlices = !cards.length ? CROWD3D.SECTORS : !shaped.length ? 0 : CROWD3D.LOWER_SECTORS;
+  const sectors = intoSectors(shaped, shapedSlices).concat(intoSectors(cards, CROWD3D.SECTORS - shapedSlices));
   const m = new THREE.Matrix4();
   const q = new THREE.Quaternion();
   const up = new THREE.Vector3(0, 1, 0);
@@ -357,14 +588,14 @@ function buildCrowdMeshes() {
   const color = new THREE.Color();
   sectors.forEach(function (people, s) {
     if (!people.length) return;
-    // Each sector gets its own copy of the shape (with its own per-person numbers).
-    // The rounder shape for the lower bowl (detail 1) or everyone (detail 2).
-    const lowerBowl = s < CROWD3D.LOWER_SECTORS;
-    const geo = (detail === 2 || (detail === 1 && lowerBowl) ? rounder : simpler).clone();
+    // Each sector gets its own copy of the shape (with its own per-person numbers):
+    // the round shape near the ice, flat painted cards further back
+    const asCards = s >= shapedSlices;
+    const geo = (asCards ? card : rounder).clone();
     const skin = new Float32Array(people.length * 3);
     const crowd = new Float32Array(people.length * 4);
     const look = new Float32Array(people.length * 4);
-    const mesh = new THREE.InstancedMesh(geo, crowd3d.material, people.length);
+    const mesh = new THREE.InstancedMesh(geo, asCards ? crowd3d.cardMaterial : crowd3d.material, people.length);
     people.forEach(function (p, i) {
       // Model faces +x; turn it to face the ice (game y is 3D z: angle sign flips)
       q.setFromAxisAngle(up, -p.facing);
@@ -393,17 +624,17 @@ function buildCrowdMeshes() {
     crowd3d.meshes.push(mesh);
   });
   rounder.dispose();
-  simpler.dispose();
+  card.dispose();
   crowd3d.builtDensity = level.crowd;
   crowd3d.builtMoves = level.crowdMoves;
-  crowd3d.builtDetail = detail;
+  crowd3d.builtCards = level.crowdCards;
   crowd3d.material.userData.uniforms.uMoves.value = level.crowdMoves ? 1 : 0;
 }
 
 function buildCrowd3d() {
   buildCrowdMeshes();
   onGraphicsChange(function (level) {
-    if (level.crowd !== crowd3d.builtDensity || level.crowdMoves !== crowd3d.builtMoves || (level.crowdDetail || 0) !== crowd3d.builtDetail) buildCrowdMeshes();
+    if (level.crowd !== crowd3d.builtDensity || level.crowdMoves !== crowd3d.builtMoves || level.crowdCards !== crowd3d.builtCards) buildCrowdMeshes();
     crowd3d.material.userData.uniforms.uMoves.value = level.crowdMoves ? 1 : 0;
   });
 }

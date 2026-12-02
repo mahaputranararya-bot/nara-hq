@@ -539,12 +539,14 @@ function makePlate(kind, cell) {
 // ---------------------------------------------------------------------
 // The jersey's outline (height above the torso joint, radius): loose at
 // the hem, narrower at the waist, wide over the shoulder pads.
+// A "V": loose at the hem, in at the waist, broad over the chest and
+// shoulder pads.
 const TORSO_PROFILE = [
-  [-0.17, 0.245], [-0.06, 0.238], [0.06, 0.232], [0.2, 0.25], [0.33, 0.275],
-  [0.43, 0.29], [0.5, 0.282], [0.56, 0.235], [0.6, 0.165], [0.625, 0.1],
+  [-0.17, 0.24], [-0.06, 0.228], [0.06, 0.218], [0.2, 0.245], [0.33, 0.283],
+  [0.43, 0.305], [0.5, 0.298], [0.56, 0.248], [0.6, 0.17], [0.625, 0.1],
 ];
-// The padded shoulder caps
-const SHOULDER_CAP = { y: 0.47, z: 0.235, r: 0.115, scale: [1.05, 0.86, 0.92] };
+// The padded shoulder caps (on the torso; the arm has its own round top too)
+const SHOULDER_CAP = { y: 0.475, z: 0.245, r: 0.122, scale: [1.08, 0.8, 0.94] };
 
 function torsoGeometry(team) {
   return teamGeometry(team, 'torso', function () {
@@ -653,10 +655,14 @@ function makeLeg(geos, side, hipZ, thighLen, shinLen) {
 function armGeometries(team) {
   const upper = teamGeometry(team, 'upperArm', function () {
     const P = team.primary;
-    const prof = [[0, 0.074], [0.06, 0.07], [0.2, 0.06], [0.26, 0.065], [MODEL.UPPER_ARM + 0.02, 0.06]];
-    const parts = latheBands(prof, [[0, MODEL.UPPER_ARM + 0.02, P]], { segments: 12, scale: [1, 1, 0.94] });
-    // the elbow pad under the sleeve
-    parts.push({ geo: new THREE.SphereGeometry(0.064, 12, 8), color: P, pos: [0, MODEL.UPPER_ARM, 0] });
+    const L = MODEL.UPPER_ARM;
+    // the jersey sleeve: baggy, wider than the arm, tapering to the elbow,
+    // where the elbow pad under it makes a round bulge
+    const prof = [[-0.02, 0.06], [0.01, 0.094], [0.07, 0.092], [0.17, 0.082], [0.235, 0.077], [L - 0.02, 0.086], [L + 0.02, 0.088], [L + 0.05, 0.07]];
+    const parts = latheBands(prof, [[-0.02, L + 0.05, P]], { segments: 14, scale: [1, 1, 0.92] });
+    // the round top of the arm (deltoid + shoulder pad), moving with the arm,
+    // so the shoulder stays round when the arm goes up or forward
+    parts.push({ geo: new THREE.SphereGeometry(0.1, 14, 10), color: P, pos: [0, 0.035, 0], scale: [1.05, 0.95, 1] });
     return parts;
   });
   const fore = teamGeometry(team, 'forearm', function () {
@@ -665,19 +671,23 @@ function armGeometries(team) {
     const A = team.accent;
     const G = pantsColor(team);
     const L = MODEL.FOREARM;
-    const prof = [[0, 0.064], [0.12, 0.057], [0.15, 0.055], [0.16, 0.068], [0.24, 0.066], [0.26, 0.058]];
+    // sleeve (wide at the elbow pad, narrowing to the wrist, a little flare
+    // at its end), then the glove's padded cuff, flared and taller
+    const prof = [[0, 0.084], [0.04, 0.08], [0.1, 0.072], [0.14, 0.066], [0.152, 0.07], [0.158, 0.064],
+      [0.162, 0.074], [0.2, 0.079], [0.238, 0.08], [0.255, 0.064]];
     const parts = latheBands(prof, [
-      [0, 0.02, P],
-      [0.02, 0.055, S],          // sleeve stripes, near the elbow like real jerseys
-      [0.055, 0.067, A],
-      [0.067, 0.1, S],
-      [0.1, 0.155, P],
-      [0.155, 0.235, G],         // the padded glove cuff
-      [0.235, 0.26, team.primary],
-    ], { segments: 12 });
-    // the glove: a rounded padded fist with the thumb side a little bigger
-    parts.push({ geo: new THREE.SphereGeometry(0.066, 12, 10), color: G, pos: [0, L, 0], scale: [1.0, 1.25, 0.9], shine: 0.4 });
-    parts.push({ geo: new THREE.SphereGeometry(0.03, 8, 6), color: G, pos: [0.045, L - 0.02, 0], shine: 0.4 });
+      [0, 0.025, P],
+      [0.025, 0.06, S],          // sleeve stripes, near the elbow like real jerseys
+      [0.06, 0.072, A],
+      [0.072, 0.1, S],
+      [0.1, 0.158, P],
+      [0.158, 0.238, G],         // the padded glove cuff
+      [0.238, 0.255, shadeHex(G, 0.8)],
+    ], { segments: 14 });
+    // the glove: a padded fist (back of the hand), fingers rolled under, and the thumb
+    parts.push({ geo: new THREE.SphereGeometry(0.066, 12, 10), color: G, pos: [0, L - 0.005, 0], scale: [1.05, 1.2, 0.92], shine: 0.4 });
+    parts.push({ geo: new THREE.CapsuleGeometry(0.032, 0.06, 3, 10), color: shadeHex(G, 0.85), pos: [0.03, L + 0.035, 0], rot: [Math.PI / 2, 0, 0], shine: 0.35 });
+    parts.push({ geo: new THREE.SphereGeometry(0.03, 8, 6), color: G, pos: [0.05, L - 0.02, 0], shine: 0.4 });
     return parts;
   });
   return { upper: upper, fore: fore };
@@ -804,14 +814,28 @@ function goalieLegGeometries(team) {
     ];
   });
   const pad = teamGeometry(team, 'gpad', function () {
+    const W = '#f4f4f4';
+    const P = team.primary;
+    const S = stripeColor(team);
     const parts = [
-      // the big leg pad: a squashed pill, with rolled edges (outer rolls)
-      pill(0.12, 0.4, '#f4f4f4', [0.085, -0.31, 0], null, [0.8, 1, 1.2], 0.35),
-      pill(0.035, 0.46, '#e8eaec', [0.12, -0.31, -0.13], null, [1, 1, 1], 0.35),
-      pill(0.035, 0.46, '#e8eaec', [0.12, -0.31, 0.13], null, [1, 1, 1], 0.35),
-      // team-colour panels on the pad
-      { geo: new THREE.BoxGeometry(0.03, 0.08, 0.24), color: team.primary, pos: [0.185, -0.18, 0] },
-      { geo: new THREE.BoxGeometry(0.03, 0.05, 0.24), color: stripeColor(team), pos: [0.185, -0.42, 0] },
+      // the leg pad: a tall flat block with a crisp face toward the shooter...
+      { geo: new THREE.BoxGeometry(0.1, 0.6, 0.235), color: W, pos: [0.085, -0.31, 0], shine: 0.35 },
+      { geo: new THREE.BoxGeometry(0.022, 0.58, 0.215), color: '#f8f8f8', pos: [0.142, -0.315, 0], shine: 0.4 },
+      // ...rolled outer edges...
+      pill(0.036, 0.52, '#e9ebed', [0.115, -0.31, -0.125], null, [1, 1, 1], 0.35),
+      pill(0.036, 0.52, '#e9ebed', [0.115, -0.31, 0.125], null, [1, 1, 1], 0.35),
+      // ...stitched channels down the face...
+      { geo: new THREE.BoxGeometry(0.006, 0.5, 0.008), color: '#cdd2d6', pos: [0.154, -0.33, -0.05] },
+      { geo: new THREE.BoxGeometry(0.006, 0.5, 0.008), color: '#cdd2d6', pos: [0.154, -0.33, 0.05] },
+      // ...team-colour panels...
+      { geo: new THREE.BoxGeometry(0.012, 0.075, 0.2), color: P, pos: [0.156, -0.16, 0] },
+      { geo: new THREE.BoxGeometry(0.012, 0.04, 0.2), color: S, pos: [0.156, -0.46, 0] },
+      // ...the knee stack (three padded rolls over the knee)...
+      pill(0.042, 0.15, P, [0.125, 0.035, 0], [Math.PI / 2, 0, 0], [1, 1, 1], 0.35),
+      pill(0.04, 0.14, W, [0.13, -0.025, 0], [Math.PI / 2, 0, 0], [1, 1, 1], 0.35),
+      pill(0.038, 0.14, S, [0.135, -0.08, 0], [Math.PI / 2, 0, 0], [1, 1, 1], 0.35),
+      // ...and the toe bridge over the skate
+      pill(0.05, 0.16, W, [0.125, -0.625, 0], [Math.PI / 2, 0, 0], [1.1, 0.9, 1], 0.35),
       // the skate under it
       pill(0.05, 0.18, SKATE_BOOT, [0.04, -0.63, 0], [0, 0, Math.PI / 2], [1.1, 1, 0.9], 0.5),
       { geo: new THREE.BoxGeometry(0.3, 0.016, 0.006), color: SKATE_STEEL, pos: [0.04, -0.69, 0], shine: 1 },
@@ -847,20 +871,32 @@ function buildGoalieModel(team, player, cell) {
     const parts = latheBands(GOALIE_TORSO_PROFILE, [
       [-0.1, 0.0, P], [0.0, 0.06, S], [0.06, 0.08, team.accent], [0.08, 0.62, P], [0.62, 0.65, S],
     ], { scale: [MODEL.FRONT_BACK * 1.05, 1, 1], segments: 20 });
-    // big padded shoulders and arms reaching forward to the blocker and glove
+    // the chest protector under the jersey: a broad, flat-fronted chest
+    parts.push({ geo: new THREE.SphereGeometry(0.3, 18, 12), color: P, pos: [0.05, 0.36, 0], scale: [0.62, 0.78, 1.12] });
+    // big padded shoulders (floaters) and sleeves over the arm pads, reaching
+    // forward to the blocker and glove, with sleeve stripes at the elbows
     for (const side of [-1, 1]) {
-      parts.push({ geo: new THREE.SphereGeometry(0.17, 14, 10), color: P, pos: [0, 0.5, side * 0.31], scale: [1, 0.8, 0.95] });
+      parts.push({ geo: new THREE.SphereGeometry(0.17, 14, 10), color: P, pos: [0, 0.5, side * 0.31], scale: [1.05, 0.78, 0.95] });
     }
-    parts.push(tubePart([0, 0.46, 0.33], [0.3, 0.22, 0.43], 0.085, P, 10));
-    parts.push(tubePart([0, 0.46, -0.33], [0.3, 0.28, -0.45], 0.085, P, 10));
-    parts.push({ geo: new THREE.SphereGeometry(0.08, 10, 8), color: S, pos: [0.15, 0.34, 0.39] });
-    parts.push({ geo: new THREE.SphereGeometry(0.08, 10, 8), color: S, pos: [0.15, 0.37, -0.39] });
-    // Blocker (right hand, +z): a padded board
-    parts.push(pill(0.06, 0.24, '#f4f4f4', [0.37, 0.22, 0.48], null, [0.7, 1, 1.7], 0.35));
-    parts.push({ geo: new THREE.BoxGeometry(0.05, 0.06, 0.2), color: P, pos: [0.4, 0.3, 0.48] });
-    // Catching glove (left hand, -z): a round pocket with a cuff
-    parts.push({ geo: new THREE.SphereGeometry(0.17, 16, 12), color: '#f4f4f4', pos: [0.35, 0.3, -0.5], scale: [0.55, 1, 1], shine: 0.35 });
-    parts.push({ geo: new THREE.CylinderGeometry(0.1, 0.1, 0.1, 12), color: S, pos: [0.33, 0.3, -0.5], rot: [0, 0, Math.PI / 2] });
+    parts.push(tubePart([0, 0.46, 0.33], [0.3, 0.22, 0.43], 0.1, P, 12));
+    parts.push(tubePart([0, 0.46, -0.33], [0.3, 0.28, -0.45], 0.1, P, 12));
+    parts.push({ geo: new THREE.SphereGeometry(0.095, 12, 8), color: S, pos: [0.15, 0.34, 0.39] });
+    parts.push({ geo: new THREE.SphereGeometry(0.095, 12, 8), color: S, pos: [0.15, 0.37, -0.39] });
+    // Blocker (right hand, +z): a flat padded board facing the shooter,
+    // with a team-colour panel, and the padded hand behind it
+    parts.push({ geo: new THREE.BoxGeometry(0.05, 0.37, 0.205), color: '#f4f4f4', pos: [0.38, 0.23, 0.49], shine: 0.35 });
+    parts.push(pill(0.022, 0.33, '#e6e8ea', [0.385, 0.23, 0.595], null, [1, 1, 1], 0.35));
+    parts.push({ geo: new THREE.BoxGeometry(0.054, 0.11, 0.185), color: P, pos: [0.382, 0.33, 0.49] });
+    parts.push({ geo: new THREE.BoxGeometry(0.054, 0.03, 0.185), color: S, pos: [0.382, 0.12, 0.49] });
+    parts.push(pill(0.055, 0.1, pantsColor(team), [0.32, 0.22, 0.45], null, [1, 1, 1], 0.3));
+    // Catching glove (left hand, -z): a big round trapper facing the
+    // shooter: rolled rim, a pocket with a T of lacing, and a cuff
+    parts.push({ geo: new THREE.CylinderGeometry(0.155, 0.15, 0.07, 18), color: '#f4f4f4', pos: [0.35, 0.31, -0.5], rot: [0, 0, Math.PI / 2], scale: [1.15, 1, 1], shine: 0.35 });
+    parts.push({ geo: new THREE.TorusGeometry(0.15, 0.03, 6, 22), color: '#eceef0', pos: [0.39, 0.31, -0.5], rot: [0, Math.PI / 2, 0], scale: [1.15, 1, 1], shine: 0.35 });
+    parts.push({ geo: new THREE.CylinderGeometry(0.095, 0.095, 0.02, 16), color: '#dfe3e6', pos: [0.392, 0.33, -0.5], rot: [0, 0, Math.PI / 2] });
+    parts.push({ geo: new THREE.BoxGeometry(0.008, 0.15, 0.01), color: '#b9bec2', pos: [0.401, 0.35, -0.5] });
+    parts.push({ geo: new THREE.BoxGeometry(0.008, 0.01, 0.11), color: '#b9bec2', pos: [0.401, 0.425, -0.5] });
+    parts.push({ geo: new THREE.CylinderGeometry(0.1, 0.1, 0.1, 12), color: S, pos: [0.29, 0.3, -0.5], rot: [0, 0, Math.PI / 2] });
     return parts;
   })));
   torso.add(makePlate('goalie', cell));
