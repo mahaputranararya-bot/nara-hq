@@ -8,43 +8,58 @@
 //    save, goal). It never changes the game.
 //
 //    SKATERS
-//      - Skating stride: legs push out to the side and back, one after
-//        the other. Faster = longer strides AND quicker strides, and a
-//        deeper forward lean. Not pushing = a gliding pose (legs
-//        together, knees bent).
-//      - Leaning into turns, and a hockey stop: when the blades dig in
-//        (skater.skid, the same number that makes the ice spray), the
-//        body leans back against the slide and the knees bend deep.
-//      - Shot: while charging, the stick winds up back and up (more
-//        power = bigger wind-up) and the body twists; on the shot it
-//        swings through the puck and follows through high.
-//      - Pass: a short sweep of the stick.
-//      - Carrying the puck: small side-to-side stickhandling.
-//      - Goal: the scorer throws his arms and stick up; teammates raise
-//        theirs too (the game logic skates them over to the scorer).
+//      - Hockey stance: knees bent, body leaning forward, deeper and
+//        lower the faster you go.
+//      - Skating stride: each leg pushes out to the side and back, then
+//        comes back under the body. Faster = longer AND quicker strides.
+//        The skates stay flat on the ice (the ankles bend).
+//      - Arm swing: at speed without the puck, the bottom hand lets go
+//        of the stick and swings with the stride, like real players.
+//      - Turning: the body leans into the turn and the outside leg
+//        CROSSES OVER the inside one (crossovers). Not pushing = a glide.
+//      - Hockey stop: the body leans back against the slide, knees deep.
+//      - The STICK FOLLOWS THE PUCK: when carrying it, the blade stays on
+//        the puck and stickhandles it side to side (players.js moves the
+//        drawn puck with it); a loose puck nearby, the stick reaches.
+//      - Shot: wind-up (more charge = bigger, the body coils and the
+//        weight goes to the back leg), then a swing through the puck and
+//        a follow-through that goes higher with more power.
+//      - Pass: a short sweep. Goal: three different celebrations for the
+//        scorer (arms up and jump, fist pump, one-knee slide); teammates
+//        raise their sticks; the other team's heads drop.
 //    GOALIES
 //      - Ready crouch; side-steps (shuffle) when sliding across the net.
 //      - Butterfly: knees drop to the ice and the pads flare out when a
 //        shot comes and on saves.
+//
+//    ARMS are two parts (upper arm, forearm). Each frame the hand's spot
+//    is decided (on the stick, or swinging free) and the elbow is placed
+//    so both parts keep their length ("two-bone IK"), elbows pointing
+//    out and down.
 //
 //    Animations use the real time between frames (dt), because they are
 //    only for the looks. Paused = frozen.
 //
 //  Provides: ANIM (tuning), animateSkater, animateGoalie, resetAnimations
 //  Needs:    THREE, MODEL (models.js), players3d (players.js), game,
-//            CONFIG, clamp, lerp, NHL.events
+//            CONFIG, clamp, lerp, wrapAngle, NHL.events
 // =====================================================================
 
 'use strict';
 
 const ANIM = {
   STRIDE_SHORT: 3.0,    // metres per full stride (left + right push) when skating slowly...
-  STRIDE_LONG: 7.0,     // ...and at top speed (so faster = longer AND quicker strides)
-  LEAN_SLOW: 0.12,      // forward lean (radians) standing still...
-  LEAN_FAST: 0.55,      // ...and at top speed
-  SHOT_TIME: 0.38,      // seconds for the swing through and follow-through
+  STRIDE_LONG: 7.5,     // ...and at top speed (so faster = longer AND quicker strides)
+  LEAN_SLOW: 0.25,      // forward lean of the upper body (radians) standing still...
+  LEAN_FAST: 0.62,      // ...and at top speed
+  KNEE_SLOW: 0.45,      // how far the thighs come forward (radians), slow...
+  KNEE_FAST: 0.72,      // ...and at top speed (a deep hockey stance)
+  FREE_ARM_SPEED: 0.55, // share of top speed where the bottom hand leaves the stick (no puck)
+  CROSSOVER_TURN: 1.4,  // turning faster than this (radians per second) = crossovers
+  SHOT_TIME: 0.4,       // seconds for the swing through and follow-through
   PASS_TIME: 0.26,
   BUTTERFLY_TIME: 0.7,  // how long a goalie stays down after a shot or save
+  HANDLE: 0.16,         // how far the puck moves side to side when stickhandling (metres)
 };
 
 // Small helpers --------------------------------------------------------
@@ -59,10 +74,11 @@ function smoothStep(t) {
 function animState(shape) {
   if (!shape.userData.anim) {
     shape.userData.anim = {
-      phase: 0, stride: 0, lean: 0.2, roll: 0, stop: 0, crouch: 0.4,
-      swing: 0, lift: 0.1, raise: 0, twist: 0,
+      phase: 0, stride: 0, lean: 0.3, roll: 0, stop: 0, crouch: 0.45,
+      swing: 0, lift: 0.1, raise: 0, twist: 0, pump: 0,
       shotT: -1, shotPower: 0, windAtShot: 0, passT: -1,
       butterfly: 0, butterflyT: 0, shuffle: 0, celebrate: 0,
+      lastFacing: null, turnRate: 0, cross: 0, freeArm: 0, handle: 0, coil: 0, kneel: 0,
     };
   }
   return shape.userData.anim;
@@ -76,18 +92,24 @@ function resetAnimations() {
 //  LEGS (used by skaters and goalies)
 // ---------------------------------------------------------------------
 // thighAngle: forward bend of the thigh; kneeBend: how much the shin folds
-// back; out: how far the leg swings out to the side. Returns how far
-// below the hip joint the foot ends up (to keep the skates on the ice).
-function poseLeg(leg, side, thighAngle, kneeBend, out, thighLen, shinLen) {
+// back; out: how far the leg swings out to the side (negative = crossing
+// under the body). Returns how far below the hip joint the foot ends up
+// (to keep the skates on the ice). The ankle keeps the skate flat.
+function poseLeg(leg, side, thighAngle, kneeBend, out, thighLen, shinLen, edge) {
   leg.rotation.set(side * -out, 0, thighAngle);   // (side -1 = left: out is toward -z)
   leg.userData.knee.rotation.set(0, 0, -kneeBend);
+  if (leg.userData.ankle) {
+    // flat on the ice: undo the thigh + shin angles (and most of the side swing,
+    // leaving a little edge: blades dig in on their inside edge when pushing)
+    leg.userData.ankle.rotation.set(side * out * (1 - (edge || 0)), 0, kneeBend - thighAngle);
+  }
   const drop = thighLen * Math.cos(thighAngle) + shinLen * Math.cos(thighAngle - kneeBend);
   return drop * Math.cos(out);
 }
 
-// Stretch an arm tube from a shoulder to a hand (both in the "turn" group's space)
+// Point an arm part (built along +y) from one joint to the next
 const armTemp = { up: null, dir: null };
-function stretchArm(arm, from, to) {
+function aimPart(part, from, to, length) {
   if (!armTemp.up) {
     armTemp.up = new THREE.Vector3(0, 1, 0);
     armTemp.dir = new THREE.Vector3();
@@ -96,9 +118,37 @@ function stretchArm(arm, from, to) {
   const len = armTemp.dir.length();
   if (len < 0.001) return;
   armTemp.dir.divideScalar(len);
-  arm.position.copy(from);
-  arm.quaternion.setFromUnitVectors(armTemp.up, armTemp.dir);
-  arm.scale.set(1, len, 1);
+  part.position.copy(from);
+  part.quaternion.setFromUnitVectors(armTemp.up, armTemp.dir);
+  part.scale.set(1, Math.max(1, len / length), 1);   // only stretches if the hand is out of reach
+}
+
+// TWO-BONE IK: put the elbow so the upper arm and forearm keep their
+// lengths and the hand reaches its spot. pole = which way the elbow points.
+const ikTemp = { d: null, p: null, e: null };
+function solveArm(arm, shoulder, hand, pole) {
+  if (!ikTemp.d) {
+    ikTemp.d = new THREE.Vector3();
+    ikTemp.p = new THREE.Vector3();
+    ikTemp.e = new THREE.Vector3();
+  }
+  const a = MODEL.UPPER_ARM;
+  const b = MODEL.FOREARM;
+  ikTemp.d.subVectors(hand, shoulder);
+  let dist = ikTemp.d.length();
+  if (dist < 0.001) return;
+  ikTemp.d.divideScalar(dist);
+  const reach = clamp(dist, Math.abs(a - b) + 0.02, a + b - 0.001);
+  // How far along shoulder->hand the elbow sits, and how far out
+  const along = (a * a + reach * reach - b * b) / (2 * reach);
+  const out = Math.sqrt(Math.max(0, a * a - along * along));
+  // The elbow's direction: the pole, minus its part along the arm line
+  ikTemp.p.copy(pole).addScaledVector(ikTemp.d, -pole.dot(ikTemp.d));
+  if (ikTemp.p.lengthSq() < 1e-6) ikTemp.p.set(0, -1, 0);
+  ikTemp.p.normalize();
+  ikTemp.e.copy(shoulder).addScaledVector(ikTemp.d, along).addScaledVector(ikTemp.p, out);
+  aimPart(arm.upper, shoulder, ikTemp.e, a);
+  aimPart(arm.fore, ikTemp.e, hand, b);
 }
 
 // Points on the model that the arms connect (made once)
@@ -111,14 +161,25 @@ function makeRigPoints() {
   rigPoints.shoulderR = new THREE.Vector3(0, MODEL.SHOULDER_Y, MODEL.SHOULDER_Z);
   rigPoints.topHand = new THREE.Vector3(0, 0, 0);
   rigPoints.bottomHand = new THREE.Vector3((H[0] - T[0]) * b, (H[1] - T[1]) * b, (H[2] - T[2]) * b);
-  rigPoints.a = new THREE.Vector3();
-  rigPoints.b = new THREE.Vector3();
+  rigPoints.restBlade = Math.atan2(-((-0.06) - T[2]), (CONFIG.SKATER_RADIUS + CONFIG.STICK_REACH) - T[0]);
+  rigPoints.sL = new THREE.Vector3();
+  rigPoints.sR = new THREE.Vector3();
+  rigPoints.hL = new THREE.Vector3();
+  rigPoints.hR = new THREE.Vector3();
+  rigPoints.poleL = new THREE.Vector3(-0.35, -0.75, -0.8);
+  rigPoints.poleR = new THREE.Vector3(-0.35, -0.75, 0.8);
   rigPoints.ready = true;
 }
 
 // A point on the torso, in the "turn" group's space
 function torsoPointInTurn(rig, local, out) {
   return out.copy(local).applyMatrix4(rig.torso.matrix).applyMatrix4(rig.hips.matrix);
+}
+
+// The kind of celebration a scorer does (from his number: always the same for him)
+function celebrationKind(s) {
+  const n = s && s.player ? Number(s.player.number) || 0 : 0;
+  return n % 3;   // 0 = arms up + jump, 1 = fist pump, 2 = one-knee slide
 }
 
 // ---------------------------------------------------------------------
@@ -137,85 +198,182 @@ function animateSkater(shape, s, dt) {
   const pushing = Math.hypot(s.moveX, s.moveY) > 0.1 && speed > 0.4;
   const phaseGoal = game.phase === 'goal';
   const scoringTeam = phaseGoal && s.team === game.lastGoalTeam;
+  const isScorer = scoringTeam && s === game.lastScorer;
+  const carrying = game.puck && game.puck.carrier === s;
+
+  // --- How fast is he turning? (radians per second, + = to his right) ---
+  if (A.lastFacing === null || dt <= 0) A.lastFacing = s.facing;
+  const turn = dt > 0 ? wrapAngle(s.facing - A.lastFacing) / dt : 0;
+  A.lastFacing = s.facing;
+  A.turnRate = approach(A.turnRate, clamp(turn, -6, 6), 10, dt);
 
   // --- Stride: how big, how fast ---
-  A.stride = approach(A.stride, pushing ? clamp(0.45 + k * 0.7, 0, 1) : 0, 5, dt);
+  A.stride = approach(A.stride, pushing ? clamp(0.5 + k * 0.6, 0, 1) : 0, 5, dt);
   const strideLen = lerp(ANIM.STRIDE_SHORT, ANIM.STRIDE_LONG, k);
-  A.phase += (Math.max(speed, 1.2) / strideLen) * Math.PI * 2 * dt * (pushing ? 1 : 0.25);
-  const pushL = Math.max(0, Math.sin(A.phase));
-  const pushR = Math.max(0, -Math.sin(A.phase));
+  A.phase += (Math.max(speed, 1.2) / strideLen) * Math.PI * 2 * dt * (pushing ? 1 : 0.2);
+  const sinP = Math.sin(A.phase);
+  const pushL = Math.max(0, sinP);
+  const pushR = Math.max(0, -sinP);
 
-  // --- Hockey stop and turns: lean against the slide ---
+  // --- Crossovers when turning hard at speed ---
+  const crossWanted = pushing && k > 0.25 && Math.abs(A.turnRate) > ANIM.CROSSOVER_TURN ? 1 : 0;
+  A.cross = approach(A.cross, crossWanted, 6, dt);
+  const outsideLeg = A.turnRate > 0 ? -1 : 1;   // turning right: the left leg crosses over
+
+  // --- Hockey stop, and leaning into turns ---
   A.stop = approach(A.stop, clamp(s.skid / 1.5, 0, 1), 10, dt);
-  A.roll = approach(A.roll, -clamp(side * 0.08, -0.55, 0.55) * (0.5 + A.stop), 8, dt);
+  const bank = clamp(speed * A.turnRate / 9.8, -0.5, 0.5) * 0.75;   // lean into the turn (+ = to the right)
+  const stopLean = -clamp(side * 0.08, -0.55, 0.55) * (0.4 + A.stop);
+  A.roll = approach(A.roll, bank * (1 - A.stop) + stopLean, 7, dt);
 
-  // --- Crouch and forward lean ---
-  let lean = lerp(ANIM.LEAN_SLOW, ANIM.LEAN_FAST, k) * (pushing ? 1 : 0.75) + (s.charging ? 0.15 : 0);
-  let crouch = lerp(0.3, 0.55, k) + A.stop * 0.35 + (s.charging ? 0.15 : 0);
+  // --- Stance: thighs forward, upper body leaning, deeper with speed ---
+  let lean = lerp(ANIM.LEAN_SLOW, ANIM.LEAN_FAST, k) * (pushing ? 1 : 0.8) + (s.charging ? 0.12 : 0);
+  let crouch = lerp(ANIM.KNEE_SLOW, ANIM.KNEE_FAST, k) * (pushing ? 1 : 0.92) + A.stop * 0.3 + (s.charging ? 0.12 : 0);
   if (phaseGoal && !scoringTeam) lean += 0.25;          // heads down after a goal against
-  A.lean = approach(A.lean, lean - A.stop * 0.25, 6, dt);
-  A.crouch = approach(A.crouch, crouch, 6, dt);
+
+  // --- Celebration ---
+  const kind = celebrationKind(game.lastScorer);
+  const celebrateTarget = !scoringTeam ? 0 : (isScorer ? 1 : 0.55);
+  A.celebrate = approach(A.celebrate, celebrateTarget, 6, dt);
+  const upright = A.celebrate;
+  const kneelWanted = isScorer && kind === 2 ? 1 : 0;
+  A.kneel = approach(A.kneel, kneelWanted, 5, dt);
+  A.lean = approach(A.lean, (lean - A.stop * 0.3) * (1 - upright * 0.75) - (isScorer && kind === 1 ? 0.2 * upright : 0), 6, dt);
+  A.crouch = approach(A.crouch, crouch * (1 - upright * 0.5), 6, dt);
 
   // --- Legs (and keep the lower skate on the ice) ---
   const amp = A.stride;
   const legPose = function (leg, sideSign, push, other) {
-    const thigh = A.crouch - amp * push * 0.35 + amp * other * 0.25;
-    const knee = A.crouch * 1.7 - amp * push * 0.55;
-    const out = amp * push * 0.55 + 0.04 + A.stop * 0.12;
-    return poseLeg(leg, sideSign, thigh, Math.max(0.05, knee), out, MODEL.THIGH, MODEL.SHIN);
+    // push: the leg drives out to the side and back, straightening;
+    // other > 0: the leg is recovering, coming back under the body
+    let thigh = A.crouch - amp * push * 0.5 + amp * other * 0.22;
+    let knee = A.crouch * 1.75 - amp * push * 0.75 + amp * other * 0.25;
+    let out = amp * push * 0.5 + 0.05 + A.stop * 0.16;
+    if (A.cross > 0.01 && sideSign === outsideLeg) {
+      // crossover: during its recovery the outside leg swings across in front
+      out -= A.cross * other * 0.42;
+      thigh += A.cross * other * 0.15;
+    }
+    if (A.cross > 0.01 && sideSign !== outsideLeg) {
+      // the inside leg pushes UNDER the body toward the outside
+      out -= A.cross * push * 0.6;
+    }
+    if (!pushing && speed > 2) {
+      // glide: one skate a little ahead of the other
+      thigh += sideSign * 0.06;
+    }
+    // one-knee celebration slide: the left knee goes down to the ice
+    if (A.kneel > 0.01) {
+      if (sideSign < 0) {
+        thigh = lerp(thigh, -0.15, A.kneel);
+        knee = lerp(knee, 1.45, A.kneel);
+      } else {
+        thigh = lerp(thigh, 1.45, A.kneel);
+        knee = lerp(knee, 1.55, A.kneel);
+      }
+      out = lerp(out, 0.08, A.kneel);
+    }
+    return poseLeg(leg, sideSign, thigh, Math.max(0.05, knee), out, MODEL.THIGH, MODEL.SHIN, push * 0.35);
   };
   const dropL = legPose(rig.legL, -1, pushL, pushR);
   const dropR = legPose(rig.legR, 1, pushR, pushL);
-  rig.hips.position.y = Math.max(dropL, dropR) + MODEL.ANKLE_Y;
-
-  // --- Celebration ---
-  const celebrateTarget = !scoringTeam ? 0 : (s === game.lastScorer ? 1 : 0.55);
-  A.celebrate = approach(A.celebrate, celebrateTarget, 6, dt);
+  // Kneeling: the hips sit on the kneeling leg's knee (lower than the foot)
+  const kneelDrop = A.kneel > 0.01 ? lerp(Math.max(dropL, dropR), MODEL.THIGH * 0.95, A.kneel) : Math.max(dropL, dropR);
+  rig.hips.position.y = kneelDrop + MODEL.ANKLE_Y * (1 - A.kneel * 0.8);
+  // The hips sway a little over the pushing leg
+  rig.hips.position.z = amp * 0.05 * sinP * -1;
 
   // --- Stick and twist ---
-  updateStickPose(A, s, dt);
+  updateStickPose(A, s, dt, carrying, k, pushing, kind, isScorer);
   rig.stick.rotation.order = 'YXZ';
   rig.stick.rotation.set(0, A.swing, A.lift);
   const T = MODEL.STICK_PIVOT;
-  rig.stick.position.set(T[0] - A.raise * 0.15, T[1] + A.raise * 0.75, T[2] - A.raise * 0.1);
+  const pump = A.pump;
+  rig.stick.position.set(T[0] - A.raise * 0.15 + pump * 0.05, T[1] + A.raise * 0.75 + pump * 0.25, T[2] - A.raise * 0.1);
 
-  // Body: turn (facing) + roll; torso leans and twists
+  // Body: turn (facing) + roll; torso leans and twists against the stride
   rig.turn.rotation.order = 'YXZ';
   rig.turn.rotation.x = A.roll;
-  const upright = A.celebrate;
-  rig.torso.rotation.set(0, A.twist + amp * 0.12 * Math.sin(A.phase), -A.lean * (1 - upright * 0.8));
-  rig.head.rotation.set(0, 0, A.lean * 0.6 * (1 - upright));   // keep looking ahead
-  shape.position.y = upright > 0.5 && s === game.lastScorer ? Math.abs(Math.sin(game.time * 7)) * 0.12 : 0;
+  rig.torso.rotation.set(0, A.twist + A.coil + amp * 0.14 * sinP, -A.lean);
+  rig.head.rotation.set(0, -A.twist * 0.5, A.lean * 0.7 * (1 - upright * 0.6) - upright * 0.15);   // keep looking ahead
+  shape.position.y = upright > 0.5 && isScorer && kind === 0 ? Math.abs(Math.sin(game.time * 7)) * 0.12 : 0;
 
-  // --- Arms: from the shoulders to the hands on the stick ---
+  // --- Arms: from the shoulders to the hands ---
   rig.hips.updateMatrix();
   rig.torso.updateMatrix();
   rig.stick.updateMatrix();
-  const shoulderL = torsoPointInTurn(rig, rigPoints.shoulderL, rigPoints.a);
-  const handL = rigPoints.b.copy(rigPoints.bottomHand).applyMatrix4(rig.stick.matrix);
-  stretchArm(rig.armL, shoulderL, handL);
-  const shoulderR = torsoPointInTurn(rig, rigPoints.shoulderR, rigPoints.a);
-  const handR = rigPoints.b.copy(rigPoints.topHand).applyMatrix4(rig.stick.matrix);
-  stretchArm(rig.armR, shoulderR, handR);
+  const shoulderL = torsoPointInTurn(rig, rigPoints.shoulderL, rigPoints.sL);
+  const shoulderR = torsoPointInTurn(rig, rigPoints.shoulderR, rigPoints.sR);
+  // Top hand (right) always holds the stick
+  const handR = rigPoints.hR.copy(rigPoints.topHand).applyMatrix4(rig.stick.matrix);
+  // Bottom hand (left): on the stick, or swinging free with the stride
+  const handL = rigPoints.hL.copy(rigPoints.bottomHand).applyMatrix4(rig.stick.matrix);
+  if (A.freeArm > 0.01) {
+    const swingFwd = -sinP * 0.3 * amp;   // opposite to the left leg
+    const fx0 = shoulderL.x + 0.1 + swingFwd;
+    const fy0 = shoulderL.y - 0.48 + Math.abs(swingFwd) * 0.35;
+    const fz0 = shoulderL.z - 0.12;
+    handL.set(lerp(handL.x, fx0, A.freeArm), lerp(handL.y, fy0, A.freeArm), lerp(handL.z, fz0, A.freeArm));
+  }
+  if (isScorer && kind === 1 && upright > 0.1) {
+    // fist pump with the free (left) hand
+    const up = 0.5 + 0.5 * Math.sin(game.time * 11);
+    handL.set(lerp(handL.x, shoulderL.x + 0.15, upright), lerp(handL.y, shoulderL.y + 0.15 + up * 0.3, upright), lerp(handL.z, shoulderL.z - 0.15, upright));
+  }
+  solveArm(rig.armL, shoulderL, handL, rigPoints.poleL);
+  solveArm(rig.armR, shoulderR, handR, rigPoints.poleR);
 }
 
-// The stick: wind-up, shot swing, pass, stickhandling, celebration
-function updateStickPose(A, s, dt) {
-  let swing = 0.05 + A.stride * 0.15 * Math.sin(A.phase);   // a little sway with the stride
+// The stick: follows the puck, wind-up, shot swing, pass, celebration
+function updateStickPose(A, s, dt, carrying, k, pushing, kind, isScorer) {
+  let swing = 0.05 + A.stride * 0.12 * Math.sin(A.phase);   // a little sway with the stride
   let lift = 0.06;
   let twist = 0;
   let raise = 0;
+  let coil = 0;
+  let pump = 0;
   let rate = 14;
-  if (game.puck && game.puck.carrier === s && !s.charging) {
-    swing = 0.12 * Math.sin(game.time * 9);                // stickhandling
+  let free = !carrying && !s.charging && pushing && k > ANIM.FREE_ARM_SPEED ? 1 : 0;
+  let handle = 0;
+  const puck = game.puck;
+  if (carrying && !s.charging) {
+    // Stickhandling: the puck goes side to side; the blade stays on it
+    const own = s.player ? (Number(s.player.number) || 0) * 0.7 : 0;   // everyone at his own rhythm
+    handle = ANIM.HANDLE * Math.sin(game.time * 8.5 + own);
+    const reach = CONFIG.SKATER_RADIUS + CONFIG.STICK_REACH;
+    const T = MODEL.STICK_PIVOT;
+    const toPuck = Math.atan2(-(handle - T[2]), reach - T[0]);
+    swing = toPuck - rigPoints.restBlade;
+    lift = 0.04;
+  } else if (puck && !puck.carrier && !s.charging && game.phase === 'live') {
+    // A loose puck close in front: reach for it with the stick
+    const dx = puck.x - s.x;
+    const dy = puck.y - s.y;
+    const dist = Math.hypot(dx, dy);
+    if (dist < 2.6) {
+      const ahead = dx * Math.cos(s.facing) + dy * Math.sin(s.facing);
+      const right = -dx * Math.sin(s.facing) + dy * Math.cos(s.facing);
+      if (ahead > 0.3) {
+        const T = MODEL.STICK_PIVOT;
+        const want = clamp(Math.atan2(-(right - T[2]), ahead - T[0]) - rigPoints.restBlade, -0.9, 0.9);
+        const w = smoothStep((2.6 - dist) / 1.4);
+        swing = lerp(swing, want, w);
+        lift = lerp(lift, 0.02, w);
+        free = 0;
+      }
+    }
   }
+  A.handle = approach(A.handle, handle, 20, dt);
   if (s.charging) {
-    // Wind-up: back to the left side and up. More charge = bigger wind-up.
+    // Wind-up: back to the left side and up. More charge = bigger wind-up;
+    // the upper body coils and the weight goes onto the back leg.
     const w = clamp(s.charge, 0, 1);
-    swing = 0.3 + w * 1.7;
-    lift = 0.2 + w * 1.05;
-    twist = 0.15 + w * 0.45;
+    swing = 0.35 + w * 1.75;
+    lift = 0.2 + w * 1.1;
+    twist = 0.2 + w * 0.5;
+    coil = 0.15 * w;
     rate = 10;
+    free = 0;
   }
   if (A.shotT >= 0) {
     // Swing through the puck, then follow through high on the right
@@ -225,38 +383,62 @@ function updateStickPose(A, s, dt) {
     const w = A.windAtShot;
     if (t < 0.3) {
       const u = smoothStep(t / 0.3);
-      swing = lerp(0.3 + w * 1.7, 0, u);
-      lift = lerp(0.2 + w * 1.05, 0.04, u);
-      twist = lerp(0.15 + w * 0.45, 0, u);
+      swing = lerp(0.35 + w * 1.75, 0, u);
+      lift = lerp(0.2 + w * 1.1, 0.03, u);
+      twist = lerp(0.2 + w * 0.5, 0, u);
+      coil = lerp(0.15 * w, 0, u);
     } else {
       const u = smoothStep((t - 0.3) / 0.7);
-      swing = lerp(0, -0.7 - p * 0.6, u);
-      lift = lerp(0.04, 0.35 + p * 0.95, u);
-      twist = lerp(0, -0.25 - p * 0.2, u);
+      swing = lerp(0, -0.8 - p * 0.6, u);
+      lift = lerp(0.03, 0.4 + p * 1.0, u);
+      twist = lerp(0, -0.35 - p * 0.25, u);
+      coil = lerp(0, -0.12 - p * 0.1, u);
     }
     rate = 60;
+    free = 0;
     if (t >= 1.25) A.shotT = -1;
   } else if (A.passT >= 0) {
     A.passT += dt;
     const u = smoothStep(A.passT / ANIM.PASS_TIME);
     swing = lerp(0.55, -0.45, u);
     lift = lerp(0.12, 0.3, u);
-    twist = lerp(0.15, -0.12, u);
+    twist = lerp(0.15, -0.15, u);
     rate = 60;
+    free = 0;
     if (A.passT >= ANIM.PASS_TIME * 1.4) A.passT = -1;
   }
   if (A.celebrate > 0.05) {
-    // Arms up! (the stick goes up over the head)
-    swing = lerp(swing, -0.4, A.celebrate);
-    lift = lerp(lift, 2.4, A.celebrate);
-    raise = A.celebrate;
+    if (isScorer && kind === 1) {
+      // Fist pump: stick held up high in the right hand, left fist pumping
+      swing = lerp(swing, -0.2, A.celebrate);
+      lift = lerp(lift, 2.0, A.celebrate);
+      raise = A.celebrate * 0.6;
+      pump = A.celebrate * (0.5 + 0.5 * Math.sin(game.time * 11)) * 0.4;
+      free = 1;
+    } else if (isScorer && kind === 2) {
+      // One-knee slide: stick pointed to the sky
+      swing = lerp(swing, -0.6, A.celebrate);
+      lift = lerp(lift, 2.5, A.celebrate);
+      raise = A.celebrate * 0.8;
+      free = 1;
+    } else {
+      // Arms up! (the stick goes up over the head)
+      swing = lerp(swing, -0.4, A.celebrate);
+      lift = lerp(lift, 2.4, A.celebrate);
+      raise = A.celebrate;
+      free = 0;
+    }
     twist = lerp(twist, 0, A.celebrate);
+    coil = 0;
     rate = 8;
   }
   A.swing = approach(A.swing, swing, rate, dt);
   A.lift = approach(A.lift, lift, rate, dt);
   A.twist = approach(A.twist, twist, rate * 0.7, dt);
+  A.coil = approach(A.coil, coil, rate * 0.7, dt);
   A.raise = approach(A.raise, raise, 8, dt);
+  A.pump = approach(A.pump, pump, 20, dt);
+  A.freeArm = approach(A.freeArm, free, free ? 4 : 12, dt);
 }
 
 // ---------------------------------------------------------------------

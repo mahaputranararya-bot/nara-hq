@@ -128,14 +128,16 @@ function makeBlobShadow(radius) {
 }
 
 // A skater model (models.js) with a soft shadow under it
-function makeSkater3d(team, player) {
-  const holder = buildSkaterModel(team, player);
+function makeSkater3d(team, player, cell) {
+  paintPlayerCell(cell, team, player);
+  const holder = buildSkaterModel(team, player, cell);
   holder.add(makeBlobShadow(0.55));
   return holder;
 }
 
-function makeGoalie3d(team, player) {
-  const holder = buildGoalieModel(team, player);
+function makeGoalie3d(team, player, cell) {
+  paintPlayerCell(cell, team, player);
+  const holder = buildGoalieModel(team, player, cell);
   holder.add(makeBlobShadow(0.7));
   return holder;
 }
@@ -216,13 +218,14 @@ function buildPlayers3d() {
   clearPlayers3d();
   const group = new THREE.Group();
   group.name = 'players';
-  players3d.skaters = game.skaters.map(function (s) {
-    const shape = makeSkater3d(teamOf(s), s.player);
+  // Each player gets one cell of the shared name/number picture (models.js)
+  players3d.skaters = game.skaters.map(function (s, i) {
+    const shape = makeSkater3d(teamOf(s), s.player, i);
     group.add(shape);
     return shape;
   });
-  players3d.goalies = game.goalies.map(function (g) {
-    const shape = makeGoalie3d(game.teams[g.team], g.player);
+  players3d.goalies = game.goalies.map(function (g, i) {
+    const shape = makeGoalie3d(game.teams[g.team], g.player, game.skaters.length + i);
     group.add(shape);
     return shape;
   });
@@ -259,8 +262,17 @@ function buildBatches(group) {
     const batch = new THREE.InstancedMesh(geo, mat, slots.length);
     batch.frustumCulled = false;   // the copies are all over the rink
     const blob = !!mat.userData.isBlob;
-    batch.castShadow = !blob;
+    batch.castShadow = !blob && !mat.userData.noShadow;
     batch.receiveShadow = !blob;
+    // Name plates: each copy reads its own player's cell of the picture
+    if (slots[0].userData.cell) {
+      const cells = new Float32Array(slots.length * 2);
+      slots.forEach(function (slot, i) {
+        cells[i * 2] = slot.userData.cell[0];
+        cells[i * 2 + 1] = slot.userData.cell[1];
+      });
+      geo.setAttribute('aCell', new THREE.InstancedBufferAttribute(cells, 2));
+    }
     batch.renderOrder = blob ? 1 : 0;
     group.add(batch);
     players3d.batches.push({ mesh: batch, slots: slots });
@@ -310,6 +322,17 @@ function updatePlayers3d(alpha, dt) {
   const puck = game.puck;
   const pp = blendedSim(puck, alpha);
   simTo3d(pp.x, pp.y, 0, players3d.puck.position);
+  // Stickhandling: a carried puck is DRAWN moving side to side with the
+  // blade (animate.js decides how far). Only the picture moves, not the game.
+  if (puck.carrier) {
+    const shape = players3d.skaters[game.skaters.indexOf(puck.carrier)];
+    const A = shape && shape.userData.anim;
+    if (A && A.handle) {
+      const f = blendedFacing3d(puck.carrier, alpha);
+      players3d.puck.position.x += -Math.sin(f) * A.handle;
+      players3d.puck.position.z += Math.cos(f) * A.handle;
+    }
+  }
 
   // The control ring follows your skater (hidden when nobody is controlled)
   const me = game.controlled;

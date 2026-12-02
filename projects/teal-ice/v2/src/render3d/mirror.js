@@ -122,7 +122,7 @@ function buildMirror3d() {
 function buildPlayerMirrors3d(batches, group) {
   clearPlayerMirrors3d();
   for (const b of batches) {
-    if (b.mesh.material.userData.isBlob) continue;
+    if (b.mesh.material.userData.isBlob || b.mesh.material.userData.noMirror) continue;
     const copy = new THREE.InstancedMesh(b.mesh.geometry, mirrorMaterial('colors'), b.slots.length);
     copy.instanceMatrix = b.mesh.instanceMatrix;     // the same positions as the real players
     copy.matrixAutoUpdate = false;
