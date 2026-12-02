@@ -77,7 +77,9 @@ const crowd3d = {
 // Colour channels say which part is which:
 //   red = shirt, green = skin, blue = hair (or cap), black = trousers.
 // "aPart": x = arm (-1 left, +1 right, 0 none), y = lap (stays seated).
-function makePersonGeometry() {
+// simple = true (LOW graphics): one band for the body and the head and
+// arms without elbows: about half the triangles (the LOW crowd sits still).
+function makePersonGeometry(simple) {
   const positions = [];
   const colors = [];
   const parts = [];
@@ -118,17 +120,28 @@ function makePersonGeometry() {
   const b0 = ring(0, 0, 0.42, 0.11, 0.16, SHIRT, [0, 0]);
   const b1 = ring(0, 0, 0.78, 0.125, 0.205, SHIRT, [0, 0]);
   const b2 = ring(0, 0, 0.9, 0.1, 0.15, SHIRT, [0, 0]);
-  band(b0, b1);
-  band(b1, b2);
-  cap(b2, 0.93, 0, 0, SHIRT, [0, 0]);
+  if (simple) {
+    band(b0, b1);
+    cap(b1, 0.93, 0, 0, SHIRT, [0, 0]);
+  } else {
+    band(b0, b1);
+    band(b1, b2);
+    cap(b2, 0.93, 0, 0, SHIRT, [0, 0]);
+  }
   // Head: chin -> cheeks -> hairline (skin), then the hair (or cap) on top
   const h0 = ring(0.01, 0, 0.93, 0.065, 0.06, SKIN, [0, 0]);
   const h1 = ring(0.015, 0, 1.03, 0.092, 0.085, SKIN, [0, 0]);
   const h2 = ring(0.01, 0, 1.12, 0.088, 0.083, SKIN, [0, 0]);
   const h2hair = ring(0.005, 0, 1.12, 0.09, 0.085, HAIR, [0, 0]);
-  band(h0, h1);
-  band(h1, h2);
-  cap(h2hair, 1.2, -0.01, 0, HAIR, [0, 0]);
+  if (simple) {
+    band(h0, h1);
+    const h1hair = ring(0.012, 0, 1.03, 0.094, 0.087, HAIR, [0, 0]);
+    cap(h1hair, 1.19, -0.01, 0, HAIR, [0, 0]);
+  } else {
+    band(h0, h1);
+    band(h1, h2);
+    cap(h2hair, 1.2, -0.01, 0, HAIR, [0, 0]);
+  }
   // Arms: from the shoulder down to the hand resting near the lap
   for (const side of [-1, 1]) {
     const z = side * 0.2;
@@ -147,8 +160,12 @@ function makePersonGeometry() {
         else index.push(a, b, c, a, c, d);
       }
     };
-    tri(elbow, top);
-    tri(wrist, elbowSkin);
+    if (simple) {
+      tri(wrist, top);
+    } else {
+      tri(elbow, top);
+      tri(wrist, elbowSkin);
+    }
   }
   // Lap: the thighs, sticking out toward the ice (top and front)
   const l = [vertex(0.0, 0.5, -0.16, PANTS, [0, 1]), vertex(0.0, 0.5, 0.16, PANTS, [0, 1]), vertex(0.4, 0.48, 0.15, PANTS, [0, 1]), vertex(0.4, 0.48, -0.15, PANTS, [0, 1]),
@@ -323,7 +340,7 @@ function buildCrowdMeshes() {
   clearCrowd();
   const level = gfx();
   if (!crowd3d.material) crowd3d.material = makeCrowdMaterial();
-  const person = makePersonGeometry();
+  const person = makePersonGeometry(!level.crowdMoves);
   const sectors = placePeople(level.crowd);
   const m = new THREE.Matrix4();
   const q = new THREE.Quaternion();
@@ -368,13 +385,14 @@ function buildCrowdMeshes() {
   }
   person.dispose();
   crowd3d.builtDensity = level.crowd;
+  crowd3d.builtMoves = level.crowdMoves;
   crowd3d.material.userData.uniforms.uMoves.value = level.crowdMoves ? 1 : 0;
 }
 
 function buildCrowd3d() {
   buildCrowdMeshes();
   onGraphicsChange(function (level) {
-    if (level.crowd !== crowd3d.builtDensity) buildCrowdMeshes();
+    if (level.crowd !== crowd3d.builtDensity || level.crowdMoves !== crowd3d.builtMoves) buildCrowdMeshes();
     crowd3d.material.userData.uniforms.uMoves.value = level.crowdMoves ? 1 : 0;
   });
 }
