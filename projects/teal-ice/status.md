@@ -1034,3 +1034,43 @@ after a reload, restart/quit ask first, P still works); flow 3D 72/72; balance: 
 no skater in a net, no missed goals, no NaN; zero console errors.
 Shots: `g-s1-3d-pause-main.png`, `g-s1-3d-settings.png`, `g-s1-3d-controls.png`,
 `g-s1-3d-confirm.png`, `g-s1-2d-*.png`.
+Also passed after the commit: flow 2D 71/71, "same match with or without 3D" (MEDIUM) PASS.
+
+### Step 2: lifted shots, crossbar, saucer passes, deflections: DONE
+- The puck has a HEIGHT now (`puck.z`, gravity, small bounces on the ice; numbers in "Puck
+  height" in `src/config.js`). Drawn in 3D (the disc flies, its shadow stays on the ice, the
+  trail follows it, the net bulges where the puck hits, high or low) and in Classic 2D (the
+  flying puck is drawn higher and bigger, with a smaller shadow on the ice).
+- **Shots:** a tap stays on the ice; the longer the charge, the harder AND higher (aimed
+  height at the net from about 0.3 m up to 1.05 m at full charge, with a little error: weaker
+  shooters miss the height by more). The computer mixes low (40%), middle (25%) and top-shelf
+  (35%) shots and always goes high when the goalie is down in the butterfly.
+- **Crossbar:** a puck crossing the goal line just above 1.22 m rings off the crossbar
+  ("ding": the post sound, `post` event with `crossbar: true`) and drops back out. Higher, it
+  flies over the net; it can land on the net roof and slide off the back, never drops in.
+- **Goalies and height:** when a shot comes, the goalie reads how high it will arrive. Low:
+  he drops into the butterfly (pads wider on the ice, top corners open). High: he stays up
+  with glove and blocker ready (wider up high) and catches some high shots in the glove
+  (45%). A goalie already down can't jump back up in time (rebound goals go top shelf). The
+  3D goalie now drops only for low shots and low saves.
+- **Saucer passes:** a pass with an opponent's stick in the lane is flipped over it (0.35-0.5 m
+  high), lands before the receiver; nobody can pick up a puck above 0.25 m.
+- **Deflections:** a hard shot passing right by another player's stick can be tipped: a
+  teammate of the shooter steers it at the net (40%, he gets the goal credit), a defender
+  knocks it off line (30%). Teammates no longer "catch" their own team's hard shot.
+- New event `deflection`; `shot` has `height`/`lift`, `pass` has `saucer`, `save` has
+  `glove`/`height`, `post` has `crossbar`. The replay records the puck height and the goalie's
+  butterfly.
+- Shot results by aimed height (computer vs computer, 30 matches): on the ice 18% goals,
+  low 13%, middle 21%, top shelf 21%, glove saves only on high shots; about 0.2 crossbar
+  hits, 2 deflections and 17-27 saucer passes per match.
+- Balance after step 2 (100 matches each): BROADCAST EASY 100-0, MEDIUM 67-33 / 70-30 (two seed
+  sets), HARD 28-72 / 25-75, 7.5-8.2 goals per match (BROADCAST goalies slide 2.45 m/s now,
+  was 2.3). ARCADE 100-0, 60-40, 32-68, 7.2 / 7.5 / 6.8 goals.
+- Tests (step 2): `gameplay-tests.html` 17/17 (10 new: tap stays on the ice and a full charge
+  lifts; gravity; top shelf beats a goalie in the butterfly while the same spot low is saved;
+  crossbar ding and no goal; over the net is no goal; the net roof; goalies read low/high;
+  no pickup above stick height; saucer pass over a stick to the receiver; a teammate's tip
+  gives him the credit). Flow 3D 72/72, flow 2D 71/71, same match with or without 3D PASS,
+  zero console errors. Shots: `g-s2-3d-topshelf.png` (puck in the air with its shadow,
+  goalie standing up for a high shot), `g-s2-2d-topshelf.png`, `g-s2-*-low.png`.
