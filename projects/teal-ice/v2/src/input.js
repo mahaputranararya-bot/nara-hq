@@ -121,10 +121,20 @@ function readMoveInput() {
   return { x: x, y: y };
 }
 
+// The BEHIND PLAYER camera (render3d/playcams.js) looks toward the net
+// you attack, so "up the screen" means toward that net: turn the keys
+// the same way (W = toward the net, D = to the right on the screen).
+// The Sharks attack +x, so W -> +x and D -> +y.
+function turnForCamera(move) {
+  if (typeof cameraTurnsKeys !== 'function' || !cameraTurnsKeys()) return move;
+  const dir = teamDir(0);
+  return { x: -move.y * dir, y: move.x * dir };
+}
+
 // Everything the keyboard says for this step, in one small object.
 // (Same shape as NO_COMMAND in sim/match.js.)
 function readCommand() {
-  const move = readMoveInput();
+  const move = turnForCamera(readMoveInput());
   return {
     moveX: move.x,
     moveY: move.y,

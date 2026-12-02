@@ -102,6 +102,11 @@ function setPaused(paused, auto) {
 }
 
 function updatePlay(dt) {
+  // The free-camera instant replay from the pause menu (replaycam.js)
+  if (replay.free) {
+    updateFreeReplay();
+    return;
+  }
   // Paused: the pause menu has the keys (ui/pausemenu.js)
   if (game.paused) {
     updatePauseMenu(dt);
@@ -112,6 +117,8 @@ function updatePlay(dt) {
     setPaused(true, false);
     return;
   }
+  // C: the next 3D camera (TV, BEHIND PLAYER, OVERHEAD; ui/pausemenu.js)
+  if (wasPressed('KeyC')) cycleCameraMode();
   // The TV intro before the opening faceoff (intro.js): the match waits
   if (introActive()) {
     updateIntroKeys(dt);

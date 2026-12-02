@@ -163,6 +163,7 @@ function startReplay() {
   replay.realT = 0;
   replay.lastStep = first - 1;
   replay.camReady = false;
+  replay.angle = typeof pickReplayAngle === 'function' ? pickReplayAngle(first, last) : 'glass';
   replay.active = true;
   replay.outro = -1;
   if (typeof resetAnimations === 'function' && typeof players3d !== 'undefined') resetAnimations();
@@ -197,6 +198,10 @@ function playReplayEvents(upTo) {
 
 // Draw one replay frame (views.js calls this instead of the normal frame)
 function drawReplayFrame(dt, drawScene) {
+  if (replay.free) {   // the free-camera instant replay (replaycam.js)
+    drawFreeReplayFrame(dt, drawScene);
+    return;
+  }
   const paused = game.paused;
   const realDt = paused ? 0 : dt;
   replay.realT += realDt;
@@ -269,8 +274,9 @@ function drawReplayOverlay() {
   }
   drawText('REPLAY', x + 104, y + 21, 24, COLORS.white);
   ctx.fillStyle = 'rgba(8, 14, 16, 0.7)';
-  ctx.fillRect(VIEW_W - 210, y + 48, 188, 22);
-  drawText('SPACE: skip', VIEW_W - 116, y + 59, 14, '#9fc7cc', 'center', FONT_TEXT);
+  ctx.fillRect(VIEW_W - 300, y + 48, 278, 22);
+  const angleName = typeof REPLAY_ANGLES !== 'undefined' && REPLAY_ANGLES[replay.angle] ? REPLAY_ANGLES[replay.angle].label + '   ' : '';
+  drawText(angleName + 'SPACE: skip', VIEW_W - 161, y + 59, 14, '#9fc7cc', 'center', FONT_TEXT);
   // Opening wipe
   const s = replay.realT / REPLAY.STINGER;
   if (s < 2) drawStinger(Math.min(2, s * 2));

@@ -138,7 +138,8 @@ const CONTROLS_LIST = [
   ['SHIFT', 'Speed burst'],
   ['R', 'Body check (knock the puck carrier down)'],
   ['X', 'Change lines now (forwards and defence)'],
-  ['ESC  or  P', 'Pause menu (settings, controls, restart, quit)'],
+  ['C', 'Camera: TV / Behind player / Overhead (3D view)'],
+  ['ESC  or  P', 'Pause menu (settings, instant replay, restart, quit)'],
   ['M', 'Sound on / off'],
   ['V', '3D view / Classic 2D view'],
   ['N', 'Minimap on / off'],
@@ -146,6 +147,8 @@ const CONTROLS_LIST = [
   ['F', 'Frames-per-second counter'],
   ['O  (paused)', 'Sound settings'],
   ['SPACE  (intro, replay)', 'Skip the TV intro or the goal replay'],
+  ['INSTANT REPLAY camera', 'A/D orbit, W/S up/down, Q/E or wheel zoom, drag, C reset'],
+  ['INSTANT REPLAY time', 'SPACE play/pause, , . step, R rewind, 1-4 speed, ESC back'],
 ];
 
 // The list of controls, centred at height y (short version)

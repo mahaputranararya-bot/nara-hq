@@ -27,7 +27,7 @@
 //
 //  Provides: pauseMenu, PAUSE_ITEMS, SETTINGS_ITEMS, updatePauseMenu,
 //            drawPauseMenu, setGameSpeed, setDifficulty,
-//            loadGameSettings
+//            loadGameSettings, setCameraMode, cycleCameraMode
 //  Needs:    game, NHL.gameSettings / PACES / applyPace (config.js),
 //            applyMatchDifficulty (sim/teams.js), input.js, screens.js
 //            (setPaused, goToScreen, startGame), the 2D drawing helpers
@@ -45,6 +45,7 @@ const DIFFICULTY_NAMES = { team: 'BY TEAM', easy: 'EASY', medium: 'MEDIUM', hard
 const AUTOLINES_SAVE_KEY = 'nhl27-firas-autolines';    // 'on' or 'off'
 const STRATEGY_SAVE_KEY = 'nhl27-firas-strategy';      // 'balanced', 'attack' or 'defend'
 const STRATEGY_ORDER = ['balanced', 'attack', 'defend'];
+const CAMERA_SAVE_KEY = 'nhl27-firas-camera';          // 'tv', 'behind' or 'overhead'
 const STRATEGY_HELP = {
   balanced: 'BALANCED: the defence hold the blue line when you attack.',
   attack: 'ATTACK: the defence pinch in deep to help score, but the other team gets more breakaways.',
@@ -78,6 +79,8 @@ function loadGameSettings() {
   if (autoLines === 'on' || autoLines === 'off') NHL.gameSettings.autoLines = autoLines === 'on';
   const strategy = readSetting(STRATEGY_SAVE_KEY);
   if (STRATEGY_ORDER.indexOf(strategy) >= 0) NHL.gameSettings.strategy = strategy;
+  const camera = readSetting(CAMERA_SAVE_KEY);
+  if (camera === 'tv' || camera === 'behind' || camera === 'overhead') NHL.gameSettings.camera = camera;
   applyPace(NHL.gameSettings.pace);
 }
 
@@ -339,26 +342,30 @@ function drawPauseHeader() {
 function drawPauseList(items, noHelp) {
   const L = PAUSE_LOOK;
   const hasValues = items.some(function (it) { return it.value; });
+  // Long lists get a little tighter so they stay above the footer
+  const tight = items.length > 8;
+  const itemH = tight ? 40 : L.itemH;
+  const gap = tight ? 6 : L.itemGap;
   items.forEach(function (item, i) {
-    const y = L.top + i * (L.itemH + L.itemGap);
+    const y = L.top + i * (itemH + gap);
     const on = i === pauseMenu.index;
     ctx.fillStyle = on ? 'rgba(0, 163, 173, 0.95)' : 'rgba(12, 22, 25, 0.88)';
-    roundedRectPath(L.panelX, y, L.panelW, L.itemH, 5);
+    roundedRectPath(L.panelX, y, L.panelW, itemH, 5);
     ctx.fill();
     if (on) {
       ctx.fillStyle = COLORS.orange;
-      ctx.fillRect(L.panelX, y, 8, L.itemH);
+      ctx.fillRect(L.panelX, y, 8, itemH);
     }
     const disabled = item.enabled && !item.enabled();
     const color = disabled ? '#5d7478' : COLORS.white;
-    drawText(item.label, L.panelX + 24, y + L.itemH / 2 + 1, 21, color, 'left');
+    drawText(item.label, L.panelX + 24, y + itemH / 2 + 1, 21, color, 'left');
     if (hasValues && item.value) {
       const value = item.value();
       if (value) {
-        drawText(value, L.panelX + L.panelW - 40, y + L.itemH / 2 + 1, 19, on ? COLORS.white : COLORS.orange, 'right');
+        drawText(value, L.panelX + L.panelW - 40, y + itemH / 2 + 1, 19, on ? COLORS.white : COLORS.orange, 'right');
         if (on && item.change) {
-          drawText('◀', L.panelX + L.panelW - 50 - ctx.measureText(value).width - 4, y + L.itemH / 2 + 1, 14, COLORS.white, 'right', FONT_TEXT);
-          drawText('▶', L.panelX + L.panelW - 24, y + L.itemH / 2 + 1, 14, COLORS.white, 'center', FONT_TEXT);
+          drawText('◀', L.panelX + L.panelW - 50 - ctx.measureText(value).width - 4, y + itemH / 2 + 1, 14, COLORS.white, 'right', FONT_TEXT);
+          drawText('▶', L.panelX + L.panelW - 24, y + itemH / 2 + 1, 14, COLORS.white, 'center', FONT_TEXT);
         }
       }
     }
@@ -521,5 +528,46 @@ NHL.events.on('lineChangeCall', function (e) {
     showNote(e.manual ? 'LINE CHANGE!' : 'LINE CHANGE: tired legs off, fresh legs on');
   }
 });
+
+// ---------------------------------------------------------------------
+//  CAMERA (render3d/playcams.js) and INSTANT REPLAY (replaycam.js)
+// ---------------------------------------------------------------------
+const CAMERA_LIST = ['tv', 'behind', 'overhead'];
+const CAMERA_LABELS = { tv: 'TV', behind: 'BEHIND PLAYER', overhead: 'OVERHEAD' };
+const CAMERA_HELP = {
+  tv: 'TV: the broadcast camera up in the stands (C changes the camera during play).',
+  behind: 'BEHIND PLAYER: low behind you, looking at the net you attack. W skates toward that net (C changes).',
+  overhead: 'OVERHEAD: high above the ice, the whole width of the rink in view (C changes).',
+};
+
+function setCameraMode(name) {
+  if (CAMERA_LIST.indexOf(name) < 0) return;
+  NHL.gameSettings.camera = name;
+  writeSetting(CAMERA_SAVE_KEY, name);
+}
+
+// C during play: the next camera (3D only)
+function cycleCameraMode() {
+  if (NHL.views.mode !== '3d' || !NHL.views.has3d) {
+    if (typeof showNote === 'function') showNote('CAMERAS: 3D VIEW ONLY (V)');
+    return;
+  }
+  setCameraMode(stepIn(CAMERA_LIST, NHL.gameSettings.camera, 1));
+  if (typeof showNote === 'function') showNote('CAMERA: ' + CAMERA_LABELS[NHL.gameSettings.camera]);
+  NHL.events.emit('menuMove');
+}
+
+addSettingsItem({ id: 'camera', label: 'CAMERA',
+  value: function () { return CAMERA_LABELS[NHL.gameSettings.camera] || 'TV'; },
+  change: function (dir) { setCameraMode(stepIn(CAMERA_LIST, NHL.gameSettings.camera, dir)); },
+  help: function () { return CAMERA_HELP[NHL.gameSettings.camera] + ' 3D view only.'; } }, 'graphics');
+
+addPauseItem({ id: 'instantreplay', label: 'INSTANT REPLAY',
+  help: 'Watch the last 7 seconds again with a camera you move: orbit, zoom, slow motion, pause, step and rewind.',
+  show: function () { return typeof replay !== 'undefined' && !replay.active; },
+  run: function () {
+    if (startFreeReplay()) NHL.events.emit('menuSelect');
+    else if (typeof showNote === 'function') showNote('NOTHING TO REPLAY YET');
+  } }, 'controls');
 
 loadGameSettings();

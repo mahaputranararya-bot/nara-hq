@@ -36,6 +36,8 @@
 //  Needs:    THREE, NHL.r3d, blendedSim (players.js), game, RINK, GOALS,
 //            teamDir (sim), effects (render2d/effects.js), CONFIG, clamp,
 //            lerp
+//            playCamera3d (playcams.js), replayAngleView / freeReplayCamera
+//            (replaycam.js)
 // =====================================================================
 
 'use strict';
@@ -223,7 +225,12 @@ function updateCamera3d(dt, alpha) {
     introCamera(cam);
     return;
   }
-  // The goal replay: a low camera by the glass, following the puck slowly
+  // The free-camera instant replay (replaycam.js): you move the camera
+  if (NHL.replay && NHL.replay.active && NHL.replay.free) {
+    freeReplayCamera(cam, alpha);
+    return;
+  }
+  // The goal replay: the best angle picked when it started (replaycam.js)
   if (NHL.replay && NHL.replay.active) {
     replayCamera(cam, dt, alpha);
     return;
@@ -236,6 +243,9 @@ function updateCamera3d(dt, alpha) {
     return;
   }
   broadcastCam.cut = null;
+
+  // The BEHIND PLAYER and OVERHEAD cameras (playcams.js, C changes it)
+  if (typeof playCamera3d === 'function' && playCamera3d(cam, dt, alpha, shakeX, shakeY)) return;
 
   if (Math.abs(cam.fov - broadcastCam.fov) > 0.01) {
     cam.fov = broadcastCam.fov;
@@ -266,9 +276,10 @@ function introCamera(cam) {
   cam.lookAt(0, lerp(1.1, 0, e), 0);
 }
 
-// The replay camera: low on the near side, a few metres back from the
-// play toward centre ice, so the shot and the net are both in the picture.
-// It glides after the puck and pushes in a little toward the goal.
+// The goal replay camera. It glides after the puck and pushes in a
+// little toward the goal, from the angle replaycam.js picked as the
+// clearest view (usually low by the near-side glass, a few metres back
+// toward centre ice, so the shot and the net are both in the picture).
 const replayCam = { x: 0, y: 0, ready: false };
 function replayCamera(cam, dt, alpha) {
   const p = blendedSim(game.puck, alpha);
@@ -282,16 +293,15 @@ function replayCamera(cam, dt, alpha) {
   replayCam.y += (p.y - replayCam.y) * share;
   const dir = teamDir(game.lastGoalTeam);   // the scoring team attacks this way
   const progress = NHL.replay.t / Math.max(0.1, (NHL.replay.to - NHL.replay.from) / CONFIG.SIM_RATE);
-  const back = 8.5 - progress * 2.5;
-  const px = clamp(replayCam.x - dir * back, -27, 27);
-  const pz = clamp(replayCam.y + 7.5, -6, 11.6);
-  const fov = 44 - progress * 8;
-  if (Math.abs(cam.fov - fov) > 0.01) {
-    cam.fov = fov;
+  const angle = NHL.replay.angle || 'glass';
+  const v = replayAngleView(angle, replayCam.x, replayCam.y, progress, dir);
+  if (Math.abs(cam.fov - v.fov) > 0.01) {
+    cam.fov = v.fov;
     cam.updateProjectionMatrix();
   }
-  cam.position.set(px, 2.3, pz);
-  cam.lookAt(replayCam.x + dir * 1.5, 0.6, replayCam.y);
+  if (angle !== 'glass') cam.layers.enable(2);   // only the near-side glass camera hides the near glass
+  cam.position.set(v.x, v.h, v.y);
+  cam.lookAt(v.lookX, v.lookH, v.lookY);
 }
 
 // The celebration camera: low, inside the glass, on the near side of the

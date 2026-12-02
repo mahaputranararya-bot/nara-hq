@@ -516,6 +516,131 @@ test('both teams change lines during a match; AUTO OFF stops only the Sharks', f
 });
 
 // ---------------------------------------------------------------------
+//  STEP 5: cameras and replays
+// ---------------------------------------------------------------------
+// A match with the replay recording running (like ui/screens.js does)
+function recordedMatch(seed, n) {
+  freshMatch(seed, { rival: 'CHI' });
+  replay.active = false;
+  replay.free = false;
+  replay.pending = false;
+  for (let i = 0; i < n; i++) {
+    rememberPositions();
+    updateMatch(STEP_DT, NO_COMMAND);
+    recordReplayStep();
+  }
+}
+
+test('BEHIND PLAYER camera turns the keys: W skates toward the net you attack', function () {
+  const keep = [NHL.views, NHL.gameSettings.camera, game.screen];
+  NHL.views = { mode: '3d', has3d: true };
+  game.screen = 'play';
+  NHL.gameSettings.camera = 'behind';
+  const w = turnForCamera({ x: 0, y: -1 });   // W
+  const d = turnForCamera({ x: 1, y: 0 });    // D
+  NHL.gameSettings.camera = 'tv';
+  const tv = turnForCamera({ x: 0, y: -1 });
+  NHL.gameSettings.camera = 'behind';
+  NHL.views.mode = '2d';
+  const flat = turnForCamera({ x: 0, y: -1 });   // Classic 2D: keys never turn
+  NHL.views = keep[0];
+  NHL.gameSettings.camera = keep[1];
+  game.screen = keep[2];
+  const ok = near(w.x, 1) && near(w.y, 0) && near(d.x, 0) && near(d.y, 1) && near(tv.y, -1) && near(flat.y, -1);
+  return [ok, 'W -> (' + w.x + ', ' + w.y + '), D -> (' + d.x + ', ' + d.y + '), TV W -> (' + tv.x + ', ' + tv.y + ')'];
+});
+
+test('instant replay: play, pause, step one frame, rewind and slow motion move the replay clock right', function () {
+  recordedMatch(31, 600);
+  const live = snapshot();
+  if (!startFreeReplay()) return [false, 'could not start'];
+  const len = (replay.to - replay.from) / CONFIG.SIM_RATE;
+  const okLen = near(len, (replay.cap - 2) / CONFIG.SIM_RATE, 1e-6);
+  advanceFreeReplay(1.0);                       // 1 s at normal speed
+  const a = replay.t;
+  replay.speedIndex = 2;                        // 1/4 speed
+  advanceFreeReplay(1.0);
+  const b = replay.t;
+  stepFreeReplay(1);                            // one step forward, paused
+  const c = replay.t;
+  const paused = !replay.playing;
+  advanceFreeReplay(1.0);                       // paused: no change
+  const d = replay.t;
+  replay.backwards = true;                      // rewind at 1/4
+  replay.playing = true;
+  advanceFreeReplay(2.0);
+  const e = replay.t;
+  replay.speedIndex = 0;
+  advanceFreeReplay(10);                        // rewinds to the start and stops there
+  const f = replay.t;
+  const stopped = !replay.playing;
+  endFreeReplay();
+  const ok = okLen && near(a, 1) && near(b, 1.25) && near(c, 76 / 60, 1e-9) && paused && near(d, c) &&
+    near(e, c - 0.5, 1e-9) && f === 0 && stopped && snapshot() === live && game.paused === true;
+  return [ok, 'length ' + len.toFixed(2) + ' s; t: ' + [a, b, c, d, e, f].map(function (v) { return v.toFixed(3); }).join(' / ')];
+});
+
+test('instant replay never changes the match (drawn frames, rewinds and steps, then the same match goes on)', function () {
+  // Match A: 600 steps, an instant replay with lots of scrubbing, then 900 more steps
+  recordedMatch(32, 600);
+  const keepOverlay = window.drawFreeReplayOverlay;
+  window.drawFreeReplayOverlay = function () {};   // no canvas on this test page
+  let drawn = 0;
+  startFreeReplay();
+  const scene = function () { drawn += 1; };
+  for (let i = 0; i < 90; i++) drawReplayFrame(1 / 60, scene);
+  replay.backwards = true;
+  replay.playing = true;
+  for (let i = 0; i < 40; i++) drawReplayFrame(1 / 60, scene);
+  for (let i = 0; i < 10; i++) { stepFreeReplay(i % 2 ? 1 : -1); drawReplayFrame(1 / 60, scene); }
+  endFreeReplay();
+  window.drawFreeReplayOverlay = keepOverlay;
+  game.paused = false;
+  for (let i = 0; i < 900; i++) { rememberPositions(); updateMatch(STEP_DT, NO_COMMAND); recordReplayStep(); }
+  const a = snapshot();
+  // Match B: the same seed with no replay
+  recordedMatch(32, 1500);
+  const b = snapshot();
+  return [a === b && drawn === 140, drawn + ' replay pictures drawn; match after the replay ' + (a === b ? 'identical' : 'DIFFERENT')];
+});
+
+// Record a still situation (every body standing in place) for a goal replay
+function stillRecording(setup) {
+  recordedMatch(33, 10);
+  setup();
+  for (let i = 0; i < 200; i++) recordReplayStep();
+  game.lastGoalTeam = 0;
+  replay.goalStep = replay.count - 30;
+  return pickReplayAngle(replay.count - 190, replay.count - 1);
+}
+function clearIce(puckX, puckY) {
+  // everybody far away in the other end, except the goalie of the net scored on
+  game.skaters.forEach(function (s, i) { place(s, -22 + (i % 4) * 2, -9 + Math.floor(i / 4) * 6); s.downTimer = 0; });
+  place(game.goalies[0], GOALS[0].lineX + 0.6, 0);
+  place(game.goalies[1], GOALS[1].lineX - 0.6, 0);
+  place(game.puck, puckX, puckY);
+  game.puck.z = 0;
+  game.puck.carrier = null;
+}
+
+test('goal replay: the usual angle (by the glass) when nothing blocks it', function () {
+  const pick = stillRecording(function () { clearIce(22, 0); });
+  const s = replay.angleScores;
+  return [pick === 'glass', 'picked ' + pick + '; scores ' + Object.keys(s).map(function (k) { return k + ' ' + s[k].toFixed(2); }).join(', ')];
+});
+
+test('goal replay: players blocking the glass camera -> another angle is picked', function () {
+  const pick = stillRecording(function () {
+    clearIce(22, 0);
+    // a wall of players between the near-side glass camera and the puck
+    const wall = [[19.5, 2.2], [18.3, 3.3], [17.1, 4.4], [15.9, 5.5], [20.7, 1.1]];
+    wall.forEach(function (p, i) { place(game.skaters[i], p[0], p[1]); });
+  });
+  const s = replay.angleScores;
+  return [pick !== 'glass' && s.glass > s[pick], 'picked ' + pick + '; scores ' + Object.keys(s).map(function (k) { return k + ' ' + s[k].toFixed(2); }).join(', ')];
+});
+
+// ---------------------------------------------------------------------
 //  Run them all
 // ---------------------------------------------------------------------
 (function runAll() {
