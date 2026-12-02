@@ -10,9 +10,11 @@
 //         the scoreboard, FACEOFF / period messages, the shot power bar
 //         above your skater, the minimap (N), the pause screen, the
 //         "sound off" note and the FPS counter (F). Most are the same
-//         drawing functions the 2D view uses (render2d/hud.js). The GOAL
-//         banner is a slimmer "lower third" here, like on TV, so you can
-//         still see the goal lamp, the crowd and the celebration.
+//         drawing functions the 2D view uses (render2d/hud.js). Two are
+//         made for TV here: a compact "scorebug" in the corner instead
+//         of the full-width scoreboard, and a slimmer GOAL banner (a
+//         "lower third") so you still see the goal lamp, the crowd and
+//         the celebration.
 //    It only READS the game; drawing never changes the match.
 //
 //  Provides: start3dWorld, draw3d, projectToScreen
@@ -77,6 +79,58 @@ function drawPowerBar3d(s, alpha) {
 
 // alpha = how far we are between the last two game steps (0..1)
 // dt    = real seconds since the last frame
+// The TV "scorebug": a compact scoreboard in the top-left corner, like
+// on a real broadcast, so the 3D picture gets the whole screen. (The
+// Classic 2D view keeps its full-width scoreboard, render2d/hud.js.)
+//   [dot SJS  2] [dot LAK  1] [P2  1:41]
+//   YOU: #9 Forward 1 · LAK HARD
+function drawScorebug3d() {
+  const home = game.teams[0];
+  const away = game.teams[1];
+  const x = 22;
+  const y = 18;
+  const h = 40;
+  const teamW = 150;
+  const clockW = 136;
+  const w = teamW * 2 + clockW;
+  // drop shadow and background
+  ctx.fillStyle = 'rgba(0, 0, 0, 0.35)';
+  ctx.fillRect(x + 3, y + 4, w, h + 24);
+  const bg = ctx.createLinearGradient(0, y, 0, y + h);
+  bg.addColorStop(0, '#16252a');
+  bg.addColorStop(1, '#070d0f');
+  ctx.fillStyle = bg;
+  ctx.fillRect(x, y, w, h);
+  const team = function (t, score, left) {
+    ctx.fillStyle = t.primary;
+    ctx.fillRect(left, y, 6, h);
+    drawJerseyDot(left + 26, y + h / 2, t, 13);
+    drawText(t.code, left + 70, y + h / 2 + 1, 22, COLORS.white);
+    ctx.fillStyle = 'rgba(255, 255, 255, 0.08)';
+    ctx.fillRect(left + teamW - 46, y, 46, h);
+    drawText(String(score), left + teamW - 23, y + h / 2 + 1, 26, COLORS.white);
+  };
+  team(home, game.score[0], x);
+  team(away, game.score[1], x + teamW);
+  // period + clock
+  const cx = x + teamW * 2;
+  ctx.fillStyle = COLORS.tealDark;
+  ctx.fillRect(cx, y, clockW, h);
+  drawText(game.overtime ? 'OT' : periodLabel(), cx + 28, y + h / 2 + 1, 18, COLORS.orange);
+  drawText(game.overtime ? 'SUDDEN' : clockText(), cx + 88, y + h / 2 + 1, game.overtime ? 16 : 24, COLORS.white);
+  // teal + orange edge along the bottom
+  ctx.fillStyle = COLORS.teal;
+  ctx.fillRect(x, y + h, w, 3);
+  ctx.fillStyle = COLORS.orange;
+  ctx.fillRect(x, y + h + 3, w * 0.35, 2);
+  // second line: who you control, and the rival's level
+  ctx.fillStyle = 'rgba(7, 13, 15, 0.82)';
+  ctx.fillRect(x, y + h + 5, w, 19);
+  const you = game.controlled ? 'YOU: ' + playerLabel(game.controlled.player) : 'COMPUTER vs COMPUTER';
+  drawTextToFit(you, x + 10, y + h + 15, 13, w * 0.62, '#7fe3e8', 'left', FONT_TEXT);
+  drawText(away.code + ' · ' + away.difficulty, x + w - 10, y + h + 15, 13, '#9fc7cc', 'right', FONT_TEXT);
+}
+
 // The GOAL banner as a TV "lower third": a strip near the bottom of the
 // screen, so the goal itself stays in view
 function drawGoalBanner3d() {
@@ -161,7 +215,7 @@ function draw3d(alpha, dt) {
   }
   for (const s of game.skaters) drawPowerBar3d(s, alpha);
   drawMinimap(alpha);   // N shows / hides it (render2d/minimap.js)
-  drawHud();
+  drawScorebug3d();
   if (game.phase === 'goal') drawGoalBanner3d();
   else drawMatchMessages();
   if (game.paused) drawPauseOverlay();

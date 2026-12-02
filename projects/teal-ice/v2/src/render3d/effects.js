@@ -27,8 +27,8 @@
 'use strict';
 
 const FX3D = {
-  SPRAY_SIZE: 0.11,        // size of a snow flake (metres)
-  SPRAY_UP: [1.2, 3.2],    // how fast bits fly up (metres/second, random in this range)
+  SPRAY_SIZE: 0.06,        // size of a snow flake (metres)
+  SPRAY_UP: [0.5, 2.2],    // how fast bits fly up (metres/second, random in this range)
   GRAVITY: 9.8,
   TRAIL_SPEED: 24,         // the puck leaves a trail above this speed (m/s)
   TRAIL_POINTS: 18,        // how many past positions make the trail
@@ -98,7 +98,8 @@ function makeSprayMaterial() {
       'varying vec4 vTint;',
       'void main() {',
       '  vec4 t = texture2D(map, gl_PointCoord);',
-      '  gl_FragColor = vec4(vTint.rgb, vTint.a * t.a);',
+      '  // ice shavings are mostly white: lighten the colour',
+      '  gl_FragColor = vec4(mix(vTint.rgb, vec3(1.0), 0.55), vTint.a * t.a);',
       '  #include <tonemapping_fragment>',
       '  #include <colorspace_fragment>',
       '}',

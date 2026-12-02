@@ -23,8 +23,9 @@ Sound starts after your first key press (browsers don't allow sound before that)
 If the keys do nothing, click once on the game. Press **F11** for full screen.
 
 ### 3D view and Classic 2D view
-Matches are shown in **3D** from a TV-style camera high on the side of the rink, which
-slides along to follow the puck. Press **V** at any time to switch to the **Classic 2D**
+Matches are shown in **3D** from a TV-style camera in the stands on the side of the rink,
+like a real NHL broadcast: it follows the puck, looks a little ahead of the play, zooms in
+on breakaways, and swings toward the net after a goal. Press **V** at any time to switch to the **Classic 2D**
 top-down view and back. The game itself is exactly the same in both; only the look
 changes. The browser remembers your choice.
 
@@ -38,6 +39,31 @@ before a shot (a harder shot = a bigger wind-up), sweep the stick on passes, and
 their arms up after a goal while their teammates skate over. Goalies crouch, shuffle
 across the crease and drop into the butterfly on shots and saves.
 
+The arena around the rink: a full crowd (mostly in Sharks teal) that stands up, throws its
+arms up and jumps when the Sharks score (the rival's fans in one corner do the same when
+their team scores), white boards with **made-up sponsor ads**, see-through glass, a glowing
+LED ribbon around the stands, suites, a roof full of lamps, hanging banners and a
+**jumbotron** over centre ice with the score, the clock and "FIRAS WOULD BE PROUD!" after
+Sharks goals. The ice is glossy, with the lines softened under it, and **skate marks build
+up** during the game (hockey stops leave big snowy marks). Goals light the **red goal lamp**,
+shake the camera and put a TV-style banner at the bottom of the screen. Hard shots leave a
+puck trail, stops and shots throw up ice spray, and when the Sharks win the result screen
+shows the arena with **confetti** falling. Every sponsor, banner and message is made up.
+
+### Graphics levels (G) and the FPS counter (F)
+Press **G** during a match to switch the 3D graphics: **AUTO → LOW → MEDIUM → HIGH**. The
+browser remembers it. **F** shows how many pictures per second (FPS) the laptop draws.
+
+| Level | What you get | For |
+|---|---|---|
+| **LOW** | Soft round shadows under the players, a smaller crowd that sits still, smooth edges by a cheap filter (FXAA) | Old or slow laptops |
+| **MEDIUM** | Real soft shadows, the full moving crowd, proper smooth edges (MSAA) | A normal school laptop (the target: 60 FPS) |
+| **HIGH** | Everything, plus sharper shadows, the reflection of the players and boards in the ice, glow around the lights, a sharper picture on high-resolution screens | Gaming laptops |
+| **AUTO** | Starts at the level that worked last time (HIGH the first time), measures the FPS for a few seconds and steps down if the game is slower than 50 FPS | The default |
+
+If the game feels slow, press **F** to see the FPS, then **G** to try a lower level, or **V**
+for the Classic 2D view. What each level turns on is in `CONFIG.GRAPHICS` in `src/config.js`.
+
 ## Controls
 
 | Key | What it does |
@@ -50,6 +76,8 @@ across the crease and drop into the butterfly on shots and saves.
 | **M** | Sound on/off |
 | **V** | Switch 3D view / Classic 2D view |
 | **N** | Minimap on/off (a small top-down rink in the corner of the 3D view; the browser remembers it) |
+| **G** | 3D graphics level: AUTO, LOW, MEDIUM, HIGH (the browser remembers it) |
+| **F** | Show/hide the FPS counter (how smoothly your laptop runs the 3D view) |
 | **C** (title screen) | Credits |
 | Team select | Arrow keys or WASD to choose, SPACE or Enter to play, Esc to go back |
 
@@ -125,8 +153,10 @@ The easiest ones to try:
 - `GOALIE_SPEED`: higher = goalies save more = fewer goals.
 - `SKATE_MAX_SPEED`: how fast everyone skates.
 
-The 3D camera's numbers (height, angle, how fast it follows) are at the top of
-`src/render3d/camera.js`.
+The 3D camera's numbers (height, angle, how fast it follows, the breakaway zoom) are at
+the top of `src/render3d/camera.js`. The lights are at the top of
+`src/render3d/lighting.js`, and the ice's colour, shine and skate marks at the top of
+`src/render3d/ice.js`.
 
 ---
 
@@ -142,9 +172,9 @@ explained in `index.html`.
 | `src/events.js` | The "announce / listen" system: the game announces things like `goal` or `shot`, and sounds and effects listen |
 | `src/sim/` | The game logic: rink, skaters, puck, goalies, computer players, match rules. It never draws and never plays sounds. `tactics.js` is each team's "coach" (who chases the puck, who marks whom, where each position stands, who is the best pass); `ai.js` is each computer player |
 | `src/render2d/` | The Classic top-down drawing, the menus, the scoreboard and the minimap |
-| `src/render3d/` | The 3D view: rink, nets, players, camera (uses `lib/three.min.js`). `models.js` builds the players from shapes, `animate.js` moves their arms, legs and sticks |
+| `src/render3d/` | The 3D view (uses `lib/three.min.js`). `scene.js` the renderer and "camera film", `quality.js` the graphics levels (G) and FPS counter (F), `lighting.js` the arena lights, shadows and reflections, `ice.js` the ice and skate marks, `rink.js` the boards, ads and glass, `arena.js` the stands, LED ribbon and roof, `crowd.js` the fans, `jumbotron.js`, `nets.js`, `models.js` builds the players from shapes, `animate.js` moves their arms, legs and sticks, `players.js` puts them on the ice, `effects.js` spray, puck trail, goal lamps and confetti, `camera.js` the TV camera, `post.js` glow and smooth edges, `frame.js` draws each frame |
 | `src/views.js` | Picks 3D or Classic 2D, and the V key |
-| `lib/` | Three.js r159, the free 3D library (MIT licence in `lib/THREE-LICENSE.txt`). It is saved inside the folder, so no internet is needed |
+| `lib/` | Three.js r159, the free 3D library, and `three-examples.js` (extra Three.js tools for glow, smooth edges and the ice reflection, converted to a plain script). MIT licence in `lib/THREE-LICENSE.txt`. Saved inside the folder, so no internet is needed |
 | `src/audio/` | The sounds (made with code) |
 | `src/ui/screens.js` | What the keys do on each screen |
 | `src/main.js` | The main loop: the game logic always runs exactly 60 steps per second, so a slow laptop never changes what happens in the game |

@@ -46,9 +46,21 @@ const ARENA3D = {
   AISLE_HALF: 0.55,       // half the width of an aisle
   SEAT_COLOR: 0x1c2a30,   // seats (dark teal-grey)
   RISER_COLOR: 0x111a1e,  // the step fronts (darker: gives the rows their stripes)
-  AISLE_COLOR: 0x59656b,  // the stairs
+  AISLE_COLOR: 0x343e43,  // the stair aisles (dark stripes between the fans)
   LED_GLOW: 1.35,         // brightness of the LED ribbon (above 1 = glows on HIGH)
+  // Real arenas light the ice brightly and the seats less, darker the
+  // higher up you go. This gives the picture depth.
+  STANDS_LIGHT_LOW: 0.85, // brightness of the stands near the ice (1 = as lit as the ice)
+  STANDS_LIGHT_HIGH: 0.3, // ...and at the top of the upper bowl
+  STANDS_LIGHT_TOP: 22,   // height (metres) where it reaches STANDS_LIGHT_HIGH
 };
+
+// How brightly the stands are lit at a height (see STANDS_LIGHT_...)
+function standsLight(height) {
+  const A = ARENA3D;
+  const t = clamp(height / A.STANDS_LIGHT_TOP, 0, 1);
+  return lerp(A.STANDS_LIGHT_LOW, A.STANDS_LIGHT_HIGH, t);
+}
 
 const arena3d = {
   group: null,
@@ -117,9 +129,10 @@ function colourRibbon(geometry, color, aisleColor) {
     }
     const use = aisleColor !== undefined && isAisle(mx, mz) ? a : c;
     for (let k = 0; k < 6; k++) {
-      colors[(i + k) * 3] = use.r;
-      colors[(i + k) * 3 + 1] = use.g;
-      colors[(i + k) * 3 + 2] = use.b;
+      const light = standsLight(pos.getY(i + k));   // darker higher up
+      colors[(i + k) * 3] = use.r * light;
+      colors[(i + k) * 3 + 1] = use.g * light;
+      colors[(i + k) * 3 + 2] = use.b * light;
     }
   }
   geometry.setAttribute('color', new THREE.BufferAttribute(colors, 3));

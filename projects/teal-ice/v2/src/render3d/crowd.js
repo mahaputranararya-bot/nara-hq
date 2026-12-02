@@ -132,6 +132,9 @@ function makeCrowdMaterial() {
         '  vec3 hair = mix(vec3(0.04, 0.03, 0.025), vec3(0.32, 0.22, 0.12), fract(aCrowd.w * 7.3));',
         '  float rest = clamp(1.0 - color.r - color.g - color.b, 0.0, 1.0);',
         '  vColor = instanceColor * color.r + aSkin * color.g + hair * color.b + vec3(0.06, 0.07, 0.09) * rest;',
+        '  // the stands are lit less than the ice, darker higher up (arena.js: standsLight)',
+        '  float seatHeight = (instanceMatrix * vec4(0.0, 0.0, 0.0, 1.0)).y;',
+        '  vColor *= mix(' + ARENA3D.STANDS_LIGHT_LOW.toFixed(3) + ', ' + ARENA3D.STANDS_LIGHT_HIGH.toFixed(3) + ', clamp(seatHeight / ' + ARENA3D.STANDS_LIGHT_TOP.toFixed(1) + ', 0.0, 1.0));',
       ].join('\n'))
       .replace('#include <begin_vertex>', [
         '  vec3 transformed = vec3(position);',

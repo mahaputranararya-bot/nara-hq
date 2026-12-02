@@ -165,18 +165,18 @@ function paintJumbotron() {
     // Team panels
     const panel = function (team, x, score) {
       p.fillStyle = team.primary;
-      p.fillRect(x, 70, 400, 250);
+      p.fillRect(x, 60, 400, 290);
       p.fillStyle = team.secondary;
-      p.fillRect(x, 300, 400, 20);
+      p.fillRect(x, 330, 400, 20);
       p.fillStyle = '#ffffff';
       p.font = '96px ' + big;
       p.lineWidth = 8;
       p.strokeStyle = 'rgba(0, 0, 0, 0.5)';
-      p.strokeText(team.code, x + 200, 150);
-      p.fillText(team.code, x + 200, 150);
-      p.font = '130px ' + big;
-      p.strokeText(String(score), x + 200, 255);
-      p.fillText(String(score), x + 200, 255);
+      p.strokeText(team.code, x + 200, 135);
+      p.fillText(team.code, x + 200, 135);
+      p.font = '140px ' + big;
+      p.strokeText(String(score), x + 200, 260);
+      p.fillText(String(score), x + 200, 260);
     };
     panel(home, 60, game.score[0]);
     panel(away, W - 460, game.score[1]);
@@ -192,10 +192,12 @@ function paintJumbotron() {
     else if (game.phase === 'break') msg = 'END OF PERIOD ' + game.period;
     else if (game.phase === 'over') msg = game.winner === 0 ? 'SHARKS WIN!  GG FIRAS' : 'FINAL';
     p.fillStyle = COLORS.teal;
-    p.fillRect(0, 380, W, 110);
+    p.fillRect(0, 400, W, H - 400);
+    p.fillStyle = COLORS.orange;
+    p.fillRect(0, 400, W, 8);
     p.fillStyle = '#0b0f10';
-    p.font = '64px ' + big;
-    p.fillText(msg, W / 2, 437);
+    p.font = '72px ' + big;
+    p.fillText(msg, W / 2, 484, W - 60);
   }
   // A thin bright frame
   p.strokeStyle = COLORS.teal;
