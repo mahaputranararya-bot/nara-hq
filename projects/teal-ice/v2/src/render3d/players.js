@@ -232,6 +232,8 @@ function buildPlayers3d() {
   players3d.burstShown = -1;
   group.add(players3d.ring);
   buildBatches(group);
+  // Their upside-down copies in the ice (mirror.js, MEDIUM/HIGH)
+  if (typeof buildPlayerMirrors3d === 'function') buildPlayerMirrors3d(players3d.batches, group);
   // The puck casts a real shadow too (MEDIUM/HIGH)
   players3d.puck.traverse(function (o) { if (o.isMesh) o.castShadow = true; });
   NHL.r3d.scene.add(group);

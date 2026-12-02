@@ -42,10 +42,14 @@
 'use strict';
 
 const ICE3D = {
-  COLOR: '#e8f1f5',            // the ice: cool blue-white
-  EDGE_COLOR: '#dce8ee',       // a touch darker / bluer toward the boards
-  LINE_BLUR: 1.6,              // how soft the painted lines are (pixels on a 2048 picture)
-  HAZE: 0.16,                  // how much ice sits over the lines (0 = none, 1 = lines vanish)
+  COLOR: '#dfeaf1',            // the ice in the middle: cool blue-white (not pure white: TV ice is a touch grey-blue)
+  FALLOFF: '#d3dee8',          // light falloff: the ice (and its lines) is multiplied by this at the
+                               // boards and ends, so it is darker and bluer there (lights aim at the middle)
+  LINE_RED: '#c0121f',         // the painted lines: deep, rich colours like on a TV broadcast...
+  LINE_BLUE: '#0d3ca6',        // ...(the 2D view keeps its own lighter colours)
+  CREASE: 'rgba(40, 140, 225, 0.62)',
+  LINE_BLUR: 0.7,              // how soft the painted lines are (pixels on a 2048 picture)
+  HAZE: 0.05,                  // how much ice sits over the lines (0 = none, 1 = lines vanish)
   GLOSS_CENTRE: 0.12,          // roughness in the middle (0 = mirror, 1 = matte)
   GLOSS_EDGE: 0.34,            // roughness near the boards
   MARK_ROUGH: 4,               // how much rougher each blade pass makes the ice (0..255 steps)
@@ -99,20 +103,38 @@ function makeIceTexture(width) {
   const k = width / 2048;   // sizes below are for a 2048-pixel picture
 
   paintOnOtherCanvas(pctx, width, function () {
-    // Slightly darker and bluer toward the boards
     const centre = worldToScreen(RINK.cx, RINK.cy);
-    const shade = ctx.createRadialGradient(centre.x, centre.y, 120, centre.x, centre.y, 720);
-    shade.addColorStop(0, ICE3D.COLOR);
-    shade.addColorStop(1, ICE3D.EDGE_COLOR);
-    ctx.fillStyle = shade;
-    ctx.fillRect(-50, -50, VIEW_W * 2, VIEW_H * 2);
-    // The lines: a little blurred and see-through, like paint under the ice
+    const half = (worldToScreen(RINK.right, RINK.cy).x - worldToScreen(RINK.left, RINK.cy).x) / 2;
+    // The lines: deep TV colours, only slightly soft (paint under clear ice)
+    const saved = { red: COLORS.hockeyRed, blue: COLORS.hockeyBlue, crease: COLORS.crease };
+    COLORS.hockeyRed = ICE3D.LINE_RED;
+    COLORS.hockeyBlue = ICE3D.LINE_BLUE;
+    COLORS.crease = ICE3D.CREASE;
     ctx.save();
     rinkPath();
     ctx.clip();
     if ('filter' in ctx) ctx.filter = 'blur(' + (ICE3D.LINE_BLUR * 0.5) + 'px)';
-    ctx.globalAlpha = 0.92;
-    drawRinkLines();
+    try {
+      drawRinkLines();
+    } finally {
+      COLORS.hockeyRed = saved.red;
+      COLORS.hockeyBlue = saved.blue;
+      COLORS.crease = saved.crease;
+    }
+    ctx.restore();
+    // Arena light falloff: the lamps aim at the middle, so the ice (lines
+    // too) is brightest at centre ice and darker and bluer toward the
+    // boards and the ends: an oval, the shape of the rink.
+    ctx.save();
+    ctx.globalCompositeOperation = 'multiply';
+    ctx.translate(centre.x, centre.y);
+    ctx.scale(1, RINK.width / RINK.length * 1.15);
+    const shade = ctx.createRadialGradient(0, 0, half * 0.05, 0, 0, half * 1.05);
+    shade.addColorStop(0, '#ffffff');
+    shade.addColorStop(0.45, '#fbfcfd');
+    shade.addColorStop(1, ICE3D.FALLOFF);
+    ctx.fillStyle = shade;
+    ctx.fillRect(-half * 2, -half * 2, half * 4, half * 4);
     ctx.restore();
   });
   if ('filter' in pctx) pctx.filter = 'none';
@@ -125,7 +147,7 @@ function makeIceTexture(width) {
     const r = (40 + rand() * 160) * k;
     const g = pctx.createRadialGradient(x, y, 0, x, y, r);
     const light = rand() < 0.6;
-    g.addColorStop(0, light ? 'rgba(255, 255, 255, 0.10)' : 'rgba(170, 205, 222, 0.07)');
+    g.addColorStop(0, light ? 'rgba(255, 255, 255, 0.06)' : 'rgba(150, 190, 212, 0.07)');
     g.addColorStop(1, 'rgba(255, 255, 255, 0)');
     pctx.fillStyle = g;
     pctx.fillRect(x - r, y - r, r * 2, r * 2);

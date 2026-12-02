@@ -39,6 +39,7 @@ function start3dWorld() {
   buildNets3d();
   buildEffects3d();
   buildPlayers3d();
+  buildMirror3d();
   buildPost3d();
   resetCamera3d();
   world3dBuilt = true;

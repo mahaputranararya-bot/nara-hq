@@ -262,6 +262,7 @@ function buildBoards(group) {
   });
   const boards = new THREE.Mesh(inside, boardMat);
   boards.receiveShadow = true;
+  boards.userData.mirror = true;   // shows in the ice's mirror image (mirror.js)
   group.add(boards);
 
   // Top of the boards and the outside (plain white / dark)

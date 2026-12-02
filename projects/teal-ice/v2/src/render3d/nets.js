@@ -180,6 +180,7 @@ function buildNets3d() {
   const frame = new THREE.Mesh(mergeParts(parts), bodyMaterial());
   frame.castShadow = true;
   frame.receiveShadow = true;
+  frame.userData.mirror = true;   // shows in the ice's mirror image (mirror.js)
   nets.add(frame);
 
   const netGeo = new THREE.BufferGeometry();

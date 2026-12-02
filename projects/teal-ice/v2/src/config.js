@@ -169,7 +169,8 @@ const CONFIG = {
       maxPixelRatio: 1,     // never draw more pixels than the screen's CSS size
       msaa: false,          // smooth edges with FXAA (a cheap blur of jagged edges) instead
       shadows: 0,           // 0 = soft round "blob" shadows only; a number = real shadow map size
-      reflection: false,    // the faint mirror image of players in the ice
+      reflection: false,    // the blurred "real" reflection in the ice (a second camera: costly)
+      mirror: false,        // the cheap mirror image of players, boards and nets in the ice (mirror.js)
       bloom: false,         // the glow around bright lights
       crowd: 0.45,          // share of seats with a person in them (0..1)
       crowdMoves: false,    // people bob and jump (cheap, done by the graphics card)
@@ -182,6 +183,7 @@ const CONFIG = {
       msaa: true,           // proper smooth edges (multisampling)
       shadows: 1024,
       reflection: false,
+      mirror: true,
       bloom: false,
       crowd: 0.85,
       crowdMoves: true,
@@ -194,6 +196,7 @@ const CONFIG = {
       msaa: true,
       shadows: 2048,
       reflection: true,
+      mirror: true,
       bloom: true,
       crowd: 1,
       crowdMoves: true,
