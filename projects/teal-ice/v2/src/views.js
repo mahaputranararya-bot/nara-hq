@@ -7,8 +7,9 @@
 //
 //    - The SAME game logic runs underneath both, so switching in the
 //      middle of a match changes nothing about the game, only the look.
-//    - Menus (title, team select, result) are drawn by the 2D canvas in
-//      both views.
+//    - Menus (title, team select) are drawn by the 2D canvas in both
+//      views. In 3D, the RESULT screen shows the arena behind it (slow
+//      camera orbit, cheering crowd, confetti when the Sharks win).
 //    - If this computer can't draw 3D (no WebGL, or lib/three.min.js is
 //      missing), the game quietly uses the Classic 2D view. It writes a
 //      short note in the console (an "info" line, not an error).
@@ -95,6 +96,8 @@ function showCanvas3d(visible) {
   if (NHL.views.shown === want) return;
   NHL.views.shown = want;
   if (NHL.r3d.canvas) NHL.r3d.canvas.style.visibility = visible ? 'visible' : 'hidden';
+  const vignette = document.getElementById('vignette');   // the soft dark edge (style.css)
+  if (vignette) vignette.style.visibility = visible ? 'visible' : 'hidden';
 }
 
 // The little note at the bottom after pressing V, fading out
@@ -113,7 +116,7 @@ function drawViewNote(dt) {
 // alpha = how far we are between the last two game steps (0..1)
 // dt    = real seconds since the last frame
 function drawFrame(alpha, dt) {
-  const use3d = NHL.views.mode === '3d' && NHL.views.has3d && game.screen === 'play';
+  const use3d = NHL.views.mode === '3d' && NHL.views.has3d && (game.screen === 'play' || game.screen === 'end');
   showCanvas3d(use3d);
   if (use3d) draw3d(alpha, dt);
   else draw2d(alpha, dt);

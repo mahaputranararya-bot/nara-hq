@@ -53,7 +53,7 @@ const ICE3D = {
   STOP_ROUGH: 22,              // a hockey stop's mark (much stronger)
   STOP_WHITE: 34,
   UPLOAD_EVERY: 0.25,          // seconds between sending new marks to the graphics card
-  REFLECTION: 0.9,             // how strong the mirror image is (HIGH)
+  REFLECTION: 1.7,             // how strong the mirror image is (HIGH)
 };
 
 const ice3d = {
@@ -392,9 +392,9 @@ const ICE_REFLECTION_SHADER = {
     '  c += texture2D(tDiffuse, uv - vec2(0.0, texel.y * 2.5)).rgb * 0.16;',
     '  // Fresnel: water and ice reflect more when seen at a low angle',
     '  vec3 view = normalize(cameraPosition - vWorld);',
-    '  float f = 0.02 + 0.98 * pow(1.0 - clamp(view.y, 0.0, 1.0), 5.0);',
+    '  float f = 0.03 + 0.97 * pow(1.0 - clamp(view.y, 0.0, 1.0), 3.0);',
     '  float brightness = max(max(c.r, c.g), c.b);',
-    '  gl_FragColor = vec4(c * color, clamp(strength * f * (0.6 + brightness), 0.0, 0.55));',
+    '  gl_FragColor = vec4(c * color, clamp(strength * f * (0.5 + brightness), 0.0, 0.5));',
     '  #include <tonemapping_fragment>',
     '  #include <colorspace_fragment>',
     '}',

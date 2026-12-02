@@ -105,6 +105,34 @@ function drawGoalBanner3d() {
   }
 }
 
+// The result screen over the 3D arena: a see-through panel with the
+// same words as the 2D result screen (render2d/screens.js)
+function drawEndOverlay3d() {
+  const g = ctx.createLinearGradient(0, 120, 0, 520);
+  g.addColorStop(0, 'rgba(3, 16, 18, 0)');
+  g.addColorStop(0.25, 'rgba(3, 16, 18, 0.82)');
+  g.addColorStop(0.75, 'rgba(3, 16, 18, 0.82)');
+  g.addColorStop(1, 'rgba(3, 16, 18, 0)');
+  ctx.fillStyle = g;
+  ctx.fillRect(0, 120, VIEW_W, 400);
+  let headline = "It's a tie! Rematch?";
+  let color = COLORS.white;
+  if (game.winner === 0) {
+    headline = 'Sharks win! GG Firas 🏆';
+    color = COLORS.teal;
+  } else if (game.winner === 1) {
+    headline = 'Rematch? Even sharks lose sometimes.';
+    color = COLORS.orange;
+  }
+  drawTextToFit(headline, VIEW_W / 2, 220, 64, VIEW_W - 100, color);
+  drawFinalScore(360);
+  if (game.menuTime > 0.8) {
+    ctx.fillStyle = 'rgba(3, 16, 18, 0.75)';
+    ctx.fillRect(VIEW_W / 2 - 260, 538, 520, 44);
+    drawText('Press SPACE for the title screen', VIEW_W / 2, 560, 26, COLORS.white);
+  }
+}
+
 function draw3d(alpha, dt) {
   const r3d = NHL.r3d;
   const info = r3d.renderer.info;
@@ -126,6 +154,11 @@ function draw3d(alpha, dt) {
   // The overlay on the see-through top canvas
   resetCanvasTransform();
   ctx.clearRect(0, 0, VIEW_W, VIEW_H);
+  if (game.screen === 'end') {
+    drawEndOverlay3d();
+    drawFpsCounter();
+    return;
+  }
   for (const s of game.skaters) drawPowerBar3d(s, alpha);
   drawMinimap(alpha);   // N shows / hides it (render2d/minimap.js)
   drawHud();

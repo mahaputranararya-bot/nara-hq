@@ -98,10 +98,11 @@ function shapeFromPoints(points) {
 //           'out' (away from it) or 'up'
 //   uv(i, side): optional, the picture coordinates for point i
 //           (side 0 = ringA, 1 = ringB)
+//   keep(i): optional, return false to leave out the piece from point i to i+1
 // Each triangle is checked and flipped if needed so it faces the right
 // way (a face seen from behind is skipped by the graphics card: that was
 // the "black band" bug in the old boards).
-function makeRibbon(ringA, ringB, facing, uv) {
+function makeRibbon(ringA, ringB, facing, uv, keep) {
   const positions = [];
   const normals = [];
   const uvs = [];
@@ -119,6 +120,7 @@ function makeRibbon(ringA, ringB, facing, uv) {
     }
   };
   for (let i = 0; i < n - 1; i++) {
+    if (keep && !keep(i)) continue;
     const a0 = ringA[i];
     const a1 = ringA[i + 1];
     const b0 = ringB[i];
@@ -290,42 +292,57 @@ function glassHeightAt(x) {
   return lerp(RINK3D.GLASS_SIDE, RINK3D.GLASS_END, t * t * (3 - 2 * t));
 }
 
+// The glass on the NEAR side (closest to the TV camera) is put on its own
+// "layer 2", which the TV camera skips: like a real broadcast camera
+// that shoots over it, so its top edge never cuts across the picture.
+// Close-up and replay cameras still see it.
+const NEAR_GLASS_Z = RINK.bottom - RINK.corner;   // game y beyond this = near side
+
 function buildGlass(group) {
   const base = RINK3D.BOARD_HEIGHT + RINK3D.RAIL_HEIGHT;
   const grow = RINK3D.BOARD_THICKNESS * 0.55;
   const bottom = ring3d(grow, base);
   const top = bottom.map(function (p) { return { x: p.x, y: base + glassHeightAt(p.x), z: p.z }; });
+  const isNear = function (i) { return (bottom[i].z + bottom[i + 1].z) / 2 > NEAR_GLASS_Z; };
+  const isFar = function (i) { return !isNear(i); };
   // Glass: almost clear, very smooth, so it mostly shows reflections of the lights
   const glassMat = new THREE.MeshStandardMaterial({
     color: 0xd6eef2, transparent: true, opacity: 0.1, roughness: 0.04, metalness: 0,
     envMapIntensity: 2.4, side: THREE.DoubleSide, depthWrite: false,
   });
-  const glass = new THREE.Mesh(makeRibbon(bottom, top, 'in'), glassMat);
-  glass.renderOrder = 5;   // drawn after the solid things behind it
-  group.add(glass);
-
-  // Stanchions (thin metal posts between panels) and the bright top edge,
-  // all glued into ONE shape so they cost a single draw call
-  const parts = [];
-  const dist = ringDistances(bottom);
-  let next = 0;
-  for (let i = 0; i < bottom.length - 1; i++) {
-    if (dist[i] < next) continue;
-    next = dist[i] + RINK3D.GLASS_PANEL;
-    const p = bottom[i];
-    const h = top[i].y - base;
-    const post = new THREE.BoxGeometry(0.035, h, 0.05);
-    const out = outlineNormal({ x: p.x, y: p.z });
-    post.rotateY(-Math.atan2(out.y, out.x));
-    post.translate(p.x, base + h / 2, p.z);
-    parts.push(post);
-  }
-  const edgeA = top;
-  const edgeB = top.map(function (p) { return { x: p.x, y: p.y + 0.035, z: p.z }; });
-  parts.push(makeRibbon(edgeA, edgeB, 'in'));
-  parts.push(makeRibbon(edgeA, edgeB, 'out'));
   const metal = new THREE.MeshStandardMaterial({ color: 0xc9d3d8, roughness: 0.3, metalness: 0.6 });
-  group.add(new THREE.Mesh(mergeSimple(parts), metal));
+  for (const near of [false, true]) {
+    const keep = near ? isNear : isFar;
+    const glass = new THREE.Mesh(makeRibbon(bottom, top, 'in', null, keep), glassMat);
+    glass.renderOrder = 5;   // drawn after the solid things behind it
+    // Stanchions (thin metal posts between panels) and the bright top edge,
+    // all glued into ONE shape so they cost a single draw call
+    const parts = [];
+    const dist = ringDistances(bottom);
+    let next = 0;
+    for (let i = 0; i < bottom.length - 1; i++) {
+      if (dist[i] < next) continue;
+      next = dist[i] + RINK3D.GLASS_PANEL;
+      if (keep(i) === false) continue;
+      const p = bottom[i];
+      const h = top[i].y - base;
+      const post = new THREE.BoxGeometry(0.035, h, 0.05);
+      const out = outlineNormal({ x: p.x, y: p.z });
+      post.rotateY(-Math.atan2(out.y, out.x));
+      post.translate(p.x, base + h / 2, p.z);
+      parts.push(post);
+    }
+    const edgeB = top.map(function (p) { return { x: p.x, y: p.y + 0.035, z: p.z }; });
+    parts.push(makeRibbon(top, edgeB, 'in', null, keep));
+    parts.push(makeRibbon(top, edgeB, 'out', null, keep));
+    const frame = new THREE.Mesh(mergeSimple(parts), metal);
+    if (near) {
+      glass.layers.set(2);
+      frame.layers.set(2);
+    }
+    group.add(glass);
+    group.add(frame);
+  }
 }
 
 // Glue plain shapes (position + normal only) into one

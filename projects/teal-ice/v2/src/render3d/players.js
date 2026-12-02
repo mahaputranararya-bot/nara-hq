@@ -12,8 +12,15 @@
 //      - copies each player's position and facing from the game
 //        (NHL.game), blended between the last two game steps (alpha) so
 //        motion stays smooth on any screen;
-//      - asks animate.js to pose the arms, legs and stick.
+//      - asks animate.js to pose the arms, legs and stick;
+//      - copies where every body part ended up into the "batches".
 //    It only reads the game, never changes it.
+//
+//    BATCHES (instancing)
+//    A model's rig only holds empty SLOTS ("draw the Sharks' thigh
+//    here"). All slots that use the same shape are drawn together in
+//    one go by a THREE.InstancedMesh: e.g. all 10 Sharks thighs = one
+//    draw call. The soft blob shadows are batched the same way.
 //
 //    Turning: in the game, facing = 0 means "toward +x" and angles turn
 //    toward +y. A model is built facing +x, and turning it by -facing
@@ -43,6 +50,8 @@ const players3d = {
   burstArc: null,       // the teal part of the ring that shows the burst recharging
   burstShown: -1,       // how full the arc is right now (so we only rebuild it when it changes)
   builtFor: '',         // which teams the shapes were built for (rebuilt when this changes)
+  batches: [],          // { mesh: InstancedMesh, slots: [Object3D...] }
+  blobOnly: false,      // LOW graphics: the blob is the only shadow
   cache: {},            // shared shapes and materials
 };
 
@@ -75,10 +84,10 @@ function material(color, options) {
 function setBlobShadows3d(onlyShadow) {
   players3d.blobOnly = onlyShadow;
   const m = players3d.cache.shadowMaterial;
-  if (m) m.opacity = onlyShadow ? 1 : 0.55;
+  if (m) m.opacity = onlyShadow ? 1 : 0.6;
   if (!players3d.group) return;
   players3d.group.traverse(function (o) {
-    if (o.userData.blob) o.scale.setScalar(onlyShadow ? 1 : 0.62);
+    if (o.userData.blob) o.scale.setScalar(o.userData.blob * (onlyShadow ? 2 : 1.25));
   });
 }
 
@@ -99,12 +108,22 @@ function makeBlobShadow(radius) {
     players3d.cache.shadowMaterial = new THREE.MeshBasicMaterial({
       map: players3d.cache.shadowTexture, transparent: true, depthWrite: false,
     });
+    players3d.cache.shadowMaterial.userData.isBlob = true;
   }
-  const shadow = new THREE.Mesh(new THREE.PlaneGeometry(radius * 2, radius * 2), players3d.cache.shadowMaterial);
-  shadow.userData.blob = true;
-  shadow.rotation.x = -Math.PI / 2;
-  shadow.position.y = 0.004;   // just above the ice, so it doesn't flicker
-  shadow.renderOrder = 1;
+  if (!players3d.cache.shadowGeometry) {
+    // a flat 1 x 1 square lying on the ice, just above it (so it doesn't flicker)
+    const g = new THREE.PlaneGeometry(1, 1);
+    g.rotateX(-Math.PI / 2);
+    g.translate(0, 0.004, 0);
+    g.userData.shared = true;
+    players3d.cache.shadowGeometry = g;
+  }
+  // A slot (see BATCHES above), scaled to the shadow's size
+  const shadow = new THREE.Object3D();
+  shadow.userData.geometry = players3d.cache.shadowGeometry;
+  shadow.userData.material = players3d.cache.shadowMaterial;
+  shadow.userData.blob = radius;
+  shadow.scale.setScalar(radius * 2);
   return shadow;
 }
 
@@ -180,6 +199,8 @@ function setBurstArc(ready) {
 function clearPlayers3d() {
   if (!players3d.group) return;
   for (const shape of players3d.skaters.concat(players3d.goalies)) disposeModel(shape);
+  for (const b of players3d.batches) b.mesh.dispose();   // the batch only; the shapes are shared
+  players3d.batches = [];
   players3d.group.traverse(function (o) {
     if (o.geometry && !o.geometry.userData.shared && !o.userData.ownMaterial) o.geometry.dispose();
   });
@@ -210,14 +231,47 @@ function buildPlayers3d() {
   players3d.ring = makeControlRing();
   players3d.burstShown = -1;
   group.add(players3d.ring);
-  // Bodies, sticks and the puck cast real shadows (MEDIUM/HIGH)
-  group.traverse(function (o) {
-    if (o.isMesh && !o.userData.blob && !o.userData.ownMaterial && !o.material.transparent) o.castShadow = true;
-  });
+  buildBatches(group);
+  // The puck casts a real shadow too (MEDIUM/HIGH)
+  players3d.puck.traverse(function (o) { if (o.isMesh) o.castShadow = true; });
   NHL.r3d.scene.add(group);
   players3d.group = group;
   players3d.builtFor = buildKey();
   setBlobShadows3d(!(gfx().shadows > 0));
+}
+
+// Collect every slot and make one InstancedMesh per shape (see BATCHES)
+function buildBatches(group) {
+  const bySame = new Map();
+  group.traverse(function (o) {
+    const geo = o.userData.geometry;
+    if (!geo || o.isMesh) return;
+    const key = geo.uuid + '/' + o.userData.material.uuid;
+    if (!bySame.has(key)) bySame.set(key, []);
+    bySame.get(key).push(o);
+  });
+  players3d.batches = [];
+  bySame.forEach(function (slots) {
+    const geo = slots[0].userData.geometry;
+    const mat = slots[0].userData.material;
+    const batch = new THREE.InstancedMesh(geo, mat, slots.length);
+    batch.frustumCulled = false;   // the copies are all over the rink
+    const blob = !!mat.userData.isBlob;
+    batch.castShadow = !blob;
+    batch.receiveShadow = !blob;
+    batch.renderOrder = blob ? 1 : 0;
+    group.add(batch);
+    players3d.batches.push({ mesh: batch, slots: slots });
+  });
+}
+
+// Every frame, after posing: copy where each slot is into its batch
+function updateBatches() {
+  players3d.group.updateMatrixWorld(true);
+  for (const b of players3d.batches) {
+    for (let i = 0; i < b.slots.length; i++) b.mesh.setMatrixAt(i, b.slots[i].matrixWorld);
+    b.mesh.instanceMatrix.needsUpdate = true;
+  }
 }
 
 // Which teams, players and how many: when this changes, rebuild
@@ -257,12 +311,13 @@ function updatePlayers3d(alpha, dt) {
 
   // The control ring follows your skater (hidden when nobody is controlled)
   const me = game.controlled;
-  players3d.ring.visible = !!me;
+  players3d.ring.visible = !!me && game.screen === 'play';
   if (me) {
     const p = blendedSim(me, alpha);
     simTo3d(p.x, p.y, 0, players3d.ring.position);
     setBurstArc(1 - me.burstCooldown / CONFIG.BURST_COOLDOWN);
   }
+  updateBatches();
 }
 
 // A new match may have new teams: rebuild then

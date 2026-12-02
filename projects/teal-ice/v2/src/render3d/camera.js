@@ -20,6 +20,7 @@
 //      or an odd-man rush, it zooms in a little.
 //    - After a GOAL it eases toward the net, pushes in slowly and shakes
 //      (a smooth shake, not random jitter).
+//    - On the RESULT screen it slowly circles centre ice.
 //
 //    The camera never changes the game. It uses the real time between
 //    frames (not game steps), because it is only for the looks.
@@ -57,6 +58,7 @@ const broadcastCam = {
   fov: CAMERA3D.FOV,
   zoom: 0,             // 0 = normal, 1 = full breakaway zoom
   shakeTime: 0,        // counts up during a shake (for the smooth wobble)
+  orbit: 0,            // result screen: how far around the circle the camera is
 };
 
 // Jump straight to the puck (new match, or switching to the 3D view)
@@ -141,6 +143,9 @@ function updateCamera3d(dt, alpha) {
   // (3D metres) to take close-up pictures from any angle. The game itself
   // never sets it, and there is no key for it.
   const test = NHL.r3d.testCamera;
+  // Layer 2 = the near-side glass (rink.js): skipped by the TV camera only
+  if (test) cam.layers.enable(2);
+  else cam.layers.disable(2);
   if (test) {
     const fov = test.fov || 45;
     if (cam.fov !== fov) {
@@ -151,6 +156,20 @@ function updateCamera3d(dt, alpha) {
     cam.lookAt(test.lookX, test.lookY, test.lookZ);
     return;
   }
+
+  // Result screen: a slow circle around centre ice, looking at the players
+  if (game.screen === 'end') {
+    broadcastCam.orbit += dt * 0.09;
+    const a = broadcastCam.orbit;
+    if (cam.fov !== 40) {
+      cam.fov = 40;
+      cam.updateProjectionMatrix();
+    }
+    cam.position.set(Math.sin(a) * 23, 7.5, Math.cos(a) * 17);
+    cam.lookAt(0, 1.8, 0);
+    return;
+  }
+  broadcastCam.orbit = 0.4;
 
   if (Math.abs(cam.fov - broadcastCam.fov) > 0.01) {
     cam.fov = broadcastCam.fov;
