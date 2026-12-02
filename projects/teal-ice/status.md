@@ -585,3 +585,19 @@ net, and a goal. The 10 biggest reasons it looks "cheap", worst first:
 Plan: fix in order of impact: renderer + lighting + shadows + environment reflections +
 board fix (3, 7, 2) -> camera (5) -> arena: stands, crowd, glass, ads, jumbotron (1) -> ice
 (4) -> players (6) -> nets (8) -> effects, goal lamp, bloom (9) -> presets/AA/vignette (10).
+
+### Progress log (Phase 5)
+- **Checkpoint 1 (`52b1086`)**: new files in `v2/src/render3d/`: `quality.js` (LOW / MEDIUM /
+  HIGH / AUTO, G cycles, F = FPS counter; levels in `CONFIG.GRAPHICS`), `lighting.js` (arena
+  light rig, soft shadows that follow the play, code-made reflection map), `ice.js` (glossy
+  blue-white ice, lines softened under the ice, skate marks that build up, reflection on
+  HIGH), `arena.js` (stands, aisles, LED ribbon, suites, roof lamps, banners), `crowd.js`
+  (instanced crowd that stands/jumps on goals), `jumbotron.js`, `post.js` (glow on HIGH,
+  FXAA on LOW, filmic colours). `lib/three-examples.js` = Three.js r159 example tools
+  converted to a plain script (MIT). Boards rebuilt (the black-band bug fixed) with made-up
+  ads; glass + stanchions. Camera: 12.5 m up, 24 m back, about 27 degrees down, pans and
+  tilts, zooms on breakaways, eases toward the net on goals. GOAL banner is a lower third in 3D.
+  - Improved: critique items 1, 2, 3, 5, 7 (mostly), 10 (partly). Still off: blocky,
+    flat-shaded players; all-black kits (LA) read as one blob; nets; no goal lamp/effects;
+    ice is clean but a little flat on MEDIUM; draw calls about 290 on MEDIUM (players are
+    drawn twice with shadows), next step instancing the players.
