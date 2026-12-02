@@ -862,3 +862,20 @@ then Phase 6, then Phase 7. Screenshots: scratchpad `teal-ice-shots/r2-before-*`
   was 232,234,236; the boards end about 216,221,226).
 - Tested: seeded "same match with or without 3D" on MEDIUM: PASS (identical positions,
   score, clock and event counts after 4,800 steps). Zero console errors.
+- `3aa736a` Phase 6: GOAL REPLAY (new `src/replay.js`): records the last 7 s (positions,
+  speeds, pose numbers, shots/passes/saves) in a small ring buffer; at the faceoff after a
+  goal the match WAITS (exactly like a pause, no game steps) and the last 2.8 s before the goal
+  + 0.6 s after play at half speed from a low camera by the glass, with a teal "NHL 27 REPLAY"
+  wipe, a REPLAY bug and a whoosh. SPACE/Enter/Esc skips. Works in 3D and Classic 2D. The
+  recorded numbers are copied onto the players only while drawing and put back exactly.
+- `687867c` Phase 6: MENUS OVER THE LIVE ARENA (new `src/render3d/menus.js`): broadcast-style
+  title (NHL 27 / FIRAS EDITION, tiles PLAY / CUSTOM CONTENT / SOUND SETTINGS / CREDITS, LIVE
+  bug) with a camera gliding along the boards; credits over a high orbit; team select over
+  dark glass while the camera circles centre ice and the highlighted rival skates out
+  (the background match is set up with that rival; the real match starts fresh). Classic 2D
+  keeps the flat menus. CUSTOM CONTENT (L, new `src/ui/logos.js`): load a logo picture for
+  any of the 32 teams, kept in the browser (IndexedDB, works on double-click), Remove goes
+  back to the badge; `assets/logos/<CODE>.png` used too when served from a web server.
+  Logos show on the scorebug, team cards, result screen, jersey crests and (Sharks) centre
+  ice; without one, a badge with the team code (centre ice: a big SJS badge).
+- `4e2178a` Phase 7: LOW uses a simpler crowd shape (40 instead of 64 triangles a person).
