@@ -913,3 +913,11 @@ then Phase 6, then Phase 7. Screenshots: scratchpad `teal-ice-shots/r2-before-*`
   LIVE bug, matchup card, cheering home fans; SPACE/Enter/Esc skips; the match waits like a
   pause. Tested (`r2/introtest.js` 7/7, `r2/introdet.js`: same match with or without the
   intro). Shots: `r2-intro-sheet.png`.
+- `cb84c42` (D) The NET BULGES when a goal goes in (netting cut into rows; the graphics card
+  pushes it out where the puck hits, it wobbles back; also in the replay). Drawing only.
+  Test `r2/bulge.js` 3/3 PASS. Shot: `r2-bulge-sheet.png` (still vs peak).
+- Tests after all of the above: flow 2D 71/71 PASS, flow 3D 72/72 PASS (includes "the TV
+  intro plays", "SPACE skips the intro", "Classic 2D: no intro"), "same match with or
+  without 3D" MEDIUM and HIGH PASS, same match with or without the intro PASS, zero console
+  errors. Draw calls (TV camera): LOW about 66, MEDIUM about 132-141, HIGH about 200-232
+  (MEDIUM about 1.09M triangles, was 1.19M).
