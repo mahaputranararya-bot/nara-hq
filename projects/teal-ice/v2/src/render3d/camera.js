@@ -218,6 +218,11 @@ function updateCamera3d(dt, alpha) {
   }
   broadcastCam.orbit = 0.4;
 
+  // The TV intro (intro.js): low beside the players, then up to the TV camera
+  if (NHL.intro && NHL.intro.active) {
+    introCamera(cam);
+    return;
+  }
   // The goal replay: a low camera by the glass, following the puck slowly
   if (NHL.replay && NHL.replay.active) {
     replayCamera(cam, dt, alpha);
@@ -239,6 +244,26 @@ function updateCamera3d(dt, alpha) {
   // High on the near side (+z). It slides part of the way and turns the rest.
   cam.position.set(broadcastCam.x * C.TRUCK + shakeX, C.HEIGHT + shakeY, C.BACK);
   cam.lookAt(broadcastCam.x + shakeX * 0.5, 0, broadcastCam.y);
+}
+
+// The intro camera: starts low on the far side of the players lined up
+// at centre ice and swings round and up, ending exactly where the TV
+// camera starts (so there is no jump when the faceoff begins)
+function introCamera(cam) {
+  const C = CAMERA3D;
+  const p = clamp(NHL.intro.t / INTRO.TIME, 0, 1);
+  const e = p * p * (3 - 2 * p);   // smooth start and stop
+  const endRadius = C.BACK;
+  const a = lerp(-2.3, 0, e);
+  const r = lerp(8.5, endRadius, Math.pow(e, 1.4));
+  const h = lerp(1.9, C.HEIGHT, Math.pow(e, 1.6));   // rises early enough to pass over the players
+  const fov = lerp(46, C.FOV, e);
+  if (Math.abs(cam.fov - fov) > 0.01) {
+    cam.fov = fov;
+    cam.updateProjectionMatrix();
+  }
+  cam.position.set(Math.sin(a) * r, h, Math.cos(a) * r);
+  cam.lookAt(0, lerp(1.1, 0, e), 0);
 }
 
 // The replay camera: low on the near side, a few metres back from the

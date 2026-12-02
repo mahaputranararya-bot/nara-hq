@@ -107,6 +107,11 @@ function updatePlay(dt) {
     if (wasPressed('KeyQ')) goToScreen('title');
     return;
   }
+  // The TV intro before the opening faceoff (intro.js): the match waits
+  if (introActive()) {
+    updateIntroKeys(dt);
+    return;
+  }
   // The goal replay (replay.js): the match waits, like a pause
   if (replayActive()) {
     updateReplayKeys();

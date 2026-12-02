@@ -230,6 +230,12 @@ function draw3d(alpha, dt) {
     drawFpsCounter();
     return;
   }
+  if (NHL.intro && NHL.intro.active) {
+    drawIntro3d();
+    if (game.paused) drawPauseOverlay();
+    drawFpsCounter();
+    return;
+  }
   for (const s of game.skaters) drawPowerBar3d(s, alpha);
   drawMinimap(alpha);   // N shows / hides it (render2d/minimap.js)
   drawScorebug3d();
