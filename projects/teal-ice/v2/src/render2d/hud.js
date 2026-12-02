@@ -118,7 +118,7 @@ function drawPauseOverlay() {
   ctx.fillRect(0, 0, VIEW_W, VIEW_H);
   drawText('PAUSED', VIEW_W / 2, 220, 72, COLORS.white);
   drawText('P  -  resume', VIEW_W / 2, 300, 26, COLORS.orange);
-  drawText('Q  -  quit to the title screen', VIEW_W / 2, 340, 22, COLORS.white, 'center', FONT_TEXT);
+  drawText('Q  -  quit to the title screen      O  -  sound settings', VIEW_W / 2, 340, 22, COLORS.white, 'center', FONT_TEXT);
   drawControlsHelp(450);
 }
 
@@ -130,6 +130,7 @@ function drawControlsHelp(y) {
     'E  -  pass (to the best teammate the way you point)',
     'SHIFT  -  speed burst',
     'P  -  pause     M  -  sound on/off     V  -  3D / Classic 2D     N  -  minimap',
+    'G  -  3D graphics level (LOW / MEDIUM / HIGH / AUTO)     F  -  frames per second',
   ];
   for (let i = 0; i < lines.length; i++) {
     drawText(lines[i], VIEW_W / 2, y + i * 30, 20, '#cfe9ec', 'center', FONT_TEXT);

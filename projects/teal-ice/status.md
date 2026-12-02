@@ -586,6 +586,96 @@ Plan: fix in order of impact: renderer + lighting + shadows + environment reflec
 board fix (3, 7, 2) -> camera (5) -> arena: stands, crowd, glass, ads, jumbotron (1) -> ice
 (4) -> players (6) -> nets (8) -> effects, goal lamp, bloom (9) -> presets/AA/vignette (10).
 
+### What was built (Phase 5)
+All in `v2/src/render3d/` unless noted. Only the 3D view changed; the game logic did not.
+
+- **Renderer** (`scene.js`, `post.js`): sRGB colours, ACES filmic tone mapping, physically
+  based lights (Three.js r159 default), a dark arena background with light fog for depth.
+  Smooth edges: MSAA on MEDIUM/HIGH, FXAA on LOW. Sharpness capped per level (pixel ratio 1
+  / 1.25 / 2). HIGH adds glow (bloom) on lamps, the goal lamp, the LED ribbon and jumbotron.
+- **Lighting** (`lighting.js`): a cool, bright overhead key light (casts the shadows), sky +
+  ice-bounce fill, and a rim light from the far side. Soft PCF shadows on MEDIUM (1024) and
+  HIGH (2048), in a shadow box that follows the TV camera in whole-pixel steps (no
+  shimmer). LOW keeps soft blob shadows; MEDIUM/HIGH keep a small contact blob under the
+  skates. Reflections come from a little arena built in code (dark bowl, bright ice, rows of
+  ceiling lamps) turned into a reflection map (PMREM): no picture files.
+- **Ice** (`ice.js`): cool blue-white, faint cloudy patches, lines painted softly "under"
+  the ice (slight blur + haze). A roughness map makes the middle glossy and the edges more
+  matte. **Skate marks build up**: two blade lines per skater, swaying with the stride;
+  hockey stops leave wide snowy marks; goalies scrape the crease. Fresh ice every game. Only
+  the changed rectangle is sent to the graphics card, 4 times a second. HIGH adds a faint,
+  slightly blurred reflection of players and boards (Three.js Reflector at half size, with a
+  Fresnel fade: stronger at low angles).
+- **Boards and glass** (`rink.js`): rebuilt from scratch so every face points the right way
+  (fixes the black band). White boards with **made-up ads** (TEAL WAVE, ORCA BANK, FINS &
+  FRIES, SKATE-O-MATIC, KTB ROBOTICS, PACIFIC PIZZA, ZAMBONI-ISH, NARA MOTORS, GLACIER
+  WATER, SHARK BITE), puck scuffs, a yellow kick plate, a teal top rail; see-through glass
+  (taller behind the nets) with metal stanchions and a top edge. The near-side glass is on
+  a layer the TV camera skips (a real broadcast camera shoots over it).
+- **Nets** (`nets.js`): real NHL shape: red posts and crossbar, a top shelf, a white base
+  frame rounded like a D, a white skirt, fine diamond netting. Both nets = 2 draw calls.
+- **Arena** (`arena.js`): an 18-row lower bowl and a 16-row upper bowl following the rink's
+  shape, dark stair aisles, a railing, a glowing **LED ribbon** (made-up messages, changes
+  every 6 s) with lit suites above it, a dark back wall and roof, catwalk trusses with
+  **68 bright lamps**, and **hanging banners** ("FIRAS 27 · TEAL ICE LEGEND", "NARA 10 · MADE
+  THIS GAME", ...). Stands get darker higher up (bright ice, dimmer seats = depth).
+- **Crowd** (`crowd.js`): about 13,000 people on MEDIUM (7,000 on LOW, 15,500 on HIGH),
+  drawn with instancing in 14 sectors (unseen sectors are skipped), 28 triangles each. Mostly
+  Sharks teal, some black/white/orange, plus a block of rival fans in the rival's colours.
+  All movement is done on the graphics card: a gentle bob; on a Sharks goal they **stand up,
+  throw their arms up and jump** (rival fans do it when their team scores); shots, saves,
+  posts and breakaways lift them a little. LOW = smaller crowd that sits still.
+- **Jumbotron** (`jumbotron.js`): four screens over centre ice: teams, score, period, clock,
+  FACEOFF / END OF PERIOD; a flashing **GOAL! + "FIRAS WOULD BE PROUD!"** after Sharks goals.
+  Redrawn 4 times a second (2 on LOW).
+- **Camera** (`camera.js`): lower and closer (12.5 m up, 24 m back, FOV 33, about 27 degrees
+  down): players about 80 px tall instead of 50-60, far glass and crowd in the top of the
+  picture. It slides 62% of the way and turns the rest (like a camera operator), tilts toward
+  the puck's side, looks 0.35 s ahead, **zooms in on breakaways and odd-man rushes**, eases
+  toward the net and pushes in after a goal, with a smooth (not jittery) shake. W is still
+  "away from the camera". On the result screen it slowly circles centre ice.
+- **Players** (`models.js`, `players.js`): every body part is now drawn with **instancing**
+  (all copies of one shape in one draw call): 12 players + shadows cost about 20 draw calls
+  instead of about 280. Materials: matte cloth jerseys/socks, semi-gloss pants and gloves,
+  **glossy helmets**, a curved tinted **visor**, steel blades, white skate holders, rounder
+  shapes (more segments), a collar. Pure black is lifted to a believable dark cloth, so the
+  all-black LA kit shows its shape.
+- **Effects** (`effects.js`): 3D ice spray (white flakes that arc up and fall), a **puck
+  trail** on hard shots, **red goal lamps** on the glass behind each net that spin and flash
+  for 3 s and (MEDIUM/HIGH) wash that end in red light, smooth screen shake, and **3D
+  confetti** on the result screen when the Sharks win.
+- **Result screen in 3D** (`views.js`, `frame.js`): with the 3D view on, the result screen
+  shows the arena behind a see-through panel: slow orbiting camera, cheering crowd,
+  confetti, jumbotron "SHARKS WIN! GG FIRAS".
+- **TV overlay** (`frame.js`): a compact **scorebug** in the top-left corner (teams, score,
+  period, clock, who you control) instead of the full-width bar, so the 3D picture fills the
+  screen; the GOAL banner is a **lower third**. A light **vignette** (CSS, free for the GPU).
+  The Classic 2D view keeps its old scoreboard and banner.
+- **Graphics levels** (`quality.js`, `CONFIG.GRAPHICS` in `config.js`): LOW / MEDIUM / HIGH /
+  AUTO. **G** cycles (remembered), **F** shows FPS, level, draw calls and triangles
+  (remembered). AUTO starts at the level that worked last time (HIGH the first time),
+  measures 3 s of play after a 1 s warm-up, steps down one level below 50 FPS, re-checks
+  every 10 s, never steps up by itself, and remembers its level.
+- `lib/three-examples.js`: EffectComposer, RenderPass, ShaderPass, MaskPass, UnrealBloomPass,
+  OutputPass, CopyShader, LuminosityHighPassShader, OutputShader, FXAAShader and Reflector
+  from three@0.159.0 `examples/jsm`, converted by a small script (imports -> `const { X } =
+  THREE`, exports -> `THREE.X = X`), nothing else changed, MIT credit in the header.
+- README: what the 3D shows, the G and F keys, a table of the graphics levels, where the
+  camera/light/ice numbers are.
+
+### Decisions made (Phase 5)
+- **Phase 5 before Phase 4** (Nara's request, above).
+- The 3D view gets a compact TV scorebug and a lower-third GOAL banner (the plan had the
+  scorebug in Phase 6; it was the most "cheap"-looking thing left on screen, so it came
+  early). The Classic 2D view is unchanged.
+- The result screen shows the 3D arena (confetti, orbiting camera) when the 3D view is on.
+- The near-side glass is hidden from the TV camera only (layer 2), like a real broadcast
+  camera that shoots over it.
+- The canvas's own smooth edges (MSAA) are chosen at start-up from the saved level (it can't
+  change later). If you switch levels during a game, `post.js` fills the gap (an MSAA
+  picture or FXAA), so every level always has smooth edges.
+- All sponsors, banners, LED messages are invented. No real logos or brands.
+
 ### Progress log (Phase 5)
 - **Checkpoint 1 (`52b1086`)**: new files in `v2/src/render3d/`: `quality.js` (LOW / MEDIUM /
   HIGH / AUTO, G cycles, F = FPS counter; levels in `CONFIG.GRAPHICS`), `lighting.js` (arena

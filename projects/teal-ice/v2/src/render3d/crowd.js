@@ -134,6 +134,8 @@ function makeCrowdMaterial() {
         '  vColor = instanceColor * color.r + aSkin * color.g + hair * color.b + vec3(0.06, 0.07, 0.09) * rest;',
         '  // the stands are lit less than the ice, darker higher up (arena.js: standsLight)',
         '  float seatHeight = (instanceMatrix * vec4(0.0, 0.0, 0.0, 1.0)).y;',
+        '  // soft shading on each person: darker low down, lighter shoulders and head',
+        '  vColor *= 0.62 + 0.5 * clamp((position.y - 0.38) / 0.8, 0.0, 1.0);',
         '  vColor *= mix(' + ARENA3D.STANDS_LIGHT_LOW.toFixed(3) + ', ' + ARENA3D.STANDS_LIGHT_HIGH.toFixed(3) + ', clamp(seatHeight / ' + ARENA3D.STANDS_LIGHT_TOP.toFixed(1) + ', 0.0, 1.0));',
       ].join('\n'))
       .replace('#include <begin_vertex>', [

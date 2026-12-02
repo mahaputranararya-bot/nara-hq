@@ -72,6 +72,9 @@ function tick(now) {
   if (game.screen === 'play' && !game.paused) updateEffects(lookDt);
   else if (game.screen === 'end') updateConfetti(lookDt);
 
+  // Sounds that follow the game every frame: skates, crowd, music (audio/crowd.js)
+  if (typeof updateAudio === 'function') updateAudio(lookDt);
+
   // Draw (3D or Classic 2D, see views.js), blending between the last two steps
   drawFrame(loop.accumulator / STEP, lookDt);
   loop.frames += 1;

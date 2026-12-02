@@ -60,3 +60,45 @@ noscript {
   visibility: hidden;
   background: radial-gradient(ellipse 75% 70% at 50% 52%, rgba(0, 0, 0, 0) 60%, rgba(0, 8, 10, 0.32) 100%);
 }
+
+/* The sound settings panel (O on the title screen or while paused),
+   made by src/ui/soundmenu.js. Teal / black / orange like the game. */
+.sound-menu {
+  position: absolute;
+  inset: 0;
+  display: none;
+  align-items: center;
+  justify-content: center;
+  background: rgba(3, 12, 14, 0.82);
+  font-family: Arial, Helvetica, sans-serif;
+  color: #e8f6f7;
+  z-index: 10;
+  outline: none;
+}
+.sound-box {
+  width: 78%;
+  max-height: 88%;
+  overflow-y: auto;
+  background: #0b1517;
+  border: 2px solid #00a3ad;
+  border-bottom: 4px solid #f58220;
+  padding: 18px 26px;
+  box-sizing: border-box;
+}
+.sound-box h2 { margin: 0 0 10px; color: #00a3ad; letter-spacing: 2px; }
+.sound-box h3 { margin: 16px 0 4px; color: #f58220; letter-spacing: 1px; }
+.sound-help, .sound-note { margin: 4px 0; font-size: 13px; color: #9fc7cc; }
+.sound-note { color: #f58220; min-height: 16px; }
+.sound-slider { display: flex; align-items: center; gap: 12px; margin: 6px 0; }
+.sound-slider span { width: 170px; }
+.sound-slider input { flex: 1; accent-color: #00a3ad; }
+.sound-slider b { width: 36px; text-align: right; }
+.sound-row { display: flex; align-items: center; gap: 8px; padding: 5px 0; border-top: 1px solid #16282c; }
+.sound-name { flex: 1; display: flex; flex-direction: column; }
+.sound-name small { color: #6f9499; font-size: 11px; }
+.sound-box button {
+  background: #006d75; color: #ffffff; border: 0; padding: 6px 12px; cursor: pointer; font-weight: bold;
+}
+.sound-box button:hover { background: #00a3ad; }
+.sound-box .sound-remove { background: #5a2a14; }
+.sound-box .sound-close { margin-top: 14px; background: #f58220; color: #0b0f10; }
