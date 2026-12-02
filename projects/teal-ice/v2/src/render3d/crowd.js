@@ -278,6 +278,9 @@ function placePeople(density) {
         let y = a.y + (b.y - a.y) * t;
         along = d / total;
         if (isAisle(x, y)) continue;
+        // the first two steps behind the benches and penalty boxes are the
+        // bench seats (benches.js): nobody from the crowd sits there
+        if (bowl === 0 && i < 2 && (benchAt(x, Math.sign(y) * (RINK.width / 2), -1) || benchAt(x, Math.sign(y) * (RINK.width / 2), 1))) continue;
         // Empty seats come in little clusters (not evenly spread), so it looks real
         const gap = Math.sin(d * 0.37 + i * 2.1 + bowl * 5) * Math.sin(d * 0.11 - i * 0.7) * 0.08;
         if (rand() > density + gap) continue;

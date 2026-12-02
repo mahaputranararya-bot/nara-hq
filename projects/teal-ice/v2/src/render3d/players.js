@@ -45,6 +45,7 @@ const players3d = {
   group: null,          // holds everything in this file
   skaters: [],          // one 3D shape per game skater (same order as game.skaters)
   goalies: [],
+  bench: [],            // the players sitting on the team benches (benches.js)
   puck: null,
   ring: null,           // the control ring
   burstArc: null,       // the teal part of the ring that shows the burst recharging
@@ -213,6 +214,17 @@ function clearPlayers3d() {
   players3d.group = null;
 }
 
+// Who sits on the bench: the team's skaters who are not in the line-up
+// (roster.js order), or a numbered placeholder if there are not enough.
+function benchPlayer(team, i) {
+  const playing = {};
+  if (team.lineup) {
+    for (const s of team.lineup.skaters) if (s.player) playing[s.player.number] = true;
+  }
+  const spare = (team.players || []).filter(function (p) { return p.position !== 'G' && !playing[p.number]; });
+  return spare[i] || { name: '', number: 20 + i * 3, position: 'F' };
+}
+
 // Make a 3D shape for every skater and goalie of the current match.
 function buildPlayers3d() {
   clearPlayers3d();
@@ -229,6 +241,24 @@ function buildPlayers3d() {
     group.add(shape);
     return shape;
   });
+  // The players sitting on the team benches (benches.js): real models in
+  // the same batches, so they cost no extra draw calls
+  players3d.bench = [];
+  if (typeof benchSeats === 'function') {
+    benchSeats().forEach(function (seat, k) {
+      const team = game.teams[seat.team];
+      if (!team) return;
+      const cell = game.skaters.length + game.goalies.length + k;
+      const player = benchPlayer(team, seat.i);
+      paintPlayerCell(cell, team, player);
+      const shape = buildSkaterModel(team, player, cell);
+      shape.position.set(seat.x, seat.y, seat.z);
+      shape.userData.turn.rotation.y = -Math.PI / 2;   // facing the ice
+      shape.userData.bench = seat;
+      group.add(shape);
+      players3d.bench.push(shape);
+    });
+  }
   players3d.puck = makePuck3d();
   group.add(players3d.puck);
   players3d.ring = makeControlRing();
@@ -311,6 +341,7 @@ function updatePlayers3d(alpha, dt) {
     shape.userData.turn.rotation.y = -blendedFacing3d(s, alpha);
     animateSkater(shape, s, animDt);
   });
+  for (const shape of players3d.bench) poseBenchPlayer(shape, animDt);
   game.goalies.forEach(function (g, i) {
     const shape = players3d.goalies[i];
     const p = blendedSim(g, alpha);

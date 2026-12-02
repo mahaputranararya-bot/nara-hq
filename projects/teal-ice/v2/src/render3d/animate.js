@@ -442,6 +442,60 @@ function updateStickPose(A, s, dt, carrying, k, pushing, kind, isScorer) {
 }
 
 // ---------------------------------------------------------------------
+//  PLAYERS ON THE BENCH (benches.js / players.js)
+// ---------------------------------------------------------------------
+// Sitting with the stick upright, watching the puck. When their team
+// scores they jump up and raise their sticks; when the other team scores
+// their heads drop.
+function poseBenchPlayer(shape, dt) {
+  const rig = shape.userData.rig;
+  const seat = shape.userData.bench;
+  const A = animState(shape);
+  if (!rigPoints.ready) makeRigPoints();
+  const goal = game.phase === 'goal';
+  const cheer = goal && game.lastGoalTeam === seat.team ? 1 : 0;
+  const sad = goal && game.lastGoalTeam !== seat.team ? 1 : 0;
+  // each player reacts a moment after the one before
+  A.celebrate = approach(A.celebrate, cheer, 3 + seat.i * 0.6, dt);
+  A.lean = approach(A.lean, 0.16 + sad * 0.35, 3, dt);
+  const up = A.celebrate;
+  const thigh = lerp(1.38, 0.12, up);
+  const knee = lerp(1.38, 0.2, up);
+  const dropL = poseLeg(rig.legL, -1, thigh, knee, 0.12, MODEL.THIGH, MODEL.SHIN, 0.3);
+  const dropR = poseLeg(rig.legR, 1, thigh - 0.05 * (1 - up), knee - 0.05 * (1 - up), 0.1, MODEL.THIGH, MODEL.SHIN, 0.3);
+  const jump = up > 0.6 ? Math.max(0, Math.sin(game.time * 8 + seat.i)) * 0.08 : 0;
+  rig.hips.position.y = lerp(0.62, Math.max(dropL, dropR) + MODEL.ANKLE_Y, up) + jump;
+  rig.hips.position.z = 0;
+  // Look at the puck (the head turns, the body a little)
+  const puck = game.puck;
+  let yaw = 0;
+  if (puck) yaw = clamp(Math.atan2(puck.x - shape.position.x, puck.y - shape.position.z), -1.2, 1.2);
+  A.twist = approach(A.twist, yaw, 4, dt);
+  rig.turn.rotation.x = 0;
+  rig.torso.rotation.set(0, A.twist * 0.25, -A.lean * (1 - up * 0.7));
+  rig.head.rotation.set(0, A.twist * 0.6, A.lean * 0.4 - up * 0.2);
+  // The stick: upright between the knees, or raised over the head
+  A.lift = approach(A.lift, lerp(-0.62, 2.3, up), 6, dt);
+  rig.stick.rotation.order = 'YXZ';
+  rig.stick.rotation.set(0, lerp(0.1, -0.3, up), A.lift);
+  rig.stick.position.set(0.3 - up * 0.15, rig.hips.position.y + 0.5 + up * 0.75, 0.06);
+  rig.hips.updateMatrix();
+  rig.torso.updateMatrix();
+  rig.stick.updateMatrix();
+  const shoulderL = torsoPointInTurn(rig, rigPoints.shoulderL, rigPoints.sL);
+  const shoulderR = torsoPointInTurn(rig, rigPoints.shoulderR, rigPoints.sR);
+  const handR = rigPoints.hR.copy(rigPoints.topHand).applyMatrix4(rig.stick.matrix);
+  const handL = rigPoints.hL.copy(rigPoints.bottomHand).applyMatrix4(rig.stick.matrix);
+  if (up < 0.5) {
+    // sitting: both hands near the top of the stick
+    const k = 1 - up * 2;
+    handL.set(lerp(handL.x, handR.x, k), lerp(handL.y, handR.y - 0.1, k), lerp(handL.z, handR.z - 0.13, k));
+  }
+  solveArm(rig.armL, shoulderL, handL, rigPoints.poleL);
+  solveArm(rig.armR, shoulderR, handR, rigPoints.poleR);
+}
+
+// ---------------------------------------------------------------------
 //  GOALIES
 // ---------------------------------------------------------------------
 function animateGoalie(shape, g, dt) {

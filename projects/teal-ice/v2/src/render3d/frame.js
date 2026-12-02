@@ -37,6 +37,7 @@ function start3dWorld() {
   buildCrowd3d();
   buildJumbotron3d();
   buildNets3d();
+  buildBenches3d();
   buildEffects3d();
   buildPlayers3d();
   buildMirror3d();

@@ -87,7 +87,7 @@ const MODEL = {
   CELL_W: 256,
   CELL_H: 128,
   ATLAS_COLS: 4,
-  ATLAS_ROWS: 4,
+  ATLAS_ROWS: 8,        // 32 cells: 12 players on the ice + 10 on the benches + spares
 };
 
 const modelCache = {

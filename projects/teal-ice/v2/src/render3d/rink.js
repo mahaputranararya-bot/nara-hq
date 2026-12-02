@@ -3,9 +3,11 @@
 // =====================================================================
 //  What this file does:
 //    Builds the rink's walls: the BOARDS (white, with made-up sponsor
-//    ads, a yellow kick plate at the bottom and a teal rail on top) and
-//    the see-through GLASS above them, with thin metal stanchions
-//    between the panels. (The ice itself is in ice.js.)
+//    ads, a yellow kick plate that sticks out a little at the bottom and
+//    a rounded teal rail on top) and the see-through GLASS above them,
+//    with thin metal stanchions between the panels and a bright glass
+//    edge on top that catches the light. There is no glass in front of
+//    the team benches (benches.js). (The ice itself is in ice.js.)
 //    Everything here is built once; nothing moves during a match.
 //
 //    THE SHAPE
@@ -19,7 +21,7 @@
 //    one long picture, which repeats around the rink.
 //
 //  Provides: RINK3D (sizes), rinkOutline, outlineNormal, shapeFromPoints,
-//            makeRibbon, buildRink3d, seededRandom
+//            makeRibbon, sweepProfile, buildRink3d, seededRandom, benchAt
 //  Needs:    THREE, NHL.r3d, RINK (sim/rink.js), COLORS
 // =====================================================================
 
@@ -35,7 +37,23 @@ const RINK3D = {
   GLASS_PANEL: 2.4,       // width of one glass panel (a stanchion between panels)
   CORNER_STEPS: 24,       // how many straight pieces make each rounded corner
   AD_REPEAT: 36,          // metres of ads before the picture repeats
+  KICK_OUT: 0.014,        // the kick plate sticks out this far from the boards
+  // The team BENCHES (far side, where the TV camera looks) and the PENALTY
+  // BOXES (near side), as game x ranges. No glass in front of a bench: the
+  // players hop over the boards (benches.js builds them).
+  BENCHES: [{ x0: -12.6, x1: -3.4, team: 0 }, { x0: 3.4, x1: 12.6, team: 1 }],
+  PENALTY: [{ x0: -6.6, x1: -2.1 }, { x0: 2.1, x1: 6.6 }],
 };
+
+// Is this spot (game metres, near the boards) in front of a team bench?
+// side: -1 = far side (benches), +1 = near side (penalty boxes)
+function benchAt(x, y, side) {
+  if (Math.abs(y) < RINK.width / 2 - 0.5) return null;
+  const list = (side || -1) < 0 ? RINK3D.BENCHES : RINK3D.PENALTY;
+  if (Math.sign(y) !== (side || -1)) return null;
+  for (const b of list) if (x >= b.x0 && x <= b.x1) return b;
+  return null;
+}
 
 // A tiny random-number maker with a fixed start, so the made-up details
 // (ice clouds, crowd colours...) look the same every time the game opens.
@@ -271,19 +289,87 @@ function buildBoards(group) {
   const outside = new THREE.MeshStandardMaterial({ color: 0x1b2328, roughness: 0.7 });
   group.add(new THREE.Mesh(makeRibbon(ring3d(T, 0), ring3d(T, H), 'out'), outside));
 
-  // The teal rail on top: inside face, top, outside face
+  // The teal rail on top: a rounded cap (like a real "dasher" cap rail),
+  // so the light rolls over it and makes a bright line along the top
   const R = RINK3D.RAIL_HEIGHT;
-  const railMat = new THREE.MeshStandardMaterial({ color: COLORS.teal, roughness: 0.28, metalness: 0.05 });
-  const railGeos = [
-    makeRibbon(ring3d(-0.03, H), ring3d(-0.03, H + R), 'in'),
-    makeRibbon(ring3d(-0.03, H + R), ring3d(T + 0.04, H + R), 'up'),
-    makeRibbon(ring3d(T + 0.04, H), ring3d(T + 0.04, H + R), 'out'),
-  ];
-  for (const geo of railGeos) {
-    const rail = new THREE.Mesh(geo, railMat);
-    rail.castShadow = true;
-    group.add(rail);
+  const railMat = new THREE.MeshStandardMaterial({ color: COLORS.teal, roughness: 0.22, metalness: 0.05, envMapIntensity: 1.2 });
+  const railProfile = [];
+  for (let i = 0; i <= 8; i++) {
+    const a = Math.PI - (i / 8) * Math.PI;   // from the ice side, over the top, to the outside
+    railProfile.push([0.1 + Math.cos(a) * 0.135, H + Math.sin(a) * R * 1.15]);
   }
+  railProfile.unshift([-0.035, H - 0.01]);
+  railProfile.push([0.235, H - 0.01]);
+  const rail = new THREE.Mesh(sweepProfile(railProfile), railMat);
+  rail.castShadow = true;
+  group.add(rail);
+
+  // The yellow kick plate: a strip that sticks out a little at the bottom
+  // of the boards (with a small top lip), scuffed by skates and pucks
+  const K = RINK3D.KICK_HEIGHT;
+  const o = -RINK3D.KICK_OUT;
+  const kick = new THREE.Mesh(sweepProfile([[0, 0], [o, 0.004], [o, K - 0.01], [o * 0.4, K], [0, K]]),
+    new THREE.MeshStandardMaterial({ color: 0xf0bf2c, roughness: 0.45, envMapIntensity: 0.7 }));
+  kick.receiveShadow = true;
+  group.add(kick);
+}
+
+// SWEEP: run a cross-section (profile) all the way around the rink.
+// profile: [[grow, height], ...] where grow = metres outside the rink edge
+// (negative = over the ice). Normals come from the profile's shape, so a
+// round profile looks round. Returns one shape.
+function sweepProfile(profile) {
+  const rings = profile.map(function (p) { return ring3d(p[0], p[1]); });
+  const n = rings[0].length;
+  const m = profile.length;
+  // 2D normal of the profile at each point (pointing away from the boards' inside)
+  const norms = profile.map(function (p, j) {
+    const a = profile[Math.max(0, j - 1)];
+    const b = profile[Math.min(m - 1, j + 1)];
+    const dg = b[0] - a[0];
+    const dh = b[1] - a[1];
+    const len = Math.hypot(dg, dh) || 1;
+    return [-dh / len, dg / len];   // turned 90 degrees: (grow, height)
+  });
+  const positions = [];
+  const normals = [];
+  const index = [];
+  for (let i = 0; i < n; i++) {
+    const out = outlineNormal({ x: rings[0][i].x, y: rings[0][i].z });
+    for (let j = 0; j < m; j++) {
+      const p = rings[j][i];
+      positions.push(p.x, p.y, p.z);
+      // the profile's normal in (grow, height) -> 3D (grow is along "out")
+      const ng = norms[j][0];
+      const nh = norms[j][1];
+      normals.push(out.x * ng, nh, out.y * ng);
+    }
+  }
+  const v = new THREE.Vector3();
+  const e1 = new THREE.Vector3();
+  const e2 = new THREE.Vector3();
+  const pos = function (k) { return new THREE.Vector3(positions[k * 3], positions[k * 3 + 1], positions[k * 3 + 2]); };
+  for (let i = 0; i < n - 1; i++) {
+    for (let j = 0; j < m - 1; j++) {
+      const a = i * m + j;
+      const b = (i + 1) * m + j;
+      const c = (i + 1) * m + j + 1;
+      const d = i * m + j + 1;
+      // face the same way as the normals (checked once per quad)
+      const pa = pos(a);
+      e1.subVectors(pos(b), pa);
+      e2.subVectors(pos(c), pa);
+      v.crossVectors(e1, e2);
+      const want = new THREE.Vector3(normals[a * 3], normals[a * 3 + 1], normals[a * 3 + 2]);
+      if (v.dot(want) >= 0) index.push(a, b, c, a, c, d);
+      else index.push(a, c, b, a, d, c);
+    }
+  }
+  const geometry = new THREE.BufferGeometry();
+  geometry.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
+  geometry.setAttribute('normal', new THREE.Float32BufferAttribute(normals, 3));
+  geometry.setIndex(index);
+  return geometry;
 }
 
 // How tall the glass is at a point: tall behind the nets, lower on the sides
@@ -305,13 +391,21 @@ function buildGlass(group) {
   const bottom = ring3d(grow, base);
   const top = bottom.map(function (p) { return { x: p.x, y: base + glassHeightAt(p.x), z: p.z }; });
   const isNear = function (i) { return (bottom[i].z + bottom[i + 1].z) / 2 > NEAR_GLASS_Z; };
-  const isFar = function (i) { return !isNear(i); };
+  // No glass in front of the team benches (the players hop over the boards)
+  const atBench = function (i) {
+    return !!benchAt((bottom[i].x + bottom[i + 1].x) / 2, (bottom[i].z + bottom[i + 1].z) / 2, -1);
+  };
+  const isFar = function (i) { return !isNear(i) && !atBench(i); };
   // Glass: almost clear, very smooth, so it mostly shows reflections of the lights
   const glassMat = new THREE.MeshStandardMaterial({
     color: 0xd6eef2, transparent: true, opacity: 0.1, roughness: 0.04, metalness: 0,
     envMapIntensity: 2.4, side: THREE.DoubleSide, depthWrite: false,
   });
   const metal = new THREE.MeshStandardMaterial({ color: 0xc9d3d8, roughness: 0.3, metalness: 0.6 });
+  const edgeMat = new THREE.MeshStandardMaterial({
+    color: 0xd8f2ea, emissive: 0x3a5550, roughness: 0.05, metalness: 0, envMapIntensity: 3,
+    transparent: true, opacity: 0.75, depthWrite: false,
+  });
   for (const near of [false, true]) {
     const keep = near ? isNear : isFar;
     const glass = new THREE.Mesh(makeRibbon(bottom, top, 'in', null, keep), glassMat);
@@ -333,16 +427,24 @@ function buildGlass(group) {
       post.translate(p.x, base + h / 2, p.z);
       parts.push(post);
     }
-    const edgeB = top.map(function (p) { return { x: p.x, y: p.y + 0.035, z: p.z }; });
-    parts.push(makeRibbon(top, edgeB, 'in', null, keep));
-    parts.push(makeRibbon(top, edgeB, 'out', null, keep));
     const frame = new THREE.Mesh(mergeSimple(parts), metal);
+    // The glass's own top EDGE: 12 mm thick, polished, it catches the
+    // arena lights as a bright line (like on TV)
+    const edgeTop = top.map(function (p) { return { x: p.x, y: p.y + 0.03, z: p.z }; });
+    const outerTop = ring3d(grow + 0.014, 0).map(function (p, i) { return { x: p.x, y: edgeTop[i].y, z: p.z }; });
+    const edge = new THREE.Mesh(mergeSimple([
+      makeRibbon(top, edgeTop, 'in', null, keep),
+      makeRibbon(edgeTop, outerTop, 'up', null, keep),
+    ]), edgeMat);
+    edge.renderOrder = 6;
     if (near) {
       glass.layers.set(2);
       frame.layers.set(2);
+      edge.layers.set(2);
     }
     group.add(glass);
     group.add(frame);
+    group.add(edge);
   }
 }
 

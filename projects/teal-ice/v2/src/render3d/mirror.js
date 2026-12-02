@@ -63,7 +63,7 @@ function mirrorMaterial(kind, map) {
     shader.uniforms.uStrength = { value: MIRROR3D.STRENGTH };
     shader.uniforms.uFade = { value: MIRROR3D.FADE };
     shader.vertexShader = shader.vertexShader
-      .replace('#include <common>', '#include <common>\nvarying float vDepth;')
+      .replace('#include <common>', '#include <common>\nvarying float vDepth;\nvarying vec2 vSpot;')
       .replace('#include <project_vertex>', [
         '#include <project_vertex>',
         '  vec4 mirrorWorld = vec4(transformed, 1.0);',
@@ -72,11 +72,14 @@ function mirrorMaterial(kind, map) {
         '  #endif',
         '  mirrorWorld = modelMatrix * mirrorWorld;',
         '  vDepth = -mirrorWorld.y;   // how far under the ice',
+        '  vSpot = mirrorWorld.xz;',
       ].join('\n'));
     shader.fragmentShader = shader.fragmentShader
-      .replace('#include <common>', '#include <common>\nvarying float vDepth;\nuniform float uStrength;\nuniform float uFade;')
+      .replace('#include <common>', '#include <common>\nvarying float vDepth;\nvarying vec2 vSpot;\nuniform float uStrength;\nuniform float uFade;')
       .replace('#include <dithering_fragment>', [
         '#include <dithering_fragment>',
+        '  // things outside the boards (players on the bench) are hidden by the boards',
+        '  if (abs(vSpot.x) > ' + (RINK.length / 2 + 0.05).toFixed(2) + ' || abs(vSpot.y) > ' + (RINK.width / 2 + 0.05).toFixed(2) + ') discard;',
         '  gl_FragColor.a = uStrength * (1.0 - smoothstep(0.0, uFade, vDepth));',
       ].join('\n'));
   };
