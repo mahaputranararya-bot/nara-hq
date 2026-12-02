@@ -262,6 +262,7 @@ const SKIN = '#d9a47e';
 // Made-up players come in a few skin tones (never anyone real): picked
 // from the shirt number, so a player always looks the same
 const SKIN_TONES = ['#e3b08b', '#c98d65', '#9a6444'];
+const HAIR_TONES = ['#4a3222', '#2a1d15', '#17120e'];
 function skinToneOf(player) {
   const n = player && player.number ? player.number : 0;
   return (n * 7 + 3) % 5 < 3 ? 0 : (n % 2 === 0 ? 1 : 2);
@@ -458,12 +459,45 @@ function shoulderCard(centre, radius, scale, side, u0, u1, v0, v1, out) {
   }
 }
 
+// A small card on the back of the helmet (facing -x, the way the
+// player's back faces) for the helmet number: in the head's own space
+function helmetCard(centre, radius, scale, u0, u1, v0, v1, out) {
+  const cols = 4;
+  const rows = 3;
+  const base = out.positions.length / 3;
+  for (let r = 0; r <= rows; r++) {
+    for (let c = 0; c <= cols; c++) {
+      const a = (c / cols - 0.5) * 0.9;          // left (-z) to right (+z), seen from behind
+      const e = (r / rows) * 0.55 - 0.12;         // from a little under the widest part, up
+      const dx = -Math.cos(a) * Math.cos(e);
+      const dy = Math.sin(e);
+      const dz = Math.sin(a) * Math.cos(e);
+      out.positions.push(centre[0] + dx * radius * scale[0], centre[1] + dy * radius * scale[1], centre[2] + dz * radius * scale[2]);
+      const n = new THREE.Vector3(dx / scale[0], dy / scale[1], dz / scale[2]).normalize();
+      out.normals.push(n.x, n.y, n.z);
+      out.uvs.push(u0 + (u1 - u0) * (c / cols), v0 + (v1 - v0) * (r / rows));
+    }
+  }
+  for (let r = 0; r < rows; r++) {
+    for (let c = 0; c < cols; c++) {
+      const i = base + r * (cols + 1) + c;
+      const j = i + cols + 1;
+      out.indices.push(i, i + 1, j, i + 1, j + 1, j);   // facing outward (backward)
+    }
+  }
+}
+
 // The plate shape (back, chest crest, shoulders), shared by all skaters
 // (or all goalies). Its picture coordinates cover ONE cell; each player's
 // copy is moved to its own cell by the plate material.
 function plateGeometry(kind) {
   if (modelCache.plateGeometries[kind]) return modelCache.plateGeometries[kind];
   const out = { positions: [], normals: [], uvs: [], indices: [] };
+  if (kind === 'helmet') {
+    // the shoulder-number part of the cell (u 0.75..1, bottom half) on the helmet's back
+    helmetCard([-0.01, 0.115, 0], 0.128 + 0.004, [1.12, 1, 0.98], 0.75, 1, 0, 0.5, out);
+    return finishPlateGeometry(kind, out);
+  }
   const goalie = kind === 'goalie';
   const prof = goalie ? GOALIE_TORSO_PROFILE : TORSO_PROFILE;
   const sx = MODEL.FRONT_BACK * (goalie ? 1.05 : 1);
@@ -478,6 +512,10 @@ function plateGeometry(kind) {
       shoulderCard([0, SHOULDER_CAP.y, side * SHOULDER_CAP.z], SHOULDER_CAP.r + 0.006, SHOULDER_CAP.scale, side, 0.75, 1, 0, 0.5, out);
     }
   }
+  return finishPlateGeometry(kind, out);
+}
+
+function finishPlateGeometry(kind, out) {
   const geo = new THREE.BufferGeometry();
   geo.setAttribute('position', new THREE.Float32BufferAttribute(out.positions, 3));
   geo.setAttribute('normal', new THREE.Float32BufferAttribute(out.normals, 3));
@@ -710,6 +748,8 @@ function buildSkaterModel(team, player, cell) {
       // neck (in the head's own space; the head sits just above the collar)
       { geo: new THREE.CylinderGeometry(0.056, 0.066, 0.12, 12), color: shadeHex(skin, 0.82), pos: [-0.015, -0.01, 0] },
       { geo: new THREE.SphereGeometry(0.1, 14, 12), color: skin, pos: [0.025, 0.09, 0], scale: [0.98, 1.12, 0.88] },
+      // short hair at the back of the head, under the helmet
+      { geo: new THREE.SphereGeometry(0.104, 12, 6, -Math.PI * 0.5, Math.PI, Math.PI * 0.28, Math.PI * 0.36), color: HAIR_TONES[tone], pos: [0.025, 0.09, 0], scale: [0.98, 1.12, 0.88] },
       // a generic face: jaw and chin, nose, and the visor's shadow on the cheeks
       { geo: new THREE.SphereGeometry(0.062, 12, 8), color: shadeHex(skin, 0.93), pos: [0.062, 0.035, 0], scale: [1, 0.78, 1.25] },
       { geo: new THREE.SphereGeometry(0.02, 8, 6), color: shadeHex(skin, 0.9), pos: [0.122, 0.078, 0], scale: [1, 1.5, 0.85] },
@@ -726,6 +766,9 @@ function buildSkaterModel(team, player, cell) {
       { geo: new THREE.TorusGeometry(0.085, 0.008, 4, 16, Math.PI), color: '#202325', pos: [0.03, 0.06, 0], rot: [Math.PI / 2, Math.PI / 2, 0], scale: [1, 1, 1] },
     ];
   })));
+
+  // the number on the back of the helmet (same picture cell as the shoulders)
+  head.add(makePlate('helmet', cell));
 
   // Stick (pivots at the top hand) and the two arms
   const stick = mesh(stickGeometry(team));

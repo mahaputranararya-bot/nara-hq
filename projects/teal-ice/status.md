@@ -822,7 +822,7 @@ to use can be loaded for any sound (O -> Load file).
 - Possible polish if Nara wants it: smarter crowd shapes near the camera; the ice mirror
   image on MEDIUM (if his laptop is fast); real recordings for the crowd and horn.
 
-## Realism pass 2 (night run 2 Dec 2026, 23:00 WIB): IN PROGRESS
+## Realism pass 2 + Phases 6-7 + (D) extras (night run 2-3 Dec 2026): DONE, waiting for Nara's play-test
 Brief (Azalea, from Nara's "the 3D still looks bad, keep improving until it looks very clean
 and ultra realistic"): fix the 5 weakest things (players, crowd, ice, boards/benches, camera),
 then Phase 6, then Phase 7. Screenshots: scratchpad `teal-ice-shots/r2-before-*` vs `r2-after-*`
@@ -924,3 +924,31 @@ then Phase 6, then Phase 7. Screenshots: scratchpad `teal-ice-shots/r2-before-*`
 - `cb9d9f0` (D) THREE STARS of the match on the 3D result screen (goals, assists, shots, a
   goalie's saves; cards appear one by one). Test `r2/endstars.js` (a full match) PASS. Shot:
   `r2-end-stars.png`.
+
+### Decisions made (this run)
+- Intro, broadcast graphics, three stars, faces, net bulge and the replay are 3D-only
+  presentation: Classic 2D stays simple. The match always WAITS (no game steps) during the
+  intro and replay, so results never change.
+- AUTO's first guess comes from the graphics chip's name, read on the computer only.
+- Made-up skin tones are picked from the shirt number (never a real person).
+- The centre-ice badge stays a team-code badge unless a logo is loaded in Custom Content (L).
+
+### Questions for Nara (after this run)
+- **Play it on your school laptop** and press **F**: what FPS on AUTO, and which level did AUTO
+  pick? Is it smooth? (If LOW is still slow, AUTO now draws fewer pixels by itself.)
+- The TV intro is about 5 seconds (SPACE skips). Keep it, shorten it, or turn it off
+  (`INTRO.ON` / `INTRO.TIME` in `src/intro.js`)?
+- Goal replay: right length and speed? (`REPLAY` in `src/replay.js`.)
+- HIGH has two ice reflections (the mirror image and the blurred one). Keep both?
+- The roster names are still "Forward 1", "Defence 2"... Do you want to type real (made-up)
+  names and numbers into `roster.js`? They now show on jerseys, the GOAL banner and the three stars.
+- Centre ice: team-code badge, or will you load a logo picture (L on the title screen)?
+
+### What's next
+- Nara's laptop FPS numbers -> tune `CONFIG.GRAPHICS` (Phase 7 final step).
+- Still a little off (honest): arms/shoulders look like padded tubes in close-ups; faces are
+  plain (generic on purpose); bench players are mostly hidden by the boards (realistic, but
+  little to see); MEDIUM still draws about 1.1M triangles (the crowd is about 0.77M).
+- Possible next polish: helmet numbers, sleeve shape, hits/body-check reactions (drawing only),
+  a jumbotron replay picture.
+
