@@ -24,7 +24,11 @@ If the keys do nothing, click once on the game. Press **F11** for full screen.
 
 ### 3D view and Classic 2D view
 Matches are shown in **3D** from a TV-style camera in the stands on the side of the rink,
-like a real NHL broadcast: it glides after the puck on a smooth "spring", looks a little
+like a real NHL broadcast. Each match opens with a short **TV intro** (the camera swings from
+the players lined up at centre ice up to the TV camera, with the matchup card; **SPACE**
+skips it). The TV graphics show shots on goal (SOG) on the scorebug, the scorer, his goals in
+the match and the assists on the GOAL banner, a small strip at each faceoff and a box score
+(goals per period, total, SOG) at the end of each period. The camera glides after the puck on a smooth "spring", looks a little
 ahead of the play, zooms in slightly on shots and on breakaways, and after a goal it cuts to
 a close camera on the scorer's celebration. Then the **goal replay** plays in slow motion
 from a low camera by the glass (**SPACE** skips it), and the game goes back to the faceoff. Press **V** at any time to switch to the **Classic 2D**
@@ -70,9 +74,9 @@ browser remembers it. **F** shows how many pictures per second (FPS) the laptop 
 | Level | What you get | For |
 |---|---|---|
 | **LOW** | Soft round shadows under the players, a smaller, simpler crowd that sits still, no mirror image in the ice, smooth edges by a cheap filter (FXAA). About 66 draw calls | Old or slow laptops |
-| **MEDIUM** | Real soft shadows, the full moving crowd, the mirror image of players, boards and nets in the ice, proper smooth edges (MSAA). About 130 draw calls | A normal school laptop (the target: 60 FPS) |
+| **MEDIUM** | Real soft shadows, the full moving crowd, the mirror image of players, boards and nets in the ice, proper smooth edges (MSAA). The far upper bowl uses simpler people. About 135 draw calls | A normal school laptop (the target: 60 FPS) |
 | **HIGH** | Everything, plus sharper shadows, a second blurred reflection of the arena in the ice, glow around the lights, a sharper picture on high-resolution screens. About 200 draw calls | Gaming laptops |
-| **AUTO** | Starts at the level that worked last time (HIGH the first time), measures the FPS for a few seconds and steps down if the game is slower than 50 FPS | The default |
+| **AUTO** | Starts at the level that worked last time. The very first time it guesses from the graphics chip's name (a gaming chip HIGH, a laptop chip MEDIUM). It measures the FPS for a few seconds and steps down if the game is slower than 50 FPS (two levels if very slow). If even LOW is slow, it draws fewer pixels (80%, then 65%: a little softer picture) | The default |
 
 If the game feels slow, press **F** to see the FPS, then **G** to try a lower level, or **V**
 for the Classic 2D view. What each level turns on is in `CONFIG.GRAPHICS` in `src/config.js`.
@@ -127,7 +131,7 @@ allows it).
 | **F** | Show/hide the FPS counter (how smoothly your laptop runs the 3D view) |
 | **C** (title screen) | Credits |
 | **L** (title screen) | Custom Content: load a logo picture for any team |
-| **SPACE** (during a goal replay) | Skip the replay |
+| **SPACE** (during the TV intro or a goal replay) | Skip it |
 | Team select | Arrow keys or WASD to choose, SPACE or Enter to play, Esc to go back |
 
 ### 5 vs 5
@@ -221,13 +225,15 @@ explained in `index.html`.
 | `src/events.js` | The "announce / listen" system: the game announces things like `goal` or `shot`, and sounds and effects listen |
 | `src/sim/` | The game logic: rink, skaters, puck, goalies, computer players, match rules. It never draws and never plays sounds. `tactics.js` is each team's "coach" (who chases the puck, who marks whom, where each position stands, who is the best pass); `ai.js` is each computer player |
 | `src/render2d/` | The Classic top-down drawing, the menus, the scoreboard and the minimap |
-| `src/render3d/` | The 3D view (uses `lib/three.min.js`). `scene.js` the renderer and "camera film", `quality.js` the graphics levels (G) and FPS counter (F), `lighting.js` the arena lights, shadows and reflections, `ice.js` the ice and skate marks, `rink.js` the boards, ads and glass, `arena.js` the stands, LED ribbon and roof, `crowd.js` the fans, `jumbotron.js`, `nets.js`, `models.js` builds the players from shapes, `animate.js` moves their arms, legs and sticks, `players.js` puts them on the ice (and on the benches), `mirror.js` their mirror image in the ice, `benches.js` the team benches and penalty boxes, `effects.js` spray, puck trail, goal lamps and confetti, `camera.js` the TV camera, the celebration and replay cameras, `menus.js` the menus over the live arena, `post.js` glow and smooth edges, `frame.js` draws each frame |
+| `src/render3d/` | The 3D view (uses `lib/three.min.js`). `scene.js` the renderer and "camera film", `quality.js` the graphics levels (G) and FPS counter (F), `lighting.js` the arena lights, shadows and reflections, `ice.js` the ice and skate marks, `rink.js` the boards, ads and glass, `arena.js` the stands, LED ribbon and roof, `crowd.js` the fans, `jumbotron.js`, `nets.js`, `models.js` builds the players from shapes, `animate.js` moves their arms, legs and sticks, `players.js` puts them on the ice (and on the benches), `mirror.js` their mirror image in the ice, `benches.js` the team benches and penalty boxes, `effects.js` spray, puck trail, goal lamps and confetti, `camera.js` the TV camera, the intro, celebration and replay cameras, `menus.js` the menus over the live arena, `broadcast.js` the TV graphics (matchup card, faceoff strip, period box score), `post.js` glow and smooth edges, `frame.js` draws each frame |
 | `src/views.js` | Picks 3D or Classic 2D, and the V key |
 | `lib/` | Three.js r159, the free 3D library, and `three-examples.js` (extra Three.js tools for glow, smooth edges and the ice reflection, converted to a plain script). MIT licence in `lib/THREE-LICENSE.txt`. Saved inside the folder, so no internet is needed |
 | `src/audio/` | The sounds, all made with code. `synth.js` the mixer (volumes, arena echo, limiter) and the list of every named sound, `sfx.js` game sounds, `crowd.js` the crowd you hear, `music.js` organ, goal horn, goal song and menu music, `custom.js` your own sound files |
 | `src/ui/soundmenu.js` | The sound settings screen (O) |
 | `src/ui/logos.js` | Team logos and the Custom Content screen (L) |
 | `src/replay.js` | The goal replay: records the last 7 seconds and plays them back in slow motion (the match waits) |
+| `src/intro.js` | The TV intro before the opening faceoff (3D only; the match waits) |
+| `src/stats.js` | Match stats for the TV graphics: shots on goal, goals per period, scorers and assists (it only listens, never changes the game) |
 | `src/ui/screens.js` | What the keys do on each screen |
 | `src/main.js` | The main loop: the game logic always runs exactly 60 steps per second, so a slow laptop never changes what happens in the game |
 

@@ -879,3 +879,37 @@ then Phase 6, then Phase 7. Screenshots: scratchpad `teal-ice-shots/r2-before-*`
   Logos show on the scorebug, team cards, result screen, jersey crests and (Sharks) centre
   ice; without one, a badge with the team code (centre ice: a big SJS badge).
 - `4e2178a` Phase 7: LOW uses a simpler crowd shape (40 instead of 64 triangles a person).
+- `5079c96` Phase 7: graphics memory stays flat (shapes of teams not playing are forgotten:
+  about 65 shapes / 13 pictures over 12 matches and 36 team previews); centres crouch lower
+  at faceoffs; softer centre-ice badge.
+- Tested (night run): HIGH "same match with or without 3D": PASS. Flow 2D and 3D: 70/70 PASS
+  each (includes "replay starts after the celebration", "clock waits during the replay",
+  "SPACE skips the replay"). Zero console errors.
+
+### Morning run (3 Dec 2026, from 04:00 WIB)
+- `e6b4272` Phase 7: smarter AUTO. The very first time, AUTO guesses a level from the
+  graphics chip's name (gaming chip HIGH, laptop chip such as Intel MEDIUM, software LOW;
+  the name never leaves the computer) instead of always starting on HIGH. Very slow (under
+  30 FPS) skips a level. Still slow on LOW: draws fewer pixels (80%, then 65%), remembered;
+  picking a level by hand with G goes back to full sharpness. MEDIUM crowd: the far upper
+  bowl uses the simpler person shape (crowd 976k -> 766k triangles, still at most 10 draws:
+  6 lower-bowl + 4 upper-bowl sectors). Test: scratchpad `r2/autotest.js` 13/13 PASS.
+- `1369789` (D) TV broadcast package: new `src/stats.js` (listens only) counts shots on
+  goal, goals per period, the scorer's goals and up to 2 assists. New
+  `src/render3d/broadcast.js`: matchup card at the opening faceoff, small faceoff strip at
+  later faceoffs, intermission box score (1ST/2ND/3RD/T/SOG) at period end. Scorebug shows
+  SOG, GOAL lower third shows "#9 FORWARD 1 (2)" and the assists, result screen shows shots
+  on goal. Goal close-up camera now picks a side where nobody blocks the scorer. Ice mirror
+  skips bench players (MEDIUM about 1.09M triangles). Shots: `r2-bc-before-sheet.png` vs
+  `r2-bc-after-sheet.png`, `r2-bc-after2-goal.png`.
+- `bf2ed89` (D) Faces and masks: skaters get a generic face under the visor (jaw, chin,
+  nose), three made-up skin tones (picked from the shirt number, never anyone real); goalie
+  masks get a dark face opening behind a thin steel cage and a team-colour stripe (was a
+  white ball with a "#"). Shots: `r2-face-sheet.png`, `r2-face-goalies.png`.
+- `d6da146` (D) L-shaped faceoff marks around the end-zone dots on the 3D ice (like real
+  NHL ice). Shot: `r2-p7b-wide.png` vs `r2-p7-wide.png`.
+- `0fc37dd` (D) TV INTRO before the opening faceoff (new `src/intro.js`, 3D only): about 5 s,
+  camera from low beside the players up to the TV camera (ends exactly where it starts),
+  LIVE bug, matchup card, cheering home fans; SPACE/Enter/Esc skips; the match waits like a
+  pause. Tested (`r2/introtest.js` 7/7, `r2/introdet.js`: same match with or without the
+  intro). Shots: `r2-intro-sheet.png`.
