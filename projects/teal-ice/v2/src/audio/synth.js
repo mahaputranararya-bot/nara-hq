@@ -260,7 +260,8 @@ function soundAllowed(name, info, now) {
 }
 
 // Play a sound from the list. options: passed to the recipe (power, etc.)
-// Returns what the recipe returns (some return a handle to stop it).
+// Returns what the recipe returns (some return a handle to stop it),
+// true if it played without one, or null if it didn't play.
 function playSound(name, options, delay) {
   try {
     if (!soundReady()) return null;
@@ -271,7 +272,7 @@ function playSound(name, options, delay) {
     const when = now + (delay || 0) + 0.005;
     const custom = audio.custom[name];
     if (custom) return playBuffer(audio.mix, info.bus, custom, when, (options && options.volume) || 1, info.loop);
-    return info.make(audio.mix, when, options || {});
+    return info.make(audio.mix, when, options || {}) || true;   // true = it played
   } catch (err) {
     return null;   // a broken sound never stops the game
   }
