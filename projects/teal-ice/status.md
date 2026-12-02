@@ -1,6 +1,6 @@
 # Teal Ice: status
 
-**CEO:** Games CEO · **Started:** 29 Nov 2026 · **Last updated:** 2 Dec 2026 (v2 Phase 5 in progress)
+**CEO:** Games CEO · **Started:** 29 Nov 2026 · **Last updated:** 2 Dec 2026 (v2 Phase 5 done, Phase 4 audio built)
 **Spec (source of truth):** `projects/teal-ice/spec.md` · **Guide for Nara:** `projects/teal-ice/README.md`
 
 A browser arcade ice-hockey game, a gift from Nara to his friend Firas (Sharks fan).
@@ -147,8 +147,8 @@ Nara's decisions:
 | 1 | 3D rink + broadcast camera (capsule players), V toggles 2D/3D | **Done** |
 | 2 | Real 5v5 + positional AI, minimap (N) | **Done** |
 | 3 | Player models + animations | **Done** |
-| 4 | Audio system (mixer, reactive crowd, organ, goal song, custom sounds) | Not started (moved after Phase 5) |
-| 5 | Arena, crowd, effects (visual overhaul) | **In progress** (2 Dec 2026) |
+| 4 | Audio system (mixer, reactive crowd, organ, goal song, custom sounds) | **Built and tested** (2 Dec 2026, after Phase 5); Nara to listen |
+| 5 | Arena, crowd, effects (visual overhaul) | **Done** (2 Dec 2026) |
 | 6 | Replays, menus, logos, polish | Not started |
 | 7 | Laptop performance pass | Not started |
 
@@ -544,7 +544,7 @@ How it was tested (headless Chromium 1280x720; scripts in the scratchpad `p3/`):
 - During the goal celebration the scorer's teammates skate toward him (positions change
   during the `goal` phase now), which is handy for crowd and skate sounds.
 
-## Phase 5 (visual overhaul): in progress (2 Dec 2026)
+## Phase 5 (visual overhaul): done (2 Dec 2026)
 
 **Decision (Nara, via Azalea, 2 Dec 2026): Phase 5 (visuals) comes BEFORE Phase 4 (audio).**
 Nara's words: "the 3D still looks bad. Keep improving until it looks very clean and ultra
@@ -676,6 +676,61 @@ All in `v2/src/render3d/` unless noted. Only the 3D view changed; the game logic
   picture or FXAA), so every level always has smooth edges.
 - All sponsors, banners, LED messages are invented. No real logos or brands.
 
+### How Phase 5 was tested (headless Chromium, file://, 1280x720; scripts in the scratchpad `p5/`)
+- **A full computer-vs-computer match in 3D on each level** (Sharks vs Carolina, HARD, seed
+  2026), from the faceoff to the 3D result screen. Headless Chromium draws 3D in software
+  (no GPU): with three matches in parallel it managed 0.3-0.8 FPS through the real game loop,
+  so a real-time match would take hours. Instead each match runs the normal fixed 1/60 s
+  game steps and effects in the page and draws a 3D frame every 30 steps (782 frames per
+  match, every system exercised the whole way):
+
+  | Level | Result | Draw calls avg / max | Triangles avg | Console errors | GPU memory start -> end |
+  |---|---|---|---|---|---|
+  | LOW | 2-4 | 70 / 74 | 167k | 0 | 79 -> 78 shapes, 22 textures |
+  | MEDIUM | 2-4 | 99 / 103 | 308k | 0 | 78 -> 77 shapes, 21 textures |
+  | HIGH | 2-4 | 171 / 178 | 381k | 0 | 83 -> 82 shapes, 36 textures |
+
+  Same score on every level: the graphics never change the game. (HIGH counts the shadow
+  pass, the ice-reflection pass and the glow passes.) Phase 3 drew 131-160 calls with no
+  arena at all; MEDIUM is now 99 with the whole arena, thanks to instancing.
+- **Step-for-step identical**: seed 99, 4,800 steps (80 s, includes a goal): game logic only
+  vs. drawn in 3D on HIGH every 12 steps with all effects: identical positions and speeds
+  (9 decimals), score, clock and the count of every game event.
+- **Graphics keys**: no saved choice -> AUTO starts on HIGH with an MSAA canvas; on the slow
+  headless "computer" it stepped HIGH -> MEDIUM -> LOW one level at a time and remembered LOW;
+  G cycles LOW, MEDIUM, HIGH, AUTO; MEDIUM = real shadows, no reflection, no glow; F shows the
+  counter; after a reload the choice and the counter are remembered. Zero console errors.
+- **Full flow with real keys** (title, credits, all 31 rivals, game, line-ups, E passes,
+  auto-switch, minimap, pause, goal, result, title, events, fixed timestep, same match at
+  60/20/mixed FPS): **2D 66/66, 3D 66/66**, zero console errors (only the 4 known headless
+  "GPU stall" driver lines in 3D). On the first 3D run "SPACE returns to the title" was
+  pressed before the result screen's deliberate 0.8 s guard had passed (the new 3D result
+  screen is slow in software rendering); the test now waits for the guard, then passes.
+- **Crowd**: same camera before/after a Sharks goal: they stand, arms up (screenshots).
+- **Screenshots** (`teal-ice-shots/`): `before-*.png` (Phase 3) vs `after-*.png` (Phase 5),
+  same moments: wide, close-up, arena, jumbotron, behind the net, goal, goal lamp, result.
+  Also `l1-*` (LOW), `h1-*` (HIGH), `p5-crowd-calm/goal`, `p5-full-*-midgame/result`.
+- **FPS**: headless software rendering says nothing about a real laptop (about 1-10 FPS
+  here). The real target (60 FPS on MEDIUM on a school laptop) needs Nara's laptop: press F.
+
+### What improved, and what still looks off (art-director check, after Phase 5)
+Improved (critique items): 1 the void -> a full arena (fixed); 2 boards -> fixed, with ads and
+glass; 3 flat lighting -> filmic colours, light rig, soft shadows (fixed); 4 ice -> glossy,
+soft lines, skate marks (fixed; the mirror image only on HIGH); 5 camera -> lower, closer,
+pans, zooms (fixed); 6 players -> materials and darker kits fixed, shapes smoother; 7 no
+reflections -> reflection map everywhere (fixed); 8 nets -> real shape (fixed); 9 goals ->
+lamp, red light, crowd, jumbotron, lower third, camera move (fixed); 10 finishing -> smooth
+edges, vignette, scorebug (fixed).
+Still off (biggest first):
+1. Players are still "toy" shapes in close-ups (no faces, simple limbs). Real skinned models
+   are a later full-3D job (plan section 7).
+2. Fans are little boxes: fine from the TV camera, blocky when the camera is near the corner
+   stands at the ends.
+3. On MEDIUM the ice has no mirror image of the players (HIGH only), so it is a little less
+   "wet".
+4. Menus (title, team select) are still the old 2D screens: Phase 6.
+5. Real-laptop speed is unmeasured (needs Nara's laptop, F key).
+
 ### Progress log (Phase 5)
 - **Checkpoint 1 (`52b1086`)**: new files in `v2/src/render3d/`: `quality.js` (LOW / MEDIUM /
   HIGH / AUTO, G cycles, F = FPS counter; levels in `CONFIG.GRAPHICS`), `lighting.js` (arena
@@ -691,3 +746,74 @@ All in `v2/src/render3d/` unless noted. Only the 3D view changed; the game logic
     flat-shaded players; all-black kits (LA) read as one blob; nets; no goal lamp/effects;
     ice is clean but a little flat on MEDIUM; draw calls about 290 on MEDIUM (players are
     drawn twice with shadows), next step instancing the players.
+
+## Phase 4 (audio): built and tested (2 Dec 2026, after Phase 5)
+Everything is made by code (no sound files needed); any sound can be replaced by your own file.
+
+What was built (`v2/src/audio/`, `v2/src/ui/soundmenu.js`):
+- **Mixer** (`synth.js`): Music / SFX / Crowd buses -> master -> limiter (fast compressor) ->
+  soft clipper (output can never pass 0.98, so no crackle). An **arena echo** (reverb made from
+  fading noise with early wall bounces, about 2.4 s) fed from each bus (most from the crowd).
+- **Sound list**: every sound has a name (35 of them, e.g. `goal_horn`, `crowd_roar`,
+  `post_ping`), a bus, a label and a recipe. `playSound(name)` plays your file if you loaded
+  one, otherwise the recipe. Recipes take (mixer, time, options), so tests render them offline.
+- **Rate limits**: each sound can have a minimum gap; pass, pickup, steal and burst also share
+  a budget of 9 per second. 60 passes at once -> 1 sound; 200 frequent events in 1.2 s -> 17.
+- **Game sounds** (`sfx.js`): stick hit (louder with power) + a slapshot crack for hard shots,
+  soft pass tap, pickup "tock", poke check, burst, board thud, **glass rattle** (hard hits near
+  the ends), **post "ding"** (inharmonic metal ring), **net swish** on goals, pad thump and glove
+  cover on saves, **hockey-stop spray** (when a skater digs in), a **skate scrape loop** whose
+  volume and pitch follow everyone's speed, pea whistle at the puck drop, period buzzer,
+  menu and settings-key blips.
+- **Reactive crowd** (`crowd.js`): crowd voices = detuned buzzy waves + breath noise through
+  vowel filters ("formants"). Always-on murmur that rises with shots and breakaways and calms
+  down; big **roar** (with applause and whistles) on Sharks goals; quieter **boos** on rival
+  goals; **"ohhh" groan** when the rival goalie saves a Sharks shot; **gasp** on a post;
+  **"Let's go Sharks!" chant with claps** every 28-50 s of play; applause at period ends; a
+  roar when the Sharks win.
+- **Music** (`music.js`, all original): an **organ** made from drawbar harmonics with a
+  spinning-speaker wobble; 4 short **organ jingles** (about half of the faceoffs, never right
+  after a goal) and an end-of-period riff; a deeper 3 s **goal horn**; an original 8-bar
+  **Sharks goal song** (drums, bass, square lead doubled by the organ, crowd claps) that starts
+  1.6 s after the horn and fades out when the puck drops; sad organ notes for rival goals; a
+  relaxed 8-bar **menu music** loop on the title/credits/team-select screens.
+- **Your own sounds** (`custom.js`): in the sound settings, "Load file" next to any sound;
+  the file is kept in the browser (IndexedDB) and comes back next time, even on a
+  double-clicked page; "Remove" goes back to the code sound. If the game is served by a web
+  server, files in `assets/sounds/<name>.mp3|ogg|wav` are used too (never fetched on file://).
+- **Sound settings** (`ui/soundmenu.js`, **O** on the title screen or while paused): Master,
+  Music, Game sounds, Crowd sliders (remembered), and the **sound check** list (Play / Load file
+  / Remove for every sound). While it is open the game ignores the keyboard. The title screen
+  and pause screen mention O; the pause help also lists G and F.
+
+How it was tested (`p5/audiotest.js`, `p5/soundmenu-test.js`):
+- Every one of the 35 sounds rendered offline (OfflineAudioContext, through the real mixer at
+  normal volumes): none silent, no NaN, all peaks below 1 (loudest: goal song 0.69, buzzer 0.50).
+- The loudest possible moment (shot + slapshot + glass + post + board + net + horn + roar +
+  goal song + murmur + skates, every volume at maximum): peak 0.968, no NaN.
+- Live: the first key press starts the sound system; rate limits as above; volumes remembered
+  after a reload.
+- Sound settings: O opens it on the title screen and while paused; it lists all 35 sounds;
+  sliders work; Play works; loading a WAV for `goal_horn` replaces it, survives a reload
+  (IndexedDB), Remove restores the code horn; keys don't reach the game while it is open.
+- Zero console errors.
+
+Honest limits: a crowd made by maths sounds like a crowd, not like a recording; the chant has
+the rhythm and vowels of "Let's go Sharks", not clear words. Real recordings you are allowed
+to use can be loaded for any sound (O -> Load file).
+
+### Questions for Nara (Phases 4 and 5)
+- **Please play it on your laptop** (Phase 4 + 5 together): press **F** to see the FPS and
+  tell us the number on MEDIUM and HIGH, and whether AUTO picked a level that feels smooth.
+- Is the TV camera now the right distance? (`CAMERA3D` at the top of `src/render3d/camera.js`)
+- Listen to the goal horn, goal song, organ and crowd (O -> sound check). Which ones should be
+  louder, quieter or different? Do you have real recordings you want to load?
+- The scorebug moved to the top-left corner in 3D (Classic 2D keeps the big bar). OK?
+- Banners say "FIRAS 27 · TEAL ICE LEGEND" and "NARA 10 · MADE THIS GAME". Want different text?
+
+### What's next
+- Nara play-tests Phases 4 + 5 on his laptop (FPS on MEDIUM/HIGH, sound balance).
+- Then Phase 6 (goal replay, broadcast-style menus, team select for all 32, logos, Custom
+  Content for logos), then Phase 7 (laptop performance pass with Nara's numbers).
+- Possible polish if Nara wants it: stereo panning of game sounds by where they happen;
+  smarter crowd shapes near the camera; the ice mirror image on MEDIUM (if his laptop is fast).

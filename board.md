@@ -1,6 +1,6 @@
 # Nara HQ — Main Board
 
-Kept up to date by Azalea. Last updated: 1 Dec 2026.
+Kept up to date by Azalea. Last updated: 2 Dec 2026.
 
 **AI use** column (school projects): **Full** = teacher allows AI to do the work; **Support** = AI helps plan,
 research and give feedback only, Nara writes the submitted work. Unknown → treat as Support and ask Nara.
@@ -10,7 +10,7 @@ research and give feedback only, Nara writes the submitted work. Unknown → tre
 |---|---|
 | Archipelago life sim (Indonesian-inspired, Harvest Moon-like, browser game) | Released — improving |
 | Basket Random-style game, 1v1 online across devices | Idea |
-| Teal Ice: arcade hockey game, a gift for Firas (browser; v1 3v3, v2 5v5). See `projects/teal-ice/status.md` | v1 done (shareable). v2 "NHL 27 — Firas Edition" (private, 3D, 5v5) planned in `PLAN-v2.md`. v2: Phase 0–3 done (3D view, real 5v5 with team tactics, minimap on N, player models with names/numbers and animations). Nara to play-test, then Phase 4 (audio) |
+| Teal Ice: arcade hockey game, a gift for Firas (browser; v1 3v3, v2 5v5). See `projects/teal-ice/status.md` | v1 done (shareable). v2 "NHL 27 — Firas Edition" (private, 3D, 5v5) planned in `PLAN-v2.md`. v2: Phase 0–3 done (3D view, real 5v5, player models). Phase 5 (visual overhaul: full arena, crowd, jumbotron, glossy ice, shadows, effects, graphics levels G/F) done 2 Dec, done before Phase 4 at Nara's request. Phase 4 (audio: mixer, reactive crowd, organ, goal song, custom sounds, O = sound settings) built and tested 2 Dec. Nara to play-test both, then Phase 6 |
 
 ## School CEO
 | Project | Status | AI use |
