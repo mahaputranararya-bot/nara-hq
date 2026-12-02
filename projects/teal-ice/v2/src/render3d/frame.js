@@ -186,16 +186,62 @@ function drawEndOverlay3d() {
     headline = 'Rematch? Even sharks lose sometimes.';
     color = COLORS.orange;
   }
-  drawTextToFit(headline, VIEW_W / 2, 220, 64, VIEW_W - 100, color);
-  drawFinalScore(360);
+  drawTextToFit(headline, VIEW_W / 2, 185, 60, VIEW_W - 100, color);
+  drawFinalScore(285);
   if (typeof matchStats !== 'undefined') {
-    drawText('SHOTS ON GOAL   ' + matchStats.shots[0] + '  -  ' + matchStats.shots[1], VIEW_W / 2, game.overtime ? 470 : 450, 18, '#9fc7cc', 'center', FONT_TEXT);
+    drawText('SHOTS ON GOAL   ' + matchStats.shots[0] + '  -  ' + matchStats.shots[1], VIEW_W / 2, game.overtime ? 385 : 362, 17, '#9fc7cc', 'center', FONT_TEXT);
+    drawThreeStars(game.menuTime);
   }
   if (game.menuTime > 0.8) {
     ctx.fillStyle = 'rgba(3, 16, 18, 0.75)';
     ctx.fillRect(VIEW_W / 2 - 260, 538, 520, 44);
     drawText('Press SPACE for the title screen', VIEW_W / 2, 560, 26, COLORS.white);
   }
+}
+
+// The three stars of the match, one card each, appearing one by one
+function drawThreeStars(t) {
+  const stars = threeStars();
+  if (!stars.length) return;
+  const w = 300;
+  const h = 84;
+  const gap = 18;
+  const total = stars.length * w + (stars.length - 1) * gap;
+  const names = ['1ST STAR', '2ND STAR', '3RD STAR'];
+  stars.forEach(function (p, i) {
+    const show = Math.max(0, Math.min(1, (t - 0.4 - i * 0.35) / 0.3));
+    if (show <= 0) return;
+    const x = VIEW_W / 2 - total / 2 + i * (w + gap);
+    const y = 418 + (1 - show) * 20;
+    const team = game.teams[p.team];
+    ctx.save();
+    ctx.globalAlpha = show;
+    ctx.fillStyle = 'rgba(8, 14, 16, 0.9)';
+    ctx.fillRect(x, y, w, h);
+    ctx.fillStyle = team.primary;
+    ctx.fillRect(x, y, 6, h);
+    ctx.fillStyle = i === 0 ? '#f2c14e' : i === 1 ? '#c9d3d8' : '#d08a4e';
+    ctx.fillRect(x + 6, y, w - 6, 3);
+    drawStar(x + 34, y + 30, i === 0 ? 15 : 12, ctx.fillStyle);
+    drawText(names[i], x + 34, y + 62, 11, '#9fc7cc', 'center', FONT_TEXT);
+    drawJerseyDot(x + 80, y + 42, team, 14);
+    drawTextToFit(playerLabel(p.who.player).toUpperCase(), x + 102, y + 30, 18, w - 112, COLORS.white, 'left');
+    drawTextToFit(team.code + '  ·  ' + starLine(p), x + 102, y + 58, 14, w - 112, '#cfe7ea', 'left', FONT_TEXT);
+    ctx.restore();
+  });
+}
+
+// A five-pointed star
+function drawStar(cx, cy, r, color) {
+  ctx.beginPath();
+  for (let k = 0; k < 10; k++) {
+    const a = -Math.PI / 2 + (k * Math.PI) / 5;
+    const rr = k % 2 === 0 ? r : r * 0.45;
+    ctx.lineTo(cx + Math.cos(a) * rr, cy + Math.sin(a) * rr);
+  }
+  ctx.closePath();
+  ctx.fillStyle = color;
+  ctx.fill();
 }
 
 function draw3d(alpha, dt) {
