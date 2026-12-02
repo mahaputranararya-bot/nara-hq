@@ -58,7 +58,7 @@ const ICE3D = {
   STOP_WHITE: 34,
   UPLOAD_EVERY: 0.25,          // seconds between sending new marks to the graphics card
   REFLECTION: 1.7,             // how strong the mirror image is (HIGH)
-  CENTRE_LOGO: 2.6,            // radius (metres) of the home logo / badge at centre ice
+  CENTRE_LOGO: 2.3,            // radius (metres) of the home logo / badge at centre ice
 };
 
 const ice3d = {
@@ -173,7 +173,7 @@ function drawCentreIceLogo() {
   const c = worldToScreen(RINK.cx, RINK.cy);
   const r = toPixels(ICE3D.CENTRE_LOGO);
   ctx.save();
-  ctx.globalAlpha = 0.9;
+  ctx.globalAlpha = 0.78;
   const logo = typeof teamLogo === 'function' ? teamLogo(team.code) : null;
   if (logo) {
     drawLogoInCircle(ctx, logo, c.x, c.y, r);

@@ -272,6 +272,7 @@ function buildPlayers3d() {
   NHL.r3d.scene.add(group);
   players3d.group = group;
   players3d.builtFor = buildKey();
+  pruneModelCache(game.teams);   // forget the shapes of teams not playing now
   setBlobShadows3d(!(gfx().shadows > 0));
 }
 

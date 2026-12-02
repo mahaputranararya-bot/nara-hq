@@ -231,6 +231,12 @@ function animateSkater(shape, s, dt) {
   let lean = lerp(ANIM.LEAN_SLOW, ANIM.LEAN_FAST, k) * (pushing ? 1 : 0.8) + (s.charging ? 0.12 : 0);
   let crouch = lerp(ANIM.KNEE_SLOW, ANIM.KNEE_FAST, k) * (pushing ? 1 : 0.92) + A.stop * 0.3 + (s.charging ? 0.12 : 0);
   if (phaseGoal && !scoringTeam) lean += 0.25;          // heads down after a goal against
+  if (game.phase === 'faceoff') {
+    // Ready for the puck drop: centres crouch low over their sticks, the others get set
+    const centre = s.role === 'C';
+    lean = Math.max(lean, centre ? 0.62 : 0.42);
+    crouch = Math.max(crouch, centre ? 0.78 : 0.6);
+  }
 
   // --- Celebration ---
   const kind = celebrationKind(game.lastScorer);

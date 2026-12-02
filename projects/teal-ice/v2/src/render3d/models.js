@@ -59,7 +59,7 @@
 //
 //  Provides: MODEL (sizes), mergeParts, bodyMaterial, buildSkaterModel,
 //            buildGoalieModel, plateMaterial, paintPlayerCell,
-//            disposeModel, modelCache
+//            disposeModel, pruneModelCache, modelCache
 //  Needs:    THREE, COLORS, CONFIG
 // =====================================================================
 
@@ -835,6 +835,18 @@ function buildGoalieModel(team, player, cell) {
   holder.userData.rig = { kind: 'goalie', turn: turn, hips: hips, legL: legL, legR: legR, torso: torso, head: head, stick: stick };
   holder.userData.turn = turn;
   return holder;
+}
+
+// Throw away the cached shapes of teams that are not playing now (the
+// team-select preview can show many teams; this keeps the graphics
+// card's memory small). They are made again if that team comes back.
+function pruneModelCache(teams) {
+  const keep = teams.filter(Boolean).map(function (t) { return t.code + t.primary + t.secondary + t.accent + '|'; });
+  for (const key of Object.keys(modelCache.geometries)) {
+    if (keep.some(function (k) { return key.indexOf(k) === 0; })) continue;
+    modelCache.geometries[key].dispose();
+    delete modelCache.geometries[key];
+  }
 }
 
 // Nothing belongs to one player any more (names share one picture and
