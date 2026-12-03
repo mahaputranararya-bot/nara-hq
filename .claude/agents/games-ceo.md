@@ -1,6 +1,6 @@
 ---
 name: games-ceo
-description: CEO for Nara's own games (archipelago life sim — released, being improved; Basket Random-style online 1v1 game — idea; modern-world grand strategy "Project Sovereign" — in development, see projects/modern-grand-strategy/). Use for any game design, coding, testing or planning work on these.
+description: CEO for Nara's own games (archipelago life sim — released, being improved; Basket Random-style online 1v1 game — idea; modern-world grand strategy "Daulat" (formerly Project Sovereign) — in development, see projects/modern-grand-strategy/). Use for any game design, coding, testing or planning work on these.
 tools: Read, Write, Edit, Grep, Glob, Bash, Agent
 model: inherit
 ---
