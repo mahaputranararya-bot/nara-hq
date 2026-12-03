@@ -1,0 +1,359 @@
+{
+  "version": 1,
+  "about": "Daulat regional projects. Game values from design.md v0.2 (not real-world figures).",
+  "formulas": {
+    "priceLevel": "0.3 + 0.7 * min(1, gdpPerPerson / 40000)",
+    "sizeFactor": "clamp(sqrt(provinceGdpUsd / 50e9), 0.3, 3.0)",
+    "cost": "baseCostBn * 1e9 * priceLevel * sizeFactor",
+    "overrun": "random(0, 0.4 * (1 - efficiency))",
+    "gap": "clamp(1.3 - provinceInfra / 10, 0.4, 1.2)",
+    "repeat": "0.5 ^ finishedSameTypeInProvince",
+    "gdpGainPerYear": "cost * yield * gap * repeat",
+    "gainRampMonths": 24,
+    "indicatorBonus": "points * cost / (0.001 * nationalGdp) * repeat, max 4",
+    "approvalFadeMonths": 24,
+    "approvalCapPerGroup": 5,
+    "maxUnderConstructionPerProvince": 3,
+    "nationalCapacity": "min(15, 3 + floor(nationalGdpUsd / 250e9))"
+  },
+  "projects": [
+    {
+      "id": "toll_road",
+      "name": "Toll road",
+      "category": "transport",
+      "paidFrom": "inf_roads",
+      "baseCostBn": 2,
+      "buildMonths": 36,
+      "upkeepPctPerYear": 2,
+      "yield": 0.6,
+      "infraPoints": 1,
+      "indicatorBonus": {},
+      "approval": {
+        "business": 1,
+        "farmers": 0.5
+      },
+      "requirements": {}
+    },
+    {
+      "id": "railway",
+      "name": "Railway",
+      "category": "transport",
+      "paidFrom": "inf_rail",
+      "baseCostBn": 3,
+      "buildMonths": 48,
+      "upkeepPctPerYear": 3,
+      "yield": 0.5,
+      "infraPoints": 1,
+      "indicatorBonus": {},
+      "approval": {
+        "workers": 1,
+        "business": 0.5
+      },
+      "requirements": {}
+    },
+    {
+      "id": "port",
+      "name": "Seaport",
+      "category": "transport",
+      "paidFrom": "inf_ports",
+      "baseCostBn": 1.5,
+      "buildMonths": 30,
+      "upkeepPctPerYear": 2,
+      "yield": 0.7,
+      "infraPoints": 0.8,
+      "indicatorBonus": {},
+      "approval": {
+        "business": 1
+      },
+      "requirements": {
+        "coastal": true
+      }
+    },
+    {
+      "id": "airport",
+      "name": "Airport",
+      "category": "transport",
+      "paidFrom": "inf_ports",
+      "baseCostBn": 1.2,
+      "buildMonths": 30,
+      "upkeepPctPerYear": 3,
+      "yield": 0.45,
+      "infraPoints": 0.5,
+      "indicatorBonus": {
+        "diplomacy": 0.5
+      },
+      "approval": {
+        "business": 0.5,
+        "youth": 0.5
+      },
+      "requirements": {
+        "onePerProvince": true
+      }
+    },
+    {
+      "id": "coal_plant",
+      "name": "Coal power plant",
+      "category": "power",
+      "paidFrom": "en_grid",
+      "baseCostBn": 1.5,
+      "buildMonths": 36,
+      "upkeepPctPerYear": 1,
+      "yield": 0.4,
+      "infraPoints": 0.2,
+      "indicatorBonus": {
+        "energy_security": 1
+      },
+      "approval": {
+        "workers": 0.5,
+        "youth": -1
+      },
+      "requirements": {}
+    },
+    {
+      "id": "gas_plant",
+      "name": "Gas power plant",
+      "category": "power",
+      "paidFrom": "en_grid",
+      "baseCostBn": 1.2,
+      "buildMonths": 24,
+      "upkeepPctPerYear": 1,
+      "yield": 0.4,
+      "infraPoints": 0.2,
+      "indicatorBonus": {
+        "energy_security": 1
+      },
+      "approval": {
+        "business": 0.5
+      },
+      "requirements": {}
+    },
+    {
+      "id": "solar_farm",
+      "name": "Solar farm",
+      "category": "power",
+      "paidFrom": "en_renewables",
+      "baseCostBn": 0.8,
+      "buildMonths": 12,
+      "upkeepPctPerYear": 1,
+      "yield": 0.35,
+      "infraPoints": 0,
+      "indicatorBonus": {
+        "energy_security": 1
+      },
+      "approval": {
+        "youth": 1
+      },
+      "requirements": {}
+    },
+    {
+      "id": "hydro_plant",
+      "name": "Hydropower dam",
+      "category": "power",
+      "paidFrom": "en_renewables",
+      "baseCostBn": 2.5,
+      "buildMonths": 54,
+      "upkeepPctPerYear": 1,
+      "yield": 0.4,
+      "infraPoints": 0.2,
+      "indicatorBonus": {
+        "energy_security": 1,
+        "food_security": 0.3
+      },
+      "approval": {
+        "farmers": 0.5
+      },
+      "requirements": {
+        "minAreaKm2": 10000
+      }
+    },
+    {
+      "id": "nuclear_plant",
+      "name": "Nuclear power plant",
+      "category": "power",
+      "paidFrom": "en_grid",
+      "baseCostBn": 8,
+      "buildMonths": 72,
+      "upkeepPctPerYear": 2,
+      "yield": 0.35,
+      "infraPoints": 0.2,
+      "indicatorBonus": {
+        "energy_security": 1
+      },
+      "approval": {
+        "business": 1,
+        "youth": -0.5
+      },
+      "requirements": {
+        "minNationalGdpBn": 200,
+        "minStability": 40,
+        "onePerCountryUnderConstruction": true
+      }
+    },
+    {
+      "id": "hospital",
+      "name": "Hospital",
+      "category": "services",
+      "paidFrom": "health_hospitals",
+      "baseCostBn": 0.4,
+      "buildMonths": 24,
+      "upkeepPctPerYear": 8,
+      "yield": 0.2,
+      "infraPoints": 0,
+      "indicatorBonus": {
+        "health": 1
+      },
+      "approval": {
+        "retirees": 1.5,
+        "workers": 0.5
+      },
+      "requirements": {}
+    },
+    {
+      "id": "university",
+      "name": "University",
+      "category": "services",
+      "paidFrom": "edu_universities",
+      "baseCostBn": 0.6,
+      "buildMonths": 36,
+      "upkeepPctPerYear": 8,
+      "yield": 0.3,
+      "infraPoints": 0,
+      "indicatorBonus": {
+        "education": 1
+      },
+      "special": {
+        "researchShareOfUpkeep": 0.3
+      },
+      "approval": {
+        "youth": 1.5
+      },
+      "requirements": {
+        "minPopulation": 200000
+      }
+    },
+    {
+      "id": "fibre_internet",
+      "name": "Fibre internet network",
+      "category": "services",
+      "paidFrom": "inf_digital",
+      "baseCostBn": 0.5,
+      "buildMonths": 18,
+      "upkeepPctPerYear": 3,
+      "yield": 0.7,
+      "infraPoints": 0.5,
+      "indicatorBonus": {
+        "education": 0.5
+      },
+      "approval": {
+        "youth": 1,
+        "business": 0.5
+      },
+      "requirements": {}
+    },
+    {
+      "id": "housing_estate",
+      "name": "Public housing estate",
+      "category": "services",
+      "paidFrom": "hou_public",
+      "baseCostBn": 0.8,
+      "buildMonths": 24,
+      "upkeepPctPerYear": 2,
+      "yield": 0.2,
+      "infraPoints": 0,
+      "indicatorBonus": {
+        "health": 0.5
+      },
+      "approval": {
+        "youth": 1.5,
+        "workers": 1
+      },
+      "requirements": {
+        "minUrbanShare": 0.2
+      }
+    },
+    {
+      "id": "industrial_zone",
+      "name": "Industrial zone",
+      "category": "economy",
+      "paidFrom": "sci_tech",
+      "baseCostBn": 1,
+      "buildMonths": 24,
+      "upkeepPctPerYear": 1,
+      "yield": 0.9,
+      "infraPoints": 0.3,
+      "indicatorBonus": {},
+      "special": {
+        "naturalUnemploymentPts": -0.1,
+        "naturalUnemploymentCapAllZones": -0.5
+      },
+      "approval": {
+        "business": 1,
+        "workers": 0.5
+      },
+      "requirements": {
+        "minProvinceInfra": 3
+      }
+    },
+    {
+      "id": "irrigation_dam",
+      "name": "Dam and irrigation",
+      "category": "economy",
+      "paidFrom": "agr_farm",
+      "baseCostBn": 1,
+      "buildMonths": 36,
+      "upkeepPctPerYear": 2,
+      "yield": 0.5,
+      "infraPoints": 0.2,
+      "indicatorBonus": {
+        "food_security": 1
+      },
+      "approval": {
+        "farmers": 2
+      },
+      "requirements": {
+        "maxUrbanShare": 0.8
+      }
+    },
+    {
+      "id": "new_capital",
+      "name": "New capital city (Nusantara)",
+      "category": "special",
+      "paidFrom": "adm_civil",
+      "baseCostBn": null,
+      "costRule": "0.02 * nationalGdpAtGameStart (no price level or size factor)",
+      "buildMonths": 96,
+      "upkeepPctPerYear": 1,
+      "yield": 0.4,
+      "infraPoints": 2,
+      "indicatorBonus": {
+        "public_order": 0.3
+      },
+      "special": {
+        "movesCapital": true,
+        "startsInProgress": {
+          "country": "IDN",
+          "progress": 0.25,
+          "progressNote": "placeholder, to verify by data-researcher"
+        }
+      },
+      "approval": {
+        "business": 1,
+        "workers": 0.5
+      },
+      "requirements": {
+        "countries": [
+          "IDN"
+        ],
+        "provinceNames": [
+          "East Kalimantan",
+          "Kalimantan Timur"
+        ],
+        "oncePerGame": true
+      }
+    }
+  ],
+  "globalRequirements": {
+    "ownedAndControlled": true,
+    "notWarZone": true
+  }
+}

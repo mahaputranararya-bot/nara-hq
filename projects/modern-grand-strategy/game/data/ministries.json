@@ -1,0 +1,893 @@
+{
+  "version": 1,
+  "about": "Daulat ministries and budget lines. Game values from design.md v0.2 (not real-world figures).",
+  "incomeGroups": [
+    "high",
+    "upper_middle",
+    "lower_middle",
+    "low"
+  ],
+  "ministries": [
+    {
+      "id": "defence",
+      "name": "Defence",
+      "description": "Armed forces: people, bases and equipment.",
+      "lines": [
+        {
+          "id": "def_army",
+          "name": "Army",
+          "description": "Soldiers, training and bases.",
+          "kind": "discretionary",
+          "capital": false,
+          "feeds": {
+            "military_readiness": 1
+          },
+          "likes": {
+            "military": 1
+          },
+          "defaults": {
+            "high": 2,
+            "upper_middle": 2.5,
+            "lower_middle": 3.5,
+            "low": 5
+          }
+        },
+        {
+          "id": "def_navy",
+          "name": "Navy",
+          "description": "Ships, sailors and naval bases. Zero for landlocked countries (moved to the army).",
+          "kind": "discretionary",
+          "capital": false,
+          "feeds": {
+            "military_readiness": 1
+          },
+          "likes": {
+            "military": 0.6
+          },
+          "defaults": {
+            "high": 0.8,
+            "upper_middle": 1,
+            "lower_middle": 1,
+            "low": 0.5
+          }
+        },
+        {
+          "id": "def_air",
+          "name": "Air force",
+          "description": "Aircraft, pilots and air defence.",
+          "kind": "discretionary",
+          "capital": false,
+          "feeds": {
+            "military_readiness": 1
+          },
+          "likes": {
+            "military": 0.6
+          },
+          "defaults": {
+            "high": 1,
+            "upper_middle": 1.2,
+            "lower_middle": 1.5,
+            "low": 1
+          }
+        },
+        {
+          "id": "def_procurement",
+          "name": "Equipment and procurement",
+          "description": "Buying weapons, vehicles and supplies.",
+          "kind": "discretionary",
+          "capital": true,
+          "feeds": {
+            "military_readiness": 0.8
+          },
+          "likes": {
+            "military": 0.8,
+            "business": 0.2
+          },
+          "defaults": {
+            "high": 1.2,
+            "upper_middle": 1.3,
+            "lower_middle": 2,
+            "low": 1.5
+          }
+        }
+      ]
+    },
+    {
+      "id": "health",
+      "name": "Health",
+      "description": "Hospitals, prevention and health insurance.",
+      "lines": [
+        {
+          "id": "health_hospitals",
+          "name": "Hospitals",
+          "description": "Running and building public hospitals.",
+          "kind": "discretionary",
+          "capital": true,
+          "feeds": {
+            "health": 1
+          },
+          "likes": {
+            "retirees": 0.6,
+            "workers": 0.3
+          },
+          "defaults": {
+            "high": 7,
+            "upper_middle": 5,
+            "lower_middle": 4,
+            "low": 4
+          }
+        },
+        {
+          "id": "health_public",
+          "name": "Public health",
+          "description": "Vaccines, clinics and disease prevention.",
+          "kind": "discretionary",
+          "capital": false,
+          "feeds": {
+            "health": 1.2
+          },
+          "likes": {
+            "workers": 0.2
+          },
+          "defaults": {
+            "high": 2,
+            "upper_middle": 2,
+            "lower_middle": 2.5,
+            "low": 3.5
+          }
+        },
+        {
+          "id": "health_insurance",
+          "name": "Health insurance",
+          "description": "State health insurance and help with medical fees.",
+          "kind": "discretionary",
+          "capital": false,
+          "feeds": {
+            "health": 0.8
+          },
+          "likes": {
+            "workers": 0.6,
+            "retirees": 0.8,
+            "farmers": 0.3
+          },
+          "defaults": {
+            "high": 8,
+            "upper_middle": 4,
+            "lower_middle": 1.5,
+            "low": 0.5
+          }
+        }
+      ]
+    },
+    {
+      "id": "education",
+      "name": "Education",
+      "description": "Schools, universities and job training.",
+      "lines": [
+        {
+          "id": "edu_schools",
+          "name": "Schools",
+          "description": "Primary and secondary schools and teachers.",
+          "kind": "discretionary",
+          "capital": false,
+          "feeds": {
+            "education": 1
+          },
+          "likes": {
+            "workers": 0.4,
+            "youth": 0.4,
+            "farmers": 0.3
+          },
+          "defaults": {
+            "high": 7.5,
+            "upper_middle": 10,
+            "lower_middle": 11,
+            "low": 12.5
+          }
+        },
+        {
+          "id": "edu_universities",
+          "name": "Universities",
+          "description": "Public universities and student support.",
+          "kind": "discretionary",
+          "capital": true,
+          "feeds": {
+            "education": 0.6,
+            "research": 0.3
+          },
+          "likes": {
+            "youth": 0.8
+          },
+          "defaults": {
+            "high": 2.5,
+            "upper_middle": 3,
+            "lower_middle": 2.5,
+            "low": 2
+          }
+        },
+        {
+          "id": "edu_vocational",
+          "name": "Vocational training",
+          "description": "Job skills and apprenticeships. Also lowers natural unemployment.",
+          "kind": "discretionary",
+          "capital": false,
+          "feeds": {
+            "education": 0.5
+          },
+          "special": "lowers_natural_unemployment",
+          "likes": {
+            "youth": 0.6,
+            "workers": 0.3
+          },
+          "defaults": {
+            "high": 1,
+            "upper_middle": 1.5,
+            "lower_middle": 1.5,
+            "low": 1
+          }
+        }
+      ]
+    },
+    {
+      "id": "social",
+      "name": "Social protection",
+      "description": "Pensions, benefits and support for families.",
+      "lines": [
+        {
+          "id": "soc_pensions",
+          "name": "Pensions",
+          "description": "State pensions. Cost grows as the population ages.",
+          "kind": "entitlement",
+          "capital": false,
+          "setting": {
+            "id": "level",
+            "name": "Pension level",
+            "min": 0.5,
+            "max": 1.5,
+            "start": 1
+          },
+          "cost": "share0 * level * old / old0",
+          "feeds": {},
+          "likes": {
+            "retirees": 2
+          },
+          "defaults": {
+            "high": 20,
+            "upper_middle": 14,
+            "lower_middle": 7,
+            "low": 4
+          }
+        },
+        {
+          "id": "soc_cash",
+          "name": "Cash transfers",
+          "description": "Regular payments to poor households.",
+          "kind": "discretionary",
+          "capital": false,
+          "feeds": {
+            "food_security": 0.5
+          },
+          "likes": {
+            "workers": 0.6,
+            "farmers": 0.5
+          },
+          "defaults": {
+            "high": 3,
+            "upper_middle": 3.5,
+            "lower_middle": 4,
+            "low": 3.5
+          }
+        },
+        {
+          "id": "soc_unemployment",
+          "name": "Unemployment support",
+          "description": "Benefits for people without a job. Cost follows unemployment.",
+          "kind": "entitlement",
+          "capital": false,
+          "setting": {
+            "id": "level",
+            "name": "Benefit level",
+            "min": 0.5,
+            "max": 1.5,
+            "start": 1
+          },
+          "cost": "share0 * level * u / u0",
+          "feeds": {},
+          "likes": {
+            "workers": 0.8,
+            "youth": 0.5
+          },
+          "defaults": {
+            "high": 2,
+            "upper_middle": 1,
+            "lower_middle": 0.3,
+            "low": 0.1
+          }
+        },
+        {
+          "id": "soc_family",
+          "name": "Family and child support",
+          "description": "Child benefits and help for parents.",
+          "kind": "discretionary",
+          "capital": false,
+          "feeds": {
+            "health": 0.2
+          },
+          "likes": {
+            "workers": 0.4,
+            "youth": 0.4
+          },
+          "defaults": {
+            "high": 4,
+            "upper_middle": 2.5,
+            "lower_middle": 1.7,
+            "low": 1.4
+          }
+        }
+      ]
+    },
+    {
+      "id": "infrastructure",
+      "name": "Infrastructure and transport",
+      "description": "Roads, railways, ports, airports and internet.",
+      "lines": [
+        {
+          "id": "inf_roads",
+          "name": "Roads",
+          "description": "Roads, bridges and toll roads.",
+          "kind": "discretionary",
+          "capital": true,
+          "feeds": {
+            "infrastructure": 1
+          },
+          "likes": {
+            "farmers": 0.4,
+            "business": 0.3
+          },
+          "defaults": {
+            "high": 2.5,
+            "upper_middle": 5,
+            "lower_middle": 6.5,
+            "low": 8
+          }
+        },
+        {
+          "id": "inf_rail",
+          "name": "Rail",
+          "description": "Railways and city transit.",
+          "kind": "discretionary",
+          "capital": true,
+          "feeds": {
+            "infrastructure": 0.8
+          },
+          "likes": {
+            "workers": 0.2,
+            "business": 0.2
+          },
+          "defaults": {
+            "high": 1.5,
+            "upper_middle": 2,
+            "lower_middle": 2,
+            "low": 1
+          }
+        },
+        {
+          "id": "inf_ports",
+          "name": "Ports and airports",
+          "description": "Seaports and airports.",
+          "kind": "discretionary",
+          "capital": true,
+          "feeds": {
+            "infrastructure": 0.6
+          },
+          "likes": {
+            "business": 0.4
+          },
+          "defaults": {
+            "high": 0.6,
+            "upper_middle": 1.2,
+            "lower_middle": 1.5,
+            "low": 1.2
+          }
+        },
+        {
+          "id": "inf_digital",
+          "name": "Digital",
+          "description": "Internet backbone and online government services.",
+          "kind": "discretionary",
+          "capital": true,
+          "feeds": {
+            "infrastructure": 0.4,
+            "education": 0.1
+          },
+          "likes": {
+            "youth": 0.6,
+            "business": 0.3
+          },
+          "defaults": {
+            "high": 0.6,
+            "upper_middle": 0.8,
+            "lower_middle": 0.8,
+            "low": 0.5
+          }
+        }
+      ]
+    },
+    {
+      "id": "energy",
+      "name": "Energy and environment",
+      "description": "Electricity, fuel prices and the environment.",
+      "lines": [
+        {
+          "id": "en_grid",
+          "name": "Power grid",
+          "description": "Power lines and conventional power plants.",
+          "kind": "discretionary",
+          "capital": true,
+          "feeds": {
+            "energy_security": 1
+          },
+          "likes": {
+            "business": 0.4
+          },
+          "defaults": {
+            "high": 0.6,
+            "upper_middle": 1.2,
+            "lower_middle": 2,
+            "low": 2.5
+          }
+        },
+        {
+          "id": "en_renewables",
+          "name": "Renewables",
+          "description": "Solar, wind and hydro power.",
+          "kind": "discretionary",
+          "capital": true,
+          "feeds": {
+            "energy_security": 0.7
+          },
+          "likes": {
+            "youth": 0.5
+          },
+          "defaults": {
+            "high": 0.8,
+            "upper_middle": 0.8,
+            "lower_middle": 0.7,
+            "low": 0.8
+          }
+        },
+        {
+          "id": "en_fuel_subsidy",
+          "name": "Fuel subsidies",
+          "description": "Keeps fuel prices below the market price. Cost follows the oil price.",
+          "kind": "entitlement",
+          "capital": false,
+          "setting": {
+            "id": "share",
+            "name": "Share of the fuel price paid by the government",
+            "min": 0,
+            "max": 0.6,
+            "start": "share0 / F"
+          },
+          "cost": "F * share * oil / oil0",
+          "fuelBill": "F = max(3.2, 2 * share0)",
+          "feeds": {},
+          "likes": {
+            "workers": 1,
+            "farmers": 0.8,
+            "youth": 0.3,
+            "retirees": 0.3,
+            "military": 0.2
+          },
+          "defaults": {
+            "high": 0.3,
+            "upper_middle": 2.5,
+            "lower_middle": 3.5,
+            "low": 2
+          }
+        },
+        {
+          "id": "en_environment",
+          "name": "Environmental protection",
+          "description": "Clean air and water, forests and parks.",
+          "kind": "discretionary",
+          "capital": false,
+          "feeds": {
+            "health": 0.3
+          },
+          "likes": {
+            "youth": 0.6,
+            "farmers": 0.2
+          },
+          "defaults": {
+            "high": 1.5,
+            "upper_middle": 1,
+            "lower_middle": 0.6,
+            "low": 0.4
+          }
+        }
+      ]
+    },
+    {
+      "id": "science",
+      "name": "Science and technology",
+      "description": "Research, technology and industry programmes, space.",
+      "lines": [
+        {
+          "id": "sci_research",
+          "name": "Research grants",
+          "description": "Funding for university and lab research.",
+          "kind": "discretionary",
+          "capital": false,
+          "feeds": {
+            "research": 1
+          },
+          "likes": {
+            "youth": 0.2
+          },
+          "defaults": {
+            "high": 1.2,
+            "upper_middle": 0.8,
+            "lower_middle": 0.5,
+            "low": 0.3
+          }
+        },
+        {
+          "id": "sci_tech",
+          "name": "Technology and industry programmes",
+          "description": "Industrial policy, tech parks and industrial zones.",
+          "kind": "discretionary",
+          "capital": true,
+          "feeds": {
+            "research": 0.7
+          },
+          "likes": {
+            "business": 0.6
+          },
+          "defaults": {
+            "high": 0.6,
+            "upper_middle": 0.6,
+            "lower_middle": 0.4,
+            "low": 0.2
+          }
+        },
+        {
+          "id": "sci_space",
+          "name": "Space",
+          "description": "Space agency and satellites.",
+          "kind": "discretionary",
+          "capital": false,
+          "feeds": {
+            "research": 0.5,
+            "diplomacy": 0.2
+          },
+          "likes": {
+            "youth": 0.2
+          },
+          "defaults": {
+            "high": 0.2,
+            "upper_middle": 0.1,
+            "lower_middle": 0.1,
+            "low": 0
+          }
+        }
+      ]
+    },
+    {
+      "id": "justice",
+      "name": "Police and justice",
+      "description": "Police, courts, prisons and anti-corruption.",
+      "lines": [
+        {
+          "id": "jus_police",
+          "name": "Police",
+          "description": "Police forces.",
+          "kind": "discretionary",
+          "capital": false,
+          "feeds": {
+            "public_order": 1
+          },
+          "likes": {
+            "retirees": 0.4,
+            "business": 0.3,
+            "military": 0.3
+          },
+          "defaults": {
+            "high": 2.6,
+            "upper_middle": 3.5,
+            "lower_middle": 4,
+            "low": 4.5
+          }
+        },
+        {
+          "id": "jus_courts",
+          "name": "Courts and prisons",
+          "description": "Judges, prosecutors and prisons.",
+          "kind": "discretionary",
+          "capital": false,
+          "feeds": {
+            "public_order": 0.4,
+            "clean_government": 0.5
+          },
+          "likes": {
+            "business": 0.3
+          },
+          "defaults": {
+            "high": 1.4,
+            "upper_middle": 1.5,
+            "lower_middle": 1.5,
+            "low": 1.5
+          }
+        },
+        {
+          "id": "jus_anticorruption",
+          "name": "Anti-corruption",
+          "description": "Anti-corruption agency and audits.",
+          "kind": "discretionary",
+          "capital": false,
+          "feeds": {
+            "clean_government": 1
+          },
+          "likes": {
+            "youth": 0.4
+          },
+          "defaults": {
+            "high": 0.2,
+            "upper_middle": 0.3,
+            "lower_middle": 0.3,
+            "low": 0.3
+          }
+        }
+      ]
+    },
+    {
+      "id": "agriculture",
+      "name": "Agriculture and food",
+      "description": "Support for farmers and cheaper food.",
+      "lines": [
+        {
+          "id": "agr_farm",
+          "name": "Farm support",
+          "description": "Seeds, fertiliser, irrigation and farm credit.",
+          "kind": "discretionary",
+          "capital": true,
+          "feeds": {
+            "food_security": 1
+          },
+          "likes": {
+            "farmers": 1.5
+          },
+          "defaults": {
+            "high": 1,
+            "upper_middle": 2,
+            "lower_middle": 3.5,
+            "low": 5
+          }
+        },
+        {
+          "id": "agr_food",
+          "name": "Food subsidies",
+          "description": "Cheaper staple foods such as rice and flour.",
+          "kind": "discretionary",
+          "capital": false,
+          "feeds": {
+            "food_security": 0.8
+          },
+          "likes": {
+            "workers": 0.6,
+            "farmers": 0.3,
+            "retirees": 0.3
+          },
+          "defaults": {
+            "high": 0.3,
+            "upper_middle": 1,
+            "lower_middle": 2.5,
+            "low": 3
+          }
+        }
+      ]
+    },
+    {
+      "id": "housing",
+      "name": "Housing",
+      "description": "Affordable homes, clean water and sanitation.",
+      "lines": [
+        {
+          "id": "hou_public",
+          "name": "Public housing",
+          "description": "Building and running affordable homes.",
+          "kind": "discretionary",
+          "capital": true,
+          "feeds": {},
+          "likes": {
+            "youth": 0.6,
+            "workers": 0.6
+          },
+          "defaults": {
+            "high": 1.2,
+            "upper_middle": 1.5,
+            "lower_middle": 1.2,
+            "low": 0.8
+          }
+        },
+        {
+          "id": "hou_water",
+          "name": "Water and sanitation",
+          "description": "Clean drinking water and sewers.",
+          "kind": "discretionary",
+          "capital": false,
+          "feeds": {
+            "health": 0.5
+          },
+          "likes": {
+            "farmers": 0.3,
+            "workers": 0.2
+          },
+          "defaults": {
+            "high": 0.6,
+            "upper_middle": 1,
+            "lower_middle": 1.4,
+            "low": 2
+          }
+        }
+      ]
+    },
+    {
+      "id": "foreign",
+      "name": "Foreign affairs and aid",
+      "description": "Embassies, diplomats and aid to other countries.",
+      "lines": [
+        {
+          "id": "for_diplomacy",
+          "name": "Diplomatic service",
+          "description": "Embassies and diplomats.",
+          "kind": "discretionary",
+          "capital": false,
+          "feeds": {
+            "diplomacy": 1
+          },
+          "likes": {
+            "business": 0.2
+          },
+          "defaults": {
+            "high": 0.6,
+            "upper_middle": 0.5,
+            "lower_middle": 0.6,
+            "low": 0.8
+          }
+        },
+        {
+          "id": "for_aid",
+          "name": "Foreign aid",
+          "description": "Development and emergency aid to other countries.",
+          "kind": "discretionary",
+          "capital": false,
+          "feeds": {
+            "diplomacy": 0.7
+          },
+          "likes": {},
+          "defaults": {
+            "high": 0.7,
+            "upper_middle": 0.2,
+            "lower_middle": 0.1,
+            "low": 0
+          }
+        }
+      ]
+    },
+    {
+      "id": "intelligence",
+      "name": "Intelligence and cyber",
+      "description": "Intelligence services and network protection.",
+      "lines": [
+        {
+          "id": "int_intel",
+          "name": "Intelligence",
+          "description": "Intelligence services. In non-democracies it also supports stability.",
+          "kind": "discretionary",
+          "capital": false,
+          "feeds": {
+            "public_order": 0.4
+          },
+          "special": "stability_non_democracy",
+          "likes": {
+            "military": 0.5
+          },
+          "defaults": {
+            "high": 0.5,
+            "upper_middle": 0.6,
+            "lower_middle": 0.7,
+            "low": 0.8
+          }
+        },
+        {
+          "id": "int_cyber",
+          "name": "Cyber defence",
+          "description": "Protecting government and national networks.",
+          "kind": "discretionary",
+          "capital": false,
+          "feeds": {
+            "military_readiness": 0.4
+          },
+          "likes": {
+            "military": 0.2
+          },
+          "defaults": {
+            "high": 0.3,
+            "upper_middle": 0.3,
+            "lower_middle": 0.2,
+            "low": 0.1
+          }
+        }
+      ]
+    },
+    {
+      "id": "administration",
+      "name": "Administration and regions",
+      "description": "The civil service and money for provincial governments.",
+      "lines": [
+        {
+          "id": "adm_civil",
+          "name": "Civil service",
+          "description": "Ministries, the tax office, culture and everything not listed elsewhere.",
+          "kind": "discretionary",
+          "capital": true,
+          "feeds": {
+            "clean_government": 0.5
+          },
+          "likes": {
+            "workers": 0.2
+          },
+          "defaults": {
+            "high": 11,
+            "upper_middle": 11,
+            "lower_middle": 12.4,
+            "low": 14
+          }
+        },
+        {
+          "id": "adm_regional",
+          "name": "Regional transfers",
+          "description": "Money for provincial and local governments. Helps poorer provinces catch up.",
+          "kind": "discretionary",
+          "capital": false,
+          "feeds": {
+            "infrastructure": 0.4,
+            "education": 0.3,
+            "health": 0.3
+          },
+          "special": "province_catch_up",
+          "likes": {
+            "farmers": 0.6,
+            "workers": 0.2
+          },
+          "defaults": {
+            "high": 7.2,
+            "upper_middle": 8.1,
+            "lower_middle": 9,
+            "low": 9.8
+          }
+        }
+      ]
+    }
+  ],
+  "automatic": [
+    {
+      "id": "debt_interest",
+      "name": "Debt interest",
+      "description": "Interest on government debt. Paid automatically; cannot be cut."
+    }
+  ],
+  "lineRules": {
+    "discretionaryMaxShare": "max(3 * share0, share0 + 1)",
+    "realDataFirst": {
+      "defence": "military % GDP (SIPRI via World Bank)",
+      "health": "government health spending % GDP",
+      "education": "government education spending % GDP",
+      "science": "0.30 * total R&D % GDP",
+      "en_fuel_subsidy": "explicit fuel subsidies % GDP (IMF) or estimate"
+    },
+    "minLeftForOtherLines": 0.2,
+    "autopilotMinShareOfStart": 0.5
+  }
+}
