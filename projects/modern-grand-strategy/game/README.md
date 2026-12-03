@@ -1,6 +1,6 @@
-# Project Sovereign — game code
+# Daulat — game code
 
-Modern-world grand strategy game (browser). Stage 1: world map. Design: `../design.md`. Status: `../status.md`.
+Modern-world grand strategy game (browser). Stage 2: economy and politics engine (in progress). Design: `../design.md`. Status: `../status.md`.
 
 ## Run it
 

@@ -59,6 +59,14 @@ export function setupPolitics(econ: EconomyState, govType: string | null, politi
     stability0: s0,
     stabilityTarget: s0,
     stabilityTerms: [],
+    habit: {
+      growth: econ.growth.start,
+      inflation: econ.inflation.start,
+      unemployment: econ.unemployment.start,
+      income: econ.taxes.income.rate0,
+      corporate: econ.taxes.corporate.rate0,
+      vat: econ.taxes.vat.rate0,
+    },
   };
   setWeights(econ, pol);
   return pol;
@@ -73,9 +81,11 @@ const good = (v: number) => (v > 0 ? v * A.goodNewsFactor : v);
 
 export function politicsMonthly(state: GameState, countryId: string, econ: EconomyState, pol: PoliticsState): void {
   const atWar = econ.wars.length > 0;
-  const g = econ.growth.g - econ.growth.start;
-  const infl = Math.max(-A.improvementCapPts, econ.inflation.value - econ.inflation.start);
-  const unemp = Math.max(-A.improvementCapPts, econ.unemployment.value - econ.unemployment.start);
+  // Compared with what people are used to (§3.4.7 step 2); in month 1 that is the start value.
+  const h = pol.habit;
+  const g = econ.growth.g - h.growth;
+  const infl = Math.max(-A.improvementCapPts, econ.inflation.value - h.inflation);
+  const unemp = Math.max(-A.improvementCapPts, econ.unemployment.value - h.unemployment);
 
   // Budget lines: c per line, shared by all groups.
   const lineC: { id: string; c: number; name: string; defence: boolean }[] = [];
@@ -104,12 +114,12 @@ export function politicsMonthly(state: GameState, countryId: string, econ: Econo
     const gs = pol.groups[gid];
     const w = GROUP_RULES[gid].w;
     const terms: Term[] = [];
-    pushTerm(terms, 'growth', g >= 0 ? 'Growth higher than at the start' : 'Growth lower than at the start', w.growth * g);
+    pushTerm(terms, 'growth', g >= 0 ? 'Growth higher than people are used to' : 'Growth lower than people are used to', w.growth * g);
     pushTerm(terms, 'inflation', infl >= 0 ? 'Prices rising faster' : 'Prices rising more slowly', good(w.inflation * infl));
     pushTerm(terms, 'unemployment', unemp >= 0 ? 'More people out of work' : 'Fewer people out of work', good(w.unemployment * unemp));
     for (const t of TAX_IDS) {
       const key = t === 'income' ? 'incomeTax' : t === 'corporate' ? 'corporateTax' : 'vat';
-      const dt = econ.taxes[t].rate - econ.taxes[t].rate0;
+      const dt = econ.taxes[t].rate - h[t];
       pushTerm(terms, key, `${TAX_NAMES[t]} ${dt >= 0 ? '+' : ''}${dt.toFixed(1)} pts`, good(w[key] * dt));
     }
     for (const k of INDICATOR_IDS) {
@@ -152,6 +162,13 @@ export function politicsMonthly(state: GameState, countryId: string, econ: Econo
 
   // People get used to budget settings (ref follows the setting over ~18 months).
   for (const l of Object.values(econ.lines)) l.ref += (l.setting - l.ref) / A.refFollowMonths;
+
+  // People get used to taxes, prices, jobs and growth too, more slowly (~3 years).
+  const hf = 1 / A.habitFollowMonths;
+  h.growth += (econ.growth.g - h.growth) * hf;
+  h.inflation += (econ.inflation.value - h.inflation) * hf;
+  h.unemployment += (econ.unemployment.value - h.unemployment) * hf;
+  for (const t of TAX_IDS) h[t] += (econ.taxes[t].rate - h[t]) * hf;
 
   // Stability (§3.4.4).
   const S = RULES.stability;

@@ -1,8 +1,8 @@
 {
-  "name": "project-sovereign",
+  "name": "daulat",
   "private": true,
   "version": "0.1.0",
-  "description": "Project Sovereign: a modern-world grand strategy game (Stage 1: world map)",
+  "description": "Daulat: a modern-world grand strategy game",
   "type": "module",
   "scripts": {
     "dev": "vite",

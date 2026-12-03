@@ -109,9 +109,9 @@ interface Label {
   minor: boolean;
 }
 
-const LABEL_FONT = 'SovereignLabel';
+const LABEL_FONT = 'DaulatLabel';
 const LABEL_FONT_SIZE = 32;
-const PROVINCE_FONT = 'SovereignProvince';
+const PROVINCE_FONT = 'DaulatProvince';
 const PROVINCE_FONT_SIZE = 22;
 
 interface ProvinceLabel {

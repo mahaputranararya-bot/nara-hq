@@ -217,6 +217,11 @@ export interface PoliticsState {
   stability0: number;
   stabilityTarget: number;
   stabilityTerms: Term[];
+  /**
+   * "What people are used to" (design §3.4.7 step 2): growth, inflation, unemployment and tax rates
+   * are judged against these, which follow the real value over habitFollowMonths (about 3 years).
+   */
+  habit: { growth: number; inflation: number; unemployment: number; income: number; corporate: number; vat: number };
 }
 
 export interface HistoryState {

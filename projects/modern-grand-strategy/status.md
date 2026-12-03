@@ -157,7 +157,7 @@ Screenshots: see the top of `game/scripts/screenshots.cjs`.
    speed effects up so changes are visible within a few months?
 8. **Province population:** estimate it (spread country population using city sizes and area) or
    collect real figures for important countries first (e.g. Indonesia's provinces from BPS)?
-9. **Name:** keep "Project Sovereign"?
+9. ~~**Name:** keep "Project Sovereign"?~~ Answered: the game is called **Daulat**.
 10. **Events (Stage 3):** about 2–4 random events a year for your country, and the game pauses when one
     opens. OK, or more/fewer?
 11. **Historical events** (real 2025 leader changes) are off by default and, if on, your own country

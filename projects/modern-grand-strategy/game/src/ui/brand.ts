@@ -1,7 +1,7 @@
 // Daulat brand: the game's name, version text, tagline and the logo files in public/brand/.
 
 export const GAME_NAME = 'Daulat';
-export const GAME_VERSION = 'Stage 1 · v0.1';
+export const GAME_VERSION = 'Stage 2 · v0.2';
 export const TAGLINE_LEAD = 'Lead any nation.';
 export const TAGLINE_DATE = '1 January 2025.';
 

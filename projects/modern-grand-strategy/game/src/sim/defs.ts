@@ -123,6 +123,7 @@ export interface Rules {
     budgetLineChangeMin: number;
     budgetLineChangeMax: number;
     refFollowMonths: number;
+    habitFollowMonths: number;
     budgetTotalCapPerGroup: number;
     warDefenceCutMultiplierForMilitary: number;
   };
