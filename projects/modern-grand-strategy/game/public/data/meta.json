@@ -1,0 +1,50 @@
+{
+  "builtAt": "2026-12-03T08:12:14.763Z",
+  "startDate": "2025-01-01",
+  "counts": {
+    "countries": 200,
+    "provinces": 2476,
+    "admin1Units": 4593,
+    "leadersNamed": 197,
+    "leadersUnnamed": 3
+  },
+  "settings": {
+    "simplifyPercent": 12,
+    "provinceK": 0.8,
+    "dataYears": "2015-2024 (latest available)"
+  },
+  "missing": [
+    "CYN population",
+    "CYN gdpUsd",
+    "ESH population",
+    "ESH gdpUsd",
+    "PRK gdpUsd",
+    "SOL population",
+    "SOL gdpUsd",
+    "VAT population",
+    "VAT gdpUsd"
+  ],
+  "sources": [
+    {
+      "name": "Natural Earth (admin-1 states/provinces, admin-0 countries, populated places, 1:10m)",
+      "url": "https://www.naturalearthdata.com/",
+      "licence": "Public domain"
+    },
+    {
+      "name": "World Bank Open Data (World Development Indicators)",
+      "url": "https://data.worldbank.org/",
+      "licence": "CC BY 4.0",
+      "note": "Military indicators originally from SIPRI (spending) and IISS (armed forces)."
+    },
+    {
+      "name": "IMF World Economic Outlook (DataMapper API)",
+      "url": "https://www.imf.org/external/datamapper",
+      "licence": "IMF Copyright and Usage terms (free use with attribution)"
+    },
+    {
+      "name": "Leaders, blocs and territory rules",
+      "url": "game/data/",
+      "licence": "Compiled by the project team; unverified, as of 1 January 2025"
+    }
+  ]
+}

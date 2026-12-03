@@ -1,0 +1,138 @@
+{
+  "_about": "Alliances and blocs on the start date (1 January 2025). Compiled by the project team from general knowledge; not yet checked against official member lists. Membership changes during 2025 are NOT applied (for example, Indonesia joined BRICS on 6 January 2025 and Timor-Leste joined ASEAN in October 2025).",
+  "verified": false,
+  "as_of": "2025-01-01",
+  "blocs": [
+    {
+      "id": "NATO",
+      "name": "NATO",
+      "fullName": "North Atlantic Treaty Organization",
+      "type": "military",
+      "members": ["ALB", "BEL", "BGR", "CAN", "HRV", "CZE", "DNK", "EST", "FIN", "FRA", "DEU", "GRC", "HUN", "ISL", "ITA", "LVA", "LTU", "LUX", "MNE", "NLD", "MKD", "NOR", "POL", "PRT", "ROU", "SVK", "SVN", "ESP", "SWE", "TUR", "GBR", "USA"]
+    },
+    {
+      "id": "EU",
+      "name": "EU",
+      "fullName": "European Union",
+      "type": "economic",
+      "members": ["AUT", "BEL", "BGR", "HRV", "CYP", "CZE", "DNK", "EST", "FIN", "FRA", "DEU", "GRC", "HUN", "IRL", "ITA", "LVA", "LTU", "LUX", "MLT", "NLD", "POL", "PRT", "ROU", "SVK", "SVN", "ESP", "SWE"]
+    },
+    {
+      "id": "CSTO",
+      "name": "CSTO",
+      "fullName": "Collective Security Treaty Organization",
+      "type": "military",
+      "members": ["ARM", "BLR", "KAZ", "KGZ", "RUS", "TJK"],
+      "note": "Armenia froze its participation in 2024 but remains a formal member."
+    },
+    {
+      "id": "AUKUS",
+      "name": "AUKUS",
+      "fullName": "AUKUS security partnership",
+      "type": "military",
+      "members": ["AUS", "GBR", "USA"]
+    },
+    {
+      "id": "ASEAN",
+      "name": "ASEAN",
+      "fullName": "Association of Southeast Asian Nations",
+      "type": "political",
+      "members": ["BRN", "KHM", "IDN", "LAO", "MYS", "MMR", "PHL", "SGP", "THA", "VNM"]
+    },
+    {
+      "id": "SCO",
+      "name": "SCO",
+      "fullName": "Shanghai Cooperation Organisation",
+      "type": "political",
+      "members": ["CHN", "RUS", "KAZ", "KGZ", "TJK", "UZB", "IND", "PAK", "IRN", "BLR"]
+    },
+    {
+      "id": "BRICS",
+      "name": "BRICS",
+      "fullName": "BRICS",
+      "type": "economic",
+      "members": ["BRA", "RUS", "IND", "CHN", "ZAF", "EGY", "ETH", "IRN", "ARE"],
+      "note": "Saudi Arabia was invited but had not confirmed membership. Indonesia joined on 6 January 2025."
+    },
+    {
+      "id": "GCC",
+      "name": "GCC",
+      "fullName": "Gulf Cooperation Council",
+      "type": "political",
+      "members": ["BHR", "KWT", "OMN", "QAT", "SAU", "ARE"]
+    },
+    {
+      "id": "ARAB_LEAGUE",
+      "name": "Arab League",
+      "fullName": "League of Arab States",
+      "type": "political",
+      "members": ["DZA", "BHR", "COM", "DJI", "EGY", "IRQ", "JOR", "KWT", "LBN", "LBY", "MRT", "MAR", "OMN", "PSE", "QAT", "SAU", "SOM", "SDN", "SYR", "TUN", "ARE", "YEM"]
+    },
+    {
+      "id": "AU",
+      "name": "African Union",
+      "fullName": "African Union",
+      "type": "political",
+      "members": ["DZA", "AGO", "BEN", "BWA", "BFA", "BDI", "CPV", "CMR", "CAF", "TCD", "COM", "COG", "COD", "CIV", "DJI", "EGY", "GNQ", "ERI", "SWZ", "ETH", "GAB", "GMB", "GHA", "GIN", "GNB", "KEN", "LSO", "LBR", "LBY", "MDG", "MWI", "MLI", "MRT", "MUS", "MAR", "MOZ", "NAM", "NER", "NGA", "RWA", "STP", "SEN", "SYC", "SLE", "SOM", "ZAF", "SSD", "SDN", "TZA", "TGO", "TUN", "UGA", "ZMB", "ZWE", "ESH"],
+      "note": "Several members were suspended after coups; suspensions are not modelled yet. Western Sahara is a member as the Sahrawi Arab Democratic Republic."
+    },
+    {
+      "id": "AES",
+      "name": "Alliance of Sahel States",
+      "fullName": "Alliance of Sahel States (AES)",
+      "type": "military",
+      "members": ["MLI", "BFA", "NER"]
+    },
+    {
+      "id": "MERCOSUR",
+      "name": "Mercosur",
+      "fullName": "Southern Common Market",
+      "type": "economic",
+      "members": ["ARG", "BRA", "PRY", "URY", "BOL"],
+      "note": "Venezuela is suspended."
+    },
+    {
+      "id": "US_JPN",
+      "name": "US–Japan treaty",
+      "fullName": "Treaty of Mutual Cooperation and Security between the United States and Japan",
+      "type": "defence pact",
+      "members": ["USA", "JPN"]
+    },
+    {
+      "id": "US_KOR",
+      "name": "US–South Korea treaty",
+      "fullName": "Mutual Defense Treaty between the United States and South Korea",
+      "type": "defence pact",
+      "members": ["USA", "KOR"]
+    },
+    {
+      "id": "US_PHL",
+      "name": "US–Philippines treaty",
+      "fullName": "Mutual Defense Treaty between the United States and the Philippines",
+      "type": "defence pact",
+      "members": ["USA", "PHL"]
+    },
+    {
+      "id": "ANZUS",
+      "name": "ANZUS",
+      "fullName": "Australia, New Zealand, United States Security Treaty",
+      "type": "defence pact",
+      "members": ["AUS", "NZL", "USA"],
+      "note": "US obligations towards New Zealand have been suspended since 1986."
+    },
+    {
+      "id": "RUS_PRK",
+      "name": "Russia–North Korea treaty",
+      "fullName": "Comprehensive Strategic Partnership Treaty (2024)",
+      "type": "defence pact",
+      "members": ["RUS", "PRK"]
+    },
+    {
+      "id": "CHN_PRK",
+      "name": "China–North Korea treaty",
+      "fullName": "Sino-North Korean Mutual Aid and Cooperation Friendship Treaty (1961)",
+      "type": "defence pact",
+      "members": ["CHN", "PRK"]
+    }
+  ]
+}

@@ -1,0 +1,755 @@
+// The world map: WebGL drawing (PixiJS), camera (pan/zoom), hover/click picking and labels.
+// It only READS game data; clicks are reported back through callbacks.
+
+import {
+  Application,
+  BitmapFont,
+  BitmapText,
+  BufferImageSource,
+  Container,
+  Geometry,
+  GlProgram,
+  Graphics,
+  Mesh,
+  Shader,
+  Sprite,
+  type Texture,
+} from 'pixi.js';
+import type { WorldData } from '../data/world';
+import {
+  buildBorderLines,
+  buildFillBuffers,
+  buildGraticule,
+  buildLineBuffers,
+  type ProvinceShape,
+} from './geometry';
+import { ProvincePicker } from './picking';
+import { project, unproject, WORLD_BOUNDS } from './projection';
+import { FILL_FRAGMENT, FILL_VERTEX, LINE_FRAGMENT, LINE_VERTEX } from './shaders';
+
+const TEX_WIDTH = 256;
+const OCEAN = 0x0c1a27;
+const MAX_ZOOM_FACTOR = 40;
+
+export interface MapCallbacks {
+  /** Province under the pointer changed (-1 = sea). */
+  onHover?(province: number, clientX: number, clientY: number): void;
+  /** A province (or the sea, -1) was clicked without dragging. */
+  onClick?(province: number): void;
+}
+
+function hexToRgb(hex: string): [number, number, number] {
+  const n = parseInt(hex.replace('#', ''), 16);
+  return [(n >> 16) & 255, (n >> 8) & 255, n & 255];
+}
+
+/** A set of thick lines drawn with a constant on-screen width. */
+class LineLayer {
+  readonly mesh: Mesh<Geometry, Shader>;
+  private readonly uniforms: { uHalfWidth: number; uPixelSize: number; uLineColor: Float32Array };
+
+  constructor(lines: number[][][], widthPx: number, colour: number, alpha: number) {
+    const program = GlProgram.from({ vertex: LINE_VERTEX, fragment: LINE_FRAGMENT, name: 'map-line' });
+    const c = [((colour >> 16) & 255) / 255, ((colour >> 8) & 255) / 255, (colour & 255) / 255, alpha];
+    const shader = new Shader({
+      glProgram: program,
+      resources: {
+        lineUniforms: {
+          uHalfWidth: { value: widthPx / 2, type: 'f32' },
+          uPixelSize: { value: 1, type: 'f32' },
+          uLineColor: { value: new Float32Array(c), type: 'vec4<f32>' },
+        },
+      },
+    });
+    this.mesh = new Mesh({ geometry: LineLayer.geometry(lines), shader });
+    this.mesh.visible = lines.length > 0;
+    this.uniforms = (shader.resources.lineUniforms as any).uniforms;
+  }
+
+  static geometry(lines: number[][][]): Geometry {
+    // Empty GPU buffers are not allowed, so an empty layer gets one invisible zero-length line.
+    const b = buildLineBuffers(lines.length ? lines : [[[0, 0], [0, 1e-4]]]);
+    return new Geometry({
+      attributes: {
+        aPosition: { buffer: b.positions, format: 'float32x2' },
+        aNormal: { buffer: b.normals, format: 'float32x2' },
+      },
+      indexBuffer: b.indices,
+    });
+  }
+
+  setLines(lines: number[][][]) {
+    const old = this.mesh.geometry;
+    this.mesh.geometry = LineLayer.geometry(lines);
+    this.mesh.visible = lines.length > 0;
+    old.destroy(true);
+  }
+
+  setZoom(pixelSize: number) {
+    this.uniforms.uPixelSize = pixelSize;
+  }
+
+  setWidth(px: number) {
+    this.uniforms.uHalfWidth = px / 2;
+  }
+
+  setAlpha(a: number) {
+    this.uniforms.uLineColor[3] = a;
+    this.mesh.visible = a > 0.01;
+  }
+}
+
+interface Label {
+  country: string;
+  text: BitmapText;
+  x: number;
+  y: number;
+  size: number;
+  /** Territory labels (e.g. Greenland) are drawn dimmer. */
+  minor: boolean;
+}
+
+const LABEL_FONT = 'SovereignLabel';
+const LABEL_FONT_SIZE = 32;
+const PROVINCE_FONT = 'SovereignProvince';
+const PROVINCE_FONT_SIZE = 22;
+
+interface ProvinceLabel {
+  id: number;
+  x: number;
+  y: number;
+  /** Font size in map units (screen size = this * zoom scale). */
+  size: number;
+  text: BitmapText | null; // created the first time it is needed
+}
+
+export class MapView {
+  readonly app: Application;
+  private readonly world = new Container();
+  private readonly overlay = new Container();
+  private readonly labelLayer = new Container();
+  private readonly capitalLayer = new Container();
+  private capitals: { sprite: Sprite; x: number; y: number }[] = [];
+  private readonly shapes: ProvinceShape[];
+  private readonly picker: ProvincePicker;
+  private readonly data: WorldData;
+  private callbacks: MapCallbacks = {};
+
+  private ownerTex!: BufferImageSource;
+  private ctrlTex!: BufferImageSource;
+  private stateTex!: BufferImageSource;
+  private fillUniforms!: { uDimOthers: number; uPixelRatio: number };
+  private provinceBorders!: LineLayer;
+  private countryBorders!: LineLayer;
+  private coastLines!: LineLayer;
+  private graticule!: LineLayer;
+  private hoverOutline!: LineLayer;
+  private selectOutline!: LineLayer;
+  private labels: Label[] = [];
+  private provinceLabels: ProvinceLabel[] = [];
+  private readonly provinceLabelLayer = new Container();
+
+  /** Camera: pixels per map unit, and the screen position of map point (0, 0). */
+  private scale = 1;
+  private minScale = 1;
+  private camX = 0;
+  private camY = 0;
+  private dirty = true;
+  private anim: { from: [number, number, number]; to: [number, number, number]; t0: number; ms: number } | null = null;
+  private hovered = -1;
+  private selectedProvince = -1;
+  private selectedCountry: string | null = null;
+  private interactive = true;
+  private rafId = 0;
+  private provinceOwner: string[];
+  private provinceController: string[];
+
+  private constructor(app: Application, data: WorldData, shapes: ProvinceShape[]) {
+    this.app = app;
+    this.data = data;
+    this.shapes = shapes;
+    this.picker = new ProvincePicker(shapes);
+    this.provinceOwner = data.provinces.map((p) => p.owner);
+    this.provinceController = data.provinces.map((p) => p.controller ?? p.owner);
+  }
+
+  static async create(parent: HTMLElement, data: WorldData, shapes: ProvinceShape[]): Promise<MapView> {
+    const app = new Application();
+    await app.init({
+      resizeTo: parent,
+      antialias: true,
+      background: OCEAN,
+      preference: 'webgl',
+      autoStart: false,
+      resolution: Math.min(window.devicePixelRatio || 1, 2),
+      autoDensity: true,
+    });
+    parent.appendChild(app.canvas);
+    app.canvas.classList.add('map-canvas');
+    const view = new MapView(app, data, shapes);
+    view.build();
+    view.attachInput();
+    view.fitWorld();
+    view.loop();
+    return view;
+  }
+
+  setCallbacks(cb: MapCallbacks) {
+    this.callbacks = cb;
+  }
+
+  /** Turns pointer input on/off (e.g. off behind the main menu). */
+  setInteractive(on: boolean) {
+    this.interactive = on;
+    if (!on) this.setHover(-1);
+  }
+
+  // ------------------------------------------------------------------ building
+
+  private build() {
+    const n = this.shapes.length;
+    const texH = Math.ceil(n / TEX_WIDTH);
+    const mk = () =>
+      new BufferImageSource({
+        resource: new Uint8Array(TEX_WIDTH * texH * 4),
+        width: TEX_WIDTH,
+        height: texH,
+        format: 'rgba8unorm',
+        scaleMode: 'nearest',
+        autoGenerateMipmaps: false,
+      });
+    this.ownerTex = mk();
+    this.ctrlTex = mk();
+    this.stateTex = mk();
+    this.writeOwnerColours();
+
+    const fill = buildFillBuffers(this.shapes);
+    const fillGeometry = new Geometry({
+      attributes: {
+        aPosition: { buffer: fill.positions, format: 'float32x2' },
+        aProvince: { buffer: fill.provinceIds, format: 'float32' },
+      },
+      indexBuffer: fill.indices,
+    });
+    const fillShader = new Shader({
+      glProgram: GlProgram.from({ vertex: FILL_VERTEX, fragment: FILL_FRAGMENT, name: 'map-fill' }),
+      resources: {
+        uOwnerTex: this.ownerTex,
+        uCtrlTex: this.ctrlTex,
+        uStateTex: this.stateTex,
+        fillUniforms: {
+          uTexWidth: { value: TEX_WIDTH, type: 'f32' },
+          uDimOthers: { value: 0, type: 'f32' },
+          uPixelRatio: { value: this.app.renderer.resolution, type: 'f32' },
+        },
+      },
+    });
+    this.fillUniforms = (fillShader.resources.fillUniforms as any).uniforms;
+    const fillMesh = new Mesh({ geometry: fillGeometry, shader: fillShader });
+
+    const borders = buildBorderLines(this.data.topology, (id) => this.provinceOwner[id]);
+    this.graticule = new LineLayer(buildGraticule(), 1, 0x2a4256, 0.55);
+    this.coastLines = new LineLayer(borders.coast, 1.3, 0x06101a, 0.9);
+    this.provinceBorders = new LineLayer(borders.province, 0.8, 0x0a121a, 0.32);
+    this.countryBorders = new LineLayer(borders.country, 2.2, 0x0a1118, 0.92);
+    this.hoverOutline = new LineLayer([], 1.6, 0xffffff, 0.75);
+    this.selectOutline = new LineLayer([], 2.6, 0xffe08a, 1);
+
+    this.world.addChild(
+      this.graticule.mesh,
+      fillMesh,
+      this.provinceBorders.mesh,
+      this.coastLines.mesh,
+      this.countryBorders.mesh,
+      this.hoverOutline.mesh,
+      this.selectOutline.mesh,
+    );
+    this.overlay.addChild(this.provinceLabelLayer, this.capitalLayer, this.labelLayer);
+    this.app.stage.addChild(this.world, this.overlay);
+
+    // One shared bitmap font for all map labels (fast to scale, no per-label textures).
+    const allText = this.data.countries
+      .flatMap((c) => [c.shortName, ...c.extraLabels.map((e) => e.text)])
+      .join('')
+      .toUpperCase();
+    BitmapFont.install({
+      name: LABEL_FONT,
+      style: {
+        fontFamily: 'Segoe UI, Helvetica Neue, Arial, sans-serif',
+        fontSize: LABEL_FONT_SIZE,
+        fontWeight: '700',
+        fill: 0xf4f1e8,
+        stroke: { color: 0x0b1622, width: 5, join: 'round' },
+      },
+      chars: [[...new Set(allText + 'ABCDEFGHIJKLMNOPQRSTUVWXYZ .-\'')].join('')],
+      resolution: Math.min(window.devicePixelRatio || 1, 2),
+    });
+    const addLabel = (country: string, text: string, x: number, y: number, size: number, minor: boolean) => {
+      const t = new BitmapText({
+        text: text.toUpperCase(),
+        style: { fontFamily: LABEL_FONT, fontSize: LABEL_FONT_SIZE, letterSpacing: 3 },
+      });
+      t.anchor.set(0.5);
+      this.labels.push({ country, text: t, x, y, size, minor });
+      this.labelLayer.addChild(t);
+    };
+    for (const c of this.data.countries) {
+      addLabel(c.id, c.shortName, c.label.x, c.label.y, c.label.size, false);
+      for (const e of c.extraLabels ?? []) addLabel(c.id, e.text, e.x, e.y, e.size, true);
+    }
+
+    // Province names (shown when zoomed in). Text objects are created lazily.
+    BitmapFont.install({
+      name: PROVINCE_FONT,
+      style: {
+        fontFamily: 'Segoe UI, Helvetica Neue, Arial, sans-serif',
+        fontSize: PROVINCE_FONT_SIZE,
+        fontWeight: '600',
+        fill: 0xf2eee4,
+        stroke: { color: 0x0b1622, width: 4, join: 'round' },
+      },
+      chars: [[...new Set(this.data.provinces.map((p) => p.name).join('') + 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz ()-.')].join('')],
+      resolution: Math.min(window.devicePixelRatio || 1, 2),
+    });
+    this.provinceLabels = this.data.provinces.map((p) => {
+      const [, lat] = unproject(p.lx, p.ly);
+      // Rough width of the province in map units (degrees of longitude), then fit the name in it.
+      const width = Math.sqrt(p.area) / (111 * Math.max(0.2, Math.cos((lat * Math.PI) / 180)));
+      const size = (width * 0.8) / Math.max(4, p.name.length * 0.56);
+      return { id: p.id, x: p.lx, y: p.ly, size, text: null };
+    });
+    this.provinceLabels.sort((a, b) => b.size - a.size);
+
+    // Capital city markers: one small texture shared by all sprites.
+    const dot = new Graphics().circle(5, 5, 4.2).fill({ color: 0x0b1622, alpha: 0.9 }).circle(5, 5, 2.4).fill({ color: 0xffe9b0 });
+    const dotTex: Texture = this.app.renderer.generateTexture({ target: dot, resolution: 2 });
+    for (const c of this.data.countries) {
+      if (!c.capital) continue;
+      const sprite = new Sprite(dotTex);
+      sprite.anchor.set(0.5);
+      const [x, y] = project(c.capital.lon, c.capital.lat);
+      this.capitals.push({ sprite, x, y });
+      this.capitalLayer.addChild(sprite);
+    }
+    // Biggest labels first, so they win when labels overlap.
+    this.labels.sort((a, b) => b.size - a.size);
+  }
+
+  private writeOwnerColours() {
+    const owner = this.ownerTex.resource as Uint8Array;
+    const ctrl = this.ctrlTex.resource as Uint8Array;
+    const state = this.stateTex.resource as Uint8Array;
+    for (let i = 0; i < this.shapes.length; i++) {
+      const o = this.data.countryById.get(this.provinceOwner[i]);
+      const c = this.data.countryById.get(this.provinceController[i]);
+      const [r, g, b] = hexToRgb(o?.colour ?? '#777777');
+      owner.set([r, g, b, 255], i * 4);
+      const [r2, g2, b2] = hexToRgb(c?.colour ?? '#777777');
+      ctrl.set([r2, g2, b2, 255], i * 4);
+      state[i * 4 + 2] = this.provinceOwner[i] !== this.provinceController[i] ? 255 : 0;
+      state[i * 4 + 3] = 255;
+    }
+    this.ownerTex.update();
+    this.ctrlTex.update();
+    this.stateTex.update();
+    this.dirty = true;
+  }
+
+  // ------------------------------------------------------------------ highlight
+
+  private provinceOutline(id: number): number[][][] {
+    if (id < 0) return [];
+    const lines: number[][][] = [];
+    for (const rings of this.shapes[id].polygons)
+      for (const ring of rings) {
+        const pts: number[][] = [];
+        for (let k = 0; k < ring.length; k += 2) pts.push([ring[k], ring[k + 1]]);
+        lines.push(pts);
+      }
+    return lines;
+  }
+
+  setHover(id: number) {
+    if (id === this.hovered) return;
+    const state = this.stateTex.resource as Uint8Array;
+    if (this.hovered >= 0) state[this.hovered * 4] = 0;
+    this.hovered = id;
+    if (id >= 0) state[id * 4] = 255;
+    this.stateTex.update();
+    this.hoverOutline.setLines(this.provinceOutline(id));
+    this.dirty = true;
+  }
+
+  /** Highlights a whole country; `dimOthers` darkens everything else (used by the country picker). */
+  setSelectedCountry(id: string | null, dimOthers = false) {
+    this.selectedCountry = id;
+    const state = this.stateTex.resource as Uint8Array;
+    for (let i = 0; i < this.shapes.length; i++) state[i * 4 + 1] = id && this.provinceOwner[i] === id ? 255 : 0;
+    this.stateTex.update();
+    this.fillUniforms.uDimOthers = id && dimOthers ? 1 : 0;
+    this.dirty = true;
+  }
+
+  setSelectedProvince(id: number) {
+    this.selectedProvince = id;
+    this.selectOutline.setLines(this.provinceOutline(id));
+    this.dirty = true;
+  }
+
+  // ------------------------------------------------------------------ camera
+
+  private viewSize(): [number, number] {
+    return [this.app.screen.width, this.app.screen.height];
+  }
+
+  private computeMinScale() {
+    const [w, h] = this.viewSize();
+    const ww = WORLD_BOUNDS.maxX - WORLD_BOUNDS.minX;
+    const wh = WORLD_BOUNDS.maxY - WORLD_BOUNDS.minY;
+    this.minScale = Math.min(w / ww, h / wh);
+  }
+
+  fitWorld() {
+    this.computeMinScale();
+    const [w, h] = this.viewSize();
+    this.scale = this.minScale;
+    this.camX = w / 2 - ((WORLD_BOUNDS.minX + WORLD_BOUNDS.maxX) / 2) * this.scale;
+    this.camY = h / 2 - ((WORLD_BOUNDS.minY + WORLD_BOUNDS.maxY) / 2) * this.scale;
+    this.applyCamera();
+  }
+
+  private clampCamera() {
+    const [w, h] = this.viewSize();
+    this.scale = Math.max(this.minScale, Math.min(this.minScale * MAX_ZOOM_FACTOR, this.scale));
+    const x0 = WORLD_BOUNDS.minX * this.scale;
+    const x1 = WORLD_BOUNDS.maxX * this.scale;
+    const y0 = WORLD_BOUNDS.minY * this.scale;
+    const y1 = WORLD_BOUNDS.maxY * this.scale;
+    const clampAxis = (cam: number, a: number, b: number, size: number) => {
+      const span = b - a;
+      if (span <= size) return size / 2 - (a + b) / 2;
+      return Math.min(-a, Math.max(size - b, cam));
+    };
+    this.camX = clampAxis(this.camX, x0, x1, w);
+    this.camY = clampAxis(this.camY, y0, y1, h);
+  }
+
+  private applyCamera() {
+    this.clampCamera();
+    this.world.scale.set(this.scale);
+    this.world.position.set(this.camX, this.camY);
+    const pixelSize = 1 / this.scale;
+    for (const l of [this.graticule, this.coastLines, this.provinceBorders, this.countryBorders, this.hoverOutline, this.selectOutline])
+      l.setZoom(pixelSize);
+    // Province borders fade in as you zoom in; they are clutter on the whole-world view.
+    const zoom = this.scale / this.minScale;
+    this.provinceBorders.setAlpha(Math.min(0.38, Math.max(0, (zoom - 1.2) * 0.25)));
+    this.countryBorders.setWidth(zoom < 1.6 ? 1.4 : zoom < 4 ? 1.9 : 2.4);
+    this.updateOverlay();
+    this.dirty = true;
+  }
+
+  /** Map units -> screen pixels. */
+  toScreen(x: number, y: number): [number, number] {
+    return [x * this.scale + this.camX, y * this.scale + this.camY];
+  }
+
+  /** Screen pixels -> map units. */
+  toMap(sx: number, sy: number): [number, number] {
+    return [(sx - this.camX) / this.scale, (sy - this.camY) / this.scale];
+  }
+
+  /** Screen pixels -> longitude/latitude (for debugging and tests). */
+  toLonLat(sx: number, sy: number): [number, number] {
+    const [x, y] = this.toMap(sx, sy);
+    return unproject(x, y);
+  }
+
+  zoomAt(factor: number, sx: number, sy: number) {
+    this.anim = null;
+    const [mx, my] = this.toMap(sx, sy);
+    this.scale *= factor;
+    this.clampScaleOnly();
+    this.camX = sx - mx * this.scale;
+    this.camY = sy - my * this.scale;
+    this.applyCamera();
+  }
+
+  private clampScaleOnly() {
+    this.scale = Math.max(this.minScale, Math.min(this.minScale * MAX_ZOOM_FACTOR, this.scale));
+  }
+
+  zoomBy(factor: number) {
+    const [w, h] = this.viewSize();
+    this.zoomAt(factor, w / 2, h / 2);
+  }
+
+  panBy(dx: number, dy: number) {
+    this.anim = null;
+    this.camX += dx;
+    this.camY += dy;
+    this.applyCamera();
+  }
+
+  /** Smoothly moves the camera to show a map-space box, leaving room for UI panels. */
+  flyToBox(x0: number, y0: number, x1: number, y1: number, opts: { padLeft?: number; padRight?: number; padTop?: number; ms?: number; maxZoom?: number } = {}) {
+    const [w, h] = this.viewSize();
+    const padL = opts.padLeft ?? 40;
+    const padR = opts.padRight ?? 40;
+    const padT = opts.padTop ?? 60;
+    const availW = Math.max(100, w - padL - padR);
+    const availH = Math.max(100, h - padT - 40);
+    let s = Math.min(availW / Math.max(1e-3, x1 - x0), availH / Math.max(1e-3, y1 - y0)) * 0.85;
+    s = Math.max(this.minScale, Math.min(this.minScale * (opts.maxZoom ?? 24), s));
+    const cx = (x0 + x1) / 2;
+    const cy = (y0 + y1) / 2;
+    const toX = padL + availW / 2 - cx * s;
+    const toY = padT + availH / 2 - cy * s;
+    this.anim = { from: [this.camX, this.camY, this.scale], to: [toX, toY, s], t0: performance.now(), ms: opts.ms ?? 650 };
+    this.dirty = true;
+  }
+
+  /** Box around a country's main landmass (ignores far-away islands and territories). */
+  countryBox(id: string): [number, number, number, number] | null {
+    const c = this.data.countryById.get(id);
+    if (!c) return null;
+    // Use provinces within a reasonable distance of the label point (skips overseas territories).
+    let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity; // prettier-ignore
+    const maxDist = 40 + Math.sqrt(c.areaKm2) / 30;
+    for (const pid of c.provinces) {
+      const b = this.shapes[pid].bbox;
+      const cx = (b[0] + b[2]) / 2;
+      const cy = (b[1] + b[3]) / 2;
+      if (Math.hypot(cx - c.label.x, cy - c.label.y) > maxDist) continue;
+      x0 = Math.min(x0, b[0]);
+      y0 = Math.min(y0, b[1]);
+      x1 = Math.max(x1, b[2]);
+      y1 = Math.max(y1, b[3]);
+    }
+    if (!isFinite(x0)) return null;
+    return [x0, y0, x1, y1];
+  }
+
+  flyToCountry(id: string, opts: { padLeft?: number; padRight?: number; padTop?: number; ms?: number; maxZoom?: number } = {}) {
+    const box = this.countryBox(id);
+    if (box) this.flyToBox(box[0], box[1], box[2], box[3], opts);
+  }
+
+  /** Jumps (no animation) to a lon/lat at a zoom factor relative to the whole-world view. */
+  lookAt(lon: number, lat: number, zoomFactor: number) {
+    this.anim = null;
+    const [w, h] = this.viewSize();
+    const [x, y] = project(lon, lat);
+    this.scale = this.minScale * zoomFactor;
+    this.camX = w / 2 - x * this.scale;
+    this.camY = h / 2 - y * this.scale;
+    this.applyCamera();
+  }
+
+  getZoomFactor(): number {
+    return this.scale / this.minScale;
+  }
+
+  // ------------------------------------------------------------------ labels & capitals
+
+  private updateOverlay() {
+    const [w, h] = this.viewSize();
+    const zoom = this.scale / this.minScale;
+    const placed: [number, number, number, number][] = [];
+    for (const l of this.labels) {
+      const px = l.size * this.scale * 0.9;
+      const [sx, sy] = this.toScreen(l.x, l.y);
+      let show = px >= 8.5 && sx > -200 && sx < w + 200 && sy > -50 && sy < h + 50;
+      if (show) {
+        const size = Math.min(px, l.minor ? 20 : 28);
+        l.text.scale.set(size / LABEL_FONT_SIZE);
+        l.text.position.set(sx, sy);
+        const hw = l.text.width / 2 + 2;
+        const hh = l.text.height / 2;
+        const rect: [number, number, number, number] = [sx - hw, sy - hh, sx + hw, sy + hh];
+        for (const r of placed) {
+          if (rect[0] < r[2] && rect[2] > r[0] && rect[1] < r[3] && rect[3] > r[1]) {
+            show = false;
+            break;
+          }
+        }
+        if (show) placed.push(rect);
+        // Fade labels when very zoomed in, so provinces stay readable; territories are dimmer.
+        l.text.alpha = (zoom > 10 ? 0.6 : 0.9) * (l.minor ? 0.7 : 1);
+      }
+      l.text.visible = show;
+    }
+
+    // Province names: only when zoomed in, never on top of a country name or each other.
+    const showProvinces = zoom >= 3;
+    this.provinceLabelLayer.visible = showProvinces;
+    if (showProvinces) {
+      for (const pl of this.provinceLabels) {
+        const px = Math.min(15, pl.size * this.scale);
+        const [sx, sy] = this.toScreen(pl.x, pl.y);
+        let show = px >= 9.5 && sx > -100 && sx < w + 100 && sy > -20 && sy < h + 20;
+        if (show) {
+          if (!pl.text) {
+            pl.text = new BitmapText({
+              text: this.data.provinces[pl.id].name,
+              style: { fontFamily: PROVINCE_FONT, fontSize: PROVINCE_FONT_SIZE },
+            });
+            pl.text.anchor.set(0.5);
+            pl.text.alpha = 0.82;
+            this.provinceLabelLayer.addChild(pl.text);
+          }
+          pl.text.scale.set(px / PROVINCE_FONT_SIZE);
+          pl.text.position.set(sx, sy);
+          const hw = pl.text.width / 2 + 3;
+          const hh = pl.text.height / 2 + 1;
+          const rect: [number, number, number, number] = [sx - hw, sy - hh, sx + hw, sy + hh];
+          for (const r of placed) {
+            if (rect[0] < r[2] && rect[2] > r[0] && rect[1] < r[3] && rect[3] > r[1]) {
+              show = false;
+              break;
+            }
+          }
+          if (show) placed.push(rect);
+        }
+        if (pl.text) pl.text.visible = show;
+      }
+    }
+
+    const showCapitals = zoom >= 2.2;
+    this.capitalLayer.visible = showCapitals;
+    if (showCapitals) {
+      for (const c of this.capitals) {
+        const [sx, sy] = this.toScreen(c.x, c.y);
+        const on = sx > -10 && sy > -10 && sx < w + 10 && sy < h + 10;
+        c.sprite.visible = on;
+        if (on) c.sprite.position.set(sx, sy);
+      }
+    }
+  }
+
+  // ------------------------------------------------------------------ input
+
+  private attachInput() {
+    const canvas = this.app.canvas;
+    let down: { x: number; y: number; camX: number; camY: number; moved: boolean; id: number } | null = null;
+    const rel = (e: PointerEvent | WheelEvent): [number, number] => {
+      const r = canvas.getBoundingClientRect();
+      return [e.clientX - r.left, e.clientY - r.top];
+    };
+
+    canvas.addEventListener('pointerdown', (e) => {
+      if (!this.interactive || e.button !== 0) return;
+      const [x, y] = rel(e);
+      down = { x, y, camX: this.camX, camY: this.camY, moved: false, id: e.pointerId };
+      canvas.setPointerCapture(e.pointerId);
+    });
+    canvas.addEventListener('pointermove', (e) => {
+      if (!this.interactive) return;
+      const [x, y] = rel(e);
+      if (down) {
+        const dx = x - down.x;
+        const dy = y - down.y;
+        if (!down.moved && Math.hypot(dx, dy) > 4) {
+          down.moved = true;
+          canvas.classList.add('dragging');
+        }
+        if (down.moved) {
+          this.anim = null;
+          this.camX = down.camX + dx;
+          this.camY = down.camY + dy;
+          this.applyCamera();
+          return;
+        }
+      }
+      const [mx, my] = this.toMap(x, y);
+      const id = this.picker.pick(mx, my);
+      this.setHover(id);
+      this.callbacks.onHover?.(id, e.clientX, e.clientY);
+    });
+    const end = (e: PointerEvent) => {
+      if (!down) return;
+      const wasClick = !down.moved;
+      canvas.classList.remove('dragging');
+      if (canvas.hasPointerCapture(down.id)) canvas.releasePointerCapture(down.id);
+      down = null;
+      if (wasClick && e.type === 'pointerup' && this.interactive) {
+        const [x, y] = rel(e);
+        const [mx, my] = this.toMap(x, y);
+        this.callbacks.onClick?.(this.picker.pick(mx, my));
+      }
+    };
+    canvas.addEventListener('pointerup', end);
+    canvas.addEventListener('pointercancel', end);
+    canvas.addEventListener('pointerleave', () => {
+      if (!down) {
+        this.setHover(-1);
+        this.callbacks.onHover?.(-1, 0, 0);
+      }
+    });
+    canvas.addEventListener(
+      'wheel',
+      (e) => {
+        if (!this.interactive) return;
+        e.preventDefault();
+        const [x, y] = rel(e);
+        // deltaMode 1 = lines (some mice); normalise to pixels.
+        const delta = e.deltaMode === 1 ? e.deltaY * 16 : e.deltaY;
+        this.zoomAt(Math.exp(-delta * 0.0018), x, y);
+      },
+      { passive: false },
+    );
+    window.addEventListener('resize', () => {
+      const oldMin = this.minScale;
+      requestAnimationFrame(() => {
+        this.computeMinScale();
+        this.scale *= this.minScale / oldMin;
+        this.applyCamera();
+      });
+    });
+  }
+
+  // ------------------------------------------------------------------ render loop
+
+  private loop() {
+    const frame = (now: number) => {
+      if (this.anim) {
+        const t = Math.min(1, (now - this.anim.t0) / this.anim.ms);
+        const e = t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2; // ease in-out
+        // Interpolate zoom in log space so it feels even.
+        const s = Math.exp(Math.log(this.anim.from[2]) + (Math.log(this.anim.to[2]) - Math.log(this.anim.from[2])) * e);
+        this.camX = this.anim.from[0] + (this.anim.to[0] - this.anim.from[0]) * e;
+        this.camY = this.anim.from[1] + (this.anim.to[1] - this.anim.from[1]) * e;
+        this.scale = s;
+        if (t >= 1) this.anim = null;
+        this.applyCamera();
+      }
+      if (this.dirty) {
+        this.dirty = false;
+        this.app.render();
+      }
+      this.rafId = requestAnimationFrame(frame);
+    };
+    this.rafId = requestAnimationFrame(frame);
+  }
+
+  /** True while the camera is animating (used by tests/screenshots). */
+  isAnimating(): boolean {
+    return this.anim !== null;
+  }
+
+  requestRender() {
+    this.dirty = true;
+  }
+
+  destroy() {
+    cancelAnimationFrame(this.rafId);
+    this.app.destroy(true);
+  }
+
+  getSelectedCountry() {
+    return this.selectedCountry;
+  }
+  getSelectedProvince() {
+    return this.selectedProvince;
+  }
+}
