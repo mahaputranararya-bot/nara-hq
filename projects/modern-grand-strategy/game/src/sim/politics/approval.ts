@@ -44,7 +44,7 @@ function setWeights(econ: EconomyState, pol: PoliticsState): void {
 
 export function setupPolitics(econ: EconomyState, govType: string | null, politicalStability?: number): PoliticsState {
   const groups = {} as Record<GroupId, GroupState>;
-  for (const g of GROUP_IDS) groups[g] = { size: 0, weight: 0, powerWeight: 0, approval: A.start, target: A.start, terms: [] };
+  for (const g of GROUP_IDS) groups[g] = { size: 0, weight: 0, powerWeight: 0, approval: A.start, target: A.start, terms: [{ key: 'start', label: 'Start', value: A.start }] };
   // stability₀ = 55 + 20 × PS (public order starts at 50 + 20 × PS, so PS can be read back from it).
   const ps = politicalStability ?? (econ.indicators.public_order.start - 50) / 20;
   const s0 = clamp(55 + 20 * ps, 10, 95);
@@ -58,7 +58,7 @@ export function setupPolitics(econ: EconomyState, govType: string | null, politi
     stability: s0,
     stability0: s0,
     stabilityTarget: s0,
-    stabilityTerms: [],
+    stabilityTerms: [{ key: 'start', label: 'Start', value: s0 }],
     habit: {
       growth: econ.growth.start,
       inflation: econ.inflation.start,

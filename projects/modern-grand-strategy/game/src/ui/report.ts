@@ -28,7 +28,15 @@ export function takeSnapshot(state: GameState, country: string): Snapshot {
   const p = c.pol!;
   const metrics: Metric[] = [
     p.democracy
-      ? { key: 'approval', label: 'Approval', value: p.approval, unit: 1, suffix: '', terms: p.approvalTerms }
+      ? {
+          key: 'approval',
+          label: 'Approval',
+          value: p.approval,
+          unit: 1,
+          suffix: '',
+          // National approval = the weighted group approvals (built here so month 1 has a breakdown too).
+          terms: GROUP_IDS.map((g) => ({ key: g, label: GROUP_RULES[g].name, value: p.groups[g].weight * p.groups[g].approval })),
+        }
       : { key: 'stability', label: 'Stability', value: p.stability, unit: 1, suffix: '', terms: p.stabilityTerms },
     ...GROUP_IDS.map((g) => ({
       key: `group_${g}`,
@@ -114,6 +122,10 @@ export function buildReport(state: GameState, country: string, prev: Snapshot): 
     const score = Math.abs(delta) / m.unit;
     if (score < 1) continue;
     let why = termDiff(m.terms, b.terms).slice(0, 2);
+    // The shown terms must add up to the change: whatever is left (smaller terms, slow adjustment
+    // towards the target, limits) goes in an "other" line.
+    const rest = delta - why.reduce((a, w) => a + w.delta, 0);
+    if (Math.abs(rest) >= 0.05) why.push({ label: 'other', delta: rest });
     if (m.key === 'deficit') {
       const dr = ((now.revenue - prev.revenue) * 1200) / e.gdp;
       const ds = ((now.spending - prev.spending) * 1200) / e.gdp;
@@ -121,6 +133,8 @@ export function buildReport(state: GameState, country: string, prev: Snapshot): 
         { label: 'spending', delta: ds },
         { label: 'revenue', delta: -dr },
       ].filter((x) => Math.abs(x.delta) >= 0.05);
+      const rest = delta - why.reduce((a, w) => a + w.delta, 0);
+      if (Math.abs(rest) >= 0.05) why.push({ label: 'GDP growth and other', delta: rest });
     }
     changes.push({ label: m.label, delta, suffix: m.suffix, why, score });
   }

@@ -14,12 +14,22 @@ export interface SaveFile {
   player: string;
   /** Game day at the time of saving (for the menu's "Continue" label). */
   day: number;
+  /** Game speed (1-5) when saved; restored on Continue. Older saves do not have it. */
+  speed?: number;
   state: GameState;
 }
 
-export function makeSave(state: GameState, savedAt = new Date().toISOString()): SaveFile {
+export function makeSave(state: GameState, savedAt = new Date().toISOString(), speed?: number): SaveFile {
   if (!state.player) throw new Error('Only a game with a player can be saved');
-  return { format: SAVE_FORMAT, version: SAVE_VERSION, savedAt, player: state.player, day: state.day, state };
+  const save: SaveFile = { format: SAVE_FORMAT, version: SAVE_VERSION, savedAt, player: state.player, day: state.day, state };
+  if (speed !== undefined) save.speed = speed;
+  return save;
+}
+
+/** The saved speed as a valid 1-5 value (1 when missing or invalid). */
+export function savedSpeed(save: Pick<SaveFile, 'speed'>): 1 | 2 | 3 | 4 | 5 {
+  const v = Math.round(Number(save.speed));
+  return v >= 1 && v <= 5 ? (v as 1 | 2 | 3 | 4 | 5) : 1;
 }
 
 /** Turns a save into text (a deep copy: the running game can carry on while it is stored). */
@@ -74,9 +84,9 @@ function run<T>(mode: IDBTransactionMode, fn: (s: IDBObjectStore) => IDBRequest)
 }
 
 /** Stores the game. Returns null on success, or the reason it failed. */
-export async function storeGame(state: GameState): Promise<string | null> {
+export async function storeGame(state: GameState, speed?: number): Promise<string | null> {
   try {
-    const save = makeSave(state);
+    const save = makeSave(state, undefined, speed);
     const json = saveToJson(save);
     const info: SaveInfo = { savedAt: save.savedAt, player: save.player, day: save.day };
     await run('readwrite', (s) => {

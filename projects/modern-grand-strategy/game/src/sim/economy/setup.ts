@@ -455,7 +455,8 @@ function setupCountry(
       g: trendStart,
       actual: trendStart,
       start: trendStart,
-      terms: [],
+      // Start-of-game breakdown, so the first monthly report compares like with like.
+      terms: [{ key: 'trend', label: 'Trend', value: trendStart }],
     },
     inflation: {
       value: infl0,
@@ -466,9 +467,9 @@ function setupCountry(
       shockFuel: 0,
       anchor: infl0,
       goal: E.inflation.cbGoal[ig],
-      terms: [],
+      terms: [{ key: 'core', label: 'Core inflation', value: infl0 }],
     },
-    unemployment: { value: u0, start: u0, natural: u0, terms: [] },
+    unemployment: { value: u0, start: u0, natural: u0, terms: [{ key: 'natural', label: 'Natural rate', value: u0 }] },
     indicators,
     research: { points: 0, perMonth: 0 },
     efficiency: efficiency0,

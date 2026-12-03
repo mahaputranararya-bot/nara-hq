@@ -8,7 +8,7 @@ import { buildScenario, clockStep, createClock, createInitialState, dayToDate, f
 import { CountryPicker } from './ui/picker';
 import { GameUi } from './ui/game';
 import { showError, showLoading, showMenu } from './ui/menu';
-import { loadGame, saveInfo, storeGame } from './ui/save';
+import { loadGame, savedSpeed, saveInfo, storeGame } from './ui/save';
 
 const ui = document.getElementById('ui')!;
 const mapHost = document.getElementById('map')!;
@@ -78,7 +78,7 @@ async function continueGame() {
     goMenu();
     return;
   }
-  startGame(save.player, save.state);
+  startGame(save.player, save.state, savedSpeed(save));
 }
 
 function goPicker() {
@@ -92,7 +92,7 @@ function goPicker() {
   });
 }
 
-function startGame(countryId: string, loaded?: GameState) {
+function startGame(countryId: string, loaded?: GameState, speed: Speed = 1) {
   const world = app.world;
   app.screen = 'game';
   document.body.dataset.screen = 'game';
@@ -106,6 +106,7 @@ function startGame(countryId: string, loaded?: GameState) {
     );
   const game = app.game;
   app.clock = createClock();
+  app.clock.speed = speed;
   app.map.setSelectedCountry(null);
   app.map.setSelectedProvince(-1);
   app.map.setProvinceColours(null);
@@ -146,7 +147,7 @@ function onMapClick(province: number) {
 async function saveNow() {
   if (!app.game || !app.gameUi) return;
   const ui = app.gameUi;
-  const why = await storeGame(app.game);
+  const why = await storeGame(app.game, app.clock.speed);
   if (why) ui.toast(`Could not save: ${why}`, true);
   else ui.toast(`Game saved (${formatDate(dayToDate(app.game.day))})`);
 }
