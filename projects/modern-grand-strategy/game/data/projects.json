@@ -332,8 +332,8 @@
         "movesCapital": true,
         "startsInProgress": {
           "country": "IDN",
-          "progress": 0.25,
-          "progressNote": "placeholder, to verify by data-researcher"
+          "progress": 0.5,
+          "progressNote": "~50% overall, matches economy-rules.json coderAdditions.nusantaraStartProgress (see data-notes.md)"
         }
       },
       "approval": {

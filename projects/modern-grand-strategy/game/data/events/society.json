@@ -1,0 +1,207 @@
+{
+  "about": "Daulat generic society and politics events. Format: events.md. All effect sizes are game values.",
+  "events": [
+    {
+      "id": "gen_fuel_protests", "title": "Protests over fuel prices", "category": "society",
+      "text": "After the fuel subsidy cut, pump prices have gone up and crowds are gathering in the capital. Drivers, farmers and students say life is getting too expensive.",
+      "trigger": { "lineCut": { "line": "en_fuel_subsidy", "belowRefPct": 90 } },
+      "mtthMonths": 4, "cooldownMonths": 18,
+      "options": [
+        { "id": "a", "text": "Bring back half of the cut", "aiWeight": 40, "fadeMonths": 9,
+          "effects": { "lines": { "en_fuel_subsidy": 10 }, "mood": { "workers": 2, "farmers": 2, "business": -1 }, "stability": 1 } },
+        { "id": "b", "text": "Keep the cut, add cash help for the poorest", "aiWeight": 45, "fadeMonths": 9,
+          "effects": { "costPctGdp": 0.1, "mood": { "workers": -1, "farmers": -1 } } },
+        { "id": "c", "text": "Keep the cut and clear the streets", "aiWeight": 15, "aiModifiers": [{ "if": { "democracy": false }, "factor": 3 }], "fadeMonths": 12,
+          "effects": { "mood": { "workers": -3, "youth": -4, "military": 1 }, "stability": -2, "indicators": { "public_order": 2 } } }
+      ]
+    },
+    {
+      "id": "gen_corruption_scandal", "title": "Corruption scandal", "category": "politics",
+      "text": "Journalists have found that officials at a state company took bribes for contracts. The story is on every front page. People want to see what the government will do.",
+      "trigger": {},
+      "mtthMonths": 72, "mtthModifiers": [{ "if": { "indicators": { "clean_government": { "below": 40 } } }, "factor": 0.5 }, { "if": { "indicators": { "clean_government": { "above": 70 } } }, "factor": 2 }],
+      "cooldownMonths": 18,
+      "options": [
+        { "id": "a", "text": "Fire them and fund the anti-corruption agency", "aiWeight": 45, "fadeMonths": 12,
+          "effects": { "lines": { "jus_anticorruption": 15 }, "mood": { "youth": 3, "workers": 2, "business": -1 }, "indicators": { "clean_government": 3 } } },
+        { "id": "b", "text": "Let the courts handle it quietly", "aiWeight": 45, "fadeMonths": 12,
+          "effects": { "mood": { "youth": -2, "workers": -1 } } },
+        { "id": "c", "text": "Call the story an attack on the government", "aiWeight": 10, "fadeMonths": 12,
+          "effects": { "mood": { "youth": -4, "workers": -2 }, "stability": 1, "indicators": { "clean_government": -3 } } }
+      ]
+    },
+    {
+      "id": "gen_general_strike", "title": "General strike called", "category": "society",
+      "text": "Trade unions have called a nationwide strike over wages and prices. Buses, ports and many factories may stop for days. Business groups warn of big losses.",
+      "trigger": { "groups": { "workers": { "below": 42 } } },
+      "mtthMonths": 18, "mtthModifiers": [{ "if": { "inflation": { "above": 8 } }, "factor": 0.6 }],
+      "cooldownMonths": 24,
+      "options": [
+        { "id": "a", "text": "Agree to a public-sector pay rise", "aiWeight": 40, "fadeMonths": 12,
+          "effects": { "lines": { "adm_civil": 5 }, "inflation": 0.3, "mood": { "workers": 4, "business": -2 } } },
+        { "id": "b", "text": "Talk, but offer nothing new", "aiWeight": 45, "fadeMonths": 9,
+          "effects": { "growth": -0.4, "mood": { "workers": -2, "business": -1 } } },
+        { "id": "c", "text": "Ban the strike in key sectors", "aiWeight": 15, "aiModifiers": [{ "if": { "democracy": false }, "factor": 3 }], "fadeMonths": 12,
+          "effects": { "growth": -0.1, "mood": { "workers": -5, "youth": -2, "business": 2 }, "stability": -2 } }
+      ]
+    },
+    {
+      "id": "gen_student_protests", "title": "Students march", "category": "society",
+      "text": "University students are marching in several cities. They want cheaper study, more jobs for graduates and cleaner government. Their videos are spreading fast online.",
+      "trigger": { "groups": { "youth": { "below": 42 } } },
+      "mtthMonths": 18, "cooldownMonths": 24,
+      "options": [
+        { "id": "a", "text": "Meet their leaders and raise university funding", "aiWeight": 45, "fadeMonths": 12,
+          "effects": { "lines": { "edu_universities": 10 }, "mood": { "youth": 4, "military": -1 } } },
+        { "id": "b", "text": "Promise a review next year", "aiWeight": 40, "fadeMonths": 9,
+          "effects": { "mood": { "youth": -1 } } },
+        { "id": "c", "text": "Close campuses for two weeks", "aiWeight": 15, "aiModifiers": [{ "if": { "democracy": false }, "factor": 3 }], "fadeMonths": 12,
+          "effects": { "mood": { "youth": -6, "retirees": 1, "military": 1 }, "stability": -2, "indicators": { "education": -1 } } }
+      ]
+    },
+    {
+      "id": "gen_minister_resigns", "title": "A minister resigns", "category": "politics",
+      "text": "A senior minister has resigned after a public row with the rest of the cabinet. Their supporters in parliament are unhappy. The government needs a replacement quickly.",
+      "trigger": { "democracy": true },
+      "mtthMonths": 60, "mtthModifiers": [{ "if": { "approval": { "below": 40 } }, "factor": 0.5 }],
+      "cooldownMonths": 18,
+      "options": [
+        { "id": "a", "text": "Pick a well-known expert", "aiWeight": 50, "fadeMonths": 9,
+          "effects": { "mood": { "business": 2, "workers": -1 }, "stability": -1 } },
+        { "id": "b", "text": "Pick a loyal party member", "aiWeight": 40, "fadeMonths": 9,
+          "effects": { "stability": 1, "mood": { "youth": -1 }, "indicators": { "clean_government": -1 } } },
+        { "id": "c", "text": "Bring their rival back into the cabinet", "aiWeight": 10, "fadeMonths": 12,
+          "effects": { "stability": 2, "mood": { "workers": 1, "business": -1 } } }
+      ]
+    },
+    {
+      "id": "gen_cyber_attack", "title": "Cyber attack on public services", "category": "politics",
+      "text": "Hackers have shut down tax, hospital and passport computer systems. Nobody has claimed the attack. Experts say our digital defences are out of date.",
+      "trigger": { "incomeGroups": ["high", "upper_middle", "lower_middle"] },
+      "mtthMonths": 120, "mtthModifiers": [{ "if": { "atWar": true }, "factor": 0.5 }],
+      "cooldownMonths": 24,
+      "options": [
+        { "id": "a", "text": "Fund a national cyber defence unit", "aiWeight": 50, "fadeMonths": 12,
+          "effects": { "costPctGdp": 0.03, "lines": { "int_cyber": 25 }, "mood": { "business": 2, "military": 1 } } },
+        { "id": "b", "text": "Fix the damage and move on", "aiWeight": 40, "fadeMonths": 9,
+          "effects": { "costPctGdp": 0.02, "growth": -0.1, "mood": { "business": -1 } } },
+        { "id": "c", "text": "Pay outside firms to rebuild the systems", "aiWeight": 10, "fadeMonths": 9,
+          "effects": { "costPctGdp": 0.06, "mood": { "business": 1 }, "indicators": { "clean_government": -1 } } }
+      ]
+    },
+    {
+      "id": "gen_refugees", "title": "Refugees at the border", "category": "society",
+      "text": "Many families fleeing conflict in a nearby country have reached our border. Aid groups are asking us to let them in. Border towns say they cannot cope alone.",
+      "trigger": { "atWar": false },
+      "mtthMonths": 180, "cooldownMonths": 36,
+      "options": [
+        { "id": "a", "text": "Open camps and ask for international aid", "aiWeight": 40, "fadeMonths": 12,
+          "effects": { "costPctGdp": 0.1, "mood": { "youth": 2, "workers": -2 }, "relations": [{ "with": "world", "change": 3 }] } },
+        { "id": "b", "text": "Let in a limited number", "aiWeight": 45, "fadeMonths": 12,
+          "effects": { "costPctGdp": 0.04, "mood": { "workers": -1 } } },
+        { "id": "c", "text": "Close the border", "aiWeight": 15, "fadeMonths": 12,
+          "effects": { "mood": { "youth": -3, "military": 2, "workers": 1 }, "relations": [{ "with": "neighbours", "change": -3 }] } }
+      ]
+    },
+    {
+      "id": "gen_sports_bid", "title": "Bid for a big sports event", "category": "society",
+      "text": "Our sports federation wants to bid to host a major international tournament. Fans are excited, but stadiums and transport would cost a lot. Critics ask if the money is better spent on schools.",
+      "trigger": { "incomeGroups": ["high", "upper_middle"], "deficitPct": { "below": 5 } },
+      "mtthMonths": 180, "oncePerGame": true, "cooldownMonths": 120,
+      "options": [
+        { "id": "a", "text": "Go for it", "aiWeight": 40, "fadeMonths": 24,
+          "effects": { "costPctGdp": 0.5, "growth": 0.3, "lines": { "inf_rail": 10 }, "mood": { "youth": 4, "business": 3, "retirees": -2 }, "relations": [{ "with": "world", "change": 2 }] } },
+        { "id": "b", "text": "Bid only for a smaller event", "aiWeight": 40, "fadeMonths": 12,
+          "effects": { "costPctGdp": 0.1, "mood": { "youth": 2, "business": 1 } } },
+        { "id": "c", "text": "Say no, spend on schools", "aiWeight": 20, "fadeMonths": 12,
+          "effects": { "lines": { "edu_schools": 3 }, "mood": { "youth": -1, "retirees": 1, "workers": 1 } } }
+      ]
+    },
+    {
+      "id": "gen_brain_drain", "title": "Young graduates are leaving", "category": "society",
+      "text": "A new survey says many of our best graduates plan to work abroad. Doctors, engineers and programmers are in short supply. Companies say they cannot hire enough skilled people.",
+      "trigger": { "groups": { "youth": { "below": 45 } }, "incomeGroups": ["upper_middle", "lower_middle", "low"] },
+      "mtthMonths": 48, "cooldownMonths": 36,
+      "options": [
+        { "id": "a", "text": "Pay young researchers to stay", "aiWeight": 40, "fadeMonths": 18,
+          "effects": { "lines": { "sci_research": 10 }, "mood": { "youth": 3 } } },
+        { "id": "b", "text": "Make it easier for skilled foreigners to come", "aiWeight": 40, "fadeMonths": 12,
+          "effects": { "growth": 0.1, "mood": { "business": 3, "workers": -2 } } },
+        { "id": "c", "text": "It is their choice", "aiWeight": 20, "fadeMonths": 12,
+          "effects": { "growth": -0.1, "mood": { "youth": -2 }, "indicators": { "education": -1 } } }
+      ]
+    },
+    {
+      "id": "gen_doctors_strike", "title": "Doctors and nurses strike", "category": "society",
+      "text": "Hospital staff have stopped all but emergency work. They say wards are understaffed and pay is too low. Patients are waiting longer for treatment.",
+      "trigger": { "indicators": { "health": { "below": 50 } } },
+      "mtthMonths": 48, "mtthModifiers": [{ "if": { "lineCut": { "line": "health_hospitals", "belowRefPct": 95 } }, "factor": 0.4 }],
+      "cooldownMonths": 24,
+      "options": [
+        { "id": "a", "text": "Raise hospital budgets", "aiWeight": 50, "fadeMonths": 12,
+          "effects": { "lines": { "health_hospitals": 8 }, "mood": { "retirees": 3, "workers": 1 } } },
+        { "id": "b", "text": "Hire more staff on short contracts", "aiWeight": 40, "fadeMonths": 9,
+          "effects": { "costPctGdp": 0.04, "mood": { "retirees": 1 }, "indicators": { "health": -1 } } },
+        { "id": "c", "text": "Wait for the strike to end", "aiWeight": 10, "fadeMonths": 9,
+          "effects": { "mood": { "retirees": -4, "workers": -2 }, "indicators": { "health": -3 } } }
+      ]
+    },
+    {
+      "id": "gen_teachers_pay", "title": "Teachers ask for a raise", "category": "society",
+      "text": "Teachers' unions say salaries have fallen behind prices. Many schools cannot fill posts in rural areas. Parents worry about crowded classrooms.",
+      "trigger": { "inflation": { "above": 4 } },
+      "mtthMonths": 60, "cooldownMonths": 24,
+      "options": [
+        { "id": "a", "text": "Give teachers a raise", "aiWeight": 45, "fadeMonths": 12,
+          "effects": { "lines": { "edu_schools": 6 }, "mood": { "youth": 2, "workers": 2 } } },
+        { "id": "b", "text": "Extra pay for rural schools only", "aiWeight": 45, "fadeMonths": 12,
+          "effects": { "lines": { "edu_schools": 2 }, "mood": { "farmers": 2, "workers": -1 } } },
+        { "id": "c", "text": "No money this year", "aiWeight": 10, "fadeMonths": 12,
+          "effects": { "mood": { "youth": -3, "workers": -2 }, "indicators": { "education": -2 } } }
+      ]
+    },
+    {
+      "id": "gen_crime_wave", "title": "Crime is rising", "category": "society",
+      "text": "Robberies and street crime have risen in the big cities. Shop owners are closing early. People want to feel safe again.",
+      "trigger": { "indicators": { "public_order": { "below": 45 } } },
+      "mtthMonths": 36, "mtthModifiers": [{ "if": { "unemployment": { "above": 12 } }, "factor": 0.6 }],
+      "cooldownMonths": 24,
+      "options": [
+        { "id": "a", "text": "More police on the streets", "aiWeight": 50, "fadeMonths": 12,
+          "effects": { "lines": { "jus_police": 10 }, "mood": { "retirees": 2, "business": 2, "youth": -1 } } },
+        { "id": "b", "text": "Youth jobs and sports programmes", "aiWeight": 35, "fadeMonths": 18,
+          "effects": { "costPctGdp": 0.05, "unemployment": -0.1, "mood": { "youth": 3, "retirees": -1 } } },
+        { "id": "c", "text": "Tougher sentences", "aiWeight": 15, "fadeMonths": 12,
+          "effects": { "lines": { "jus_courts": 5 }, "mood": { "retirees": 2, "youth": -2 }, "indicators": { "public_order": 1 } } }
+      ]
+    },
+    {
+      "id": "gen_security_pay", "title": "Security forces want better pay", "category": "politics",
+      "text": "Senior officers say soldiers and police are paid too little and equipment is old. They want a meeting with the leader. Advisers say this request should be taken seriously.",
+      "trigger": { "democracy": false, "groups": { "military": { "below": 45 } } },
+      "mtthMonths": 24, "cooldownMonths": 24,
+      "options": [
+        { "id": "a", "text": "Raise their pay", "aiWeight": 60, "fadeMonths": 18,
+          "effects": { "lines": { "def_army": 10, "jus_police": 5 }, "mood": { "military": 5, "workers": -1 }, "stability": 2 } },
+        { "id": "b", "text": "Promise new equipment next year", "aiWeight": 30, "fadeMonths": 12,
+          "effects": { "mood": { "military": 1 } } },
+        { "id": "c", "text": "Replace the senior officers", "aiWeight": 10, "fadeMonths": 18,
+          "effects": { "mood": { "military": -6 }, "stability": -4, "indicators": { "military_readiness": -3 } } }
+      ]
+    },
+    {
+      "id": "gen_tax_leak", "title": "Leaked files show tax dodging", "category": "politics",
+      "text": "Leaked bank files suggest some wealthy people and companies moved money abroad to avoid tax. Some names are well known. The public wants the money collected.",
+      "trigger": {},
+      "mtthMonths": 144, "cooldownMonths": 48,
+      "options": [
+        { "id": "a", "text": "Hire more tax inspectors", "aiWeight": 45, "fadeMonths": 12,
+          "effects": { "lines": { "adm_civil": 2 }, "costPctGdp": -0.1, "mood": { "workers": 3, "youth": 2, "business": -3 }, "indicators": { "clean_government": 2 } } },
+        { "id": "b", "text": "Offer an amnesty if they pay now", "aiWeight": 45, "fadeMonths": 12,
+          "effects": { "costPctGdp": -0.15, "mood": { "workers": -1, "youth": -1, "business": 1 } } },
+        { "id": "c", "text": "Say no laws were broken", "aiWeight": 10, "fadeMonths": 12,
+          "effects": { "mood": { "workers": -3, "youth": -3, "business": 2 }, "indicators": { "clean_government": -2 } } }
+      ]
+    }
+  ]
+}

@@ -338,11 +338,11 @@ Inflation and unemployment improvements are capped: at most 10 pts below the sta
 
 - `x` = the line now (share of GDP; for entitlement lines the **setting**: pension level, fuel subsidy
   share, unemployment support level — so oil price swings don't count as "cuts").
-- `ref` = what people are used to. It starts at `x₀` and follows `x` slowly: `ref ← ref + (x − ref) / 18`.
-  So the anger about a cut (or joy about a raise) fades over about two years.
+- `ref` = what people are used to. It starts at `x₀` and follows `x` slowly: `ref ← ref + (x − ref) / 12`.
+  So the anger about a cut (or joy about a raise) fades over about a year (was 18 months; see §3.4.7).
 - Contribution to a group = `20 × like × c`; positive contributions are halved (good news counts half).
   A 10% cut to a line a group likes at 1.0 → `20 × ln(0.9)` = **−2.1**; a 10% raise → **+0.95**.
-- Each group's total from budget lines is limited to ±20.
+- Each group's total from budget lines is limited to ±12 (was ±20; see §3.4.7).
 
 Approval effects of starting wars: none in Stage 2 (wars only affect the economy until Stage 4).
 
@@ -382,7 +382,7 @@ biggest first, plus how fast the number moves. Example for workers' approval in 
 
 > **Workers: 47.5** (moving towards 40.2, a quarter of the way each month)
 > Fuel subsidy cut −6.2 · Prices up 1.7 pts −2.5 · VAT +1 pt −1.0 · Growth slightly lower −0.1
-> *Bad news counts double compared with good news. People get used to cuts within about two years.*
+> *Bad news counts double compared with good news. People get used to cuts within about a year.*
 
 The monthly report (§3.13) uses the same terms to say **why** something changed.
 
@@ -394,7 +394,49 @@ The monthly report (§3.13) uses the same terms to say **why** something changed
   (growth vs vulnerability), emergency powers (stability vs approval and relations).
 - **Events**: JSON files with trigger, mean time to happen, text and 2–3 options with effects.
   Disasters, scandals, protests, crises. Real-world events after 1 Jan 2025 can be optional
-  "historical" events (e.g. scheduled leader changes), off by default.
+  "historical" events (e.g. scheduled leader changes), off by default. Full rules: **`events.md`**;
+  data: `game/data/events/*.json` (58 events).
+
+#### 3.4.7 Balance fix: autopilot approval (Dec 2026)
+
+**Problem.** After 10 years with every country on autopilot, national approval ended between **21 and
+66**. Oil exporters and countries closing big deficits fell below 35, which breaks target §3.14 #6.
+
+**Why it happens (the maths).** The autopilot cuts a little every quarter, for years. Anger about a cut
+is `20 × like × ln(x / ref)`, and `ref` lags behind `x`. If spending falls about 9% a year and `ref`
+lags 18 months behind, then `x / ref ≈ 1 − 0.09 × 1.5 = 0.87`, so `c = ln(0.87) = −0.14` on every line.
+A group that likes 6 "like-points" of lines gets `20 × 6 × (−0.14)` = **−17**, month after month,
+because the cutting never stops long enough for people to get used to it. Oil exporters are hit
+twice: they cut when oil is cheap, and raises in good years only count half (good news counts half).
+
+**Fix, step 1 (numbers only, applied in `economy-rules.json`):**
+
+| Setting | Was | Now | Effect |
+|---|---|---|---|
+| `refFollowMonths` | 18 | **12** | people get used to a cut in about a year |
+| `budgetTotalCapPerGroup` | ±20 | **±12** | budget-line anger for one group can never pass −12 |
+
+Worked example (same autopilot country as above): lag is now 12 months, so `x / ref ≈ 0.91`,
+`c = ln(0.91) = −0.094`, and `20 × 6 × (−0.094)` = **−11.3** (below the new cap of 12). The group's
+target rises by about 6 points; national approval rises by about the same, because most groups are
+affected alike. A player who makes **one** big cut still feels the full hit at first (the first month is
+unchanged; the Indonesia example in §3.15 gives exactly the same numbers), it just fades faster.
+
+These two numbers do not touch the economy (growth, debt, revenue), so the growth and debt tests
+cannot be affected; only approval and stability move.
+
+**Fix, step 2 (needs a small code change; only if step 1 is not enough).** "People compare with what
+they are used to" for *every* factor, not just budget lines: taxes, inflation, unemployment and growth
+are measured against a `ref` that follows the current value over **36 months** (same rule as budget
+lines). Tooltip: *"People compare with what they are used to. That slowly catches up (about 3 years)."*
+Result: after a long calm stretch every group drifts back towards 50, while a sudden change still hits
+fully. The first month is unchanged, so the §3.15 example still holds. Owner: Games CEO (TS code).
+
+**Test wording.** Target §3.14 #6 should check each country's **main score**: approval for
+democracies, stability for non-democracies (several oil exporters are non-democracies, whose approval
+is shown but does not count). Countries that start with stability outside 35–65 (e.g. very stable or very
+unstable places) are checked as "stays within 15 points of its start" instead.
+
 
 ### 3.5 Diplomacy (Stage 5)
 
@@ -1170,7 +1212,7 @@ For code constants (or a `game/data/rules.json` if the coder prefers data). Valu
     "goodNewsFactor": 0.5, "goodNewsAppliesTo": ["inflation", "unemployment", "incomeTax", "corporateTax", "vat", "budgetLines"],
     "improvementCapPts": 10,
     "budgetLineUnit": 20, "budgetLineSmoothing": 0.05, "budgetLineChangeMin": -1.5, "budgetLineChangeMax": 1.0,
-    "refFollowMonths": 18, "budgetTotalCapPerGroup": 20,
+    "refFollowMonths": 12, "budgetTotalCapPerGroup": 12,
     "warDefenceCutMultiplierForMilitary": 2.0
   },
   "nonDemocracyGovTypes": ["absolute_monarchy", "one_party", "military", "theocracy", "transitional"],

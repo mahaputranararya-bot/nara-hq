@@ -1,0 +1,120 @@
+{
+  "about": "Daulat generic disaster events. Format: events.md. All effect sizes are game values.",
+  "events": [
+    {
+      "id": "gen_river_floods", "title": "Rivers burst their banks", "category": "disaster",
+      "text": "Weeks of heavy rain have flooded towns and farmland in {province}. Thousands of families have left their homes, and roads and fields are under water.",
+      "trigger": {}, "province": "random",
+      "mtthMonths": 96, "mtthModifiers": [{ "if": { "incomeGroups": ["low", "lower_middle"] }, "factor": 0.75 }, { "if": { "indicators": { "infrastructure": { "below": 40 } } }, "factor": 0.8 }],
+      "cooldownMonths": 12,
+      "options": [
+        { "id": "a", "text": "Full relief and rebuilding", "aiWeight": 50, "aiModifiers": [{ "if": { "deficitPct": { "above": 6 } }, "factor": 0.5 }], "fadeMonths": 12,
+          "effects": { "costPctGdp": 0.25, "mood": { "farmers": 3, "workers": 2 }, "province": { "infra": -0.2, "gdpPct": -3 } } },
+        { "id": "b", "text": "Emergency aid only", "aiWeight": 40, "fadeMonths": 12,
+          "effects": { "costPctGdp": 0.08, "mood": { "farmers": -2, "workers": -1 }, "province": { "infra": -0.4, "gdpPct": -4 } } },
+        { "id": "c", "text": "Ask other countries for help", "aiWeight": 10, "aiModifiers": [{ "if": { "incomeGroups": ["low"] }, "factor": 4 }], "fadeMonths": 12,
+          "effects": { "costPctGdp": 0.04, "mood": { "military": -1 }, "stability": -1, "province": { "infra": -0.3, "gdpPct": -3.5 }, "relations": [{ "with": "world", "change": 2 }] } }
+      ]
+    },
+    {
+      "id": "gen_earthquake", "title": "Strong earthquake", "category": "disaster",
+      "text": "A strong earthquake has shaken {province}. Buildings and roads are damaged and many people are sleeping outdoors. Rescue teams are already at work.",
+      "trigger": {}, "province": "random",
+      "mtthMonths": 180, "cooldownMonths": 24,
+      "options": [
+        { "id": "a", "text": "Rebuild stronger, with new building rules", "aiWeight": 40, "fadeMonths": 18,
+          "effects": { "costPctGdp": 0.4, "growth": -0.3, "mood": { "workers": 2, "retirees": 2, "business": -1 }, "province": { "infra": -0.3, "gdpPct": -5 } } },
+        { "id": "b", "text": "Fast repairs to reopen roads and markets", "aiWeight": 50, "fadeMonths": 12,
+          "effects": { "costPctGdp": 0.2, "growth": -0.4, "mood": { "business": 1, "retirees": -2 }, "province": { "infra": -0.5, "gdpPct": -5 } } },
+        { "id": "c", "text": "Send the army to lead the rescue", "aiWeight": 10, "aiModifiers": [{ "if": { "democracy": false }, "factor": 3 }], "fadeMonths": 12,
+          "effects": { "costPctGdp": 0.15, "growth": -0.4, "mood": { "military": 3, "workers": 1 }, "stability": 1, "indicators": { "military_readiness": -2 }, "province": { "infra": -0.5, "gdpPct": -5 } } }
+      ]
+    },
+    {
+      "id": "gen_drought", "title": "Drought hits the harvest", "category": "disaster",
+      "text": "Very little rain has fallen this season and crops are failing in {province}. Farmers are worried about their income, and food prices are starting to rise.",
+      "trigger": {}, "province": "random_rural",
+      "mtthMonths": 120, "mtthModifiers": [{ "if": { "indicators": { "food_security": { "below": 50 } } }, "factor": 0.7 }],
+      "cooldownMonths": 24,
+      "options": [
+        { "id": "a", "text": "Pay farmers for lost crops", "aiWeight": 45, "fadeMonths": 12,
+          "effects": { "costPctGdp": 0.15, "inflation": 0.4, "mood": { "farmers": 4, "workers": -1 } } },
+        { "id": "b", "text": "Import food to keep prices down", "aiWeight": 45, "fadeMonths": 12,
+          "effects": { "costPctGdp": 0.1, "inflation": 0.1, "mood": { "farmers": -3, "workers": 1 }, "indicators": { "food_security": -2 } } },
+        { "id": "c", "text": "Let the market adjust", "aiWeight": 10, "fadeMonths": 12,
+          "effects": { "inflation": 0.8, "growth": -0.2, "mood": { "farmers": -4, "workers": -2, "retirees": -2 }, "indicators": { "food_security": -5 } } }
+      ]
+    },
+    {
+      "id": "gen_wildfires", "title": "Wildfires spread", "category": "disaster",
+      "text": "Dry, windy weather has turned small fires into large wildfires near {province}. Smoke is reaching nearby towns, and firefighters ask for more help.",
+      "trigger": {}, "province": "random_rural",
+      "mtthMonths": 120, "cooldownMonths": 12,
+      "options": [
+        { "id": "a", "text": "Send every available crew and aircraft", "aiWeight": 50, "fadeMonths": 9,
+          "effects": { "costPctGdp": 0.1, "mood": { "farmers": 2, "retirees": 1 }, "province": { "gdpPct": -1 } } },
+        { "id": "b", "text": "Protect towns first, let remote areas burn out", "aiWeight": 40, "fadeMonths": 9,
+          "effects": { "costPctGdp": 0.03, "mood": { "farmers": -3 }, "indicators": { "health": -1 }, "province": { "gdpPct": -2 } } },
+        { "id": "c", "text": "Fund a new fire-prevention service", "aiWeight": 10, "fadeMonths": 12,
+          "effects": { "costPctGdp": 0.05, "lines": { "en_environment": 10 }, "mood": { "youth": 2, "farmers": 1 }, "province": { "gdpPct": -1.5 } } }
+      ]
+    },
+    {
+      "id": "gen_heatwave", "title": "Record heatwave", "category": "disaster",
+      "text": "A long heatwave is putting pressure on hospitals and the power grid. Older people are most at risk, and some factories have cut working hours.",
+      "trigger": {},
+      "mtthMonths": 96, "cooldownMonths": 12,
+      "options": [
+        { "id": "a", "text": "Open cooling centres and extend clinic hours", "aiWeight": 50, "fadeMonths": 6,
+          "effects": { "costPctGdp": 0.04, "mood": { "retirees": 3 }, "growth": -0.1 } },
+        { "id": "b", "text": "Ask businesses to save power at peak hours", "aiWeight": 40, "fadeMonths": 6,
+          "effects": { "growth": -0.3, "mood": { "business": -2 }, "indicators": { "energy_security": 1 } } },
+        { "id": "c", "text": "Keep things as they are", "aiWeight": 10, "fadeMonths": 6,
+          "effects": { "growth": -0.2, "mood": { "retirees": -3, "workers": -1 }, "indicators": { "health": -1 } } }
+      ]
+    },
+    {
+      "id": "gen_tropical_storm", "title": "Tropical storm makes landfall", "category": "disaster",
+      "text": "A powerful storm has hit the coast of {province} with strong winds and high waves. Ports are closed, and fishing villages report heavy damage.",
+      "trigger": { "coastal": true }, "province": "random_coastal",
+      "mtthMonths": 108, "mtthModifiers": [{ "if": { "regions": ["Europe"] }, "factor": 3 }],
+      "cooldownMonths": 12,
+      "options": [
+        { "id": "a", "text": "Rebuild the ports and villages", "aiWeight": 50, "fadeMonths": 12,
+          "effects": { "costPctGdp": 0.2, "growth": -0.2, "mood": { "workers": 2, "farmers": 1 }, "province": { "infra": -0.2, "gdpPct": -3 } } },
+        { "id": "b", "text": "Reopen the ports, repair homes later", "aiWeight": 40, "fadeMonths": 12,
+          "effects": { "costPctGdp": 0.08, "growth": -0.1, "mood": { "business": 1, "workers": -2 }, "province": { "infra": -0.3, "gdpPct": -3 } } },
+        { "id": "c", "text": "Build sea walls for the next storm", "aiWeight": 10, "fadeMonths": 12,
+          "effects": { "costPctGdp": 0.3, "growth": -0.3, "mood": { "workers": 1, "retirees": 1 }, "province": { "infra": 0.1, "gdpPct": -3 } } }
+      ]
+    },
+    {
+      "id": "gen_pandemic_scare", "title": "New virus reported", "category": "disaster",
+      "text": "Doctors have reported a fast-spreading new illness in several cities. It is not yet clear how serious it is. People are asking whether schools and markets should stay open.",
+      "trigger": { "minYear": 2026 },
+      "mtthMonths": 300, "cooldownMonths": 60,
+      "options": [
+        { "id": "a", "text": "Test widely and buy medicine early", "aiWeight": 50, "fadeMonths": 12,
+          "effects": { "costPctGdp": 0.2, "lines": { "health_public": 10 }, "mood": { "retirees": 3, "workers": 1 }, "indicators": { "health": 1 } } },
+        { "id": "b", "text": "Close schools and large events for a month", "aiWeight": 30, "fadeMonths": 9,
+          "effects": { "costPctGdp": 0.05, "growth": -0.8, "unemployment": 0.3, "mood": { "retirees": 2, "business": -4, "youth": -3 } } },
+        { "id": "c", "text": "Stay calm and keep everything open", "aiWeight": 20, "fadeMonths": 9,
+          "effects": { "growth": -0.2, "mood": { "business": 2, "retirees": -4, "workers": -1 }, "indicators": { "health": -3 } } }
+      ]
+    },
+    {
+      "id": "gen_bridge_collapse", "title": "Old bridge collapses", "category": "disaster",
+      "text": "A busy old bridge in {province} has collapsed. Engineers had warned about it for years. Trucks now take long detours and people want to know who is responsible.",
+      "trigger": { "indicators": { "infrastructure": { "below": 45 } } }, "province": "random",
+      "mtthMonths": 120, "cooldownMonths": 36,
+      "options": [
+        { "id": "a", "text": "Inspect and repair every old bridge", "aiWeight": 40, "fadeMonths": 12,
+          "effects": { "costPctGdp": 0.1, "lines": { "inf_roads": 10 }, "mood": { "business": 2, "workers": 1 }, "province": { "gdpPct": -1 } } },
+        { "id": "b", "text": "Rebuild this bridge only", "aiWeight": 50, "fadeMonths": 12,
+          "effects": { "costPctGdp": 0.02, "mood": { "business": -1, "workers": -1 }, "province": { "infra": -0.2, "gdpPct": -1.5 } } },
+        { "id": "c", "text": "Start an inquiry into the road agency", "aiWeight": 10, "fadeMonths": 12,
+          "effects": { "costPctGdp": 0.02, "mood": { "youth": 2, "workers": 1 }, "stability": -1, "indicators": { "clean_government": 2 }, "province": { "infra": -0.2, "gdpPct": -1.5 } } }
+      ]
+    }
+  ]
+}

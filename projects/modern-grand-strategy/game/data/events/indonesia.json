@@ -1,0 +1,118 @@
+{
+  "about": "Daulat Indonesia events. Format: events.md. Facts are kept general on purpose; effect sizes are game values, not real figures. Province names match game/data/province-population.json.",
+  "events": [
+    {
+      "id": "idn_jakarta_floods", "title": "Jakarta floods and sinking land", "category": "country",
+      "text": "Heavy rain has flooded large parts of Jakarta again. In the north of the city the ground is slowly sinking, partly because of groundwater pumping, so sea water reaches further inland. Planners disagree on what to do first.",
+      "trigger": { "countries": ["IDN"] }, "province": { "names": ["Jakarta"] },
+      "mtthMonths": 24, "cooldownMonths": 12,
+      "options": [
+        { "id": "a", "text": "Build a giant coastal sea wall", "aiWeight": 35, "fadeMonths": 18,
+          "effects": { "costPctGdp": 0.3, "growth": 0.1, "mood": { "business": 3, "workers": 1, "youth": -1 }, "province": { "infra": 0.2, "gdpPct": -1 } } },
+        { "id": "b", "text": "Pipe in clean water and stop groundwater pumping", "aiWeight": 40, "fadeMonths": 18,
+          "effects": { "lines": { "hou_water": 10 }, "mood": { "workers": 2, "youth": 2, "business": -2 }, "province": { "gdpPct": -1.5 } } },
+        { "id": "c", "text": "Clear drains and add pumps for now", "aiWeight": 25, "fadeMonths": 9,
+          "effects": { "costPctGdp": 0.03, "mood": { "workers": -1, "business": -1 }, "province": { "infra": -0.1, "gdpPct": -2 } } }
+      ]
+    },
+    {
+      "id": "idn_volcano", "title": "Volcano erupts", "category": "country",
+      "text": "One of the active volcanoes in {province} is erupting. Ash has closed the nearest airport and covered farms, and villages on its slopes are being moved to safety.",
+      "trigger": { "countries": ["IDN"] }, "province": { "names": ["Yogyakarta", "Central Java", "East Java", "West Java", "North Sumatra", "North Sulawesi"] },
+      "mtthMonths": 30, "cooldownMonths": 12,
+      "options": [
+        { "id": "a", "text": "Evacuate widely and pay farmers for lost crops", "aiWeight": 50, "fadeMonths": 12,
+          "effects": { "costPctGdp": 0.06, "mood": { "farmers": 3, "workers": 1 }, "province": { "gdpPct": -2 } } },
+        { "id": "b", "text": "Evacuate the danger zone only", "aiWeight": 40, "fadeMonths": 12,
+          "effects": { "costPctGdp": 0.02, "mood": { "farmers": -2 }, "province": { "infra": -0.1, "gdpPct": -2.5 } } },
+        { "id": "c", "text": "Fund better volcano warning stations", "aiWeight": 10, "fadeMonths": 12,
+          "effects": { "costPctGdp": 0.03, "lines": { "sci_research": 3 }, "mood": { "farmers": 1, "youth": 1 }, "province": { "gdpPct": -2 } } }
+      ]
+    },
+    {
+      "id": "idn_palm_oil", "title": "Palm oil: sell abroad or keep at home?", "category": "country",
+      "text": "Indonesia is one of the world's biggest palm oil producers. World prices are high, so exporters are selling abroad and cooking oil at home is getting expensive. Families, farmers and exporters all want different things.",
+      "trigger": { "countries": ["IDN"] },
+      "mtthMonths": 36, "mtthModifiers": [{ "if": { "inflation": { "above": 4 } }, "factor": 0.6 }],
+      "cooldownMonths": 24,
+      "options": [
+        { "id": "a", "text": "Limit exports until prices fall", "aiWeight": 35, "fadeMonths": 9,
+          "effects": { "inflation": -0.3, "growth": -0.2, "costPctGdp": 0.05, "mood": { "workers": 3, "farmers": -3, "business": -3 }, "relations": [{ "with": "world", "change": -2 }] } },
+        { "id": "b", "text": "Keep exports open, add an export levy for cooking-oil help", "aiWeight": 45, "fadeMonths": 9,
+          "effects": { "costPctGdp": -0.05, "mood": { "business": -1, "farmers": -1, "workers": 1 } } },
+        { "id": "c", "text": "Use more palm oil at home in biodiesel", "aiWeight": 20, "fadeMonths": 12,
+          "effects": { "inflation": 0.2, "mood": { "farmers": 3, "workers": -1 }, "indicators": { "energy_security": 2 } } }
+      ]
+    },
+    {
+      "id": "idn_nusantara_debate", "title": "Debate over the new capital", "category": "country",
+      "text": "Parliament is debating the pace of building Nusantara, the new capital in East Kalimantan. Supporters say it will spread growth beyond Java. Others say the money is needed for schools, hospitals and Jakarta's own problems.",
+      "trigger": { "countries": ["IDN"], "projectUnderConstruction": "new_capital" }, "province": { "names": ["East Kalimantan"] },
+      "mtthMonths": 18, "cooldownMonths": 24,
+      "options": [
+        { "id": "a", "text": "Speed it up", "aiWeight": 35, "fadeMonths": 12,
+          "effects": { "costPctGdp": 0.15, "projectProgress": { "new_capital": 0.04 }, "mood": { "business": 2, "workers": -1, "youth": -1 } } },
+        { "id": "b", "text": "Keep the current pace", "aiWeight": 45, "fadeMonths": 9,
+          "effects": { "mood": { "business": -1 } } },
+        { "id": "c", "text": "Slow down and move money to services", "aiWeight": 20, "fadeMonths": 12,
+          "effects": { "lines": { "health_public": 3, "edu_schools": 3 }, "projectProgress": { "new_capital": -0.02 }, "mood": { "business": -3, "workers": 2, "retirees": 1 } } }
+      ]
+    },
+    {
+      "id": "idn_nickel_ban", "title": "The nickel export ban", "category": "country",
+      "text": "Indonesia does not allow raw nickel ore to be exported; it must be processed in local smelters, many of them making materials for electric-car batteries. Investors are building more smelters, but some trading partners object and villagers near the plants worry about pollution.",
+      "trigger": { "countries": ["IDN"], "notFlags": ["idn_nickel_ban_eased"] }, "province": { "names": ["Central Sulawesi", "North Maluku", "Southeast Sulawesi"] },
+      "mtthMonths": 36, "cooldownMonths": 36,
+      "options": [
+        { "id": "a", "text": "Keep the ban and attract more smelters", "aiWeight": 50, "fadeMonths": 18,
+          "effects": { "growth": 0.3, "mood": { "business": 3, "workers": 2, "farmers": -1 }, "indicators": { "health": -1 }, "province": { "gdpPct": 3 }, "relations": [{ "with": "world", "change": -2 }] } },
+        { "id": "b", "text": "Keep the ban, add strict pollution rules", "aiWeight": 35, "fadeMonths": 18,
+          "effects": { "growth": 0.1, "lines": { "en_environment": 8 }, "mood": { "business": -1, "youth": 2, "farmers": 1 }, "province": { "gdpPct": 1.5 } } },
+        { "id": "c", "text": "Allow some ore exports again", "aiWeight": 15, "fadeMonths": 12,
+          "effects": { "setFlag": "idn_nickel_ban_eased", "costPctGdp": -0.1, "growth": -0.1, "mood": { "business": -2, "workers": -2 }, "relations": [{ "with": "world", "change": 3 }] } }
+      ]
+    },
+    {
+      "id": "idn_haze", "title": "Forest-fire haze", "category": "country",
+      "text": "In the dry season, fires on peatland and forest in {province} are sending thick smoke over cities. Schools are closing on the worst days, and neighbouring countries are asking Indonesia to act.",
+      "trigger": { "countries": ["IDN"] }, "province": { "names": ["Riau", "South Sumatra", "Jambi", "Central Kalimantan", "West Kalimantan"] },
+      "mtthMonths": 24, "cooldownMonths": 12,
+      "options": [
+        { "id": "a", "text": "Send fire crews and punish illegal burning", "aiWeight": 45, "fadeMonths": 12,
+          "effects": { "costPctGdp": 0.04, "mood": { "farmers": -2, "youth": 2, "workers": 1 }, "relations": [{ "with": "neighbours", "change": 3 }] } },
+        { "id": "b", "text": "Rewet and restore the peatland", "aiWeight": 30, "fadeMonths": 18,
+          "effects": { "lines": { "en_environment": 12 }, "mood": { "youth": 3, "business": -1 }, "relations": [{ "with": "neighbours", "change": 2 }] } },
+        { "id": "c", "text": "Wait for the rains", "aiWeight": 25, "fadeMonths": 9,
+          "effects": { "growth": -0.1, "mood": { "workers": -2, "retirees": -2, "youth": -2 }, "indicators": { "health": -2 }, "relations": [{ "with": "neighbours", "change": -4 }] } }
+      ]
+    },
+    {
+      "id": "idn_mudik", "title": "Mudik: going home for Eid", "category": "country",
+      "text": "Millions of people are travelling from the cities to their home towns for the Eid holidays, the tradition called mudik. Toll roads, ports and trains are packed. The transport minister asks how to keep everyone moving safely.",
+      "trigger": { "countries": ["IDN"] },
+      "mtthMonths": 6, "cooldownMonths": 11,
+      "options": [
+        { "id": "a", "text": "Free extra buses, trains and ferries", "aiWeight": 45, "fadeMonths": 4,
+          "effects": { "costPctGdp": 0.02, "mood": { "workers": 2, "farmers": 1 } } },
+        { "id": "b", "text": "Toll discounts and a strict traffic plan", "aiWeight": 45, "fadeMonths": 4,
+          "effects": { "costPctGdp": 0.01, "mood": { "workers": 1, "business": 1 } } },
+        { "id": "c", "text": "Leave it to the usual plan", "aiWeight": 10, "fadeMonths": 4,
+          "effects": { "mood": { "workers": -1 }, "indicators": { "public_order": -1 } } }
+      ]
+    },
+    {
+      "id": "idn_free_meals", "title": "Free school meals: how big?", "category": "country",
+      "text": "The government's free nutritious meals programme for schoolchildren is growing. Supporters say children learn better and local farmers gain new buyers. Critics worry about the cost and about food safety in some kitchens.",
+      "trigger": { "countries": ["IDN"] },
+      "mtthMonths": 12, "cooldownMonths": 24,
+      "options": [
+        { "id": "a", "text": "Expand it to every school quickly", "aiWeight": 40, "fadeMonths": 18,
+          "effects": { "lines": { "soc_family": 20 }, "mood": { "workers": 3, "farmers": 3, "youth": 2, "business": -2 }, "indicators": { "food_security": 2 } } },
+        { "id": "b", "text": "Grow slowly with strict food-safety checks", "aiWeight": 45, "fadeMonths": 12,
+          "effects": { "lines": { "soc_family": 8, "health_public": 2 }, "mood": { "workers": 1, "farmers": 1 } } },
+        { "id": "c", "text": "Cut it back to the poorest regions", "aiWeight": 15, "fadeMonths": 12,
+          "effects": { "lines": { "soc_family": -10 }, "mood": { "workers": -3, "farmers": -3, "business": 2 } } }
+      ]
+    }
+  ]
+}

@@ -187,8 +187,9 @@
     "budgetLineSmoothing": 0.05,
     "budgetLineChangeMin": -1.5,
     "budgetLineChangeMax": 1,
-    "refFollowMonths": 18,
-    "budgetTotalCapPerGroup": 20,
+    "refFollowMonths": 12,
+    "budgetTotalCapPerGroup": 12,
+    "balanceNote": "Dec 2026 balance fix (design.md §3.4.7): refFollowMonths 18 -> 12 and budgetTotalCapPerGroup 20 -> 12, so steady autopilot cuts stop piling up anger. Not yet verified with sim-report.",
     "warDefenceCutMultiplierForMilitary": 2
   },
   "nonDemocracyGovTypes": [

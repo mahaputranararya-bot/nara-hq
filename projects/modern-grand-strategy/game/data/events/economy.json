@@ -1,0 +1,148 @@
+{
+  "about": "Daulat generic economy events. Format: events.md. All effect sizes are game values.",
+  "events": [
+    {
+      "id": "gen_stock_crash", "title": "Stock market crash", "category": "economy",
+      "text": "Share prices have fallen sharply in a few days. Savers and companies are nervous, and banks are lending less. Business leaders ask the government to act.",
+      "trigger": { "incomeGroups": ["high", "upper_middle"] },
+      "mtthMonths": 180, "mtthModifiers": [{ "if": { "growth": { "above": 5 } }, "factor": 0.6 }],
+      "cooldownMonths": 36,
+      "options": [
+        { "id": "a", "text": "Announce a support package", "aiWeight": 40, "aiModifiers": [{ "if": { "debtPct": { "above": 90 } }, "factor": 0.5 }], "fadeMonths": 12,
+          "effects": { "costPctGdp": 0.4, "growth": -0.5, "mood": { "business": 3, "workers": -1 } } },
+        { "id": "b", "text": "Promise calm, change nothing", "aiWeight": 50, "fadeMonths": 12,
+          "effects": { "growth": -1.0, "unemployment": 0.2, "mood": { "business": -3, "retirees": -2 } } },
+        { "id": "c", "text": "Cut corporate tax by 2 points", "aiWeight": 10, "fadeMonths": 12,
+          "effects": { "taxes": { "corporate": -2 }, "growth": -0.7, "mood": { "business": 2, "workers": -2, "youth": -1 } } }
+      ]
+    },
+    {
+      "id": "gen_currency_crisis", "title": "Currency falls fast", "category": "economy",
+      "text": "Our currency has lost much of its value against the dollar this month. Imported goods and fuel are getting more expensive. Investors are watching what the government does next.",
+      "trigger": { "incomeGroups": ["upper_middle", "lower_middle", "low"], "deficitPct": { "above": 4 } },
+      "mtthMonths": 120, "mtthModifiers": [{ "if": { "inflation": { "above": 10 } }, "factor": 0.5 }, { "if": { "debtPct": { "above": 70 } }, "factor": 0.7 }],
+      "cooldownMonths": 36,
+      "options": [
+        { "id": "a", "text": "Cut spending to win back trust", "aiWeight": 40, "fadeMonths": 12,
+          "effects": { "inflation": 1.0, "growth": -0.8, "lines": { "adm_civil": -5, "inf_roads": -5 }, "mood": { "business": 2, "workers": -2 } } },
+        { "id": "b", "text": "Support the currency with reserves", "aiWeight": 40, "fadeMonths": 9,
+          "effects": { "inflation": 0.8, "costPctGdp": 0.3, "growth": -0.4, "mood": { "retirees": 1 } } },
+        { "id": "c", "text": "Let it fall and help exporters", "aiWeight": 20, "fadeMonths": 12,
+          "effects": { "inflation": 2.0, "growth": -0.2, "mood": { "business": 2, "farmers": 2, "workers": -3, "retirees": -3 } } }
+      ]
+    },
+    {
+      "id": "gen_tech_boom", "title": "Tech companies want to invest", "category": "economy",
+      "text": "Several large technology firms want to build data centres and offices here. They ask for cheap land and power, and fewer rules. Universities hope for new jobs for graduates.",
+      "trigger": { "indicators": { "education": { "above": 45 }, "public_order": { "above": 40 } } },
+      "mtthMonths": 144, "cooldownMonths": 48,
+      "options": [
+        { "id": "a", "text": "Offer land and tax breaks", "aiWeight": 50, "fadeMonths": 18,
+          "effects": { "costPctGdp": 0.1, "growth": 0.6, "unemployment": -0.2, "mood": { "business": 3, "youth": 3, "workers": -1 }, "indicators": { "energy_security": -2 } } },
+        { "id": "b", "text": "Welcome them, but no special deals", "aiWeight": 40, "fadeMonths": 12,
+          "effects": { "growth": 0.3, "mood": { "youth": 1, "workers": 1 } } },
+        { "id": "c", "text": "Ask them to train local workers first", "aiWeight": 10, "fadeMonths": 18,
+          "effects": { "growth": 0.2, "lines": { "edu_vocational": 5 }, "mood": { "workers": 2, "youth": 2, "business": -1 } } }
+      ]
+    },
+    {
+      "id": "gen_oil_windfall", "title": "Oil money pours in", "category": "economy",
+      "text": "High world oil prices have filled the treasury faster than planned. Some ministers want to spend it now, others want to save it for harder years.",
+      "trigger": { "oil": { "above": 95 }, "resourceRentsPct": { "above": 5 } },
+      "mtthMonths": 24, "cooldownMonths": 36,
+      "options": [
+        { "id": "a", "text": "Save it in a national savings fund", "aiWeight": 40, "fadeMonths": 12,
+          "effects": { "costPctGdp": -0.5, "mood": { "business": 1, "workers": -2, "youth": -1 } } },
+        { "id": "b", "text": "Pay a one-off bonus to every household", "aiWeight": 40, "fadeMonths": 9,
+          "effects": { "inflation": 0.6, "growth": 0.3, "mood": { "workers": 4, "retirees": 3, "farmers": 3, "business": -1 } } },
+        { "id": "c", "text": "Build new roads and power plants", "aiWeight": 20, "fadeMonths": 18,
+          "effects": { "inflation": 0.3, "lines": { "inf_roads": 10, "en_grid": 10 }, "growth": 0.4, "mood": { "business": 3, "workers": 1 } } }
+      ]
+    },
+    {
+      "id": "gen_oil_shock_importer", "title": "Fuel import bill soars", "category": "economy",
+      "text": "World oil prices are high and our fuel imports cost much more than last year. Transport companies and farmers say they cannot keep up. The fuel subsidy is getting very expensive.",
+      "trigger": { "oil": { "above": 100 }, "resourceRentsPct": { "below": 3 } },
+      "mtthMonths": 24, "cooldownMonths": 36,
+      "options": [
+        { "id": "a", "text": "Keep fuel prices where they are", "aiWeight": 40, "fadeMonths": 9,
+          "effects": { "costPctGdp": 0.3, "mood": { "workers": 2, "farmers": 2, "business": -1 } } },
+        { "id": "b", "text": "Pass part of the cost to buyers", "aiWeight": 45, "fadeMonths": 9,
+          "effects": { "inflation": 0.8, "mood": { "workers": -3, "farmers": -2 } } },
+        { "id": "c", "text": "Launch a public transport and solar push", "aiWeight": 15, "fadeMonths": 18,
+          "effects": { "inflation": 0.5, "lines": { "en_renewables": 15, "inf_rail": 10 }, "mood": { "youth": 3, "workers": -1 }, "indicators": { "energy_security": 2 } } }
+      ]
+    },
+    {
+      "id": "gen_bank_failure", "title": "A big bank is in trouble", "category": "economy",
+      "text": "One of the country's larger banks has lost a lot of money on bad loans. People are queueing to take out their savings. The central bank says a rescue is possible.",
+      "trigger": {},
+      "mtthMonths": 240, "mtthModifiers": [{ "if": { "indicators": { "clean_government": { "below": 40 } } }, "factor": 0.6 }],
+      "cooldownMonths": 60,
+      "options": [
+        { "id": "a", "text": "Rescue the bank with public money", "aiWeight": 50, "fadeMonths": 12,
+          "effects": { "costPctGdp": 0.6, "growth": -0.3, "mood": { "business": 2, "retirees": 2, "workers": -2, "youth": -2 } } },
+        { "id": "b", "text": "Protect small savers only", "aiWeight": 40, "fadeMonths": 12,
+          "effects": { "costPctGdp": 0.2, "growth": -0.8, "mood": { "business": -3, "retirees": 1 } } },
+        { "id": "c", "text": "Let it fail", "aiWeight": 10, "fadeMonths": 12,
+          "effects": { "growth": -1.5, "unemployment": 0.4, "mood": { "business": -4, "retirees": -4, "workers": -2 }, "stability": -2 } }
+      ]
+    },
+    {
+      "id": "gen_tourism_boom", "title": "Tourists are coming", "category": "economy",
+      "text": "Travel websites have named one of our regions a top place to visit. Hotels in {province} are full, and locals worry about rising rents and crowded streets.",
+      "trigger": { "indicators": { "public_order": { "above": 45 } } }, "province": "random_coastal",
+      "mtthMonths": 144, "cooldownMonths": 48,
+      "options": [
+        { "id": "a", "text": "Build a new airport road and promote it abroad", "aiWeight": 50, "fadeMonths": 12,
+          "effects": { "costPctGdp": 0.05, "growth": 0.3, "mood": { "business": 3, "workers": 1 }, "province": { "gdpPct": 2 } } },
+        { "id": "b", "text": "Add a tourist tax to protect locals", "aiWeight": 40, "fadeMonths": 12,
+          "effects": { "costPctGdp": -0.03, "growth": 0.1, "mood": { "business": -2, "workers": 2 }, "province": { "gdpPct": 1 } } }
+      ]
+    },
+    {
+      "id": "gen_food_price_spike", "title": "Rice and cooking oil cost more", "category": "economy",
+      "text": "Prices of everyday foods have jumped in the markets. Poorer families are spending most of their income on food. Shop owners blame transport costs and bad harvests abroad.",
+      "trigger": {},
+      "mtthMonths": 120, "mtthModifiers": [{ "if": { "incomeGroups": ["low", "lower_middle"] }, "factor": 0.7 }],
+      "cooldownMonths": 24,
+      "options": [
+        { "id": "a", "text": "Sell food from state stocks at low prices", "aiWeight": 50, "fadeMonths": 9,
+          "effects": { "costPctGdp": 0.1, "inflation": 0.2, "mood": { "workers": 2, "retirees": 2, "farmers": -2 } } },
+        { "id": "b", "text": "Give cash to the poorest families", "aiWeight": 40, "fadeMonths": 9,
+          "effects": { "costPctGdp": 0.12, "inflation": 0.5, "mood": { "workers": 2, "farmers": 1, "business": -1 } } },
+        { "id": "c", "text": "Do nothing; prices will settle", "aiWeight": 10, "fadeMonths": 9,
+          "effects": { "inflation": 0.7, "mood": { "workers": -3, "retirees": -3 }, "indicators": { "food_security": -3 } } }
+      ]
+    },
+    {
+      "id": "gen_factory_closure", "title": "Big factory to close", "category": "economy",
+      "text": "A large factory in {province} plans to close and move production abroad. Thousands of jobs are at risk. The owners say costs here are too high.",
+      "trigger": { "incomeGroups": ["high", "upper_middle"] }, "province": "largest_city",
+      "mtthMonths": 144, "mtthModifiers": [{ "if": { "growth": { "below": 1 } }, "factor": 0.6 }],
+      "cooldownMonths": 36,
+      "options": [
+        { "id": "a", "text": "Offer money to keep the factory", "aiWeight": 40, "fadeMonths": 12,
+          "effects": { "costPctGdp": 0.08, "mood": { "workers": 3, "youth": -1, "business": 1 } } },
+        { "id": "b", "text": "Retrain the workers for new jobs", "aiWeight": 50, "fadeMonths": 12,
+          "effects": { "costPctGdp": 0.03, "unemployment": 0.15, "lines": { "edu_vocational": 5 }, "mood": { "workers": -1 } } },
+        { "id": "c", "text": "Accept the decision", "aiWeight": 10, "fadeMonths": 12,
+          "effects": { "unemployment": 0.25, "growth": -0.1, "mood": { "workers": -4 }, "province": { "gdpPct": -1 } } }
+      ]
+    },
+    {
+      "id": "gen_credit_downgrade", "title": "Credit rating cut", "category": "economy",
+      "text": "A credit rating agency has lowered our country's rating, saying the debt is growing too fast. Borrowing will become more expensive unless the government shows a plan.",
+      "trigger": { "debtPct": { "above": 80 }, "deficitPct": { "above": 4 } },
+      "mtthMonths": 36, "cooldownMonths": 36,
+      "options": [
+        { "id": "a", "text": "Publish a plan to cut the deficit", "aiWeight": 50, "fadeMonths": 12,
+          "effects": { "lines": { "adm_civil": -5, "def_procurement": -5 }, "growth": -0.2, "mood": { "business": 2, "workers": -1, "military": -1 } } },
+        { "id": "b", "text": "Reject the rating as unfair", "aiWeight": 40, "fadeMonths": 12,
+          "effects": { "costPctGdp": 0.2, "growth": -0.3, "mood": { "business": -2 } } },
+        { "id": "c", "text": "Raise VAT by 1 point", "aiWeight": 10, "fadeMonths": 12,
+          "effects": { "taxes": { "vat": 1 }, "mood": { "business": 1 } } }
+      ]
+    }
+  ]
+}

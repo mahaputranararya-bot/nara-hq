@@ -38,7 +38,20 @@ deficits at half speed, bad news counts double.
     (oil exporters and big-deficit cutters fall below 35), so design target §3.14 #6 "neutral start
     keeps 35–65" is not met for all and is not tested yet — game-designer to tune; (3) projects.json
     still says Nusantara 25% (placeholder); the engine uses 50% from economy-rules.json.
-- 🟡 Stage 3 events (game-designer): STOPPED; events.md / game/data/events/ may be partial or missing.
+- ✅ Stage 3 events design (game-designer, 3 Dec 2026): `events.md` (format, triggers, MTTH, effects
+  with engine ids, AI weights, cooldowns, max 4 events/year for the player and 2 for AI countries,
+  worked example) + `game/data/events/` with **58 events**: disasters 8, economy 10, society/politics
+  14, Indonesia 8, historical 18 (2025 leader changes from leaders.json, off by default, one shared
+  neutral effect; names/parties not in our notes are null + toVerify). Engine code for events: not
+  started (Stage 3).
+- ✅ Balance fix step 1 (design §3.4.7): economy-rules.json `refFollowMonths` 18 → 12 and
+  `budgetTotalCapPerGroup` 20 → 12 (only approval/stability change; the §3.15 month-1 numbers are
+  unchanged). Expected: worst autopilot cut anger ~−17 → ≤ −12 per group. **NOT YET VERIFIED**: the
+  game-designer had no shell, so sim-report, vitest, commit and push still need running. If the
+  minimum approval is still below 35, apply step 2 (tax/inflation/growth "used to" reference, TS code).
+  Also proposed: test #6 should check the main score (stability for non-democracies).
+- ✅ projects.json: Nusantara start progress 0.25 → 0.5 (matches economy-rules.json; the engine reads
+  economy-rules.json, so no behaviour change).
 - 🟡 Logo + title screen (games-ceo): STOPPED near the end (public/brand/, src/ui/brand.ts, loading.ts,
   menuFx.ts, menu.ts). Next: Playwright screenshots 06/07, finish the rename to Daulat in README/index.html.
 - ⏭ Then: Stage 2 UI (engine is ready; UI reads state, sends orders via queueOrder) (budget, taxes, economy charts, province projects, monthly report, map modes,
@@ -145,3 +158,7 @@ Screenshots: see the top of `game/scripts/screenshots.cjs`.
 8. **Province population:** estimate it (spread country population using city sizes and area) or
    collect real figures for important countries first (e.g. Indonesia's provinces from BPS)?
 9. **Name:** keep "Project Sovereign"?
+10. **Events (Stage 3):** about 2–4 random events a year for your country, and the game pauses when one
+    opens. OK, or more/fewer?
+11. **Historical events** (real 2025 leader changes) are off by default and, if on, your own country
+    gets a choice "Follow history" or "no change". OK?
