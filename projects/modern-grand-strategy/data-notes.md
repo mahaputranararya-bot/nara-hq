@@ -1,0 +1,282 @@
+# Daulat: data notes (Stage 2)
+
+Written by the data researcher on 3 December 2026. Game start: **1 January 2025**.
+Rule used everywhere: the latest figure for the period before the start date (economy years 2015–2024),
+with its year and source stored next to it. Missing figures are `null` with a written reason.
+Estimates are marked `estimated` and counted below.
+
+Rebuild everything with `npm run data` in `game/` (needs curl and unzip; first run downloads about
+0.7 GB into the git-ignored `game/scripts/.cache/`). Processed output: `game/public/data/`
+(provinces.topo.json 2.03 MB, countries.json 0.90 MB, meta.json 0.01 MB; total 2.94 MB, limit 10 MB).
+
+## 1. Real vs estimated at a glance
+
+| Data | Real (sourced) | Estimated | Missing (null + reason) |
+|---|---|---|---|
+| Province population (2,476) | 2,413 GHSL grid shares + 33 official (Indonesia, BPS) + 30 one-province countries | 0 | 0 (16 provinces have 0 people, with a reason) |
+| Province GDP (2,476) | 1,551 regional GDP data + 858 modelled by Kummu et al. + 26 one-province countries | 26 (population share) | 15 (country has no GDP figure) |
+| Province urban share, coast | all 2,476 (computed from GHSL and Natural Earth) | 0 | 0 |
+| Province infrastructure 1–10 | 0 | all 2,476 (formula, see §3) | 0 |
+| VAT / sales tax (200) | 187 (Wikipedia + hand checks) | 13 | 0 |
+| Top income tax (200) | 38 OECD + 115 secondary | 47 | 0 |
+| Corporate tax (200) | 129 OECD + 66 secondary | 5 | 0 |
+| Fuel subsidies (200) | 168 (IMF) | 0 | 32 |
+| Leaders (200) | 199 named, all checked | 0 | 1 (Western Sahara, disputed) |
+| Wars (4) | 4, all checked | — | — |
+
+Country indicators (World Bank unless noted; number of countries with a value out of 200):
+
+| Field | WB code | Countries | Years |
+|---|---|---|---|
+| healthSpendPctGdp (government health spending) | SH.XPD.GHED.GD.ZS | 193 | 2021–2024 |
+| educationSpendPctGdp | SE.XPD.TOTL.GD.ZS | 180 | 2016–2024 |
+| rndSpendPctGdp | GB.XPD.RSDV.GD.ZS | 130 | 2015–2024 |
+| taxIncomePctRevenue (income, profits, capital gains) | GC.TAX.YPKG.RV.ZS | 147 | 2015–2024 |
+| taxGoodsPctRevenue (goods and services) | GC.TAX.GSRV.RV.ZS | 149 | 2015–2024 |
+| taxTradePctRevenue | GC.TAX.INTT.RV.ZS | 128 | 2015–2024 |
+| socialContribPctRevenue | GC.REV.SOCL.ZS | 97 | 2015–2024 |
+| otherTaxPctRevenue | GC.TAX.OTHR.RV.ZS | 139 | 2015–2024 |
+| interestPctRevenue | GC.XPN.INTP.RV.ZS | 149 | 2015–2024 |
+| resourceRentsPctGdp / oilRentsPctGdp / gasRentsPctGdp | NY.GDP.TOTL.RT.ZS / NY.GDP.PETR.RT.ZS / NY.GDP.NGAS.RT.ZS | 192 / 184 / 184 | 2015–**2021** (series ends in 2021) |
+| gini | SI.POV.GINI | 151 | 2015–2024 |
+| povertyPct (below $3.00 a day, 2021 PPP) | SI.POV.DDAY | 151 | 2015–2024 |
+| lifeExpectancy | SP.DYN.LE00.IN | 195 | 2024 |
+| urbanPct | SP.URB.TOTL.IN.ZS | 195 | 2024 |
+| exportsPctGdp / importsPctGdp | NE.EXP.GNFS.ZS / NE.IMP.GNFS.ZS | 173 | 2015–2024 |
+| popGrowthPct | SP.POP.GROW (+ IMF for Taiwan) | 196 | 2024 |
+| age65PlusPct / age0to14Pct | SP.POP.65UP.TO.ZS / SP.POP.0014.TO.ZS | 195 | 2024 |
+| agricultureEmploymentPct (ILO modelled) | SL.AGR.EMPL.ZS | 179 | 2021–2024 |
+| govEffectiveness / controlOfCorruption / politicalStability (WGI, −2.5…+2.5) | GOV_WGI_GE.EST / GOV_WGI_CC.EST / GOV_WGI_PV.EST | 196 | 2024 |
+| incomeGroup (World Bank classification) | country API | 195 | current classification |
+
+World figure: Brent oil **$74.58** a barrel on 31 December 2024 (last trading day before the start;
+December 2024 average $73.86; 2024 average $80.52), in `countries.json` → `world.oilPrice`.
+
+## 2. Sources and licences
+
+"Credit required" means the licence requires attribution in the game's Data & credits screen.
+
+| # | Source | URL | Licence | Year / version | Used for | Credit required? |
+|---|---|---|---|---|---|---|
+| 1 | Natural Earth 1:10m: admin-1, admin-0, populated places, **coastline** | https://www.naturalearthdata.com/ (files from github.com/nvkelso/natural-earth-vector) | Public domain | v5.x | provinces, countries, cities, coasts | No (optional "Map: Natural Earth") |
+| 2 | World Bank, World Development Indicators (bulk file WDI_CSV.zip) | https://databank.worldbank.org/data/download/WDI_CSV.zip | CC BY 4.0 | file of 16 Nov 2026; values 2015–2024 | country indicators above | **Yes**: "World Bank (CC BY 4.0)". Original sources inside WDI: WHO GHED (health), UNESCO UIS (education, R&D), IMF GFS (tax structure, interest), ILO (agriculture jobs), UN WPP (population, ages, life expectancy, urban), SIPRI (military) |
+| 3 | Worldwide Governance Indicators (bulk file WGI_CSV.zip) | https://www.worldbank.org/en/publication/worldwide-governance-indicators | CC BY 4.0 | 2024 values | efficiency and stability | **Yes**: "Worldwide Governance Indicators, World Bank (CC BY 4.0)" |
+| 4 | World Bank country API (income groups) | https://api.worldbank.org/v2/country | CC BY 4.0 | current | income-group defaults | covered by #2 |
+| 5 | IMF World Economic Outlook (DataMapper API) | https://www.imf.org/external/datamapper | IMF copyright and usage terms: free use with attribution; **commercial reuse needs IMF permission** | latest WEO at download time | Taiwan population growth (and Stage 1 budget data) | **Yes**: "IMF" |
+| 6 | IMF Fossil Fuel Subsidies Data: 2023 Update (Black, Liu, Parry, Vernon), via the IMF Climate Change Indicators Dashboard | https://climatedata.imf.org/datasets/d48cfd2124954fb0900cef95f2db2724 | IMF terms (as #5) | 2021–2024 (2024 is an IMF projection) | fuel subsidies (explicit, % of GDP) | **Yes**: "IMF Fossil Fuel Subsidies Data (2023 update)". Check with the IMF before any commercial release |
+| 7 | GHSL GHS-POP R2023A, epoch 2025, 30 arc-seconds, WGS84 (European Commission, Joint Research Centre) | https://jeodpp.jrc.ec.europa.eu/ftp/jrc-opendata/GHSL/GHS_POP_GLOBE_R2023A/ | CC BY 4.0 ("(c) European Union, 1995-2026"; reuse allowed with credit, changes indicated) | 2025 epoch (a projection, published 2023) | province population shares, urban share | **Yes**: "Population grid: GHSL, European Commission JRC (CC BY 4.0), aggregated to provinces" |
+| 8 | Kummu, Kosonen & Masoumzadeh Sayyar: gridded GDP per capita (PPP), Zenodo record 18429133 (newest version; paper in Scientific Data 12:178, 2025) | https://zenodo.org/records/18429133 | CC BY 4.0 | band for 2024 | province GDP shares | **Yes**: "GDP grid: Kummu et al. (CC BY 4.0)" |
+| 9 | OECD Corporate Tax Statistics (combined statutory CIT) and OECD Tax Database (top statutory PIT), SDMX API | https://www.oecd.org/en/data/datasets/corporate-tax-statistics-database.html | CC BY 4.0 | latest up to 2025 | corporate and top income tax | **Yes**: "OECD (CC BY 4.0)" |
+| 10 | Wikipedia, "List of countries by tax rates" (revision 1266266527, 30 Dec 2024) and "Value-added tax" (revision 1270402529, 19 Jan 2025) | https://en.wikipedia.org/w/index.php?title=List_of_countries_by_tax_rates&oldid=1266266527 | CC BY-SA 4.0 | as listed | VAT everywhere; income and corporate tax where OECD has none | **Yes**: "Wikipedia contributors (CC BY-SA 4.0)". We use single numbers (facts), not text |
+| 11 | Hand checks in `game/data/tax-overrides.json` (14 countries): Wikipedia (current revisions, "Taxation in Russia"), PwC Worldwide Tax Summaries (facts only), Kiribati VAT Act 2013 (PacLII), OECD Consumption Tax Trends 2024 | per entry | per entry; PwC text is not openly licensed, so values that rest **only** on PwC are marked `estimated` | checked 3 Dec 2026 | corrected tax rates | Credit the sources named in each entry |
+| 12 | BPS (Statistics Indonesia), mid-2024 province populations, as listed on Wikipedia "Provinces of Indonesia" (revision 1305628751). bps.go.id is blocked from the build environment | https://en.wikipedia.org/w/index.php?title=Provinces_of_Indonesia&oldid=1305628751 | Figures from BPS; Wikipedia table CC BY-SA 4.0 | mid-2024 | Indonesian province populations | **Yes**: "BPS-Statistics Indonesia, via Wikipedia" |
+| 13 | Vatican City State, population page (764 residents, 2023) | https://www.vaticanstate.va/it/stato-governo/note-generali/popolazione.html | Fact from an official site | 2023 | Vatican population (too small for the grid) | Mention the source |
+| 14 | U.S. Energy Information Administration, Europe Brent spot price FOB (daily), via FRED series DCOILBRENTEU | https://fred.stlouisfed.org/series/DCOILBRENTEU | Public domain (U.S. government data) | 31 Dec 2024 | starting oil price | No (good practice: "EIA") |
+| 15 | Leaders: English Wikipedia, "List of state leaders in the 2020s" plus each leader's article | https://en.wikipedia.org/wiki/List_of_state_leaders_in_the_2020s | CC BY-SA 4.0 (facts: names and titles only, no photos) | holders on 1 Jan 2025 | `data/leaders.json` | Wikipedia credit (#10) |
+| 16 | Wars: English Wikipedia article for each war (infobox date and combatants) | per entry in `data/wars.json` | CC BY-SA 4.0 (facts only) | checked 3 Dec 2026 | `data/wars.json` | Wikipedia credit (#10) |
+
+Tools added to the build only (not shipped): geotiff 3.0.5 (MIT) to read the GHSL and Kummu grids.
+
+## 3. Methods
+
+**Province population (2025).** The GHSL grid (43,202 × 21,384 cells, about 1 km) is summed inside each
+admin-1 shape with a scanline fill. Populated cells that fall just outside every shape (coasts, slivers)
+go to the nearest shape within 12 cells. Grid total 8.192 billion: 98.71% inside shapes, 1.24% nearest
+shape, 0.056% unassigned (open sea). Each country's provinces are then scaled to its national figure
+(World Bank 2024 for most), so they add up exactly.
+- Indonesia uses official BPS figures instead (see §4), scaled the same way (×1.0067 to the World Bank total).
+- Shared World Bank figures are split by grid share: Somaliland from Somalia (SOL 4,324,744 / SOM
+  14,684,407) and Northern Cyprus from Cyprus (CYN 358,892 / CYP 999,390).
+- Western Sahara has no World Bank or IMF figure, so it uses the grid sum: 2,856. On this map (Natural
+  Earth admin-1 shapes) Western Sahara is the area east of the berm (about 90,700 km²); the areas
+  administered by Morocco are drawn as part of Morocco's provinces, so their people are counted there.
+  This describes the map's shapes only; the territory's status is disputed.
+- 16 provinces get 0 people, reason stored ("uninhabited, or only a few residents, staff or troops"):
+  Ashmore and Cartier, Macquarie Island, Coral Sea Islands, Heard and McDonald (AUS); Paracel Islands
+  (CHN); Northeast Greenland National Park (DNK); French Southern and Antarctic Lands, Clipperton (FRA);
+  British Indian Ocean Territory, Pitcairn Islands, South Georgia (GBR); Auckland Islands (NZL); US Minor
+  Outlying Islands (USA); three small "Unnamed" island units (MEX, RUS, VEN). Pitcairn really has a few
+  dozen people; the 1 km grid does not record them.
+
+**Province GDP.** Kummu et al. GDP per person (PPP, 2024, 5 arc-minutes) × population gives each
+province's share of national GDP, applied to the World Bank 2024 nominal GDP (so provinces add up
+exactly). `gdpBasis`: `subnational` (the country reports regional GDP; 89 countries in Kummu's metadata),
+`modelled` (Kummu spread national data), `national` (one-province countries), `population` (fewer than
+half the people are covered by the GDP grid; population share used, marked estimated; 26 small islands
+and territories). 15 provinces have `null` GDP because their country has none: Northern Cyprus, Western
+Sahara, North Korea, Somaliland, Vatican City.
+
+**Urban share.** Share of the province's people living in urban clusters on the GHSL grid: cells with at
+least 300 people per km² that together hold at least 5,000 people (similar to the EU/UN "degree of
+urbanisation" urban-cluster rule). 84,410 clusters worldwide.
+
+**Coast.** A province is coastal if its outer border (an edge not shared with another unit) runs along
+the Natural Earth 1:10m coastline for at least 1 km (within 4 km of a coastline point). The Caspian Sea
+counts as coast (it is in that coastline file); other lakes do not. 1,065 coastal provinces.
+
+**Infrastructure (estimated, 1–10).** `1 + 9 × (0.65 × GDP score + 0.35 × urban share)`, rounded, where
+GDP score = (log10(PPP GDP per person) − 3) / 2 clamped to 0–1 (falls back to nominal GDP per person
+when the grid has no value). Every province lists `infrastructure` in `estimated`. Spread:
+1:19, 2:39, 3:145, 4:248, 5:297, 6:394, 7:602, 8:441, 9:252, 10:39.
+
+**Tax rates.** Corporate: OECD combined statutory rate first (129 countries), else the Wikipedia list.
+Top income tax: OECD top statutory rate first (38; a 0% placeholder for Latvia 2025 is skipped, 2024 used),
+else the Wikipedia list. VAT: the "Value-added tax" article's standard rate (revision of 19 January 2025,
+because edits on 8 January 2025 corrected a dozen out-of-date rates that were already in force, e.g.
+India 18%, Angola 14%, Sri Lanka 18%), else the list. Gaps: median of sourced rates in the same World
+Bank income group (marked `estimated`, quality "estimated"). Hand checks (`data/tax-overrides.json`):
+
+| Country | Field | Value | Why |
+|---|---|---|---|
+| Indonesia | VAT | 11 | Effective rate: 12% statutory from 1 Jan 2025 but charged on 11/12 of the price except for luxury goods |
+| Slovakia | VAT | 23 | Raised from 20% on 1 Jan 2025 |
+| Israel | VAT | 18 | Raised from 17% on 1 Jan 2025 |
+| United States | VAT | 0 | No national VAT or sales tax (state/local sales taxes are not national revenue) |
+| Thailand | VAT | 7 | Rate actually charged (law says 10%, cut to 7% by decree) |
+| Guyana | VAT | 14 | VAT article out of date (16%) |
+| Malaysia | VAT | 10 | Sales tax on goods 10% (service tax 8%) |
+| Kyrgyzstan | VAT | 12 | VAT article's 20% has no citation; list gives 12% standard |
+| Kiribati | VAT | 12.5 | Has VAT since 2014; Wikipedia's VAT-free table is wrong |
+| Tajikistan | VAT | 14 (estimated) | Both Wikipedia tables out of date; OECD reports 14% from 2024 |
+| Myanmar | VAT | 5 (estimated) | No VAT; general commercial tax 5% (PwC only) |
+| Russia | top income / corporate | 22 / 25 | 2024 law in force from 1 Jan 2025 |
+| Sudan | corporate | 15 | Rate for most companies (parser had taken the 5% special rate) |
+| Belarus | top income | estimated | Wikipedia's 43.37% included social security, so dropped |
+
+Countries with VAT 0 in the data: Afghanistan, Brunei, Micronesia, Iraq, Kuwait, Libya, Nauru, Qatar,
+Solomon Islands, San Marino, Somalia, São Tomé and Príncipe, Syria, Timor-Leste, Tuvalu, United States,
+Vatican City. Most come from Wikipedia's "VAT-free" table, which says "as of January 2022" and is marked
+"citation needed"; apart from Brunei, Libya and the US (also shown without VAT in PwC's chart) they
+were **not** independently checked. Some of these have other sales taxes (e.g. Iraq on some goods).
+
+**Fuel subsidies.** IMF explicit fossil-fuel subsidies, % of GDP: 2024 value (an IMF projection) plus
+the petroleum part and the 2022 value. Indonesia: 3.41% of GDP in 2024 (petroleum 1.10%; 6.22% in 2022).
+32 countries have none in the IMF file: null with a reason.
+
+## 4. Indonesia check (province population)
+
+Reference: BPS mid-2024, from Wikipedia "Provinces of Indonesia" (revision 1305628751). The game map uses
+the older province borders, so newer provinces are added together: East Kalimantan = East + North
+Kalimantan; Papua = Papua + Central + Highland + South Papua; West Papua = West Papua + Southwest Papua.
+
+**Result: the GHSL method failed the 10% check for 15 of 33 provinces**, so Indonesia now uses the BPS
+figures (`data/province-population.json`), scaled to the World Bank 2024 total (283,487,931; BPS sum
+281,603,900). Likely reasons for the gap: GHSL's 2025 layer is a projection from older census inputs
+(Papua's raw grid sum is 7.26 million against 4.54 million in BPS), and the simplified Natural Earth
+shapes move people across borders in dense areas (the game's Jakarta shape is about 819 km², against
+about 661 km² official). The test in `game/tests/data.test.ts` now guards the BPS table (typos, names);
+it no longer tests the grid method for Indonesia.
+
+| Province | BPS mid-2024 | GHSL method (scaled) | GHSL vs BPS | >10%? | Game now | Game vs BPS | GDP (US$ bn) | GDP per person (US$) |
+|---|---|---|---|---|---|---|---|---|
+| West Java | 50,345,200 | 52,855,888 | +5.0% | no | 50,682,027 | +0.7% | 181.7 | 3,586 |
+| East Java | 41,814,500 | 38,788,167 | -7.2% | no | 42,094,254 | +0.7% | 202.9 | 4,819 |
+| Central Java | 37,892,300 | 32,409,247 | -14.5% | yes | 38,145,813 | +0.7% | 120.6 | 3,161 |
+| North Sumatra | 15,588,500 | 14,606,280 | -6.3% | no | 15,692,793 | +0.7% | 67.2 | 4,283 |
+| Banten | 12,431,400 | 14,253,493 | +14.7% | yes | 12,514,571 | +0.7% | 55.0 | 4,395 |
+| Jakarta | 10,684,900 | 13,106,588 | +22.7% | yes | 10,756,386 | +0.7% | 207.5 | 19,290 |
+| South Sulawesi | 9,463,400 | 9,219,001 | -2.6% | no | 9,526,714 | +0.7% | 46.3 | 4,860 |
+| Lampung | 9,419,600 | 8,622,537 | -8.5% | no | 9,482,620 | +0.7% | 33.9 | 3,574 |
+| South Sumatra | 8,837,300 | 8,126,698 | -8.0% | no | 8,896,425 | +0.7% | 43.1 | 4,841 |
+| Riau | 6,728,100 | 8,647,961 | +28.5% | yes | 6,773,113 | +0.7% | 75.2 | 11,096 |
+| West Sumatra | 5,836,200 | 5,505,411 | -5.7% | no | 5,875,246 | +0.7% | 22.1 | 3,761 |
+| West Kalimantan | 5,695,500 | 5,174,503 | -9.1% | no | 5,733,605 | +0.7% | 15.5 | 2,708 |
+| East Nusa Tenggara | 5,656,000 | 5,738,891 | +1.5% | no | 5,693,841 | +0.7% | 9.6 | 1,681 |
+| West Nusa Tenggara | 5,646,000 | 5,260,902 | -6.8% | no | 5,683,774 | +0.7% | 11.8 | 2,081 |
+| Aceh | 5,554,800 | 4,617,026 | -16.9% | yes | 5,591,964 | +0.7% | 16.3 | 2,914 |
+| East Kalimantan (+ North) | 4,785,700 | 5,411,070 | +13.1% | yes | 4,817,718 | +0.7% | 74.4 | 15,450 |
+| Papua (4 provinces) | 4,542,600 | 7,314,693 | +61.0% | yes | 4,572,992 | +0.7% | 20.9 | 4,561 |
+| Bali | 4,433,300 | 4,888,054 | +10.3% | yes | 4,462,960 | +0.7% | 19.0 | 4,254 |
+| South Kalimantan | 4,273,400 | 4,476,482 | +4.8% | no | 4,301,991 | +0.7% | 16.7 | 3,893 |
+| Yogyakarta | 3,759,500 | 3,725,690 | -0.9% | no | 3,784,652 | +0.7% | 14.7 | 3,885 |
+| Jambi | 3,724,300 | 4,109,900 | +10.4% | yes | 3,749,217 | +0.7% | 20.6 | 5,507 |
+| Central Sulawesi | 3,121,800 | 3,339,223 | +7.0% | no | 3,142,686 | +0.7% | 21.5 | 6,840 |
+| Central Kalimantan | 2,809,700 | 2,686,680 | -4.4% | no | 2,828,498 | +0.7% | 14.2 | 5,031 |
+| Southeast Sulawesi | 2,793,100 | 3,036,455 | +8.7% | no | 2,811,787 | +0.7% | 11.9 | 4,228 |
+| North Sulawesi | 2,701,800 | 2,720,772 | +0.7% | no | 2,719,876 | +0.7% | 12.3 | 4,519 |
+| Riau Islands | 2,183,300 | 2,741,931 | +25.6% | yes | 2,197,907 | +0.7% | 22.7 | 10,331 |
+| Bengkulu | 2,112,200 | 1,965,016 | -7.0% | no | 2,126,331 | +0.7% | 7.3 | 3,422 |
+| Maluku | 1,945,600 | 2,170,758 | +11.6% | yes | 1,958,617 | +0.7% | 3.7 | 1,877 |
+| Bangka Belitung Islands | 1,531,500 | 1,719,101 | +12.2% | yes | 1,541,746 | +0.7% | 7.5 | 4,883 |
+| West Sulawesi | 1,503,200 | 1,767,610 | +17.6% | yes | 1,513,257 | +0.7% | 4.4 | 2,935 |
+| North Maluku | 1,355,600 | 1,708,630 | +26.0% | yes | 1,364,669 | +0.7% | 4.9 | 3,595 |
+| Gorontalo | 1,227,800 | 1,302,600 | +6.1% | no | 1,236,014 | +0.7% | 3.9 | 3,173 |
+| West Papua (+ Southwest) | 1,205,800 | 1,470,673 | +22.0% | yes | 1,213,867 | +0.7% | 6.9 | 5,717 |
+| **Total** | **281,603,900** | **283,487,931** | | **15 of 33** | **283,487,931** | | | |
+
+Indonesia's province GDP is Kummu GDP per person × the BPS population ("subnational" basis). Province GDP
+was **not** checked against BPS regional GDP (GRDP); that would be a good next check.
+
+GHSL was not checked against official figures for any other country, so similar errors (10–60% in
+fast-growing or remote regions) may exist elsewhere. If another country matters, add its official
+table to `data/province-population.json`.
+
+## 5. Leaders (`game/data/leaders.json`)
+
+All 200 entries were checked against "List of state leaders in the 2020s" and each leader's article
+for the office holder on 1 January 2025. Every entry now has `verified: true`, a `source` URL and
+`checked: "2026-12-03"`. All 197 people already in the file were the right office holders (two names were respelled). 32 entries changed:
+- Filled: Tonga (Samiu Vaipulu, Acting Prime Minister on 1 Jan 2025; Aisake Eke from 22 Jan 2025) and
+  San Marino (Captains Regent Francesca Civerchia and Dalibor Riccardi).
+- Names: Libya "Abdul Hamid Dbeibeh"; Niger "Abdourahamane Tiani".
+- Title: Syria "De facto leader (transitional authorities)".
+- Parties corrected: Benin, Bulgaria, Northern Cyprus, Haiti, Iran, Marshall Islands, Nauru, Palau,
+  Tuvalu, Moldova (all "Independent"); Iraq (Furatayn Movement); Kyrgyzstan (Mekenchil); Uzbekistan
+  (UzLiDeP); Yemen (General People's Congress); Botswana (Botswana National Front, in the Umbrella for
+  Democratic Change); Latvia (Unity, New Unity alliance); Costa Rica (Independent, elected for the Social
+  Democratic Progress Party); Colombia (Humane Colombia, Historic Pact); Mauritania (El Insaf); Libya
+  (Libya Future); Mali, Sudan, Guinea ("Independent" instead of "Military"); Gabon, Burkina Faso,
+  Myanmar, Niger (party null instead of "Military").
+- Western Sahara stays unnamed, with a neutral note: Morocco administers most of the territory; the
+  Sahrawi Arab Democratic Republic (Polisario Front, led by Brahim Ghali) claims it and controls the area
+  east of the berm.
+
+## 6. Wars (`game/data/wars.json`)
+
+| War | Sides | Start | Kind per country (game classification) | War-zone provinces |
+|---|---|---|---|---|
+| Russia–Ukraine war | RUS vs UKR (also listed: BLR, PRK) | 2022-02-24 | UKR own_soil; RUS abroad; PRK abroad | UKR: Kharkiv, Luhansk, Donetsk, Zaporizhzhia, Kherson; RUS: Kursk |
+| Israel–Hamas war (Gaza war) | ISR vs PSE (fighting side: Hamas, not the Palestinian Authority) | 2023-10-07 | ISR abroad; PSE own_soil | PSE: Gaza |
+| Sudanese civil war | SDN (internal: SAF vs RSF) | 2023-04-15 | SDN civil | not listed (many states, moving fronts) |
+| Myanmar civil war | MMR (internal: military government vs NUG/PDF and ethnic armed organisations) | 2021-03-25 | MMR civil | not listed (most states and regions) |
+
+Start dates and belligerents come from each article's infobox. The `kind` and war-zone lists are game
+classifications for design §3.11 made from the same sources, not judgements; the Games CEO may change
+them (for example, Israel could be argued as `own_soil` because of rocket and missile fire on its
+territory).
+
+## 7. Gaps and caveats
+
+- **GDP missing** for Northern Cyprus, Western Sahara, North Korea, Somaliland, Vatican City (no World
+  Bank or IMF figure).
+- **Resource rents** end in 2021 in the World Bank series (newest available).
+- **Social contributions** are reported for only 97 countries; R&D spending for 130; tax structure for
+  128–149. The rest are null with reasons; design uses income-group defaults.
+- **Tax rates from Wikipedia** may miss changes that took effect on 1 January 2025 other than the ones
+  fixed above (Wikipedia often lags). 47 top income-tax rates are estimates.
+- **IMF data** (WEO, fuel subsidies) may need IMF permission for a commercial release.
+- **Georgia and Moldova**: World Bank figures exclude the breakaway regions; the game's provinces are
+  scaled to those figures (unchanged from Stage 1).
+- **GHSL** was checked only for Indonesia (see §4).
+- **Ministry starting split**: real shares are provided for health, education, R&D, interest and (from
+  Stage 1) military; other ministries need the designer's income-group defaults.
+- **Nusantara progress** (design placeholder 0.25): not set. Facts found (news reports, not checked
+  against an official page): the 40 phase-1 packages were 74.87% done on 15 Feb 2024 and 91.4% on
+  20 Aug 2024, when all 108 packages were 50.4% done (Public Works Minister Basuki Hadimuljono, reported
+  by Antara and VOI); about 92–93% for phase 1 in late 2024 (undated reports). These are phase-1
+  figures, not progress on the whole city, so turning them into the game's single number is a design call.
+- Licences that need care: Wikipedia is CC BY-SA 4.0 (we take single facts, credit it); IMF terms for
+  commercial use; SIPRI (Stage 1) likewise.
+
+## 8. Estimated values (count)
+
+| What | Estimated |
+|---|---|
+| Province infrastructure | 2,476 (all) |
+| Province GDP (population share) | 26 |
+| Province population | 0 |
+| VAT | 13 (11 income-group medians + Tajikistan + Myanmar) |
+| Top income tax | 47 (income-group medians; Belarus after dropping a wrong value) |
+| Corporate tax | 5 (income-group medians) |
+| Fuel subsidies | 0 (32 null) |
+| Country indicators | 0 (all real or null with a reason) |

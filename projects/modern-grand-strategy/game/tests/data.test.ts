@@ -70,7 +70,9 @@ describe('countries', () => {
           expect(typeof v).toBe('number');
           expect(v, `${c.id} ${key}`).toBeGreaterThan(0);
           expect(c.dataYears[key]).toBeGreaterThanOrEqual(2015);
-          expect(c.dataYears[key]).toBeLessThanOrEqual(2024);
+          // A GHSL grid sum (used only where no official figure exists, e.g. Western Sahara) is the
+          // grid's 2025 epoch, a projection published in 2023.
+          expect(c.dataYears[key], `${c.id} ${key}`).toBeLessThanOrEqual(c.dataSources[key] === 'GHSL' ? 2025 : 2024);
         }
       }
     }
@@ -246,7 +248,8 @@ describe('province population, GDP and attributes', () => {
       expect(Math.abs(sum - c.economy.gdpUsd) / c.economy.gdpUsd, c.id).toBeLessThan(1e-6);
       for (const p of ps) {
         expect(p.gdpUsd!, `${c.id} ${p.name}`).toBeGreaterThanOrEqual(0);
-        expect(['subnational', 'modelled', 'population']).toContain(p.gdpBasis);
+        expect(['subnational', 'modelled', 'population', 'national']).toContain(p.gdpBasis);
+        if (ps.length === 1) expect(p.gdpBasis).toBe('national');
         if (p.gdpBasis === 'population') expect(p.estimated).toContain('gdpUsd');
       }
     }

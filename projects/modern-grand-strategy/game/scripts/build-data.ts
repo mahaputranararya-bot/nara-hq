@@ -1045,7 +1045,7 @@ async function main() {
   // Official province populations that replace the grid shares for a whole country.
   const officialPop: Record<string, any> = await readJson(path.join(ROOT, 'data', 'province-population.json'));
   const provStats = {
-    gdpBasis: { subnational: 0, modelled: 0, population: 0, none: 0 },
+    gdpBasis: { subnational: 0, modelled: 0, population: 0, national: 0, none: 0 },
     populationBasis: { grid: 0, official: 0, area: 0, national: 0 },
     zeroPop: [] as string[],
     coastal: 0,
@@ -1099,8 +1099,9 @@ async function main() {
       }
       // GDP basis.
       const iso = (admin0ByNe.get(p.entity)?.ISO_A3 as string) ?? c.id;
-      let basis: 'subnational' | 'modelled' | 'population';
-      if (popG[k] > 0.5 * provGhsl[i] && countryPpp > 0) basis = kummuSubnational.has(iso) || kummuSubnational.has(c.id) ? 'subnational' : 'modelled';
+      let basis: 'subnational' | 'modelled' | 'population' | 'national';
+      if (ids.length === 1) basis = 'national';
+      else if (popG[k] > 0.5 * provGhsl[i] && countryPpp > 0) basis = kummuSubnational.has(iso) || kummuSubnational.has(c.id) ? 'subnational' : 'modelled';
       else basis = 'population';
       if (gdp === null) {
         props.gdpUsd = null;
@@ -1188,7 +1189,7 @@ async function main() {
           .filter(([k]) => !k.startsWith('_'))
           .map(([k, v]: [string, any]) => [k, { date: v.date, source: v.source, url: v.url, licence: v.licence, why: v.why }]),
       ),
-      gdpUsd: "Province share of national GDP from Kummu et al. GDP per person (PPP, 2024) x population (GHSL, or the official figures where populationBasis is 'official'), applied to the World Bank nominal GDP. gdpBasis: 'subnational' = the country reports regional GDP; 'modelled' = Kummu downscaled national data; 'population' = no GDP grid data, population share used (estimated).",
+      gdpUsd: "Province share of national GDP from Kummu et al. GDP per person (PPP, 2024) x population (GHSL, or the official figures where populationBasis is 'official'), applied to the World Bank nominal GDP. gdpBasis: 'subnational' = the country reports regional GDP; 'modelled' = Kummu downscaled national data; 'population' = no GDP grid data, population share used (estimated); 'national' = the country is a single province.",
       urbanShare: 'Share of people living in urban clusters on the GHSL grid (cells with at least 300 people per km2 that together hold at least 5,000 people).',
       coastal: 'Outer border runs along the Natural Earth 1:10m coastline for at least 1 km (Caspian Sea counts; other lakes do not).',
       infrastructure: 'ESTIMATED 1-10 score: 1 + 9 x (0.65 x GDP-per-person score + 0.35 x urban share); GDP score = (log10(PPP GDP per person) - 3) / 2, clamped to 0-1.',

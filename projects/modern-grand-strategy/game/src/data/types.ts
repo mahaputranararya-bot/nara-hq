@@ -175,7 +175,7 @@ export interface ProvinceProps {
   /** 'grid' = GHSL shares, 'official' = official province figures, 'area' = spread by area (estimated), 'national' = one-province country. */
   populationBasis?: 'grid' | 'official' | 'area' | 'national';
   gdpUsd?: number | null;
-  gdpBasis?: 'subnational' | 'modelled' | 'population';
+  gdpBasis?: 'subnational' | 'modelled' | 'population' | 'national';
   /** 0–1, people living in urban clusters. */
   urbanShare?: number;
   /** Has a sea (or Caspian) coast; ports need this. */

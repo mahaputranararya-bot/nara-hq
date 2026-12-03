@@ -1,5 +1,5 @@
 {
-  "builtAt": "2026-12-03T09:54:02.185Z",
+  "builtAt": "2026-12-03T09:57:31.825Z",
   "startDate": "2025-01-01",
   "counts": {
     "countries": 200,
@@ -21,7 +21,7 @@
     "VAT gdpUsd"
   ],
   "provinceData": {
-    "population": "GHSL GHS-POP 2025 grid summed inside each province, scaled so each country adds up to its national figure (World Bank 2024 for most). populationBasis: 'grid' = GHSL shares; 'official' = official province figures from data/province-population.json, scaled the same way; 'area' = tiny islands below the grid's resolution, spread by area (estimated).",
+    "population": "GHSL GHS-POP 2025 grid summed inside each province, scaled so each country adds up to its national figure (World Bank 2024 for most). populationBasis: 'grid' = GHSL shares; 'official' = official province figures from data/province-population.json, scaled the same way; 'area' = tiny islands below the grid's resolution, spread by area (estimated); 'national' = the country is a single province.",
     "populationOfficial": {
       "IDN": {
         "date": "mid-2024",
@@ -31,21 +31,23 @@
         "why": "The GHSL 2025 grid, summed inside the game's province shapes, was more than 10% off the BPS figures for 15 of 33 provinces (largest gaps: Papua +61.0%, Riau +28.5%, North Maluku +26.0%, Riau Islands +25.6%, Jakarta +22.7%). Likely reasons: GHSL's 2025 layer is a projection from older census inputs, and the simplified Natural Earth shapes move people across borders in dense areas such as Jakarta."
       }
     },
-    "gdpUsd": "Province share of national GDP from Kummu et al. GDP per person (PPP, 2024) x population (GHSL, or the official figures where populationBasis is 'official'), applied to the World Bank nominal GDP. gdpBasis: 'subnational' = the country reports regional GDP; 'modelled' = Kummu downscaled national data; 'population' = no GDP grid data, population share used (estimated).",
+    "gdpUsd": "Province share of national GDP from Kummu et al. GDP per person (PPP, 2024) x population (GHSL, or the official figures where populationBasis is 'official'), applied to the World Bank nominal GDP. gdpBasis: 'subnational' = the country reports regional GDP; 'modelled' = Kummu downscaled national data; 'population' = no GDP grid data, population share used (estimated); 'national' = the country is a single province.",
     "urbanShare": "Share of people living in urban clusters on the GHSL grid (cells with at least 300 people per km2 that together hold at least 5,000 people).",
     "coastal": "Outer border runs along the Natural Earth 1:10m coastline for at least 1 km (Caspian Sea counts; other lakes do not).",
     "infrastructure": "ESTIMATED 1-10 score: 1 + 9 x (0.65 x GDP-per-person score + 0.35 x urban share); GDP score = (log10(PPP GDP per person) - 3) / 2, clamped to 0-1.",
     "counts": {
       "gdpBasis": {
         "subnational": 1551,
-        "modelled": 883,
-        "population": 27,
+        "modelled": 858,
+        "population": 26,
+        "national": 26,
         "none": 15
       },
       "populationBasis": {
-        "grid": 2442,
+        "grid": 2413,
         "official": 33,
-        "area": 1
+        "area": 0,
+        "national": 30
       },
       "zeroPop": [
         "AUS:Ashmore and Cartier Islands",
@@ -128,9 +130,24 @@
       "licence": "CC BY 4.0"
     },
     {
-      "name": "Wikipedia: \"List of countries by tax rates\" and \"Value-added tax\" (revisions in place on 1 January 2025)",
+      "name": "Wikipedia: \"List of countries by tax rates\" (revision of 2024-12-30) and \"Value-added tax\" (revision of 2025-01-19)",
       "url": "https://en.wikipedia.org/w/index.php?title=List_of_countries_by_tax_rates&oldid=1266266527",
       "licence": "CC BY-SA 4.0"
+    },
+    {
+      "name": "Hand-checked tax rates (data/tax-overrides.json): Wikipedia, PwC Worldwide Tax Summaries (facts only; PwC text is not openly licensed, such values are marked estimated unless an open source agrees), Kiribati VAT Act 2013 (PacLII), OECD",
+      "url": "game/data/tax-overrides.json",
+      "licence": "Per entry"
+    },
+    {
+      "name": "BPS (Statistics Indonesia) mid-2024 province populations, via Wikipedia \"Provinces of Indonesia\"",
+      "url": "https://en.wikipedia.org/w/index.php?title=Provinces_of_Indonesia&oldid=1305628751",
+      "licence": "Figures from BPS; Wikipedia table CC BY-SA 4.0"
+    },
+    {
+      "name": "U.S. Energy Information Administration, Brent spot price (via FRED, series DCOILBRENTEU)",
+      "url": "https://fred.stlouisfed.org/series/DCOILBRENTEU",
+      "licence": "Public domain (U.S. government); credit EIA"
     },
     {
       "name": "Leaders (checked against Wikipedia), blocs, territory rules and wars at the start",
