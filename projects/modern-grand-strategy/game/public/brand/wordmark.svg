@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 304 48" width="304" height="48" role="img" aria-label="DAULAT">
+  <!-- Daulat brand mark. Original artwork drawn in code (no fonts or images from other games). -->
+  <defs>
+    <linearGradient id="w-ivory" x1="0" y1="0" x2="0" y2="48" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#f7f1e3"/>
+      <stop offset="1" stop-color="#d9cdb2"/>
+    </linearGradient>
+    <linearGradient id="w-gold" x1="0" y1="29" x2="0" y2="41" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#f7e2a8"/>
+      <stop offset="1" stop-color="#c9973e"/>
+    </linearGradient>
+  </defs>
+  <g fill="none" stroke="url(#w-ivory)" stroke-width="8" stroke-linejoin="miter" stroke-linecap="butt"><path d="M4 4H16A20 20 0 0 1 16 44H4Z"/><path transform="translate(112 0)" d="M4 0V28A16 16 0 0 0 36 28V0"/><path transform="translate(168 0)" d="M4 0V44H32"/><path transform="translate(266 0)" d="M0 4H38M19 4V48"/></g>
+  <g fill="url(#w-ivory)"><path transform="translate(56 0)" d="M0 48L15 0H25L40 48H31.6L20 11.5L8.4 48Z"/><path transform="translate(212 0)" d="M0 48L15 0H25L40 48H31.6L20 11.5L8.4 48Z"/></g>
+  <g fill="url(#w-gold)"><path transform="translate(56 0)" d="M20 29.5L24.5 35L20 40.5L15.5 35Z"/><path transform="translate(212 0)" d="M20 29.5L24.5 35L20 40.5L15.5 35Z"/></g>
+</svg>
