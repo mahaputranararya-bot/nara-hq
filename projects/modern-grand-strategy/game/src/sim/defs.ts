@@ -245,7 +245,7 @@ export interface Rules {
 }
 
 interface MinistriesFile {
-  ministries: Omit<MinistryDef, 'lines'> & { lines: Omit<LineDef, 'ministry'>[] }[];
+  ministries: (Omit<MinistryDef, 'lines'> & { lines: Omit<LineDef, 'ministry'>[] })[];
   lineRules: { minLeftForOtherLines: number; autopilotMinShareOfStart: number };
 }
 

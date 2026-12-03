@@ -1,7 +1,7 @@
 // Loads the processed data files and links them together.
 
 import type { Topology, GeometryCollection } from 'topojson-specification';
-import type { Bloc, CountriesFile, CountryData, MetaFile, ProvinceProps } from './types';
+import type { Bloc, CountriesFile, CountryData, MetaFile, ProvinceProps, War, WorldStart } from './types';
 
 export interface WorldData {
   topology: Topology;
@@ -11,6 +11,10 @@ export interface WorldData {
   blocs: Bloc[];
   blocById: Map<string, Bloc>;
   meta: MetaFile;
+  /** Wars going on at the start (Stage 2). */
+  wars: War[];
+  /** World figures at the start (oil price). */
+  start?: WorldStart;
 }
 
 export function linkWorld(topology: Topology, countriesFile: CountriesFile, meta: MetaFile): WorldData {
@@ -25,6 +29,8 @@ export function linkWorld(topology: Topology, countriesFile: CountriesFile, meta
     blocs: countriesFile.blocs,
     blocById: new Map(countriesFile.blocs.map((b) => [b.id, b])),
     meta,
+    wars: countriesFile.wars ?? [],
+    start: countriesFile.world,
   };
 }
 

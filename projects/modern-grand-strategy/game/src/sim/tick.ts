@@ -1,10 +1,13 @@
 // One simulation step = one game day.
 //
-// Stage 1 only moves the calendar forward. Later stages add systems here, in a fixed order
-// (economy -> politics -> diplomacy -> military -> AI), each one getting the same seeded RNG,
-// so a game with the same seed and the same player orders always plays out the same way.
+// Fixed order each day: player orders -> random stream -> project build progress -> (on the 1st)
+// the monthly economy and politics update. Every system uses the seeded RNG (or a stream derived
+// from the seed), so a game with the same seed and the same orders always plays out the same way.
 
 import { dayToDate, type GameDate } from './calendar';
+import { stepMonth, type MonthHooks } from './economy/month';
+import { projectsDaily } from './economy/projects';
+import { applyOrders } from './orders';
 import { nextU32 } from './rng';
 import type { GameState } from './state';
 
@@ -15,12 +18,16 @@ export interface TickResult {
 }
 
 /** Advances the state by one day. Mutates `state` in place and returns what happened. */
-export function tick(state: GameState): TickResult {
+export function tick(state: GameState, hooks?: MonthHooks): TickResult {
+  applyOrders(state);
   state.day += 1;
   const date = dayToDate(state.day);
   // Advance the random stream once per day so later systems stay in step across saves.
   nextU32(state.rng);
-  return { date, newMonth: date.day === 1, newYear: date.day === 1 && date.month === 1 };
+  projectsDaily(state);
+  const newMonth = date.day === 1;
+  if (newMonth) stepMonth(state, date.year, date.month, hooks);
+  return { date, newMonth, newYear: newMonth && date.month === 1 };
 }
 
 /** Runs `days` ticks and returns the last result (or null if days is 0). */

@@ -15,16 +15,36 @@ deficits at half speed, bad news counts double.
 - ✅ Real data (commit a8c4bc6, tests passed then): province population/GDP, tax rates, WGI, fuel
   subsidies, wars.json, all 200 leaders verified. Details: data-notes.md.
 - ✅ Faster zoom (Nara's feedback).
-- 🟡 Economy engine (games-ceo): STOPPED mid-work. data/ministries.json, projects.json, economy-rules.json
-  exist; src/sim/ changes are partial and UNTESTED. Next: finish state.ts + setup, economy/ and
-  politics/ modules, orders queue, tests (design §3.14, §3.15).
+- ✅ Economy engine (games-ceo, finished 3 Dec 2026; simulation only, no UI yet). Files in game/src/sim:
+  orders.ts (set tax / budget line / entitlement / autopilot, start/cancel project; applied at the start
+  of each tick, rejected orders become events with the reason), scenario.ts (real data -> engine input;
+  main.ts now uses it), economy/setup.ts, budget.ts, month.ts, projects.ts, autopilot.ts,
+  politics/approval.ts. Covers: 3 taxes with Laffer curve + automatic income; 13 ministries / 38 lines
+  with indicators, delays, efficiency, oil price; growth, inflation, unemployment, debt + interest;
+  provinces (national GDP = sum of provinces, every month); projects (daily progress, Nusantara starts
+  at 50%); the 4 wars (economy only); autopilot (war countries half speed, defence never cut);
+  group approval + stability with "why" term lists. Dev report: `npx tsx scripts/sim-report.ts <seed>`.
+  - Tests: 70 pass (4 files; new tests/economy.test.ts has 12). tsc and build pass.
+  - 10 years, all 200 countries, seeds 1–3: calendar-year growth always within −3.2…+7.3%; sums add up;
+    no NaN; all ranges OK; same seed + same orders = identical state. Debt at the end: −181% (Kuwait,
+    big surpluses pile up as savings) to 166% (Bahrain, started at 134%). Debt rule passes for every
+    country starting below 90% except a documented exception: starting deficit above 15% GDP
+    (Kiribati, Ukraine) — Ukraine actually stays inside the limits (90% -> 140%); Kiribati reaches ~144%
+    with +20.7 pts in year 1.
+  - Indonesia worked example (§3.15) reproduced within tolerance (revenue 17.34, deficit 1.74%, debt
+    562.3, inflation 3.85%, workers 47.5, approval 48.2, stability 46.9).
+  - Open questions: (1) Kiribati data clash: IMF revenue 76.1% and spending 98.1% (22% gap) but IMF
+    balance −14.1% — data side should check; (2) approval after 10 years on autopilot ranges 21–66
+    (oil exporters and big-deficit cutters fall below 35), so design target §3.14 #6 "neutral start
+    keeps 35–65" is not met for all and is not tested yet — game-designer to tune; (3) projects.json
+    still says Nusantara 25% (placeholder); the engine uses 50% from economy-rules.json.
 - 🟡 Stage 3 events (game-designer): STOPPED; events.md / game/data/events/ may be partial or missing.
 - 🟡 Logo + title screen (games-ceo): STOPPED near the end (public/brand/, src/ui/brand.ts, loading.ts,
   menuFx.ts, menu.ts). Next: Playwright screenshots 06/07, finish the rename to Daulat in README/index.html.
-- ⏭ Then: Stage 2 UI (budget, taxes, economy charts, province projects, monthly report, map modes,
+- ⏭ Then: Stage 2 UI (engine is ready; UI reads state, sends orders via queueOrder) (budget, taxes, economy charts, province projects, monthly report, map modes,
   save/load), game-tester pass, report to Nara.
 - Play page for Nara (Stage 1 + faster zoom): https://claude.ai/artifact/JLRcvxLySsWjoszQLEwCCD
-- ⚠ Tests/build were NOT re-run after the stop; run `npm test` and `npm run build` first when resuming.
+- Tests/build re-run 3 Dec 2026 after the engine was finished: all pass.
 
 ## Where we are
 **Stage 1 (world map): built and tested — waiting for Nara to look at it and answer the questions below.**

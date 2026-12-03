@@ -4,7 +4,7 @@ import './ui/styles.css';
 import { loadWorld, type WorldData } from './data/world';
 import { buildProvinceShapes } from './map/geometry';
 import { MapView } from './map/MapView';
-import { clockStep, createClock, createInitialState, dayToDate, formatDate, tick, type ClockState, type GameState, type Speed } from './sim';
+import { buildScenario, clockStep, createClock, createInitialState, dayToDate, formatDate, tick, type ClockState, type GameState, type Speed } from './sim';
 import { CountryPicker } from './ui/picker';
 import { GameUi } from './ui/game';
 import { showError, showLoading, showMenu } from './ui/menu';
@@ -79,10 +79,7 @@ function startGame(countryId: string) {
   document.body.dataset.screen = 'game';
   app.picker = null;
   app.game = createInitialState(
-    {
-      countries: world.countries,
-      provinces: world.provinces.map((p) => ({ owner: p.owner, controller: p.controller })),
-    },
+    buildScenario({ countries: world.countries, provinces: world.provinces, wars: world.wars, world: world.start }),
     Date.now() >>> 0,
     countryId,
   );

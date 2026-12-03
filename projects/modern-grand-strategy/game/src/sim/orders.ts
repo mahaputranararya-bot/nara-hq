@@ -1,0 +1,91 @@
+// Player (and later AI) orders. The UI never changes the state directly: it queues orders with
+// queueOrder(), and tick() applies them at the start of the next day, in the order they came.
+// Money effects follow at the next monthly update (design §3.9.4).
+
+import { LINE_BY_ID, RULES, TAX_NAMES, type TaxId } from './defs';
+import { cancelProject, canStartProject, startProject } from './economy/projects';
+import type { GameState } from './state';
+import { clamp } from './util';
+
+export type Order =
+  | { kind: 'set_tax'; country: string; tax: TaxId; rate: number }
+  /** Discretionary line: share of GDP in %. */
+  | { kind: 'set_line'; country: string; line: string; share: number }
+  /** Entitlement line: pension/benefit level 0.5–1.5, or fuel subsidy share 0–0.6. */
+  | { kind: 'set_entitlement'; country: string; line: string; setting: number }
+  | { kind: 'start_project'; country: string; type: string; province: number }
+  | { kind: 'cancel_project'; country: string; projectId: number }
+  | { kind: 'set_autopilot'; country: string; on: boolean };
+
+export function queueOrder(state: GameState, order: Order): void {
+  state.orders.push(order);
+}
+
+/** Discretionary slider range (design §3.9): 0 … max(3 × start, start + 1) % GDP. */
+export function lineMaxShare(share0: number): number {
+  return Math.max(3 * share0, share0 + 1);
+}
+
+function reject(state: GameState, country: string, text: string): void {
+  pushEvent(state, { day: state.day, country, kind: 'order_rejected', text });
+}
+
+export function pushEvent(state: GameState, e: GameState['events'][number]): void {
+  state.events.push(e);
+  const max = RULES.coderAdditions.eventsMax;
+  if (state.events.length > max) state.events.splice(0, state.events.length - max);
+}
+
+/** Applies one order. Returns null when applied, or the reason it was rejected. */
+export function applyOrder(state: GameState, o: Order): string | null {
+  const c = state.countries[o.country];
+  const econ = c?.econ;
+  if (!c || !econ) return `${o.country}: no simulated economy`;
+  switch (o.kind) {
+    case 'set_tax': {
+      const r = RULES.economy.taxes[o.tax];
+      if (!r || !Number.isFinite(o.rate)) return 'Unknown tax or bad rate';
+      econ.taxes[o.tax].rate = clamp(o.rate, r.min, r.max);
+      return null;
+    }
+    case 'set_line': {
+      const line = econ.lines[o.line];
+      if (!line || LINE_BY_ID[o.line]?.kind !== 'discretionary' || !Number.isFinite(o.share)) return 'Not a discretionary budget line';
+      line.share = line.setting = clamp(o.share, 0, lineMaxShare(line.share0));
+      return null;
+    }
+    case 'set_entitlement': {
+      const line = econ.lines[o.line];
+      const def = LINE_BY_ID[o.line];
+      if (!line || def?.kind !== 'entitlement' || !def.setting || !Number.isFinite(o.setting)) return 'Not an entitlement line';
+      line.setting = clamp(o.setting, def.setting.min, def.setting.max);
+      return null;
+    }
+    case 'start_project': {
+      const why = canStartProject(state, o.country, o.type, o.province);
+      if (why) return why;
+      startProject(state, o.country, o.type, o.province);
+      return null;
+    }
+    case 'cancel_project': {
+      const p = state.projects.find((x) => x.id === o.projectId);
+      if (!p || p.country !== o.country || p.status === 'cancelled') return 'No such project';
+      cancelProject(state, p);
+      return null;
+    }
+    case 'set_autopilot':
+      c.autopilot = o.on;
+      return null;
+  }
+}
+
+/** Applies and clears the queue. Rejected orders become events with the reason. */
+export function applyOrders(state: GameState): void {
+  if (state.orders.length === 0) return;
+  const orders = state.orders;
+  state.orders = [];
+  for (const o of orders) {
+    const why = applyOrder(state, o);
+    if (why) reject(state, o.country, `${o.kind === 'set_tax' ? TAX_NAMES[o.tax] : o.kind}: ${why}`);
+  }
+}
