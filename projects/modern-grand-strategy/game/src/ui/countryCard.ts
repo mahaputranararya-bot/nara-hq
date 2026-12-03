@@ -18,8 +18,34 @@ function yearOf(c: CountryData, key: keyof Economy): string | undefined {
   return y ? `${y}${s ? ` · ${s}` : ''}` : undefined;
 }
 
-export function countryCardHtml(c: CountryData, world: WorldData, opts: { compact?: boolean } = {}): string {
-  const e = c.economy;
+/** Current numbers from the running game (replace the 2025 start data in the card). */
+export interface LiveCountryNumbers {
+  /** e.g. "1 Jan 2030" */
+  date: string;
+  population: number;
+  gdpUsd: number;
+  growthPct: number;
+  inflationPct: number;
+  unemploymentPct: number;
+  debtPctGdp: number;
+}
+
+export function countryCardHtml(c: CountryData, world: WorldData, opts: { compact?: boolean; live?: LiveCountryNumbers } = {}): string {
+  const lv = opts.live;
+  const e = lv
+    ? {
+        ...c.economy,
+        population: lv.population,
+        gdpUsd: lv.gdpUsd,
+        gdpPerCapitaUsd: lv.population > 0 ? lv.gdpUsd / lv.population : null,
+        gdpGrowthPct: lv.growthPct,
+        inflationPct: lv.inflationPct,
+        unemploymentPct: lv.unemploymentPct,
+        govDebtPctGdp: lv.debtPctGdp,
+      }
+    : c.economy;
+  const nowSub = lv ? `now · ${lv.date}` : undefined;
+  const src = (key: keyof Economy) => nowSub ?? yearOf(c, key);
   const L = c.leader;
   const leaderName = L.name ? escapeHtml(L.name) : '<span class="muted">Not filled in yet</span>';
   const blocs = c.blocs
@@ -47,13 +73,13 @@ export function countryCardHtml(c: CountryData, world: WorldData, opts: { compac
       <div class="tag-unverified" title="Leader data was compiled by the team and has not been checked against official sources yet.">unverified</div>
     </div>
     <div class="stats">
-      ${stat('Population', formatPopulation(e.population), popReason ? 'see note' : yearOf(c, 'population'), popReason)}
-      ${stat('GDP', formatUsd(e.gdpUsd), gdpReason ? 'see note' : yearOf(c, 'gdpUsd'), gdpReason)}
-      ${stat('GDP per person', e.gdpPerCapitaUsd === null ? 'No data' : formatUsd(e.gdpPerCapitaUsd), yearOf(c, 'gdpPerCapitaUsd'))}
-      ${stat('Growth', formatPct(e.gdpGrowthPct), yearOf(c, 'gdpGrowthPct'))}
-      ${opts.compact ? '' : stat('Inflation', formatPct(e.inflationPct), yearOf(c, 'inflationPct'))}
-      ${opts.compact ? '' : stat('Unemployment', formatPct(e.unemploymentPct), yearOf(c, 'unemploymentPct'))}
-      ${opts.compact ? '' : stat('Gov. debt', e.govDebtPctGdp === null ? 'No data' : `${Math.round(e.govDebtPctGdp)}% of GDP`, yearOf(c, 'govDebtPctGdp'))}
+      ${stat('Population', formatPopulation(e.population), popReason && !lv ? 'see note' : src('population'), popReason)}
+      ${stat('GDP', formatUsd(e.gdpUsd), gdpReason && !lv ? 'see note' : src('gdpUsd'), gdpReason)}
+      ${stat('GDP per person', e.gdpPerCapitaUsd === null ? 'No data' : formatUsd(e.gdpPerCapitaUsd), src('gdpPerCapitaUsd'))}
+      ${stat('Growth', formatPct(e.gdpGrowthPct), src('gdpGrowthPct'))}
+      ${opts.compact ? '' : stat('Inflation', formatPct(e.inflationPct), src('inflationPct'))}
+      ${opts.compact ? '' : stat('Unemployment', formatPct(e.unemploymentPct), src('unemploymentPct'))}
+      ${opts.compact ? '' : stat('Gov. debt', e.govDebtPctGdp === null ? 'No data' : `${Math.round(e.govDebtPctGdp)}% of GDP`, src('govDebtPctGdp'))}
       ${opts.compact ? '' : stat('Military spending', e.militarySpendPctGdp === null ? 'No data' : `${e.militarySpendPctGdp.toFixed(1)}% of GDP`, yearOf(c, 'militarySpendPctGdp'))}
       ${opts.compact ? '' : stat('Armed forces', e.armedForces === null ? 'No data' : formatInt(e.armedForces), yearOf(c, 'armedForces'))}
     </div>

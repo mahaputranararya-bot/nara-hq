@@ -19,7 +19,7 @@ import {
   type IndicatorId,
   type TaxId,
 } from '../sim';
-import { budgetPreview, isCancelQueued, lineEffect, lineRange, orderCancelProject, pendingLine, pendingLineShare, pendingTax, sendOrder } from './actions';
+import { budgetPreview, isCancelQueued, lineEffect, lineRange, orderCancelProject, pendingAutopilot, pendingLine, pendingLineShare, pendingTax, sendOrder } from './actions';
 import { decimalsFor, lineChartSvg, type Series } from './charts';
 import { escapeHtml, formatUsdShort } from './format';
 import { money } from './report';
@@ -120,6 +120,8 @@ export class BudgetPanel implements SidePanel {
       <div class="sp-head"><div class="panel-title">Budget</div>
         <div class="panel-sub">Spending as a share of GDP. Changes start at the next monthly update.</div></div>
       <div class="totals" data-totals></div>
+      <label class="check ap-toggle" title="Every ${RULES.economy.autopilot.everyMonths} months the finance ministry trims spending (and raises VAT if it must) to steer the deficit towards its target. Your own changes still work.">
+        <input type="checkbox" data-autopilot /> <span>Autopilot: let the finance ministry steer the deficit <span class="muted" data-ap-note></span></span></label>
       <div class="warn hidden" data-warn>Interest is eating your budget (above 25% of revenue).</div>
       <div class="ministries">
         ${MINISTRIES.map(
@@ -132,6 +134,10 @@ export class BudgetPanel implements SidePanel {
         <div class="min min-fixed"><div class="min-row"><span class="min-name">Debt interest <span class="tag">automatic</span></span><span class="min-val" data-interest></span></div>
           <div class="min-desc">Paid on the national debt; it cannot be cut. It grows when deficits add to the debt.</div></div>
       </div>`;
+    host.querySelector<HTMLInputElement>('[data-autopilot]')!.addEventListener('change', (ev) => {
+      sendOrder(state, { kind: 'set_autopilot', country, on: (ev.target as HTMLInputElement).checked });
+      this.update();
+    });
     host.querySelectorAll<HTMLElement>('.bl').forEach((row) => {
       const id = row.dataset.line!;
       const slider = row.querySelector<HTMLInputElement>('[data-slider]')!;
@@ -152,11 +158,15 @@ export class BudgetPanel implements SidePanel {
     const b = budgetPreview(state, country);
     const toPct = (m: number) => (m * 1200) / e.gdp;
     host.querySelector('[data-totals]')!.innerHTML = `
-      <div class="tot"><div class="stat-label">Revenue</div><div class="tot-v">${pct(toPct(b.revenue))}</div><div class="stat-sub">${formatUsdShort(b.revenue)} a month</div></div>
-      <div class="tot"><div class="stat-label">Spending</div><div class="tot-v">${pct(toPct(b.spending))}</div><div class="stat-sub">${formatUsdShort(b.spending)} a month</div></div>
-      <div class="tot"><div class="stat-label">${b.deficit >= 0 ? 'Deficit' : 'Surplus'}</div><div class="tot-v ${b.deficitPct > 3 ? 'bad' : b.deficitPct <= 0 ? 'good' : ''}">${pct(Math.abs(b.deficitPct))}</div><div class="stat-sub">${formatUsdShort(Math.abs(b.deficit))} a month</div></div>
+      <div class="tot"><div class="stat-label">Revenue</div><div class="tot-v">${pct(toPct(b.revenue))}</div><div class="stat-sub" title="${formatUsdShort(b.revenue)} a month">${formatUsdShort(b.revenue)}/mo</div></div>
+      <div class="tot"><div class="stat-label">Spending</div><div class="tot-v">${pct(toPct(b.spending))}</div><div class="stat-sub" title="${formatUsdShort(b.spending)} a month">${formatUsdShort(b.spending)}/mo</div></div>
+      <div class="tot"><div class="stat-label">${b.deficit >= 0 ? 'Deficit' : 'Surplus'}</div><div class="tot-v ${b.deficitPct > 3 ? 'bad' : b.deficitPct <= 0 ? 'good' : ''}">${pct(Math.abs(b.deficitPct))}</div><div class="stat-sub" title="${formatUsdShort(Math.abs(b.deficit))} a month">${formatUsdShort(Math.abs(b.deficit))}/mo</div></div>
       <div class="tot"><div class="stat-label" title="Debt in 12 months if nothing changes">Debt in 1 yr</div><div class="tot-v">${pct(b.debtIn12, 0)}</div><div class="stat-sub">now ${pct(e.debtRatio, 0)}</div></div>`;
     host.querySelector('[data-warn]')!.classList.toggle('hidden', b.interestShareOfRevenue <= 0.25);
+    const ap = pendingAutopilot(state, country);
+    host.querySelector<HTMLInputElement>('[data-autopilot]')!.checked = ap;
+    host.querySelector('[data-ap-note]')!.textContent =
+      ap !== state.countries[country].autopilot ? '(starts tomorrow)' : ap && e.autopilotTarget > 0 ? `(target ${e.autopilotTarget.toFixed(1)}% of GDP)` : '';
     for (const m of MINISTRIES) {
       let s = 0;
       for (const l of m.lines) if (e.lines[l.id]) s += pendingLineShare(state, country, l.id);

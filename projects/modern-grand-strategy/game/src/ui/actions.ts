@@ -57,6 +57,15 @@ export function isCancelQueued(state: GameState, country: string, projectId: num
 
 // ---------------------------------------------------------------- pending values
 
+/** Autopilot on/off for this country, including a waiting order. */
+export function pendingAutopilot(state: GameState, country: string): boolean {
+  for (let i = state.orders.length - 1; i >= 0; i--) {
+    const o = state.orders[i];
+    if (o.kind === 'set_autopilot' && o.country === country) return o.on;
+  }
+  return state.countries[country].autopilot;
+}
+
 export function pendingTax(state: GameState, country: string, tax: TaxId): number {
   for (let i = state.orders.length - 1; i >= 0; i--) {
     const o = state.orders[i];

@@ -13,6 +13,8 @@ interface Metric {
   /** 'pts' for percentages / scores, '' for plain. */
   suffix: string;
   terms: Term[];
+  /** Label for the part of the change the shown terms do not explain. */
+  rest?: string;
 }
 
 export interface Snapshot {
@@ -21,6 +23,10 @@ export interface Snapshot {
   revenue: number;
   spending: number;
 }
+
+/** Group approval and stability move a part of the way to their target each month, so their terms
+ * (which describe the target) do not cover the whole change: the rest is earlier changes catching up. */
+const SINKING_IN = 'earlier changes sinking in';
 
 export function takeSnapshot(state: GameState, country: string): Snapshot {
   const c = state.countries[country];
@@ -36,8 +42,9 @@ export function takeSnapshot(state: GameState, country: string): Snapshot {
           suffix: '',
           // National approval = the weighted group approvals (built here so month 1 has a breakdown too).
           terms: GROUP_IDS.map((g) => ({ key: g, label: GROUP_RULES[g].name, value: p.groups[g].weight * p.groups[g].approval })),
+          rest: 'other groups',
         }
-      : { key: 'stability', label: 'Stability', value: p.stability, unit: 1, suffix: '', terms: p.stabilityTerms },
+      : { key: 'stability', label: 'Stability', value: p.stability, unit: 1, suffix: '', terms: p.stabilityTerms, rest: SINKING_IN },
     ...GROUP_IDS.map((g) => ({
       key: `group_${g}`,
       label: `${GROUP_RULES[g].name} approval`,
@@ -45,6 +52,7 @@ export function takeSnapshot(state: GameState, country: string): Snapshot {
       unit: 2,
       suffix: '',
       terms: p.groups[g].terms,
+      rest: SINKING_IN,
     })),
     { key: 'growth', label: 'Growth', value: e.growth.actual, unit: 0.3, suffix: ' pts', terms: e.growth.terms },
     { key: 'inflation', label: 'Inflation', value: e.inflation.value, unit: 0.3, suffix: ' pts', terms: e.inflation.terms },
@@ -125,7 +133,7 @@ export function buildReport(state: GameState, country: string, prev: Snapshot): 
     // The shown terms must add up to the change: whatever is left (smaller terms, slow adjustment
     // towards the target, limits) goes in an "other" line.
     const rest = delta - why.reduce((a, w) => a + w.delta, 0);
-    if (Math.abs(rest) >= 0.05) why.push({ label: 'other', delta: rest });
+    if (Math.abs(rest) >= 0.05) why.push({ label: m.rest ?? 'other', delta: rest });
     if (m.key === 'deficit') {
       const dr = ((now.revenue - prev.revenue) * 1200) / e.gdp;
       const ds = ((now.spending - prev.spending) * 1200) / e.gdp;

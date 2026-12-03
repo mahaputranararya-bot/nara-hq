@@ -6,6 +6,7 @@ import {
   lineEffect,
   orderCancelProject,
   orderStartProject,
+  pendingAutopilot,
   pendingLine,
   pendingTax,
   projectOptions,
@@ -13,7 +14,7 @@ import {
 } from '../src/ui/actions';
 import { modeColours } from '../src/ui/mapModes';
 import { buildReport, takeSnapshot } from '../src/ui/report';
-import { makeSave, saveFromJson, saveToJson } from '../src/ui/save';
+import { makeSave, savedSpeed, saveFromJson, saveToJson } from '../src/ui/save';
 import { realScenario } from './helpers/realWorld';
 
 const P = 'IDN';
@@ -41,6 +42,13 @@ describe('save and load', () => {
     runDays(a, 70);
     runDays(b, 70);
     expect(JSON.stringify(b)).toBe(JSON.stringify(a));
+  });
+
+  it('keeps the game speed (older saves without it load at speed 1)', () => {
+    const a = newGame();
+    expect(savedSpeed(saveFromJson(saveToJson(makeSave(a, 'x', 5))))).toBe(5);
+    expect(savedSpeed(saveFromJson(saveToJson(makeSave(a, 'x'))))).toBe(1);
+    expect(savedSpeed({ speed: 9 })).toBe(1);
   });
 
   it('rejects files that are not Daulat saves', () => {
@@ -114,6 +122,44 @@ describe('monthly report and map modes', () => {
     expect(r.changes.length).toBeGreaterThan(0);
     expect(econ(s).inflation.value).toBeGreaterThan(econ(newGame()).inflation.value);
     expect(s.countries[P].history!.groups.workers).toHaveLength(1);
+  });
+
+  it('the "why" terms of every change add up to the change (Indonesia and Saudi Arabia, 2 years)', () => {
+    for (const country of ['IDN', 'SAU']) {
+      const s = createInitialState(realScenario(), 3, country);
+      sendOrder(s, { kind: 'set_tax', country, tax: 'vat', rate: s.countries[country].econ!.taxes.vat.rate + 2 });
+      let snap = takeSnapshot(s, country);
+      let checked = 0;
+      for (let m = 0; m < 24; m++) {
+        while (!tick(s).newMonth);
+        const r = buildReport(s, country, snap);
+        snap = takeSnapshot(s, country);
+        for (const c of r.changes) {
+          if (!c.why.length) continue;
+          const sum = c.why.reduce((a, w) => a + w.delta, 0);
+          expect(Math.abs(sum - c.delta)).toBeLessThan(0.05);
+          checked++;
+        }
+        // Month 1 must not show a start level (e.g. "Core inflation +1.5") as a change.
+        if (m === 0)
+          for (const c of r.changes.filter((x) => ['Growth', 'Inflation', 'Unemployment'].includes(x.label)))
+            for (const w of c.why) expect(Math.abs(w.delta)).toBeLessThan(Math.abs(c.delta) + 0.3);
+      }
+      expect(checked).toBeGreaterThan(0);
+    }
+  });
+
+  it('the autopilot order switches the player autopilot on and off', () => {
+    const s = newGame();
+    expect(pendingAutopilot(s, P)).toBe(false);
+    sendOrder(s, { kind: 'set_autopilot', country: P, on: true });
+    expect(pendingAutopilot(s, P)).toBe(true);
+    expect(s.countries[P].autopilot).toBe(false);
+    tick(s);
+    expect(s.countries[P].autopilot).toBe(true);
+    sendOrder(s, { kind: 'set_autopilot', country: P, on: false });
+    tick(s);
+    expect(s.countries[P].autopilot).toBe(false);
   });
 
   it('colours every province with data in the GDP mode', () => {

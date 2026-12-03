@@ -7,7 +7,7 @@ import type { ProvinceProps } from '../data/types';
 import type { Speed } from '../sim/clock';
 import type { GameState } from '../sim';
 import { orderStartProject, projectOptions } from './actions';
-import { countryCardHtml } from './countryCard';
+import { countryCardHtml, type LiveCountryNumbers } from './countryCard';
 import { escapeHtml, formatArea, formatPopulation } from './format';
 import { MAP_MODES, PROJECT_COLOURS, RAMP_CSS, formatModeValue, legendFor, modeColours, provinceValue, type MapMode } from './mapModes';
 import { BudgetPanel, EconomyPanel, ProjectsPanel, TaxesPanel, projectRowsHtml, wireCancelButtons, type PanelId, type SidePanel } from './panels';
@@ -66,6 +66,11 @@ export class GameUi {
   private statsEl!: HTMLElement;
   private toastEl!: HTMLElement;
   private reportEl!: HTMLElement;
+  private badgeEl!: HTMLElement;
+  private lastReport: { report: MonthlyReport; date: string } | null = null;
+  /** The province panel is hidden while the report needs its space (restored on close). */
+  private infoHiddenByReport = false;
+  private readonly onResize = () => this.layoutReport();
   private legendEl!: HTMLElement;
   private sidePanel: SidePanel | null = null;
   private province = -1;
@@ -84,6 +89,7 @@ export class GameUi {
     this.snapshot = takeSnapshot(state, playerId);
     this.render();
     this.updateStats();
+    this.layoutModes();
   }
 
   private render() {
@@ -135,6 +141,7 @@ export class GameUi {
         </div>
         <div class="attribution">Map: Natural Earth · Data: World Bank (CC BY 4.0), IMF, GHSL, Kummu et al.</div>
         <div class="toast hidden" role="status"></div>
+        <div class="report-badge hidden"><button class="rb-open" data-open-report title="Open the monthly report"></button><button class="rb-x" data-dismiss-report aria-label="Dismiss" title="Dismiss">×</button></div>
         <div class="report-wrap hidden"></div>
         <div class="tooltip hidden"></div>
       </div>`;
@@ -149,6 +156,11 @@ export class GameUi {
     this.statsEl = q('[data-stats]');
     this.toastEl = q('.toast');
     this.reportEl = q('.report-wrap');
+    this.badgeEl = q('.report-badge');
+    q('[data-open-report]').addEventListener('click', () => this.openReport());
+    q('[data-dismiss-report]').addEventListener('click', () => this.badgeEl.classList.add('hidden'));
+    window.removeEventListener('resize', this.onResize);
+    window.addEventListener('resize', this.onResize);
     this.legendEl = q('[data-legend]');
 
     this.pauseBtn.addEventListener('click', () => this.actions.onTogglePause());
@@ -207,9 +219,11 @@ export class GameUi {
       this.updateStats();
       if (this.mode !== 'political') this.actions.onMapMode(modeColours(this.state, this.mode, this.playerId));
       this.showReport();
+      const card = this.panel.querySelector('[data-country-card]');
+      if (card && this.province >= 0) card.innerHTML = this.countryCard(this.province);
     }
     if (this.sidePanel && (newMonth || this.sidePanel.id === 'projects')) this.sidePanel.update();
-    if (this.province >= 0 && !this.panel.classList.contains('hidden')) {
+    if (this.province >= 0) {
       if (newMonth) {
         const st = this.panel.querySelector('[data-prov-stats]');
         if (st) st.innerHTML = this.provinceStatsHtml(this.world.provinces[this.province], this.province);
@@ -222,12 +236,13 @@ export class GameUi {
   refreshAll() {
     this.updateStats();
     this.sidePanel?.update();
-    if (this.province >= 0 && !this.panel.classList.contains('hidden')) this.showProvince(this.province);
+    if (this.province >= 0 && !this.infoHiddenByReport) this.showProvince(this.province);
   }
 
   toast(text: string, bad = false) {
     this.toastEl.textContent = text;
     this.toastEl.classList.toggle('bad', bad);
+    this.toastEl.classList.toggle('below-badge', !this.badgeEl.classList.contains('hidden'));
     this.toastEl.classList.remove('hidden');
     clearTimeout(this.toastTimer);
     this.toastTimer = window.setTimeout(() => this.toastEl.classList.add('hidden'), 2600);
@@ -250,12 +265,14 @@ export class GameUi {
     else if (id === 'economy') this.sidePanel = new EconomyPanel(body, state, c);
     else this.sidePanel = new ProjectsPanel(body, state, c);
     this.root.querySelectorAll<HTMLElement>('[data-panel]').forEach((b) => b.classList.toggle('on', b.dataset.panel === id));
+    this.layoutReport();
   }
 
   closeSidePanel() {
     this.sidePanel = null;
     this.side.classList.add('hidden');
     this.root.querySelectorAll<HTMLElement>('[data-panel]').forEach((b) => b.classList.remove('on'));
+    this.layoutReport();
   }
 
   isSidePanelOpen() {
@@ -326,7 +343,6 @@ export class GameUi {
   showProvince(province: number) {
     this.province = province;
     const p = this.world.provinces[province];
-    const owner = this.world.countryById.get(p.owner)!;
     const ctrl = p.controller ? this.world.countryById.get(p.controller) : null;
     const mine = p.owner === this.playerId && !!this.state.provinces[province]?.econ;
     this.panel.classList.remove('hidden');
@@ -342,9 +358,31 @@ export class GameUi {
       </section>
       ${mine ? '<div class="divider"></div><section data-prov-projects></section>' : ''}
       <div class="divider"></div>
-      ${countryCardHtml(owner, this.world, { compact: mine })}`;
+      <div data-country-card>${this.countryCard(province)}</div>`;
     this.panel.querySelector('[data-close]')!.addEventListener('click', () => this.actions.onClosePanel());
     if (mine) this.updateProvinceProjects();
+    this.infoHiddenByReport = false;
+    this.layoutReport(true);
+  }
+
+  /** Country card for the owner of a province, with live numbers when the country is simulated. */
+  private countryCard(province: number): string {
+    const p = this.world.provinces[province];
+    const owner = this.world.countryById.get(p.owner)!;
+    const mine = p.owner === this.playerId && !!this.state.provinces[province]?.econ;
+    const e = this.state.countries[p.owner]?.econ;
+    const live: LiveCountryNumbers | undefined = e
+      ? {
+          date: this.dateEl.textContent ?? '',
+          population: e.pop,
+          gdpUsd: e.gdp,
+          growthPct: e.growth.actual,
+          inflationPct: e.inflation.value,
+          unemploymentPct: e.unemployment.value,
+          debtPctGdp: e.debtRatio,
+        }
+      : undefined;
+    return countryCardHtml(owner, this.world, { compact: mine, live });
   }
 
   private updateProvinceProjects() {
@@ -388,11 +426,13 @@ export class GameUi {
 
   hidePanel() {
     this.province = -1;
+    this.infoHiddenByReport = false;
     this.panel.classList.add('hidden');
+    this.layoutReport();
   }
 
   isPanelOpen() {
-    return !this.panel.classList.contains('hidden');
+    return this.province >= 0;
   }
 
   // ---------------------------------------------------------------- monthly report
@@ -413,13 +453,36 @@ export class GameUi {
 
   closeReport() {
     this.reportEl.classList.add('hidden');
+    if (this.infoHiddenByReport) {
+      this.infoHiddenByReport = false;
+      if (this.province >= 0) this.panel.classList.remove('hidden');
+    }
+    this.layoutModes();
   }
 
+  /** Builds the report on the 1st of the month. With auto-pause on it opens (and pauses); with it off,
+   * only a small badge appears ("March report ready") and the player can open it when they like. */
   private showReport() {
     if (!this.state.countries[this.playerId].econ) return;
-    const r = buildReport(this.state, this.playerId, this.snapshot);
+    const report = buildReport(this.state, this.playerId, this.snapshot);
     this.snapshot = takeSnapshot(this.state, this.playerId);
-    this.reportEl.innerHTML = reportHtml(r, this.dateEl.textContent ?? '', this.world.countryById.get(this.playerId)?.name ?? '', this.autoPause);
+    this.lastReport = { report, date: this.dateEl.textContent ?? '' };
+    if (this.autoPause || this.isReportOpen()) {
+      this.openReport();
+      if (this.autoPause) this.actions.onPause();
+    } else {
+      const month = this.lastReport.date.split(' ')[1] ?? '';
+      this.badgeEl.querySelector('[data-open-report]')!.textContent = `${month} report ready`;
+      this.badgeEl.classList.remove('hidden');
+    }
+  }
+
+  /** Opens the latest report (from the badge or on the 1st of the month with auto-pause on). */
+  openReport() {
+    if (!this.lastReport) return;
+    this.badgeEl.classList.add('hidden');
+    const { report, date } = this.lastReport;
+    this.reportEl.innerHTML = reportHtml(report, date, this.world.countryById.get(this.playerId)?.name ?? '', this.autoPause);
     this.reportEl.classList.remove('hidden');
     this.reportEl.querySelector('[data-close-report]')!.addEventListener('click', () => this.closeReport());
     this.reportEl.querySelector('[data-budget]')!.addEventListener('click', () => {
@@ -427,7 +490,50 @@ export class GameUi {
       if (this.sidePanel?.id !== 'budget') this.toggleSidePanel('budget');
     });
     this.reportEl.querySelector<HTMLInputElement>('[data-autopause]')!.addEventListener('change', (e) => this.setAutoPause((e.target as HTMLInputElement).checked));
-    if (this.autoPause) this.actions.onPause();
+    this.layoutReport();
+  }
+
+  /** Places the report in the free map area between the open panels, so it never covers them.
+   * When that area is too narrow, the province panel steps aside until the report closes (or the
+   * report closes when the player has just opened a province). */
+  private layoutReport(preferInfo = false) {
+    this.placeReport(preferInfo);
+    this.layoutModes();
+  }
+
+  /** Keeps the map-mode bar in the free space between the side panel and the province panel. */
+  private layoutModes() {
+    const gap = 12;
+    const screen = this.root.querySelector<HTMLElement>('.game-screen');
+    if (!screen) return;
+    const left = this.side.classList.contains('hidden') ? 60 : this.side.getBoundingClientRect().right + gap;
+    const right = this.panel.classList.contains('hidden') ? gap : window.innerWidth - this.panel.getBoundingClientRect().left + gap;
+    screen.style.setProperty('--free-l', `${Math.round(left)}px`);
+    screen.style.setProperty('--free-r', `${Math.round(right)}px`);
+  }
+
+  private placeReport(preferInfo: boolean) {
+    if (!this.isReportOpen()) return;
+    const W = window.innerWidth;
+    const gap = 12;
+    const sideOpen = !this.side.classList.contains('hidden');
+    const railRight = this.root.querySelector('.rail')?.getBoundingClientRect().right ?? 86;
+    const left = (sideOpen ? this.side.getBoundingClientRect().right : railRight) + gap;
+    const infoOpen = this.province >= 0;
+    const infoWidth = infoOpen ? this.panel.getBoundingClientRect().width || 330 : 0;
+    const minWidth = Math.min(480, W - left - gap);
+    if (infoOpen && W - left - infoWidth - 2 * gap < minWidth) {
+      // The player just clicked a province: let it win and close the report.
+      if (preferInfo) return this.closeReport();
+      this.infoHiddenByReport = true;
+      this.panel.classList.add('hidden');
+    } else if (this.infoHiddenByReport && W - left - infoWidth - 2 * gap >= minWidth) {
+      this.infoHiddenByReport = false;
+      this.panel.classList.remove('hidden');
+    }
+    const right = this.infoHiddenByReport || !infoOpen ? gap : W - this.panel.getBoundingClientRect().left + gap;
+    this.reportEl.style.left = `${Math.round(left)}px`;
+    this.reportEl.style.right = `${Math.round(right)}px`;
   }
 }
 

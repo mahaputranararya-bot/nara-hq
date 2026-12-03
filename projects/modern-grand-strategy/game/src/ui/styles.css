@@ -67,6 +67,8 @@ body {
 #ui .screen > .loading-grid,
 #ui .screen > .hint,
 #ui .screen > .attribution,
+#ui .screen > .report-wrap,
+#ui .screen > .modes,
 #ui .screen > .tooltip {
   pointer-events: none;
 }
@@ -1115,6 +1117,7 @@ kbd {
 
 .game-menu {
   position: absolute;
+  z-index: 20; /* above the province panel and the report */
   top: 58px;
   right: 12px;
   display: grid;
@@ -1454,9 +1457,7 @@ kbd {
 }
 .tot .stat-sub {
   font-size: 10.5px;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
+  overflow-wrap: anywhere;
 }
 .warn {
   color: #ffd5cb;
@@ -1839,14 +1840,22 @@ kbd {
 /* map modes */
 .modes {
   position: absolute;
-  right: 356px;
+  /* Set by the game UI to the free space between the open panels (see GameUi.layoutModes). */
+  left: var(--free-l, 60px);
+  right: var(--free-r, 356px);
   bottom: 12px;
   display: grid;
   gap: 6px;
   justify-items: end;
+  pointer-events: none;
+}
+.modes > * {
+  pointer-events: auto;
 }
 .modes-btns {
   display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
   background: var(--panel);
   border: 1px solid var(--line-strong);
   border-radius: 9px;
@@ -1876,6 +1885,7 @@ kbd {
 .mode-legend {
   order: -1;
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: 8px;
   font-size: 11.5px;
@@ -1914,17 +1924,72 @@ kbd {
 .toast.bad {
   border-color: var(--danger);
 }
+.toast.below-badge {
+  top: 104px;
+}
+/* "March report ready" badge (auto-pause off): small, never blocks the map or the panels. */
+.report-badge {
+  position: absolute;
+  z-index: 10;
+  top: 62px;
+  left: 50%;
+  transform: translateX(-50%);
+  display: flex;
+  align-items: stretch;
+  background: rgba(8, 15, 23, 0.96);
+  border: 1px solid rgba(231, 194, 109, 0.7);
+  border-radius: 8px;
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.4);
+  overflow: hidden;
+}
+.report-badge button {
+  font: inherit;
+  font-size: 13px;
+  color: var(--text);
+  background: transparent;
+  border: 0;
+  cursor: pointer;
+}
+.rb-open {
+  padding: 7px 12px;
+  font-weight: 600;
+}
+.rb-open::before {
+  content: '';
+  display: inline-block;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--gold);
+  margin-right: 8px;
+  vertical-align: 1px;
+}
+.rb-x {
+  padding: 0 10px;
+  color: var(--muted) !important;
+  border-left: 1px solid var(--line) !important;
+}
+.report-badge button:hover {
+  background: rgba(255, 255, 255, 0.07);
+}
+/* The report fills the free map area between the open panels (left/right set by GameUi.placeReport). */
 .report-wrap {
   position: absolute;
-  left: 50%;
-  top: 50%;
-  transform: translate(-50%, -48%);
-  width: min(760px, calc(100vw - 40px));
-  max-height: calc(100vh - 90px);
+  left: 96px;
+  right: 12px;
+  top: 64px;
+  bottom: 12px;
   display: flex;
+  justify-content: center;
+  align-items: flex-start;
+  pointer-events: none;
+  container-type: inline-size;
 }
 .report {
-  flex: 1;
+  pointer-events: auto;
+  width: 100%;
+  max-width: 760px;
+  max-height: 100%;
   overflow-y: auto;
   background: var(--panel-solid);
   border: 1px solid rgba(231, 194, 109, 0.45);
@@ -2032,6 +2097,19 @@ kbd {
 .rp-btns {
   display: flex;
   gap: 8px;
+}
+@container (max-width: 620px) {
+  .rp-cols {
+    grid-template-columns: 1fr;
+    gap: 4px;
+  }
+  .rp-groups {
+    grid-template-columns: repeat(3, 1fr);
+  }
+  .rp-foot {
+    flex-wrap: wrap;
+    gap: 8px;
+  }
 }
 
 @media (max-width: 1400px) {

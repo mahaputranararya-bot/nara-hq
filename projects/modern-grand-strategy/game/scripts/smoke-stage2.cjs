@@ -1,8 +1,9 @@
-// Stage 2 smoke run at 1366x768 as Indonesia: every panel, 3 months of play, map mode, save + continue.
+// Stage 2 smoke run as Indonesia: every panel, 3 months of play, the monthly report next to the open
+// panels, the report badge with auto-pause off, autopilot, map mode, save + continue (speed kept).
 //
 // Usage (from the game folder):
 //   npm run build && npx vite preview --port 4173 &
-//   NODE_PATH="$(npm root -g)" node scripts/smoke-stage2.cjs http://localhost:4173 ../screenshots
+//   NODE_PATH="$(npm root -g)" node scripts/smoke-stage2.cjs http://localhost:4173 ../screenshots [1366x768]
 
 const { chromium } = require('playwright');
 const path = require('path');
@@ -11,11 +12,13 @@ const fs = require('fs');
 const url = process.argv[2] || 'http://localhost:4173';
 const outDir = path.resolve(process.argv[3] || '../screenshots');
 fs.mkdirSync(outDir, { recursive: true });
+const [vw, vh] = (process.argv[4] || '1366x768').split('x').map(Number);
+const problems = [];
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
 (async () => {
   const browser = await chromium.launch({ args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
-  const page = await browser.newPage({ viewport: { width: 1366, height: 768 } });
+  const page = await browser.newPage({ viewport: { width: vw, height: vh } });
   const errors = [];
   const warnings = [];
   page.on('console', (m) => {
@@ -50,6 +53,25 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
       },
       [lon, lat],
     );
+  // Fails the run when two visible boxes overlap (e.g. the report over a side panel).
+  const noOverlap = async (a, b, where) => {
+    const r = await page.evaluate(
+      ([a, b]) => {
+        const box = (sel) => {
+          const el = document.querySelector(sel);
+          if (!el || el.closest('.hidden')) return null;
+          const r = el.getBoundingClientRect();
+          return r.width && r.height ? r : null;
+        };
+        const p = box(a);
+        const q = box(b);
+        if (!p || !q) return null;
+        return Math.max(0, Math.min(p.right, q.right) - Math.max(p.left, q.left)) * Math.max(0, Math.min(p.bottom, q.bottom) - Math.max(p.top, q.top));
+      },
+      [a, b],
+    );
+    if (r) problems.push(`${where}: ${a} overlaps ${b} (${Math.round(r)} px²)`);
+  };
   const setSlider = (sel, value) =>
     page.evaluate(
       ([sel, value]) => {
@@ -106,9 +128,20 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
   });
   console.log('project ordered:', started);
 
-  // Run 3 months at top speed; the report pauses the game on each 1st.
+  // Autopilot toggle in the Budget panel (the order waits for the next day).
+  await page.keyboard.press('b');
+  await page.click('[data-autopilot]');
+  await page.evaluate(() => document.activeElement.blur()); // keys go to the game, not the checkbox
+  const apQueued = await page.evaluate(() => window.__daulat.game.orders.some((o) => o.kind === 'set_autopilot' && o.on));
+  if (!apQueued) problems.push('autopilot toggle did not queue an order');
+  await noOverlap('.modes', '.side-panel', 'budget open');
+  await page.keyboard.press('b');
+
+  // Run 3 months at top speed; the report pauses the game on each 1st. Before the 3rd, the Budget panel
+  // is open: the report must sit beside it (and beside the province panel) without covering them.
   await page.keyboard.press('Digit5');
   for (let m = 1; m <= 3; m++) {
+    if (m === 3) await page.keyboard.press('b');
     await page.keyboard.press('Space');
     await page.waitForSelector('.report-wrap:not(.hidden)', { timeout: 60000 });
     const date = await page.textContent('.tb-date');
@@ -116,8 +149,37 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
     if (m < 3) await page.click('[data-close-report]');
   }
   await sleep(150);
+  await noOverlap('.report', '.side-panel', 'report');
+  await noOverlap('.report', '.info-panel', 'report');
+  const apOn = await page.evaluate(() => window.__daulat.game.countries.IDN.autopilot);
+  if (!apOn) problems.push('autopilot is not on after the order was applied');
   await shot('12-monthly-report.png');
   await page.click('[data-close-report]');
+  await page.click('[data-autopilot]'); // autopilot back off
+  await page.evaluate(() => document.activeElement.blur());
+  await page.keyboard.press('b');
+
+  // Auto-pause off: the 1st of the month only shows a small badge, the game keeps running.
+  await page.click('[data-menu]');
+  await page.click('.game-menu [data-autopause]');
+  await page.click('[data-resume]');
+  await page.evaluate(() => document.activeElement.blur());
+  await page.keyboard.press('Space');
+  await page.waitForSelector('.report-badge:not(.hidden)', { timeout: 60000 });
+  const badge = await page.textContent('[data-open-report]');
+  const d1 = await page.textContent('.tb-date');
+  await sleep(600);
+  const d2 = await page.textContent('.tb-date');
+  const reportShown = await page.evaluate(() => !document.querySelector('.report-wrap').classList.contains('hidden'));
+  console.log(`badge: "${badge}", game still running: ${d1 !== d2}, report shown: ${reportShown}`);
+  if (reportShown || d1 === d2 || !/report ready/.test(badge)) problems.push('auto-pause off: report opened or game stopped');
+  await page.keyboard.press('Space');
+  await page.click('[data-open-report]');
+  await page.waitForSelector('.report-wrap:not(.hidden)');
+  await page.click('[data-close-report]');
+  await page.click('[data-menu]');
+  await page.click('.game-menu [data-autopause]');
+  await page.click('[data-resume]');
 
   await page.keyboard.press('e');
   await sleep(150);
@@ -155,7 +217,9 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
   await page.click('[data-action="continue"]');
   await page.waitForSelector('.topbar');
   const loadedDate = await page.textContent('.tb-date');
-  console.log(`saved on ${savedDate}, loaded ${loadedDate}`);
+  const loadedSpeed = await page.evaluate(() => document.querySelectorAll('.speed.on').length);
+  console.log(`saved on ${savedDate}, loaded ${loadedDate}, speed after load: ${loadedSpeed}`);
+  if (loadedSpeed !== 5) problems.push(`speed after Continue is ${loadedSpeed}, expected 5`);
   await checkText('after load');
 
   console.log(`console errors: ${errors.length}`);
@@ -163,8 +227,10 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
   warnings.forEach((w) => console.log('  warning', w.slice(0, 160)));
   console.log(`NaN/undefined on screen: ${badText.length}`);
   badText.forEach((b) => console.log('  ', b));
+  console.log(`layout and behaviour problems: ${problems.length}`);
+  problems.forEach((p) => console.log('  ', p));
   await browser.close();
-  process.exit(errors.length || badText.length || savedDate !== loadedDate ? 1 : 0);
+  process.exit(errors.length || badText.length || problems.length || savedDate !== loadedDate ? 1 : 0);
 })().catch((e) => {
   console.error(e);
   process.exit(2);

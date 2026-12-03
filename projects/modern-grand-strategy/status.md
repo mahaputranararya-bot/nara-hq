@@ -2,8 +2,31 @@
 
 Owner: Games CEO · Own project (not schoolwork) · Last updated: 3 Dec 2026
 
-## ⏸ PAUSED 3 Dec 2026 (Nara's usage limit) — where Stage 2 stopped
-Stage 2 plan: /root/.claude/plans/can-we-create-a-ethereal-eclipse.md (may be gone in a new session; summary below).
+## ✅ Stage 2 done (3 Dec 2026): run a country
+You can now run any country: set 3 taxes and 38 budget lines, start projects in provinces, watch GDP,
+inflation, debt, approval (or stability) and 6 groups react month by month, read a monthly report, and
+save / continue. The game-tester played Indonesia 2025 → 2030 (test-report-stage2.md): PASS, 0 console
+errors, numbers believable (GDP $1.40T → $1.82T, debt 40% → 35%). All 2 major + 5 minor bugs it found
+are fixed (see "Playtest fixes" below). **Next: Stage 3 (events, then war).**
+
+### Playtest fixes (3 Dec 2026)
+- Monthly report with auto-pause **off**: no popup any more; a small badge "May report ready" appears
+  at the top (click to open, × to dismiss) and the game keeps running.
+- The report now sits in the free map space between the open panels and never covers them; it stacks
+  into one column when narrow. If there is no room (1024 wide + Budget + province panel), the province
+  panel steps aside until the report closes. The in-game Menu now draws above the province panel.
+- Speed is saved and restored on Continue (older saves load at speed 1).
+- Report "why" terms always add up to the change: an extra line ("other", "other groups" or "earlier
+  changes sinking in") holds the rest. Root cause of the Saudi "Core inflation +1.5" fixed: the
+  start-of-game breakdowns were empty, so month 1 compared against nothing.
+- Budget cards: "$21.6B/mo" (full text on hover). Country card in the province panel shows live numbers
+  ("now · date"). Map-mode bar stays between the panels at 1024 wide (wraps if needed).
+- Budget panel: **autopilot on/off checkbox** for the player (shows the deficit target when on).
+- Checks: tsc, build, **83 tests pass** (new: why-terms add up for Indonesia + Saudi 2 years, speed in
+  saves, autopilot order). Smoke script now also checks overlaps, the badge, autopilot and speed after
+  Continue: 0 console errors and 0 problems at 1366x768 and 1024x640. New screenshots/12-monthly-report.png.
+
+### Stage 2 log
 Nara's decisions: 1 Jan 2025 start; disputed places separate + playable; the 4 ongoing wars active;
 3 taxes (income, corporate, VAT); 13 ministries with sub-budgets; approval by group; stability for
 non-democracies; effects a bit faster than reality; REAL province data; regional projects in Stage 2;
@@ -33,8 +56,7 @@ deficits at half speed, bad news counts double.
     with +20.7 pts in year 1.
   - Indonesia worked example (§3.15) reproduced within tolerance (revenue 17.34, deficit 1.74%, debt
     562.3, inflation 3.85%, workers 47.5, approval 48.2, stability 46.9).
-  - Open questions: (1) Kiribati data clash: IMF revenue 76.1% and spending 98.1% (22% gap) but IMF
-    balance −14.1% — data side should check; (2) approval after 10 years on autopilot ranges 21–66
+  - Open questions: (1) Kiribati data clash: moved to Decisions needed; (2) approval after 10 years on autopilot ranges 21–66
     (oil exporters and big-deficit cutters fall below 35), so design target §3.14 #6 "neutral start
     keeps 35–65" is not met for all and is not tested yet — game-designer to tune; (3) projects.json
     still says Nusantara 25% (placeholder); the engine uses 50% from economy-rules.json.
@@ -54,9 +76,8 @@ deficits at half speed, bad news counts double.
     for democracies, stability for non-democracies), skipping countries at war or in civil war. Start
     inside 35–65 → must end ≥ 35 (and ≤ 70); start outside → within 15 points of start or end inside 35–65.
   - Open questions for game-designer: (1) the design says ≤ 65, but Viet Nam's stability drifts to ~67
-    (its indicators improve under autopilot), so the test allows 70 for now; (2) Qatar's stability falls
-    74 → 57 and its (non-counting) approval to 34 — oil-exporter effect still partly there; (3) Libya's
-    stability 17 → 3 (within the 15-point rule, but very low).
+    (its indicators improve under autopilot), so the test allows 70 for now; (2) Qatar and Libya
+    stability: moved to Decisions needed.
 - ✅ projects.json: Nusantara start progress 0.25 → 0.5 (matches economy-rules.json; the engine reads
   economy-rules.json, so no behaviour change).
 - ✅ Logo + title screen (games-ceo, 3 Dec 2026): logo/emblem/wordmark/favicon in public/brand/, title
@@ -86,16 +107,14 @@ deficits at half speed, bad news counts double.
     tsc and build pass.
   - Smoke run (scripts/smoke-stage2.cjs, 1366x768, Indonesia, 3 months, save -> menu -> Continue): 0
     console errors, no NaN/undefined on screen. Screenshots: screenshots/08-budget.png … 13-mapmode-gdp.png.
-  - Known gaps: no autopilot toggle in the UI yet (order exists); projected effects are rough (ignore
-    the per-group cap and delays); one save slot; the country card in the province panel still shows
-    the 1 Jan 2025 data; the map-mode buttons sit right of centre to stay clear of the side panel.
-- ⏭ Then: game-tester pass on the Stage 2 UI, report to Nara (new play page).
+  - Known gaps left: projected effects are rough (ignore the per-group cap and delays); one save slot.
+    (Autopilot toggle, live country card and map-mode placement: fixed in the playtest round.)
+- ✅ game-tester pass on the Stage 2 UI (test-report-stage2.md), bugs fixed.
 - Play page for Nara (Stage 1 + faster zoom): https://claude.ai/artifact/JLRcvxLySsWjoszQLEwCCD
 - Tests/build re-run 3 Dec 2026 after the engine was finished: all pass.
 
 ## Where we are
-**Stage 1 (world map): built and tested — waiting for Nara to look at it and answer the questions below.**
-Next: Stage 2 (run a country: budget, tax, GDP, approval).
+**Stage 1 (world map) and Stage 2 (run a country) done.** Next: Stage 3 (events, then war).
 
 ## What works now (Stage 1)
 - Main menu → "Choose your nation" (search box + click on the map, sort by economy/population/A–Z)
@@ -165,14 +184,23 @@ Screenshots: see the top of `game/scripts/screenshots.cjs`.
 - Province shapes are simplified; at the deepest zoom coastlines look a bit angular.
 - Small dependencies merged into their country (e.g. Cook Islands → New Zealand, Guantanamo → Cuba).
 
-## What's next (Stage 2 plan)
-1. Add the economy state per country (GDP, tax, budget split, debt, inflation, unemployment) and the
-   monthly formulas from `design.md` §3.3 to `src/sim`.
-2. Approval and a first stability value (§3.4).
-3. Budget/tax panel with sliders, monthly report popup, charts of GDP and approval.
-4. 10-year simulation test (growth stays sane, budget adds up). Tester run at laptop size.
+## What's next (Stage 3)
+1. Nara answers the open decisions below (events per year, historical events default).
+2. Events engine (events.md + game/data/events/, 58 events designed), then war.
+3. A new play page for Nara with Stage 2.
 
 ## Decisions needed (for Nara)
+Open now:
+- **Events per year (Stage 3):** about 2–4 random events a year for your country (design max 4; 2 for
+  AI countries), and the game pauses when one opens. OK, or more/fewer? (item 10 below)
+- **Historical events default:** real 2025 leader changes are off by default; if on, your own country
+  gets a choice "Follow history" or "no change". OK? (item 11 below)
+- **Qatar / Libya stability:** after 10 years on autopilot Qatar's stability falls 74 → 57 (approval to
+  34; oil-exporter effect still partly there) and Libya's 17 → 3. Accept, or ask game-designer to tune?
+- **Kiribati data:** IMF revenue 76.1% and spending 98.1% of GDP (22% gap) but IMF balance −14.1%; its
+  debt climbs to ~144%. Ask data-researcher to check, or accept for now?
+
+Earlier questions (1–9 answered; see "Nara's decisions" at the top):
 1. **Start date and leaders.** The game starts on 1 Jan 2025, so the USA starts with **Joe Biden**
    (Trump takes office on 20 Jan), Germany with Scholz, Canada with Trudeau. Keep 1 Jan (and add
    these changes as optional events), or start on 20 Jan 2025?
