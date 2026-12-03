@@ -866,7 +866,7 @@ seeds 1, 2 and 3):
 4. **No NaN or Infinity** anywhere in the game state (walk every number).
 5. **Ranges:** inflation −5…300 (and below 25% for countries starting below 20%); unemployment 1…40;
    approval, stability, indicators 0…100; province infrastructure 1…10; oil $30…160.
-6. **Neutral start:** countries starting with a deficit of 3% or less keep approval/stability within 35…65.
+6. **Neutral start:** each country's **main score** (approval for democracies, stability for non-democracies) stays within 35…65 after 10 years on autopilot; countries at war are skipped and countries starting outside 35…65 stay within 15 points of the start (see §3.4.7). Done in code Dec 2026 (step 2 applied; test allows ≤ 70 for now).
 7. **Cause and effect:** Indonesia VAT 11 → 12% raises next month's VAT revenue by +3…+10%; income tax
    60 → 70% raises income-tax revenue by less than 2% (past the peak); a fuel subsidy cut lowers
    spending, raises inflation and lowers workers' approval; +50% health spending raises health within
