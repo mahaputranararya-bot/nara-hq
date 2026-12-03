@@ -161,8 +161,8 @@ window.addEventListener('keydown', (e) => {
   }
   if (app.screen === 'game' || app.screen === 'picker') {
     const step = 80;
-    if (e.key === '+' || e.key === '=') app.map.zoomBy(1.5);
-    else if (e.key === '-' || e.key === '_') app.map.zoomBy(1 / 1.5);
+    if (e.key === '+' || e.key === '=') app.map.zoomBy(1.7);
+    else if (e.key === '-' || e.key === '_') app.map.zoomBy(1 / 1.7);
     else if (e.key === 'Home') app.map.fitWorld();
     else if (e.key === 'ArrowLeft' || e.key === 'a') app.map.panBy(step, 0);
     else if (e.key === 'ArrowRight' || e.key === 'd') app.map.panBy(-step, 0);

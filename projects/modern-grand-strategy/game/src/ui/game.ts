@@ -79,8 +79,8 @@ export class GameUi {
     this.pauseBtn.addEventListener('click', () => this.actions.onTogglePause());
     this.speedBtns.forEach((b) => b.addEventListener('click', () => this.actions.onSpeed(Number(b.dataset.speed) as Speed)));
     this.root.querySelector('[data-home]')!.addEventListener('click', () => this.actions.onFocusHome());
-    this.root.querySelector('[data-zoom-in]')!.addEventListener('click', () => this.actions.onZoom(1.6));
-    this.root.querySelector('[data-zoom-out]')!.addEventListener('click', () => this.actions.onZoom(1 / 1.6));
+    this.root.querySelector('[data-zoom-in]')!.addEventListener('click', () => this.actions.onZoom(1.8));
+    this.root.querySelector('[data-zoom-out]')!.addEventListener('click', () => this.actions.onZoom(1 / 1.8));
     this.root.querySelector('[data-world]')!.addEventListener('click', () => this.actions.onWorldView());
     this.root.querySelector('[data-menu]')!.addEventListener('click', () => this.menu.classList.toggle('hidden'));
     this.root.querySelector('[data-resume]')!.addEventListener('click', () => this.menu.classList.add('hidden'));

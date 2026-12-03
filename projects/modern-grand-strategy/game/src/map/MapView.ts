@@ -694,7 +694,7 @@ export class MapView {
         const [x, y] = rel(e);
         // deltaMode 1 = lines (some mice); normalise to pixels.
         const delta = e.deltaMode === 1 ? e.deltaY * 16 : e.deltaY;
-        this.zoomAt(Math.exp(-delta * 0.0018), x, y);
+        this.zoomAt(Math.exp(-delta * 0.003), x, y);
       },
       { passive: false },
     );
