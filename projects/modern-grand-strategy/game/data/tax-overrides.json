@@ -1,0 +1,176 @@
+{
+  "_about": "Hand-checked corrections for headline tax rates (checked 2026-12-03). The pipeline takes OECD rates first (official), then Wikipedia tables from the game's start date (secondary): 'List of countries by tax rates' as of 1 January 2025 and 'Value-added tax' as of 20 January 2025. Each override needs a source; estimated=true marks values taken only from a source that is not openly licensed or not fully confirmed. drop=true throws away a wrong sourced value so the gap is filled with an income-group estimate. 'nameAliases' maps Wikipedia country names to game ids.",
+  "nameAliases": {
+    "Bosnia": "BIH",
+    "East Timor": "TLS",
+    "Timor Leste": "TLS",
+    "Ivory Coast": "CIV",
+    "Korea, North": "PRK",
+    "North Korea": "PRK",
+    "Korea, South": "KOR",
+    "South Korea": "KOR",
+    "Federated States of Micronesia": "FSM",
+    "Micronesia": "FSM",
+    "Swaziland": "SWZ",
+    "Czech Republic": "CZE",
+    "Cape Verde": "CPV",
+    "Republic of the Congo": "COG",
+    "Congo": "COG",
+    "Democratic Republic of the Congo": "COD",
+    "Sao Tome and Principe": "STP",
+    "Vatican City": "VAT",
+    "State of Palestine": "PSE",
+    "Palestine": "PSE",
+    "Northern Cyprus": "CYN",
+    "Turkey": "TUR",
+    "Macedonia": "MKD",
+    "Burma": "MMR",
+    "UAE": "ARE"
+  },
+  "overrides": {
+    "IDN": {
+      "vat": {
+        "rate": 11,
+        "year": 2025,
+        "source": "Wikipedia, \"Value-added tax\" (revision of 24 December 2024: 11%); 2025 rule checked in PwC Worldwide Tax Summaries, Indonesia, Other taxes (reviewed 11 June 2026)",
+        "url": "https://taxsummaries.pwc.com/indonesia/corporate/other-taxes",
+        "note": "Effective rate. The statutory rate became 12% on 1 January 2025, but for most goods and services it is charged on a tax base of 11/12 of the price, so the effective rate stays 11%; the full 12% applies only to certain luxury goods.",
+        "estimated": false
+      }
+    },
+    "ISR": {
+      "vat": {
+        "rate": 18,
+        "year": 2025,
+        "source": "Wikipedia, \"Value-added tax\" (current revision, checked 3 December 2026): \"increased to 18% on 1 January 2025\"",
+        "url": "https://en.wikipedia.org/w/index.php?title=Value-added_tax&oldid=1388957072",
+        "note": "Raised from 17% to 18% on the game's start date; the January 2025 revision still showed 17%.",
+        "estimated": false
+      }
+    },
+    "SVK": {
+      "vat": {
+        "rate": 23,
+        "year": 2025,
+        "source": "Wikipedia, \"Value-added tax\" (current revision, checked 3 December 2026); PwC Worldwide Tax Summaries VAT chart (Slovak Republic 23%)",
+        "url": "https://en.wikipedia.org/w/index.php?title=Value-added_tax&oldid=1388957072",
+        "note": "Standard rate 23% from 1 January 2025 (was 20%); the January 2025 revision of the article still showed 20%.",
+        "estimated": false
+      }
+    },
+    "USA": {
+      "vat": {
+        "rate": 0,
+        "year": 2025,
+        "source": "Wikipedia, \"Value-added tax\" (VAT-free countries table, revision of 19 January 2025)",
+        "url": "https://en.wikipedia.org/w/index.php?title=Value-added_tax&oldid=1270402529",
+        "note": "No national VAT or sales tax. Most states and some cities and counties collect sales taxes (not part of the national budget). The tax-rates list's 11.5% was a combined state and local figure, so it is not used.",
+        "estimated": false
+      }
+    },
+    "KGZ": {
+      "vat": {
+        "rate": 12,
+        "year": 2025,
+        "source": "Wikipedia, \"List of countries by tax rates\" (revision of 30 December 2024: \"12% (standard rate)\")",
+        "url": "https://en.wikipedia.org/w/index.php?title=List_of_countries_by_tax_rates&oldid=1266266527",
+        "note": "The VAT article's 20% has no citation; the tax-rates list gives 12% as the standard rate.",
+        "estimated": false
+      }
+    },
+    "KIR": {
+      "vat": {
+        "rate": 12.5,
+        "year": 2025,
+        "source": "Kiribati Value Added Tax Act 2013 (PacLII); IMF documents list Kiribati's VAT rate as 12.5%",
+        "url": "https://pacliirms.austlii.edu.au/ki/legis/num_act/vata2013132",
+        "note": "Kiribati has had a VAT since 2014. The VAT article's \"VAT-free\" table (marked 'citation needed', as of January 2022) wrongly includes it.",
+        "estimated": false
+      }
+    },
+    "TJK": {
+      "vat": {
+        "rate": 14,
+        "year": 2025,
+        "source": "OECD Consumption Tax Trends 2024 (as summarised in a web search; the page itself could not be opened from here)",
+        "url": "https://www.oecd.org/en/publications/consumption-tax-trends-2024_dcd4dd36-en/full-report/component-9.html",
+        "note": "Approximate. The two Wikipedia tables give 20% and 18% from old sources; the OECD reports a cut from 15% to 14% from 1 January 2024 (sources differ on whether this applies only to cashless payments).",
+        "estimated": true
+      }
+    },
+    "MMR": {
+      "vat": {
+        "rate": 5,
+        "year": 2025,
+        "source": "PwC Worldwide Tax Summaries VAT chart (Myanmar: no VAT; commercial tax general rate 5%), page reviewed 9 September 2026",
+        "url": "https://taxsummaries.pwc.com/quick-charts/value-added-tax-vat-rates",
+        "note": "Myanmar has no VAT; this is its general commercial tax rate (a sales tax). Assumed unchanged since 1 January 2025.",
+        "estimated": true
+      }
+    },
+    "SDN": {
+      "corporate": {
+        "rate": 15,
+        "year": 2025,
+        "source": "Wikipedia, \"List of countries by tax rates\" (revision of 30 December 2024: \"5% (special exempt companies), 15% most other companies\")",
+        "url": "https://en.wikipedia.org/w/index.php?title=List_of_countries_by_tax_rates&oldid=1266266527",
+        "note": "The rate for most companies (the parser had taken the 5% special rate).",
+        "estimated": false
+      }
+    },
+    "RUS": {
+      "incomeTop": {
+        "rate": 22,
+        "year": 2025,
+        "source": "Wikipedia, \"Taxation in Russia\" (checked 3 December 2026): law signed in 2024 with a 22% rate on income above 50 million rubles",
+        "url": "https://en.wikipedia.org/wiki/Taxation_in_Russia",
+        "note": "New progressive scale (13% up to 22%) in force from 1 January 2025; the start-date revision of the tax-rates list still showed the old 15% top rate.",
+        "estimated": false
+      },
+      "corporate": {
+        "rate": 25,
+        "year": 2025,
+        "source": "Wikipedia, \"Taxation in Russia\" (checked 3 December 2026): the same 2024 law raised the corporate profits tax by 5 points from 20%",
+        "url": "https://en.wikipedia.org/wiki/Taxation_in_Russia",
+        "note": "25% from 1 January 2025 (was 20%).",
+        "estimated": false
+      }
+    },
+    "BLR": {
+      "incomeTop": {
+        "drop": true,
+        "note": "The tax-rates list's 43.37% for Belarus adds social security contributions to the income tax, so it was not used;"
+      }
+    },
+    "THA": {
+      "vat": {
+        "rate": 7,
+        "year": 2025,
+        "source": "Wikipedia, \"List of countries by tax rates\" (revision of 30 December 2024: 7%); PwC Worldwide Tax Summaries VAT chart also gives 7%",
+        "url": "https://en.wikipedia.org/w/index.php?title=List_of_countries_by_tax_rates&oldid=1266266527",
+        "note": "The rate actually charged. The law sets 10%, but the rate has been cut to 7% by decree (the VAT article shows 10% standard and 7% in the reduced column).",
+        "estimated": false
+      }
+    },
+    "GUY": {
+      "vat": {
+        "rate": 14,
+        "year": 2025,
+        "source": "Wikipedia, \"List of countries by tax rates\" (revision of 30 December 2024: 14%); PwC Worldwide Tax Summaries VAT chart also gives 14%",
+        "url": "https://en.wikipedia.org/w/index.php?title=List_of_countries_by_tax_rates&oldid=1266266527",
+        "note": "The VAT article's 16% is out of date; two of three sources give 14%.",
+        "estimated": false
+      }
+    },
+    "MYS": {
+      "vat": {
+        "rate": 10,
+        "year": 2025,
+        "source": "Wikipedia, \"List of countries by tax rates\" (revision of 30 December 2024: 10%); PwC Worldwide Tax Summaries VAT chart: sales tax 10%, service tax 8%",
+        "url": "https://en.wikipedia.org/w/index.php?title=List_of_countries_by_tax_rates&oldid=1266266527",
+        "note": "Malaysia has no VAT; it has a sales tax on goods (10%) and a service tax (8%). The goods rate is used.",
+        "estimated": false
+      }
+    }
+  }
+}

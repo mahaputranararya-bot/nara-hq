@@ -1,0 +1,154 @@
+{
+  "_about": "Armed conflicts already going on on the game's start date (1 January 2025) that start as active wars (Nara's decision, Stage 2 plan). Sides use game country ids. A civil war is one country with internal=true; its factions are described in text. Start dates and belligerents checked against the English Wikipedia articles on 3 December 2026 (infobox 'date' and 'combatant' fields). Descriptions are short and neutral: what happened, not who is right. 'participants' gives each fighting country's kind for the game (own_soil, civil or abroad; design §3.11) and 'warZones' the provinces with fighting on 1 January 2025: these are game classifications made from the same sources, not judgements about who is right. Edit this file, then run `npm run data`.",
+  "checked": "2026-12-03",
+  "wars": [
+    {
+      "id": "russia-ukraine",
+      "name": "Russia–Ukraine war",
+      "sideA": [
+        "RUS"
+      ],
+      "sideB": [
+        "UKR"
+      ],
+      "internal": false,
+      "start": "2022-02-24",
+      "description": "Russia began a full-scale invasion of Ukraine on 24 February 2022, a major escalation of the Russo-Ukrainian conflict that began in 2014. On 1 January 2025 fighting continued along a front line in eastern and southern Ukraine, and in Russia's Kursk region.",
+      "alsoInvolved": [
+        {
+          "country": "BLR",
+          "role": "Listed as a belligerent on Russia's side: allowed Russian forces to attack from its territory in 2022."
+        },
+        {
+          "country": "PRK",
+          "role": "Listed as a belligerent on Russia's side: North Korean troops were deployed to Russia's Kursk region in late 2024."
+        }
+      ],
+      "participants": [
+        {
+          "country": "UKR",
+          "kind": "own_soil",
+          "note": "Fighting on its territory."
+        },
+        {
+          "country": "RUS",
+          "kind": "abroad",
+          "note": "Its forces fight mainly in Ukraine. On 1 January 2025 there was also fighting inside Russia's Kursk region (listed as a war zone)."
+        },
+        {
+          "country": "PRK",
+          "kind": "abroad",
+          "note": "Troops deployed to Russia's Kursk region in late 2024."
+        }
+      ],
+      "warZones": [
+        {
+          "country": "UKR",
+          "provinces": [
+            "Kharkiv",
+            "Luhansk",
+            "Donetsk",
+            "Zaporizhzhia",
+            "Kherson"
+          ]
+        },
+        {
+          "country": "RUS",
+          "provinces": [
+            "Kursk"
+          ]
+        }
+      ],
+      "warZonesNote": "Provinces along the front line on 1 January 2025. Missile and drone strikes also reached many other provinces of both countries.",
+      "source": "https://en.wikipedia.org/wiki/Russo-Ukrainian_war_(2022%E2%80%93present)",
+      "verified": true
+    },
+    {
+      "id": "israel-hamas",
+      "name": "Israel–Hamas war (Gaza war)",
+      "sideA": [
+        "ISR"
+      ],
+      "sideB": [
+        "PSE"
+      ],
+      "internal": false,
+      "start": "2023-10-07",
+      "description": "Began on 7 October 2023 with a Hamas-led attack on southern Israel, followed by Israeli air strikes and a ground offensive in the Gaza Strip. Fighting was ongoing on 1 January 2025.",
+      "sideNotes": {
+        "PSE": "The fighting side is Hamas and allied armed groups in the Gaza Strip, not the Palestinian Authority (which administers parts of the West Bank). The game uses Palestine as the country for this side."
+      },
+      "participants": [
+        {
+          "country": "ISR",
+          "kind": "abroad",
+          "note": "Ground fighting is in the Gaza Strip. Israel's territory was attacked on 7 October 2023 and still received rocket and missile fire."
+        },
+        {
+          "country": "PSE",
+          "kind": "own_soil",
+          "note": "Fighting in the Gaza Strip."
+        }
+      ],
+      "warZones": [
+        {
+          "country": "PSE",
+          "provinces": [
+            "Gaza"
+          ]
+        }
+      ],
+      "warZonesNote": "The Gaza Strip, where the ground fighting was on 1 January 2025.",
+      "source": "https://en.wikipedia.org/wiki/Gaza_war",
+      "verified": true
+    },
+    {
+      "id": "sudan-civil-war",
+      "name": "Sudanese civil war",
+      "sideA": [
+        "SDN"
+      ],
+      "sideB": [],
+      "internal": true,
+      "start": "2023-04-15",
+      "description": "Fighting broke out on 15 April 2023 between the Sudanese Armed Forces and the paramilitary Rapid Support Forces, the two forces that had shared power after the 2021 coup.",
+      "factions": [
+        "Sudanese Armed Forces (SAF), led by Abdel Fattah al-Burhan (head of the Transitional Sovereignty Council)",
+        "Rapid Support Forces (RSF), led by Mohamed Hamdan Dagalo (Hemedti)"
+      ],
+      "participants": [
+        {
+          "country": "SDN",
+          "kind": "civil"
+        }
+      ],
+      "warZonesNote": "Not listed: fighting affected many states and front lines moved often, so no province list is given (the field is optional).",
+      "source": "https://en.wikipedia.org/wiki/Sudanese_civil_war_(2023%E2%80%93present)",
+      "verified": true
+    },
+    {
+      "id": "myanmar-civil-war",
+      "name": "Myanmar civil war",
+      "sideA": [
+        "MMR"
+      ],
+      "sideB": [],
+      "internal": true,
+      "start": "2021-03-25",
+      "description": "Armed conflict that grew out of the military coup of 1 February 2021 and the crackdown on protests that followed, widening Myanmar's long-running insurgencies. Wikipedia dates the civil war from 25 March 2021.",
+      "factions": [
+        "Military government (State Administration Council) and the Tatmadaw (armed forces)",
+        "National Unity Government and its People's Defence Force, together with several ethnic armed organisations"
+      ],
+      "participants": [
+        {
+          "country": "MMR",
+          "kind": "civil"
+        }
+      ],
+      "warZonesNote": "Not listed: fighting took place in most states and regions, so no province list is given (the field is optional).",
+      "source": "https://en.wikipedia.org/wiki/Myanmar_civil_war_(2021%E2%80%93present)",
+      "verified": true
+    }
+  ]
+}

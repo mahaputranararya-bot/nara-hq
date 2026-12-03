@@ -1,12 +1,12 @@
 {
-  "builtAt": "2026-12-03T08:12:14.763Z",
+  "builtAt": "2026-12-03T09:54:02.185Z",
   "startDate": "2025-01-01",
   "counts": {
     "countries": 200,
     "provinces": 2476,
     "admin1Units": 4593,
-    "leadersNamed": 197,
-    "leadersUnnamed": 3
+    "leadersNamed": 199,
+    "leadersUnnamed": 1
   },
   "settings": {
     "simplifyPercent": 12,
@@ -14,19 +14,80 @@
     "dataYears": "2015-2024 (latest available)"
   },
   "missing": [
-    "CYN population",
     "CYN gdpUsd",
-    "ESH population",
     "ESH gdpUsd",
     "PRK gdpUsd",
-    "SOL population",
     "SOL gdpUsd",
-    "VAT population",
     "VAT gdpUsd"
   ],
+  "provinceData": {
+    "population": "GHSL GHS-POP 2025 grid summed inside each province, scaled so each country adds up to its national figure (World Bank 2024 for most). populationBasis: 'grid' = GHSL shares; 'official' = official province figures from data/province-population.json, scaled the same way; 'area' = tiny islands below the grid's resolution, spread by area (estimated).",
+    "populationOfficial": {
+      "IDN": {
+        "date": "mid-2024",
+        "source": "BPS (Statistics Indonesia) mid-2024 population estimates, as listed on English Wikipedia, \"Provinces of Indonesia\" (revision of 13 August 2025). bps.go.id itself could not be reached from the build environment.",
+        "url": "https://en.wikipedia.org/w/index.php?title=Provinces_of_Indonesia&oldid=1305628751",
+        "licence": "Figures from BPS; the Wikipedia table is CC BY-SA 4.0. Credit BPS and Wikipedia.",
+        "why": "The GHSL 2025 grid, summed inside the game's province shapes, was more than 10% off the BPS figures for 15 of 33 provinces (largest gaps: Papua +61.0%, Riau +28.5%, North Maluku +26.0%, Riau Islands +25.6%, Jakarta +22.7%). Likely reasons: GHSL's 2025 layer is a projection from older census inputs, and the simplified Natural Earth shapes move people across borders in dense areas such as Jakarta."
+      }
+    },
+    "gdpUsd": "Province share of national GDP from Kummu et al. GDP per person (PPP, 2024) x population (GHSL, or the official figures where populationBasis is 'official'), applied to the World Bank nominal GDP. gdpBasis: 'subnational' = the country reports regional GDP; 'modelled' = Kummu downscaled national data; 'population' = no GDP grid data, population share used (estimated).",
+    "urbanShare": "Share of people living in urban clusters on the GHSL grid (cells with at least 300 people per km2 that together hold at least 5,000 people).",
+    "coastal": "Outer border runs along the Natural Earth 1:10m coastline for at least 1 km (Caspian Sea counts; other lakes do not).",
+    "infrastructure": "ESTIMATED 1-10 score: 1 + 9 x (0.65 x GDP-per-person score + 0.35 x urban share); GDP score = (log10(PPP GDP per person) - 3) / 2, clamped to 0-1.",
+    "counts": {
+      "gdpBasis": {
+        "subnational": 1551,
+        "modelled": 883,
+        "population": 27,
+        "none": 15
+      },
+      "populationBasis": {
+        "grid": 2442,
+        "official": 33,
+        "area": 1
+      },
+      "zeroPop": [
+        "AUS:Ashmore and Cartier Islands",
+        "AUS:Macquarie Island",
+        "AUS:Coral Sea Islands",
+        "AUS:Heard Island and McDonald Islands",
+        "CHN:Paracel Islands",
+        "DNK:Northeast Greenland National Park (Greenland)",
+        "FRA:French Southern and Antarctic Lands",
+        "FRA:Clipperton Island",
+        "GBR:British Indian Ocean Territory",
+        "GBR:Pitcairn Islands",
+        "GBR:South Georgia and the South Sandwich Islands",
+        "MEX:Unnamed",
+        "NZL:Auckland Islands",
+        "RUS:Unnamed",
+        "USA:United States Minor Outlying Islands",
+        "VEN:Unnamed"
+      ],
+      "coastal": 1065
+    }
+  },
+  "taxRateCounts": {
+    "vat": {
+      "official": 0,
+      "secondary": 187,
+      "estimated": 13
+    },
+    "incomeTop": {
+      "official": 38,
+      "secondary": 115,
+      "estimated": 47
+    },
+    "corporate": {
+      "official": 129,
+      "secondary": 66,
+      "estimated": 5
+    }
+  },
   "sources": [
     {
-      "name": "Natural Earth (admin-1 states/provinces, admin-0 countries, populated places, 1:10m)",
+      "name": "Natural Earth (admin-1 states/provinces, admin-0 countries, populated places, coastline, 1:10m)",
       "url": "https://www.naturalearthdata.com/",
       "licence": "Public domain"
     },
@@ -34,17 +95,47 @@
       "name": "World Bank Open Data (World Development Indicators)",
       "url": "https://data.worldbank.org/",
       "licence": "CC BY 4.0",
-      "note": "Military indicators originally from SIPRI (spending) and IISS (armed forces)."
+      "note": "Military indicators originally from SIPRI (spending) and IISS (armed forces); health spending from WHO GHED; education and R&D spending from UNESCO UIS; tax structure from IMF GFS; life expectancy, urban %, ages 65+ from UN."
+    },
+    {
+      "name": "Worldwide Governance Indicators (World Bank)",
+      "url": "https://www.worldbank.org/en/publication/worldwide-governance-indicators",
+      "licence": "CC BY 4.0"
     },
     {
       "name": "IMF World Economic Outlook (DataMapper API)",
       "url": "https://www.imf.org/external/datamapper",
-      "licence": "IMF Copyright and Usage terms (free use with attribution)"
+      "licence": "IMF Copyright and Usage terms (free use with attribution; commercial reuse needs permission)"
     },
     {
-      "name": "Leaders, blocs and territory rules",
+      "name": "IMF Fossil Fuel Subsidies Data: 2023 Update (Black, Liu, Parry, Vernon), via the IMF Climate Change Indicators Dashboard",
+      "url": "https://climatedata.imf.org/datasets/d48cfd2124954fb0900cef95f2db2724",
+      "licence": "IMF Copyright and Usage terms (free use with attribution; commercial reuse needs permission)"
+    },
+    {
+      "name": "GHSL GHS-POP R2023A, epoch 2025, 30 arc-seconds (European Commission, Joint Research Centre)",
+      "url": "https://human-settlement.emergency.copernicus.eu/download.php?ds=pop",
+      "licence": "CC BY 4.0"
+    },
+    {
+      "name": "Kummu, Kosonen & Masoumzadeh Sayyar: gridded GDP per capita (PPP) 1990-2024, Zenodo record 18429133 (Scientific Data 12:178, 2025)",
+      "url": "https://zenodo.org/records/18429133",
+      "licence": "CC BY 4.0"
+    },
+    {
+      "name": "OECD Corporate Tax Statistics and OECD Tax Database (top personal income tax rate)",
+      "url": "https://www.oecd.org/en/data/datasets/corporate-tax-statistics-database.html",
+      "licence": "CC BY 4.0"
+    },
+    {
+      "name": "Wikipedia: \"List of countries by tax rates\" and \"Value-added tax\" (revisions in place on 1 January 2025)",
+      "url": "https://en.wikipedia.org/w/index.php?title=List_of_countries_by_tax_rates&oldid=1266266527",
+      "licence": "CC BY-SA 4.0"
+    },
+    {
+      "name": "Leaders (checked against Wikipedia), blocs, territory rules and wars at the start",
       "url": "game/data/",
-      "licence": "Compiled by the project team; unverified, as of 1 January 2025"
+      "licence": "Compiled by the project team; each checked leader and war has its own source URL"
     }
   ]
 }

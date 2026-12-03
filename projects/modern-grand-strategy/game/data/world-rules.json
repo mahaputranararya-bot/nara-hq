@@ -187,5 +187,24 @@
     "UZB-372": "Tashkent Region",
     "BLR-2345": "Minsk Region",
     "DNK-3419": "Capital Region of Denmark"
+  },
+  "populationSplits": {
+    "_about": "Territories whose people are counted inside another country's World Bank population figure (the UN/World Bank figure covers the whole island or country). The pipeline splits that figure by GHSL 2025 grid population. Key = territory, value = country whose figure covers it.",
+    "SOL": "SOM",
+    "CYN": "CYP"
+  },
+  "populationNotes": {
+    "_about": "Extra text for the population note of territories whose figure is a GHSL grid sum.",
+    "ESH": "On this map (Natural Earth admin-1 shapes) Western Sahara is the area east of the berm, about 90,700 km2 and thinly populated; the areas administered by Morocco are drawn as part of Morocco's provinces, so their people are counted there."
+  },
+  "populationOverrides": {
+    "_about": "Countries with no World Bank/IMF population where a sourced official figure exists. Others with no figure use the GHSL grid sum.",
+    "VAT": {
+      "population": 764,
+      "year": 2023,
+      "source": "Vatican City State",
+      "url": "https://www.vaticanstate.va/it/stato-governo/note-generali/popolazione.html",
+      "note": "Official figure from the Vatican City State website (764 residents, 2023), as cited by Wikipedia's 'Vatican City' article on 1 January 2025. The country is far smaller than one grid cell, so the GHSL grid cannot be used."
+    }
   }
 }

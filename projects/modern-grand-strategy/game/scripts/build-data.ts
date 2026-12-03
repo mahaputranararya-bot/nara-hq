@@ -1,17 +1,21 @@
-// Project Sovereign data pipeline.
+// Daulat data pipeline.
 //
 // Downloads raw public data, processes it and writes the small files the game loads:
-//   public/data/provinces.topo.json  province shapes (TopoJSON, shared borders)
-//   public/data/countries.json       countries: names, colours, economy numbers, leaders, blocs
+//   public/data/provinces.topo.json  province shapes (TopoJSON, shared borders) + province figures
+//                                    (population, GDP, urban share, coast, infrastructure)
+//   public/data/countries.json       countries: names, colours, economy numbers, tax rates,
+//                                    leaders, blocs, wars at the start
 //   public/data/meta.json            sources, licences, counts, build date
 //
 // Usage:  npm run data            (uses cached downloads in scripts/.cache)
 //         npm run data -- --refresh   (downloads everything again)
+// Needs curl and unzip. The first run downloads ~0.7 GB of grids (GHSL population, Kummu GDP)
+// and takes ~10 minutes; the grid results are cached in scripts/.cache (never committed).
 // Behind an HTTPS proxy, run with NODE_USE_ENV_PROXY=1 so Node's fetch uses it.
 
 import { existsSync } from 'node:fs';
 import { spawnSync } from 'node:child_process';
-import { mkdir, readFile, writeFile, stat } from 'node:fs/promises';
+import { mkdir, readFile, rename, writeFile, stat } from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import * as topojsonClient from 'topojson-client';
@@ -21,6 +25,9 @@ import polylabel from 'polylabel';
 // @ts-expect-error no type declarations
 import mapshaper from 'mapshaper';
 import { lineLengthKm, multiPolygonAreaKm2, pointInRings, type Polygon, type Ring } from './lib/geo';
+import { readBand, unitStatsFromGrids, type UnitRasterStats } from './lib/raster';
+import { CoastIndex, coastKmPerUnit, coastLines } from './lib/coast';
+import { oecdRates, parseCsv, parseWikiTaxTable, parseWikiVatTables, type RatePoint } from './lib/taxes';
 import { groupEntity, targetProvinceCount, type Adjacency, type Unit } from './lib/merge';
 import { project } from '../src/map/projection';
 
@@ -42,7 +49,37 @@ const SOURCES = {
   admin1: NE_BASE + 'ne_10m_admin_1_states_provinces.geojson',
   admin0: NE_BASE + 'ne_10m_admin_0_countries.geojson',
   places: NE_BASE + 'ne_10m_populated_places_simple.geojson',
+  coastline: NE_BASE + 'ne_10m_coastline.geojson',
+  // GHSL GHS-POP R2023A, epoch 2025, 30 arc-seconds, WGS84 (EU JRC, CC BY 4.0).
+  ghslZip:
+    'https://jeodpp.jrc.ec.europa.eu/ftp/jrc-opendata/GHSL/GHS_POP_GLOBE_R2023A/GHS_POP_E2025_GLOBE_R2023A_4326_30ss/V1-0/GHS_POP_E2025_GLOBE_R2023A_4326_30ss_V1_0.zip',
+  ghslTif: 'GHS_POP_E2025_GLOBE_R2023A_4326_30ss_V1_0.tif',
+  // Kummu, Kosonen & Masoumzadeh Sayyar, gridded GDP per capita (PPP) 1990-2024, Zenodo v4 (CC BY 4.0).
+  kummuGdppc: 'https://zenodo.org/records/18429133/files/rast_adm2_gdp_perCapita_1990_2024.tif?download=1',
+  kummuMeta: 'https://zenodo.org/records/18429133/files/adm1_metaData.csv?download=1',
+  // OECD Corporate Tax Statistics and Tax Database (CC BY 4.0).
+  oecdCit: 'https://sdmx.oecd.org/public/rest/data/OECD.CTP.TPS,DSD_TAX_CIT@DF_CIT,/all?startPeriod=2022&endPeriod=2025&format=csvfilewithlabels',
+  oecdPit: 'https://sdmx.oecd.org/public/rest/data/OECD.CTP.TPS,DSD_TAX_PIT@DF_PIT_TOP_EARN_THRESH,/all?startPeriod=2022&endPeriod=2025&format=csvfilewithlabels',
+  // IMF Fossil Fuel Subsidies Data: 2023 Update (Black et al.), via the IMF Climate Change Indicators Dashboard.
+  // Brent crude spot price (U.S. Energy Information Administration, public domain), via FRED.
+  brent: 'https://fred.stlouisfed.org/graph/fredgraph.csv?id=DCOILBRENTEU&cosd=2024-01-01&coed=2024-12-31',
+  imfSubsidies:
+    "https://services9.arcgis.com/weJ1QsnbMYJlCHdG/arcgis/rest/services/Indicator%2015%20Fossil%20Fuel%20Subsidies/FeatureServer/0/query?where=Unit%3D%27Percent%20of%20GDP%27%20AND%20CTS_Code%20IN%20(%27ECGFTE%27,%27ECGFTEP%27)&outFields=ISO3,CTS_Code,F2021,F2022,F2023,F2024&returnGeometry=false&resultRecordCount=2000&f=json",
+  worldBankCountries: 'https://api.worldbank.org/v2/country?format=json&per_page=400',
 };
+/** Kummu raster band for this year (bands are 1990…2024). */
+const KUMMU_YEAR = 2024;
+/** Wikipedia revisions as they stood on the game's start date (facts known on 1 January 2025). */
+const WIKI_AS_OF = '2025-01-01T00:00:00Z';
+/**
+ * The "Value-added tax" article is read as of 20 January 2025: edits on 8 January 2025 corrected a
+ * dozen out-of-date standard rates (with citations) for rates already in force on 1 January 2025
+ * (e.g. India 18%, Angola 14%, Sri Lanka 18%, Venezuela 16%).
+ */
+const WIKI_VAT_AS_OF = '2025-01-20T00:00:00Z';
+const WIKI_TAX_PAGES = { list: 'List_of_countries_by_tax_rates', vat: 'Value-added_tax' };
+/** OECD tax rates: latest year up to this one (rates in force in 2025, the game's first year). */
+const TAX_MAX_YEAR = 2025;
 
 const WB_INDICATORS: Record<string, string> = {
   population: 'SP.POP.TOTL',
@@ -55,6 +92,35 @@ const WB_INDICATORS: Record<string, string> = {
   armedForces: 'MS.MIL.TOTL.P1',
   taxRevenuePctGdp: 'GC.TAX.TOTL.GD.ZS',
   govDebtPctGdp: 'GC.DOD.TOTL.GD.ZS',
+  // Stage 2 additions.
+  healthSpendPctGdp: 'SH.XPD.GHED.GD.ZS', // domestic general government health spending
+  educationSpendPctGdp: 'SE.XPD.TOTL.GD.ZS', // government spending on education
+  rndSpendPctGdp: 'GB.XPD.RSDV.GD.ZS', // research and development (all sectors)
+  taxIncomePctRevenue: 'GC.TAX.YPKG.RV.ZS', // taxes on income, profits and capital gains
+  taxGoodsPctRevenue: 'GC.TAX.GSRV.RV.ZS', // taxes on goods and services
+  taxTradePctRevenue: 'GC.TAX.INTT.RV.ZS', // taxes on international trade
+  socialContribPctRevenue: 'GC.REV.SOCL.ZS', // social contributions
+  otherTaxPctRevenue: 'GC.TAX.OTHR.RV.ZS',
+  resourceRentsPctGdp: 'NY.GDP.TOTL.RT.ZS',
+  oilRentsPctGdp: 'NY.GDP.PETR.RT.ZS',
+  gasRentsPctGdp: 'NY.GDP.NGAS.RT.ZS',
+  gini: 'SI.POV.GINI',
+  povertyPct: 'SI.POV.DDAY', // share of people below $3.00 a day (2021 PPP)
+  lifeExpectancy: 'SP.DYN.LE00.IN',
+  urbanPct: 'SP.URB.TOTL.IN.ZS',
+  exportsPctGdp: 'NE.EXP.GNFS.ZS',
+  importsPctGdp: 'NE.IMP.GNFS.ZS',
+  popGrowthPct: 'SP.POP.GROW',
+  age65PlusPct: 'SP.POP.65UP.TO.ZS',
+  age0to14Pct: 'SP.POP.0014.TO.ZS',
+  interestPctRevenue: 'GC.XPN.INTP.RV.ZS', // interest payments, % of revenue
+  agricultureEmploymentPct: 'SL.AGR.EMPL.ZS', // employment in agriculture, % of employment (ILO modelled)
+};
+/** Worldwide Governance Indicators (World Bank API source 3), estimate on a -2.5…+2.5 scale. */
+const WGI_INDICATORS: Record<string, string> = {
+  govEffectiveness: 'GOV_WGI_GE.EST',
+  controlOfCorruption: 'GOV_WGI_CC.EST',
+  politicalStability: 'GOV_WGI_PV.EST',
 };
 // IMF World Economic Outlook (DataMapper API). Used to fill gaps (e.g. Taiwan) and for
 // government revenue/spending/debt, which the World Bank covers poorly.
@@ -91,27 +157,45 @@ async function readJson<T = any>(file: string): Promise<T> {
 async function download(url: string, file: string): Promise<string> {
   const target = path.join(CACHE, file);
   if (!REFRESH && existsSync(target)) return target;
+  await mkdir(path.dirname(target), { recursive: true });
   console.log(`  downloading ${url}`);
   const hasCurl = spawnSync('curl', ['--version'], { stdio: 'ignore' }).status === 0;
+  const tmp = target + '.part';
   let lastErr: unknown;
-  for (let attempt = 1; attempt <= 4; attempt++) {
+  // The World Bank API sometimes answers with a 502 error page; retry with growing pauses.
+  for (let attempt = 1; attempt <= 7; attempt++) {
     try {
       if (hasCurl) {
-        const r = spawnSync('curl', ['-sS', '-f', '-L', '--retry', '2', '-o', target, url], { encoding: 'utf8' });
+        // Wikipedia asks API clients to name themselves; the World Bank API stalls on unknown agents.
+        const agent = url.includes('wikipedia.org') ? ['-A', 'game-data-pipeline/1.0 (data build script)'] : [];
+        const r = spawnSync('curl', ['-sS', '-f', '-L', '--retry', '2', '-m', '600', ...agent, '-o', tmp, url], { encoding: 'utf8' });
         if (r.status !== 0) throw new Error(`curl failed (${r.status}): ${r.stderr.trim()}`);
       } else {
         const res = await fetch(url);
         if (!res.ok) throw new Error(`HTTP ${res.status} for ${url}`);
-        await writeFile(target, await res.text());
+        await writeFile(tmp, Buffer.from(await res.arrayBuffer()));
       }
+      if (file.endsWith('.json')) JSON.parse(await readFile(tmp, 'utf8')); // throws on an HTML error page
+      await rename(tmp, target);
       return target;
     } catch (err) {
       lastErr = err;
-      console.warn(`  attempt ${attempt} failed: ${String(err)}`);
-      await new Promise((r) => setTimeout(r, 1000 * attempt));
+      console.warn(`  attempt ${attempt} failed: ${String(err).slice(0, 200)}`);
+      await new Promise((r) => setTimeout(r, 3000 * 2 ** (attempt - 1)));
     }
   }
   throw lastErr;
+}
+
+/** Wikipedia page wikitext as it stood at `asOf` (MediaWiki API). */
+async function wikiRevision(title: string, asOf: string): Promise<{ revid: number; timestamp: string; text: string; url: string }> {
+  const url =
+    'https://en.wikipedia.org/w/api.php?action=query&prop=revisions&rvlimit=1&rvdir=older&rvprop=ids%7Ctimestamp%7Ccontent&rvslots=main&format=json&formatversion=2' +
+    `&titles=${encodeURIComponent(title)}&rvstart=${encodeURIComponent(asOf)}`;
+  const file = await download(url, `wiki_${title}_${asOf.slice(0, 10)}.json`);
+  const page = (await readJson<any>(file)).query.pages[0];
+  const rev = page.revisions[0];
+  return { revid: rev.revid, timestamp: rev.timestamp, text: rev.slots.main.content, url: `https://en.wikipedia.org/w/index.php?title=${encodeURIComponent(title)}&oldid=${rev.revid}` };
 }
 
 interface Point {
@@ -120,18 +204,41 @@ interface Point {
   source: 'World Bank' | 'IMF';
 }
 
-/** Latest non-null value per ISO3 code from a World Bank indicator. */
-async function worldBankIndicator(code: string): Promise<Map<string, Point>> {
-  const url = `https://api.worldbank.org/v2/country/all/indicator/${code}?format=json&per_page=20000&date=${MIN_DATA_YEAR}:${MAX_DATA_YEAR}`;
-  const file = await download(url, `wb_${code}.json`);
-  const json = await readJson<any[]>(file);
-  const rows: any[] = json[1] ?? [];
-  const out = new Map<string, Point>();
-  for (const r of rows) {
-    if (r.value === null || r.value === undefined || !r.countryiso3code) continue;
-    const year = Number(r.date);
-    const prev = out.get(r.countryiso3code);
-    if (!prev || year > prev.year) out.set(r.countryiso3code, { value: r.value, year, source: 'World Bank' });
+/**
+ * World Bank bulk downloads (CSV inside a zip): all World Development Indicators, and the Worldwide
+ * Governance Indicators. Used instead of the per-indicator API, which often answers with 502 errors.
+ */
+const WB_BULK = {
+  wdi: { url: 'https://databankfiles.worldbank.org/public/ddpext_download/WDI_CSV.zip', file: 'wdi/WDI_CSV.zip', csv: 'WDICSV.csv' },
+  wgi: { url: 'https://databankfiles.worldbank.org/public/ddpext_download/WGI_CSV.zip', file: 'wdi/WGI_CSV.zip', csv: 'WGICSV.csv' },
+};
+
+/** Latest non-null value (2015–2024) per ISO3 code for each requested indicator code. */
+async function worldBankBulk(which: keyof typeof WB_BULK, codes: string[]): Promise<Map<string, Map<string, Point>>> {
+  const b = WB_BULK[which];
+  const zip = await download(b.url, b.file);
+  const r = spawnSync('unzip', ['-p', zip, b.csv], { encoding: 'utf8', maxBuffer: 1024 * 1024 * 1024 });
+  if (r.status !== 0) throw new Error(`unzip ${b.csv} failed: ${r.stderr}`);
+  const lines = r.stdout.replace(/^\uFEFF/, '').split('\n');
+  const header = Object.keys(parseCsv(lines[0] + '\n' + lines[1] + '\n')[0]);
+  const wanted = new Set(codes);
+  const out = new Map<string, Map<string, Point>>(codes.map((c) => [c, new Map()]));
+  for (let k = 1; k < lines.length; k++) {
+    const line = lines[k];
+    // Cheap filter before parsing: the indicator code is the 4th column.
+    let hit = false;
+    for (const c of wanted) if (line.includes(`"${c}"`) || line.includes(`,${c},`)) hit = true;
+    if (!hit) continue;
+    const row = parseCsv(lines[0] + '\n' + line + '\n')[0];
+    const code = row['Indicator Code'];
+    if (!wanted.has(code)) continue;
+    let best: Point | undefined;
+    for (const h of header) {
+      const year = Number(h);
+      if (!Number.isInteger(year) || year < MIN_DATA_YEAR || year > MAX_DATA_YEAR || row[h] === '' || row[h] === undefined) continue;
+      if (!best || year > best.year) best = { value: Number(row[h]), year, source: 'World Bank' };
+    }
+    if (best) out.get(code)!.set(row['Country Code'], best);
   }
   return out;
 }
@@ -197,6 +304,32 @@ const PALETTE: [number, number, number][] = [
 ];
 
 // ---------------------------------------------------------------------------------------------
+// Grid statistics (slow: ~10 minutes, cached)
+
+/** GHSL + Kummu statistics per admin-1 unit, cached by unit list and settings. */
+async function gridStatsForUnits(adm1Codes: string[], unitPolys: Polygon[][]): Promise<UnitRasterStats> {
+  const key = `${SIMPLIFY_PERCENT}_${adm1Codes.length}_${hash(adm1Codes.join(','))}_${KUMMU_YEAR}`;
+  const cacheFile = path.join(CACHE, `grid_stats_${key}.json`);
+  if (!REFRESH && existsSync(cacheFile)) return readJson<UnitRasterStats>(cacheFile);
+
+  const zip = await download(SOURCES.ghslZip, 'ghsl/GHS_POP_E2025_GLOBE_R2023A_4326_30ss_V1_0.zip');
+  const tif = path.join(CACHE, 'ghsl', SOURCES.ghslTif);
+  if (REFRESH || !existsSync(tif)) {
+    const r = spawnSync('unzip', ['-o', '-j', zip, SOURCES.ghslTif, '-d', path.dirname(tif)], { encoding: 'utf8' });
+    if (r.status !== 0) throw new Error(`unzip failed: ${r.stderr}`);
+  }
+  const kummuTif = await download(SOURCES.kummuGdppc, 'kummu/rast_adm2_gdp_perCapita_1990_2024.tif');
+  const band = KUMMU_YEAR - 1990;
+  const gdppc = await readBand(kummuTif, band);
+  const stats = await unitStatsFromGrids(tif, unitPolys, gdppc, (s) => console.log(s));
+  const t = stats.totals;
+  console.log(
+    `  grid population ${(t.gridPop / 1e9).toFixed(3)} bn; inside shapes ${((t.assignedPop - t.nearestPop) / t.gridPop * 100).toFixed(2)}%,` +
+      ` nearest-shape ${(t.nearestPop / t.gridPop * 100).toFixed(2)}%, unassigned ${(t.unassignedPop / t.gridPop * 100).toFixed(3)}%; ${t.urbanClusters} urban clusters`,
+  );
+  await writeFile(cacheFile, JSON.stringify(stats));
+  return stats;
+}
 
 async function main() {
   await mkdir(CACHE, { recursive: true });
@@ -206,7 +339,7 @@ async function main() {
   const leadersFile = await readJson(path.join(ROOT, 'data', 'leaders.json'));
   const blocsFile = await readJson(path.join(ROOT, 'data', 'blocs.json'));
 
-  console.log('1/7 Downloading Natural Earth…');
+  console.log('1/9 Downloading Natural Earth…');
   const admin1File = await download(SOURCES.admin1, 'ne_10m_admin_1_states_provinces.geojson');
   const admin0File = await download(SOURCES.admin0, 'ne_10m_admin_0_countries.geojson');
   const placesFile = await download(SOURCES.places, 'ne_10m_populated_places_simple.geojson');
@@ -226,9 +359,13 @@ async function main() {
   };
   const admin0ByNe = new Map<string, any>(admin0.features.map((f: any) => [f.properties.ADM0_A3, f.properties]));
 
-  console.log('2/7 Downloading economy data (World Bank, IMF)…');
+  console.log('2/9 Downloading economy data (World Bank, WGI, IMF, OECD, Wikipedia)…');
   const wb: Record<string, Map<string, Point>> = {};
-  for (const [field, code] of Object.entries(WB_INDICATORS)) wb[field] = await worldBankIndicator(code);
+  const wdi = await worldBankBulk('wdi', Object.values(WB_INDICATORS));
+  for (const [field, code] of Object.entries(WB_INDICATORS)) wb[field] = wdi.get(code)!;
+  const wgi = await worldBankBulk('wgi', Object.values(WGI_INDICATORS));
+  for (const [field, code] of Object.entries(WGI_INDICATORS)) wb[field] = wgi.get(code)!;
+  for (const [field, m] of Object.entries(wb)) if (m.size < 50) throw new Error(`World Bank ${field}: only ${m.size} countries`);
   const imf: Record<string, Map<string, Point>> = {};
   for (const [field, { code, scale }] of Object.entries(IMF_INDICATORS)) {
     try {
@@ -238,9 +375,62 @@ async function main() {
       imf[field] = new Map();
     }
   }
+  // Population growth gap fill from IMF population (e.g. Taiwan): growth of the latest year.
+  imf.popGrowthPct = new Map();
+  {
+    const lp = await readJson<any>(await download('https://www.imf.org/external/datamapper/api/v1/LP', 'imf_LP.json'));
+    for (const [iso, series] of Object.entries<Record<string, number | null>>(lp?.values?.LP ?? {})) {
+      for (let y = MAX_DATA_YEAR; y > MIN_DATA_YEAR; y--) {
+        const a = series[String(y)];
+        const b = series[String(y - 1)];
+        if (a && b) {
+          imf.popGrowthPct.set(iso, { value: (a / b - 1) * 100, year: y, source: 'IMF' });
+          break;
+        }
+      }
+    }
+  }
   const wbCode = (id: string) => rules.worldBankCodes[id] ?? id;
+  // World Bank income groups (July 2024 classification is what the API served on the start date;
+  // the API now serves the newest one, so the date is recorded in meta).
+  const wbCountries = (await readJson<any[]>(await download(SOURCES.worldBankCountries, 'wb_countries.json')))[1] as any[];
+  const incomeGroup = new Map<string, string>(
+    wbCountries.filter((c) => c.incomeLevel?.id && c.incomeLevel.id !== 'NA').map((c) => [c.id as string, c.incomeLevel.value as string]),
+  );
 
-  console.log(`3/7 Simplifying admin-1 shapes with mapshaper (${SIMPLIFY_PERCENT}% of points)…`);
+  // Tax rates.
+  const oecdCit = oecdRates(
+    await readFile(await download(SOURCES.oecdCit, 'oecd_cit.csv'), 'utf8'),
+    (r) => r.MEASURE === 'CIT_C' && r.TARGETING === 'ST',
+    TAX_MAX_YEAR,
+  );
+  // A 0% top income-tax rate in the OECD file is a placeholder for a year not yet filled in (no
+  // OECD country has a 0% top rate), so those rows are skipped and the year before is used.
+  const oecdPit = oecdRates(
+    await readFile(await download(SOURCES.oecdPit, 'oecd_pit.csv'), 'utf8'),
+    (r) => r.MEASURE === 'TS_PIT' && Number(r.OBS_VALUE) > 0,
+    TAX_MAX_YEAR,
+  );
+  const wikiList = await wikiRevision(WIKI_TAX_PAGES.list, WIKI_AS_OF);
+  const wikiVat = await wikiRevision(WIKI_TAX_PAGES.vat, WIKI_VAT_AS_OF);
+  const wikiTaxRows = parseWikiTaxTable(wikiList.text);
+  const wikiVatRows = parseWikiVatTables(wikiVat.text);
+  const taxOverrides = await readJson(path.join(ROOT, 'data', 'tax-overrides.json'));
+
+  // Fossil fuel subsidies (explicit, % of GDP) from the IMF 2023 update.
+  const subsidyJson = await readJson<any>(await download(SOURCES.imfSubsidies, 'imf_fossil_fuel_subsidies_2023.json'));
+  const subsidies = new Map<string, { total?: Record<string, number | null>; petroleum?: Record<string, number | null> }>();
+  for (const f of subsidyJson.features ?? []) {
+    const a = f.attributes;
+    const entry = subsidies.get(a.ISO3) ?? {};
+    const years = { 2021: a.F2021, 2022: a.F2022, 2023: a.F2023, 2024: a.F2024 };
+    if (a.CTS_Code === 'ECGFTE') entry.total = years;
+    if (a.CTS_Code === 'ECGFTEP') entry.petroleum = years;
+    subsidies.set(a.ISO3, entry);
+  }
+  if (subsidies.size < 150) throw new Error(`IMF subsidies: only ${subsidies.size} countries`);
+
+  console.log(`3/9 Simplifying admin-1 shapes with mapshaper (${SIMPLIFY_PERCENT}% of points)…`);
   const topoPath = path.join(CACHE, `admin1_simplified_${SIMPLIFY_PERCENT}.topo.json`);
   if (REFRESH || !existsSync(topoPath)) {
     const excludeExpr = Object.keys(excluded)
@@ -262,7 +452,7 @@ async function main() {
   const geoms = unitsObj.geometries.filter((g) => g.type === 'Polygon' || g.type === 'MultiPolygon');
   console.log(`  ${geoms.length} admin-1 units, ${topo.arcs.length} arcs`);
 
-  console.log('4/7 Building units and neighbours…');
+  console.log('4/9 Building units and neighbours…');
   const overrides = new Map<string, any>(rules.provinceOverrides.map((o: any) => [o.adm1_code, o]));
   const nameOverrides: Record<string, string> = rules.provinceNames ?? {};
   const places = (await readJson(placesFile)).features as any[];
@@ -336,7 +526,16 @@ async function main() {
       }
   }
 
-  console.log('5/7 Merging units into provinces…');
+  console.log('4b/9 Coast: outer borders that lie on the Natural Earth coastline…');
+  const exteriorArcs: number[][] = units.map(() => []);
+  for (const [a, owners] of arcOwners) if (owners.length === 1) exteriorArcs[owners[0]].push(a);
+  const coastIndex = new CoastIndex(coastLines(await readJson(await download(SOURCES.coastline, 'ne_10m_coastline.geojson'))));
+  const unitCoastKm = coastKmPerUnit(exteriorArcs, topo.arcs as number[][][], coastIndex);
+
+  console.log('4c/9 Grid statistics per unit (GHSL population 2025, Kummu GDP per person, urban clusters)…');
+  const unitGrid = await gridStatsForUnits(geoms.map((g) => g.properties.adm1_code), unitPolys);
+
+  console.log('5/9 Merging units into provinces…');
   const byEntity = new Map<string, number[]>();
   units.forEach((u) => {
     if (!byEntity.has(u.entity)) byEntity.set(u.entity, []);
@@ -402,7 +601,7 @@ async function main() {
   }
   console.log(`  ${provinces.length} provinces`);
 
-  console.log('6/7 Building province topology…');
+  console.log('6/9 Building province topology…');
   const provGeoms: any[] = provinces.map((p, i) => {
     const merged = topojsonClient.mergeArcs(topo, p.units.map((u) => geoms[u]) as any) as MultiPolygon;
     // Largest city inside the province.
@@ -470,7 +669,7 @@ async function main() {
   for (const a of quantized.arcs) points += a.length;
   console.log(`  ${newArcs.length} arcs, ${points} points after pruning`);
 
-  console.log('7/7 Building country table…');
+  console.log('7/9 Building country table…');
   // Country adjacency for colouring (land borders between provinces of different owners).
   const ownerOfUnit = new Map<number, string>();
   provinces.forEach((p) => p.units.forEach((u) => ownerOfUnit.set(u, p.owner)));
@@ -555,6 +754,73 @@ async function main() {
     homeIds.set(gid, ent);
   }
 
+  // ----- Tax rates: match Wikipedia table names to game countries -----
+  const norm = (s: string) =>
+    s
+      .normalize('NFD')
+      .replace(/[̀-ͯ]/g, '')
+      .toLowerCase()
+      .replace(/^the /, '')
+      .replace(/[^a-z]/g, '');
+  const nameToId = new Map<string, string>();
+  for (const [ent, gid] of homeIds) {
+    const a = admin0ByNe.get(ent) ?? {};
+    for (const n of [rules.names[gid], rules.shortNames[gid], a.NAME, a.NAME_EN, a.NAME_LONG, a.ADMIN, a.FORMAL_EN, a.NAME_SORT, a.NAME_ALT, a.BRK_NAME, a.GEOUNIT])
+      if (typeof n === 'string' && n) nameToId.set(norm(n), gid);
+  }
+  for (const [alias, gid] of Object.entries<string>(taxOverrides.nameAliases ?? {})) nameToId.set(norm(alias), gid);
+  const wikiListById = new Map<string, (typeof wikiTaxRows)[number]>();
+  for (const r of wikiTaxRows) {
+    const gid = nameToId.get(norm(r.name));
+    if (gid && !wikiListById.has(gid)) wikiListById.set(gid, r);
+  }
+  const wikiVatById = new Map<string, { rate: number | null; vatFree: boolean; raw: string }>();
+  for (const [n, v] of wikiVatRows) {
+    const gid = nameToId.get(norm(n));
+    if (gid && !wikiVatById.has(gid)) wikiVatById.set(gid, v);
+  }
+  const wikiListSource = `Wikipedia, "List of countries by tax rates" (revision of ${wikiList.timestamp.slice(0, 10)})`;
+  const wikiVatSource = `Wikipedia, "Value-added tax" (revision of ${wikiVat.timestamp.slice(0, 10)})`;
+  type TaxEntry = { rate: number | null; year: number | null; source: string | null; url: string | null; quality: 'official' | 'secondary' | 'estimated'; estimated: boolean; note?: string };
+  const okRate = (v: number | null | undefined, max: number): v is number => typeof v === 'number' && Number.isFinite(v) && v >= 0 && v <= max;
+  const fromOecd = (p: RatePoint | undefined, what: string, url: string): TaxEntry | null =>
+    p ? { rate: round(p.rate, 2), year: p.year, source: `OECD ${what}`, url, quality: 'official', estimated: false } : null;
+  const droppedTaxNotes = new Map<string, string>();
+  /** Sourced rates only (estimates are filled in after all countries are known). */
+  const sourcedTaxRates = (id: string): Record<'vat' | 'incomeTop' | 'corporate', TaxEntry | null> => {
+    const w = wikiListById.get(id);
+    const v = wikiVatById.get(id);
+    const corporate =
+      fromOecd(oecdCit.get(id), 'Corporate Tax Statistics (combined statutory corporate income tax rate)', 'https://www.oecd.org/en/data/datasets/corporate-tax-statistics-database.html') ??
+      (w && okRate(w.corporate, 60) ? { rate: w.corporate, year: 2024, source: wikiListSource, url: wikiList.url, quality: 'secondary' as const, estimated: false } : null);
+    const incomeTop =
+      fromOecd(oecdPit.get(id), 'Tax Database (top statutory personal income tax rate, central + sub-central)', 'https://www.oecd.org/en/data/datasets/oecd-tax-database.html') ??
+      (w && okRate(w.incomeTop, 70) ? { rate: w.incomeTop, year: 2024, source: wikiListSource, url: wikiList.url, quality: 'secondary' as const, estimated: false } : null);
+    let vat: TaxEntry | null = null;
+    if (v && okRate(v.rate, 40) && !v.vatFree) {
+      vat = { rate: v.rate, year: 2024, source: wikiVatSource, url: wikiVat.url, quality: 'secondary', estimated: false };
+      if (w && okRate(w.vat, 40) && Math.abs(w.vat - v.rate) > 0.5) vat.note = `Wikipedia tables differ: "Value-added tax" says ${v.rate}%, "List of countries by tax rates" says ${w.vat}%.`;
+    } else if (w && okRate(w.vat, 40)) {
+      vat = { rate: w.vat, year: 2024, source: wikiListSource, url: wikiList.url, quality: 'secondary', estimated: false };
+      if (v?.vatFree && w.vat > 0) vat.note = 'Listed as VAT-free in "Value-added tax"; this is the sales/consumption tax rate from the tax-rates list.';
+    } else if (v?.vatFree) {
+      vat = { rate: 0, year: 2024, source: wikiVatSource, url: wikiVat.url, quality: 'secondary', estimated: false, note: 'Listed as a VAT-free country.' };
+    }
+    const out = { vat, incomeTop, corporate };
+    // Hand-checked corrections (each with its own source) from data/tax-overrides.json.
+    // drop=true discards a sourced value that is wrong (the gap is then filled with an estimate).
+    for (const [k, o] of Object.entries<any>(taxOverrides.overrides?.[id] ?? {})) {
+      if (k.startsWith('_')) continue;
+      if (o.drop) {
+        (out as any)[k] = null;
+        droppedTaxNotes.set(`${id}.${k}`, o.note);
+        continue;
+      }
+      (out as any)[k] = { rate: o.rate, year: o.year ?? 2025, source: o.source, url: o.url ?? null, quality: o.estimated ? 'estimated' : 'secondary', estimated: !!o.estimated, note: o.note };
+    }
+    return out;
+  };
+
   const missing: string[] = [];
   const countries = countryIds.map((id) => {
     const provs = provinces.map((p, i) => ({ p, i })).filter(({ p }) => p.owner === id);
@@ -570,7 +836,7 @@ async function main() {
     const years: Record<string, number> = {};
     const sources: Record<string, string> = {};
     const nullReasons: Record<string, string> = {};
-    const fields = new Set([...Object.keys(WB_INDICATORS), ...Object.keys(IMF_INDICATORS)]);
+    const fields = new Set([...Object.keys(WB_INDICATORS), ...Object.keys(WGI_INDICATORS), ...Object.keys(IMF_INDICATORS), 'popGrowthPct']);
     for (const field of fields) {
       const w = wb[field]?.get(wbCode(id));
       const m = imf[field]?.get(id);
@@ -604,6 +870,35 @@ async function main() {
         missing.push(`${id} ${field}`);
       }
     }
+    for (const field of fields) {
+      if (economy[field] !== null || nullReasons[field]) continue;
+      const isWgi = field in WGI_INDICATORS;
+      nullReasons[field] =
+        wbCode(id) === 'TWN' && !isWgi
+          ? 'The World Bank does not publish figures for Taiwan; no other open source used.'
+          : `Not reported for ${MIN_DATA_YEAR}–${MAX_DATA_YEAR} by the ${isWgi ? 'Worldwide Governance Indicators' : 'World Bank' + (field in IMF_INDICATORS ? ' or IMF' : '')}.`;
+    }
+    const taxRates = sourcedTaxRates(id);
+    const sub = subsidies.get(wbCode(id)) ?? subsidies.get(id);
+    const fuelSubsidy =
+      sub?.total && sub.total[2024] !== null && sub.total[2024] !== undefined
+        ? {
+            explicitPctGdp: round(sub.total[2024]!, 2),
+            petroleumPctGdp: sub.petroleum?.[2024] != null ? round(sub.petroleum[2024]!, 2) : null,
+            explicitPctGdp2022: sub.total[2022] != null ? round(sub.total[2022]!, 2) : null,
+            year: 2024,
+            source: 'IMF Fossil Fuel Subsidies Data: 2023 Update (2024 value is an IMF projection)',
+            estimated: false,
+          }
+        : {
+            explicitPctGdp: null,
+            petroleumPctGdp: null,
+            explicitPctGdp2022: null,
+            year: null,
+            source: null,
+            estimated: false,
+            reason: 'Not covered by the IMF fossil fuel subsidies dataset (2023 update).',
+          };
 
     const leaderEntry = leaders[id] ?? {
       name: null,
@@ -654,14 +949,229 @@ async function main() {
       dataSources: sources,
       nullReasons,
       includes,
+      incomeGroup: incomeGroup.get(wbCode(id)) ?? null,
+      taxRates,
+      fuelSubsidy,
     };
   });
+
+  console.log('8/9 Tax-rate estimates for gaps, province population/GDP/urban/coast/infrastructure…');
+  // Fill missing tax rates with the median of sourced rates in the same World Bank income group.
+  const taxCounts: Record<string, Record<string, number>> = {};
+  for (const kind of ['vat', 'incomeTop', 'corporate'] as const) {
+    const byGroup = new Map<string, number[]>();
+    for (const c of countries) {
+      const t = c.taxRates[kind];
+      if (!t || t.rate === null) continue;
+      const g = c.incomeGroup ?? 'all';
+      byGroup.set(g, [...(byGroup.get(g) ?? []), t.rate]);
+      byGroup.set('all', [...(byGroup.get('all') ?? []), t.rate]);
+    }
+    const median = (xs: number[]) => {
+      const s = [...xs].sort((a, b) => a - b);
+      return s.length % 2 ? s[(s.length - 1) / 2] : (s[s.length / 2 - 1] + s[s.length / 2]) / 2;
+    };
+    taxCounts[kind] = { official: 0, secondary: 0, estimated: 0 };
+    for (const c of countries) {
+      if (!c.taxRates[kind]) {
+        const g = c.incomeGroup && (byGroup.get(c.incomeGroup)?.length ?? 0) >= 5 ? c.incomeGroup : 'all';
+        c.taxRates[kind] = {
+          rate: round(median(byGroup.get(g)!), 1),
+          year: null,
+          source: null,
+          url: null,
+          quality: 'estimated',
+          estimated: true,
+          note:
+            (droppedTaxNotes.has(`${c.id}.${kind}`) ? droppedTaxNotes.get(`${c.id}.${kind}`) + ' ' : 'No sourced rate found; ') +
+            `median of ${g === 'all' ? 'all countries' : `${g} countries`} with a sourced rate.`,
+        };
+      }
+      taxCounts[kind][c.taxRates[kind]!.quality]++;
+    }
+  }
+
+  // Kummu metadata: countries with reported sub-national GDP (others are modelled from national data).
+  const kummuMeta = parseCsv(await readFile(await download(SOURCES.kummuMeta, 'kummu/adm1_metaData.csv'), 'utf8'));
+  const kummuSubnational = new Set(kummuMeta.filter((r) => r.YearRanges && r.YearRanges !== 'NA').map((r) => r.iso3));
+  const countryById = new Map(countries.map((c) => [c.id, c]));
+  const provGhsl = provinces.map((p) => p.units.reduce((s, u) => s + unitGrid.pop[u], 0));
+  const ghslOf = (id: string) => countryById.get(id)!.provinces.reduce((s, i) => s + provGhsl[i], 0);
+  // Split a World Bank figure that also covers a breakaway territory (rules.populationSplits).
+  for (const [child, parent] of Object.entries<string>(rules.populationSplits ?? {})) {
+    if (child.startsWith('_')) continue;
+    const c = countryById.get(child)!;
+    const pc = countryById.get(parent)!;
+    const total = pc.economy.population as number | null;
+    if (total === null) continue;
+    const share = ghslOf(child) / (ghslOf(child) + ghslOf(parent));
+    const childPop = Math.round(total * share);
+    c.economy.population = childPop;
+    pc.economy.population = total - childPop;
+    for (const [x, how] of [
+      [c, `Share of the World Bank figure for ${pc.name} (which covers both) by GHSL 2025 grid population.`],
+      [pc, `World Bank figure minus ${c.name}'s share (by GHSL 2025 grid population); the World Bank figure covers both.`],
+    ] as const) {
+      x.dataSources.population = 'World Bank + GHSL';
+      x.dataYears.population = pc.dataYears.population!;
+      delete x.nullReasons.population;
+      (x as any).populationNote = how;
+    }
+    const mi = missing.indexOf(`${child} population`);
+    if (mi >= 0) missing.splice(mi, 1);
+  }
+  // Countries with no population figure at all (e.g. Western Sahara) use the GHSL grid sum.
+  const popOverrides: Record<string, any> = rules.populationOverrides ?? {};
+  for (const c of countries) {
+    if (c.economy.population !== null) continue;
+    const ov = popOverrides[c.id];
+    if (ov) {
+      c.economy.population = ov.population;
+      c.dataYears.population = ov.year;
+      c.dataSources.population = ov.source;
+      (c as any).populationNote = ov.note;
+    } else {
+      c.economy.population = Math.round(ghslOf(c.id));
+      c.dataYears.population = 2025;
+      c.dataSources.population = 'GHSL';
+      const extra = rules.populationNotes?.[c.id];
+      (c as any).populationNote = `Sum of the GHSL 2025 population grid inside this territory (no World Bank or IMF figure).${extra ? ' ' + extra : ''}`;
+    }
+    delete c.nullReasons.population;
+    const mi = missing.indexOf(`${c.id} population`);
+    if (mi >= 0) missing.splice(mi, 1);
+  }
+
+  // Official province populations that replace the grid shares for a whole country.
+  const officialPop: Record<string, any> = await readJson(path.join(ROOT, 'data', 'province-population.json'));
+  const provStats = {
+    gdpBasis: { subnational: 0, modelled: 0, population: 0, none: 0 },
+    populationBasis: { grid: 0, official: 0, area: 0, national: 0 },
+    zeroPop: [] as string[],
+    coastal: 0,
+  };
+  for (const c of countries) {
+    const ids = c.provinces;
+    const target = c.economy.population as number;
+    const ghslTotal = ids.reduce((s, i) => s + provGhsl[i], 0);
+    // Population: GHSL shares scaled to the national figure. A country whose grid sum is 0 (tiny
+    // islands below the grid's resolution) spreads its figure by area.
+    // Countries in data/province-population.json use their official figures instead (same scaling).
+    const areaTotal = ids.reduce((s, i) => s + provinces[i].areaKm2, 0);
+    const official = officialPop[c.id] as { provinces: Record<string, number> } | undefined;
+    let popBasis: 'grid' | 'official' | 'area' | 'national' = ids.length === 1 ? 'national' : ghslTotal > 0 ? 'grid' : 'area';
+    let pops = ids.map((i) => (ghslTotal > 0 ? (provGhsl[i] / ghslTotal) * target : (provinces[i].areaKm2 / areaTotal) * target));
+    if (official) {
+      const vals = ids.map((i) => official.provinces[provinces[i].name]);
+      const bad = ids.filter((_, k) => typeof vals[k] !== 'number').map((i) => provinces[i].name);
+      if (bad.length || Object.keys(official.provinces).length !== ids.length)
+        throw new Error(`province-population.json ${c.id}: names do not match the game's provinces (missing: ${bad.join(', ') || 'none'})`);
+      const sum = vals.reduce((a, b) => a + b, 0);
+      pops = vals.map((v) => (v / sum) * target);
+      popBasis = 'official';
+    }
+    // GDP: Kummu GDP-per-person-weighted population shares, applied to the national GDP.
+    const gdpPpp = ids.map((i) => provinces[i].units.reduce((s, u) => s + unitGrid.gdpPpp[u], 0));
+    const popG = ids.map((i) => provinces[i].units.reduce((s, u) => s + unitGrid.popWithGdp[u], 0));
+    const countryPpp = gdpPpp.reduce((a, b) => a + b, 0) / Math.max(1, popG.reduce((a, b) => a + b, 0));
+    // With official populations, GDP = Kummu GDP per person x official population.
+    const filled = ids.map((i, k) => {
+      const own = popG[k] > 0 ? gdpPpp[k] / popG[k] : countryPpp;
+      if (popBasis === 'official') return pops[k] * (own || 1);
+      return gdpPpp[k] + Math.max(0, provGhsl[i] - popG[k]) * (own || 1);
+    });
+    const filledTotal = filled.reduce((a, b) => a + b, 0);
+    const gdp = c.economy.gdpUsd as number | null;
+    ids.forEach((i, k) => {
+      const props = provGeoms[i].properties as Record<string, unknown>;
+      const p = provinces[i];
+      const est: string[] = ['infrastructure'];
+      const reasons: Record<string, string> = {};
+      const pop = Math.round(pops[k]);
+      props.population = pop;
+      props.populationBasis = popBasis;
+      provStats.populationBasis[popBasis]++;
+      if (popBasis === 'area') est.push('population');
+      if (pop === 0) {
+        reasons.population =
+          'Nobody recorded here on the GHSL 2025 population grid (1 km cells): the place is uninhabited, or has only a few residents, staff or troops.';
+        provStats.zeroPop.push(`${c.id}:${p.name}`);
+      }
+      // GDP basis.
+      const iso = (admin0ByNe.get(p.entity)?.ISO_A3 as string) ?? c.id;
+      let basis: 'subnational' | 'modelled' | 'population';
+      if (popG[k] > 0.5 * provGhsl[i] && countryPpp > 0) basis = kummuSubnational.has(iso) || kummuSubnational.has(c.id) ? 'subnational' : 'modelled';
+      else basis = 'population';
+      if (gdp === null) {
+        props.gdpUsd = null;
+        reasons.gdpUsd = `No national GDP figure for ${c.name} to share out.`;
+        provStats.gdpBasis.none++;
+      } else {
+        const share = filledTotal > 0 ? filled[k] / filledTotal : pops[k] / target;
+        props.gdpUsd = Math.round(gdp * share);
+        props.gdpBasis = basis;
+        if (basis === 'population') est.push('gdpUsd');
+        provStats.gdpBasis[basis]++;
+      }
+      // Urban share (people living in urban clusters).
+      const ghsl = provGhsl[i];
+      const urban = ghsl > 0 ? p.units.reduce((s, u) => s + unitGrid.urbanPop[u], 0) / ghsl : 0;
+      props.urbanShare = round(Math.min(1, urban), 3);
+      // Coast.
+      const coastKm = p.units.reduce((s, u) => s + unitCoastKm[u], 0);
+      props.coastal = coastKm >= 1;
+      props.coastKm = Math.round(coastKm);
+      if (props.coastal) provStats.coastal++;
+      // Infrastructure 1–10 (estimated): GDP per person (PPP where the grid has it) and urban share.
+      const ppp = popG[k] > 0 ? gdpPpp[k] / popG[k] : null;
+      const nominal = gdp !== null && pop > 0 ? (props.gdpUsd as number) / pop : null;
+      const clamp01 = (x: number) => Math.max(0, Math.min(1, x));
+      const gdpScore = ppp ? clamp01((Math.log10(ppp) - 3) / 2) : nominal ? clamp01((Math.log10(nominal) - 2.6) / 2.3) : 0;
+      props.infrastructure = Math.max(1, Math.min(10, Math.round(1 + 9 * (0.65 * gdpScore + 0.35 * urban))));
+      props.estimated = est;
+      if (Object.keys(reasons).length) props.nullReasons = reasons;
+    });
+  }
+
+  // World figures at the start: Brent oil price on the last trading day of 2024.
+  const brentRows = parseCsv(await readFile(await download(SOURCES.brent, 'brent_2024.csv'), 'utf8'))
+    .map((r) => ({ date: r.observation_date, v: Number(r.DCOILBRENTEU) }))
+    .filter((r) => r.date && r.v > 0 && Number.isFinite(r.v));
+  const brentLast = brentRows[brentRows.length - 1];
+  const avg = (xs: number[]) => round(xs.reduce((a, b) => a + b, 0) / xs.length, 2);
+  if (!brentLast || brentLast.date < '2024-12-20') throw new Error('Brent price for late December 2024 missing');
+  const world = {
+    oilPrice: {
+      brentUsdPerBarrel: brentLast.v,
+      date: brentLast.date,
+      decemberAverage: avg(brentRows.filter((r) => r.date.startsWith('2024-12')).map((r) => r.v)),
+      average2024: avg(brentRows.map((r) => r.v)),
+      source: 'U.S. Energy Information Administration, Europe Brent spot price FOB (daily), via FRED series DCOILBRENTEU',
+      url: 'https://fred.stlouisfed.org/series/DCOILBRENTEU',
+      licence: 'Public domain (U.S. government data); credit EIA',
+    },
+  };
+
+  // Wars going on at the start (data/wars.json): check the sides are real countries.
+  const warsFile = await readJson(path.join(ROOT, 'data', 'wars.json'));
+  for (const w of warsFile.wars) {
+    for (const side of [...w.sideA, ...w.sideB]) if (!countryById.has(side)) throw new Error(`wars.json ${w.id}: unknown country ${side}`);
+    if (w.internal && w.sideA.length !== 1) throw new Error(`wars.json ${w.id}: an internal war has one country`);
+    for (const pt of w.participants ?? []) {
+      if (!countryById.has(pt.country)) throw new Error(`wars.json ${w.id}: unknown participant ${pt.country}`);
+      if (!['own_soil', 'civil', 'abroad'].includes(pt.kind)) throw new Error(`wars.json ${w.id}: bad kind ${pt.kind}`);
+    }
+    for (const z of w.warZones ?? []) {
+      const names = new Set(countryById.get(z.country)!.provinces.map((i: number) => provinces[i].name));
+      for (const n of z.provinces) if (!names.has(n)) throw new Error(`wars.json ${w.id}: ${z.country} has no province "${n}"`);
+    }
+  }
 
   // Write outputs.
   await writeFile(path.join(OUT, 'provinces.topo.json'), JSON.stringify(quantized));
   await writeFile(
     path.join(OUT, 'countries.json'),
-    JSON.stringify({ as_of: '2025-01-01', countries, blocs: blocs.map((b) => ({ ...b })) }),
+    JSON.stringify({ as_of: '2025-01-01', world, countries, blocs: blocs.map((b) => ({ ...b })), wars: warsFile.wars }),
   );
   const named = countries.filter((c) => c.leader.name).length;
   const meta = {
@@ -670,11 +1180,35 @@ async function main() {
     counts: { countries: countries.length, provinces: provinces.length, admin1Units: units.length, leadersNamed: named, leadersUnnamed: countries.length - named },
     settings: { simplifyPercent: SIMPLIFY_PERCENT, provinceK: PROVINCE_K, dataYears: `${MIN_DATA_YEAR}-${MAX_DATA_YEAR} (latest available)` },
     missing,
+    provinceData: {
+      population:
+        "GHSL GHS-POP 2025 grid summed inside each province, scaled so each country adds up to its national figure (World Bank 2024 for most). populationBasis: 'grid' = GHSL shares; 'official' = official province figures from data/province-population.json, scaled the same way; 'area' = tiny islands below the grid's resolution, spread by area (estimated); 'national' = the country is a single province.",
+      populationOfficial: Object.fromEntries(
+        Object.entries(officialPop)
+          .filter(([k]) => !k.startsWith('_'))
+          .map(([k, v]: [string, any]) => [k, { date: v.date, source: v.source, url: v.url, licence: v.licence, why: v.why }]),
+      ),
+      gdpUsd: "Province share of national GDP from Kummu et al. GDP per person (PPP, 2024) x population (GHSL, or the official figures where populationBasis is 'official'), applied to the World Bank nominal GDP. gdpBasis: 'subnational' = the country reports regional GDP; 'modelled' = Kummu downscaled national data; 'population' = no GDP grid data, population share used (estimated).",
+      urbanShare: 'Share of people living in urban clusters on the GHSL grid (cells with at least 300 people per km2 that together hold at least 5,000 people).',
+      coastal: 'Outer border runs along the Natural Earth 1:10m coastline for at least 1 km (Caspian Sea counts; other lakes do not).',
+      infrastructure: 'ESTIMATED 1-10 score: 1 + 9 x (0.65 x GDP-per-person score + 0.35 x urban share); GDP score = (log10(PPP GDP per person) - 3) / 2, clamped to 0-1.',
+      counts: provStats,
+    },
+    taxRateCounts: taxCounts,
     sources: [
-      { name: 'Natural Earth (admin-1 states/provinces, admin-0 countries, populated places, 1:10m)', url: 'https://www.naturalearthdata.com/', licence: 'Public domain' },
-      { name: 'World Bank Open Data (World Development Indicators)', url: 'https://data.worldbank.org/', licence: 'CC BY 4.0', note: 'Military indicators originally from SIPRI (spending) and IISS (armed forces).' },
-      { name: 'IMF World Economic Outlook (DataMapper API)', url: 'https://www.imf.org/external/datamapper', licence: 'IMF Copyright and Usage terms (free use with attribution)' },
-      { name: 'Leaders, blocs and territory rules', url: 'game/data/', licence: 'Compiled by the project team; unverified, as of 1 January 2025' },
+      { name: 'Natural Earth (admin-1 states/provinces, admin-0 countries, populated places, coastline, 1:10m)', url: 'https://www.naturalearthdata.com/', licence: 'Public domain' },
+      { name: 'World Bank Open Data (World Development Indicators)', url: 'https://data.worldbank.org/', licence: 'CC BY 4.0', note: 'Military indicators originally from SIPRI (spending) and IISS (armed forces); health spending from WHO GHED; education and R&D spending from UNESCO UIS; tax structure from IMF GFS; life expectancy, urban %, ages 65+ from UN.' },
+      { name: 'Worldwide Governance Indicators (World Bank)', url: 'https://www.worldbank.org/en/publication/worldwide-governance-indicators', licence: 'CC BY 4.0' },
+      { name: 'IMF World Economic Outlook (DataMapper API)', url: 'https://www.imf.org/external/datamapper', licence: 'IMF Copyright and Usage terms (free use with attribution; commercial reuse needs permission)' },
+      { name: 'IMF Fossil Fuel Subsidies Data: 2023 Update (Black, Liu, Parry, Vernon), via the IMF Climate Change Indicators Dashboard', url: 'https://climatedata.imf.org/datasets/d48cfd2124954fb0900cef95f2db2724', licence: 'IMF Copyright and Usage terms (free use with attribution; commercial reuse needs permission)' },
+      { name: 'GHSL GHS-POP R2023A, epoch 2025, 30 arc-seconds (European Commission, Joint Research Centre)', url: 'https://human-settlement.emergency.copernicus.eu/download.php?ds=pop', licence: 'CC BY 4.0' },
+      { name: 'Kummu, Kosonen & Masoumzadeh Sayyar: gridded GDP per capita (PPP) 1990-2024, Zenodo record 18429133 (Scientific Data 12:178, 2025)', url: 'https://zenodo.org/records/18429133', licence: 'CC BY 4.0' },
+      { name: 'OECD Corporate Tax Statistics and OECD Tax Database (top personal income tax rate)', url: 'https://www.oecd.org/en/data/datasets/corporate-tax-statistics-database.html', licence: 'CC BY 4.0' },
+      { name: `Wikipedia: "List of countries by tax rates" (revision of ${wikiList.timestamp.slice(0, 10)}) and "Value-added tax" (revision of ${wikiVat.timestamp.slice(0, 10)})`, url: wikiList.url, licence: 'CC BY-SA 4.0' },
+      { name: 'Hand-checked tax rates (data/tax-overrides.json): Wikipedia, PwC Worldwide Tax Summaries (facts only; PwC text is not openly licensed, such values are marked estimated unless an open source agrees), Kiribati VAT Act 2013 (PacLII), OECD', url: 'game/data/tax-overrides.json', licence: 'Per entry' },
+      { name: 'BPS (Statistics Indonesia) mid-2024 province populations, via Wikipedia "Provinces of Indonesia"', url: 'https://en.wikipedia.org/w/index.php?title=Provinces_of_Indonesia&oldid=1305628751', licence: 'Figures from BPS; Wikipedia table CC BY-SA 4.0' },
+      { name: 'U.S. Energy Information Administration, Brent spot price (via FRED, series DCOILBRENTEU)', url: 'https://fred.stlouisfed.org/series/DCOILBRENTEU', licence: 'Public domain (U.S. government); credit EIA' },
+      { name: 'Leaders (checked against Wikipedia), blocs, territory rules and wars at the start', url: 'game/data/', licence: 'Compiled by the project team; each checked leader and war has its own source URL' },
     ],
   };
   await writeFile(path.join(OUT, 'meta.json'), JSON.stringify(meta, null, 2));
