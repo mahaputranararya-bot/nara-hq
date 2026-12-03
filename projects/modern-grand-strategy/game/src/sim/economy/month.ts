@@ -2,7 +2,7 @@
 // Fixed order per country: efficiency -> budget -> deficit and debt -> interest -> indicators ->
 // growth -> provinces -> inflation -> unemployment -> ageing -> politics -> history.
 
-import { INDICATOR_BY_ID, INDICATOR_IDS, LINE_BY_ID, RULES, TAX_NAMES } from '../defs';
+import { GROUP_IDS, INDICATOR_BY_ID, INDICATOR_IDS, LINE_BY_ID, RULES, TAX_NAMES } from '../defs';
 import { updateGroupSizes, politicsMonthly } from '../politics/approval';
 import { nextFloat, seedRng } from '../rng';
 import type { CountrySim, GameState } from '../state';
@@ -198,8 +198,13 @@ function countryMonth(state: GameState, id: string, c: CountrySim, mi: number, h
   h.debt.push(econ.debtRatio);
   h.approval.push(pol.approval);
   h.stability.push(pol.stability);
+  for (const g of GROUP_IDS) h.groups[g].push(pol.groups[g].approval);
   const max = RULES.coderAdditions.historyMaxMonths;
-  if (h.t.length > max) for (const arr of Object.values(h)) arr.splice(0, arr.length - max);
+  if (h.t.length > max) {
+    const cut = (arr: number[]) => arr.splice(0, arr.length - max);
+    for (const [k, v] of Object.entries(h)) if (k !== 'groups') cut(v as number[]);
+    for (const g of GROUP_IDS) cut(h.groups[g]);
+  }
 }
 
 function provincesMonth(state: GameState, econ: EconomyState): void {

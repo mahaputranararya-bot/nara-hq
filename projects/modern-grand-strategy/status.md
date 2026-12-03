@@ -66,8 +66,30 @@ deficits at half speed, bad news counts double.
   Screenshots: screenshots/06-title-screen.png, 07-loading.png; 0 console errors (only 2 software-GPU
   driver warnings from the headless browser).
 - Tests: **73 pass** (4 files); tsc and build pass.
-- ⏭ Then: Stage 2 UI (engine is ready; UI reads state, sends orders via queueOrder) (budget, taxes, economy charts, province projects, monthly report, map modes,
-  save/load), game-tester pass, report to Nara.
+- ✅ Stage 2 UI (games-ceo, 3 Dec 2026). All player actions are sim orders (src/ui/actions.ts: a slider
+  replaces its own waiting order; panels show the pending value). New files in game/src/ui: actions.ts,
+  panels.ts (Budget, Taxes, Economy, Projects), report.ts (monthly report), charts.ts (SVG), mapModes.ts,
+  save.ts (IndexedDB, try/catch). Small hooks: MapView.setProvinceColours(), main.ts (save/continue,
+  stops the tick batch on the 1st, keys B/T/E/P), menu Continue enabled when a save exists. Sim: history
+  now also records approval by group (`history.groups`).
+  - Top bar: GDP, approval (or stability), deficit/surplus, Save. Left rail: Budget (13 ministries ->
+    38 lines, sliders % GDP, pensions/benefit level and fuel subsidy share, live totals + debt in 1 year,
+    "Next month" projected effect, "?" why tip, interest warning), Taxes (3 real rates with source,
+    Laffer warning, automatic income read-only), Economy (8 monthly charts incl. groups), Projects
+    (progress bars, cost, cancel). Province panel: live population/GDP with start value + source basis,
+    infrastructure "estimated", projects here, "Start a project" picker (cost, months, upkeep, reason
+    when blocked). Monthly report: key numbers (month / 12 months), top changes with 2 "why" terms,
+    projects, warnings, auto-pause toggle (on by default). Map modes: political, GDP per person,
+    density, infrastructure, your projects (with legend and hover value).
+  - Tests: **80 pass** (5 files; new tests/ui.test.ts has 7: save round-trip plays on identically,
+    bad saves rejected, slider orders, budget preview/effects, project start/cancel, report, map mode).
+    tsc and build pass.
+  - Smoke run (scripts/smoke-stage2.cjs, 1366x768, Indonesia, 3 months, save -> menu -> Continue): 0
+    console errors, no NaN/undefined on screen. Screenshots: screenshots/08-budget.png … 13-mapmode-gdp.png.
+  - Known gaps: no autopilot toggle in the UI yet (order exists); projected effects are rough (ignore
+    the per-group cap and delays); one save slot; the country card in the province panel still shows
+    the 1 Jan 2025 data; the map-mode buttons sit right of centre to stay clear of the side panel.
+- ⏭ Then: game-tester pass on the Stage 2 UI, report to Nara (new play page).
 - Play page for Nara (Stage 1 + faster zoom): https://claude.ai/artifact/JLRcvxLySsWjoszQLEwCCD
 - Tests/build re-run 3 Dec 2026 after the engine was finished: all pass.
 

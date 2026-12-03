@@ -355,6 +355,31 @@ export class MapView {
     this.dirty = true;
   }
 
+  /**
+   * Map modes: paints every province with its own colour (0xRRGGBB, null = neutral grey) instead of
+   * the owner's colour, and hides the occupation stripes. Pass null to go back to the political map.
+   */
+  setProvinceColours(colours: (number | null)[] | null) {
+    if (!colours) {
+      this.writeOwnerColours();
+      return;
+    }
+    const owner = this.ownerTex.resource as Uint8Array;
+    const ctrl = this.ctrlTex.resource as Uint8Array;
+    const state = this.stateTex.resource as Uint8Array;
+    for (let i = 0; i < this.shapes.length; i++) {
+      const c = colours[i] ?? 0x39424d;
+      const rgb = [(c >> 16) & 255, (c >> 8) & 255, c & 255, 255];
+      owner.set(rgb, i * 4);
+      ctrl.set(rgb, i * 4);
+      state[i * 4 + 2] = 0;
+    }
+    this.ownerTex.update();
+    this.ctrlTex.update();
+    this.stateTex.update();
+    this.dirty = true;
+  }
+
   // ------------------------------------------------------------------ highlight
 
   private provinceOutline(id: number): number[][][] {

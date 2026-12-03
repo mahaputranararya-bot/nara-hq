@@ -235,6 +235,8 @@ export interface HistoryState {
   debt: number[];
   approval: number[];
   stability: number[];
+  /** Approval of each group, same length as t (for the economy charts). */
+  groups: Record<GroupId, number[]>;
 }
 
 export interface ProvinceEconomy {

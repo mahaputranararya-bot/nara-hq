@@ -8,6 +8,7 @@ import { buildScenario, clockStep, createClock, createInitialState, dayToDate, f
 import { CountryPicker } from './ui/picker';
 import { GameUi } from './ui/game';
 import { showError, showLoading, showMenu } from './ui/menu';
+import { loadGame, saveInfo, storeGame } from './ui/save';
 
 const ui = document.getElementById('ui')!;
 const mapHost = document.getElementById('map')!;
@@ -59,7 +60,25 @@ function goMenu() {
   app.map.setSelectedProvince(-1);
   app.map.fitWorld();
   document.body.dataset.screen = 'menu';
-  showMenu(ui, app.world, { onNewGame: goPicker }, app.map);
+  app.map.setProvinceColours(null);
+  const menu = showMenu(ui, app.world, { onNewGame: goPicker, onContinue: continueGame }, app.map);
+  // Enable "Continue" when a saved game exists (storage errors just leave it disabled).
+  saveInfo().then((info) => {
+    if (!info || app.screen !== 'menu') return;
+    const name = app.world.countryById.get(info.player)?.name ?? info.player;
+    menu.enableContinue(`${name} · ${formatDate(dayToDate(info.day))}`);
+  });
+}
+
+async function continueGame() {
+  showLoading(ui, 'Loading your saved game…');
+  await nextFrame();
+  const save = await loadGame();
+  if (!save) {
+    goMenu();
+    return;
+  }
+  startGame(save.player, save.state);
 }
 
 function goPicker() {
@@ -73,20 +92,24 @@ function goPicker() {
   });
 }
 
-function startGame(countryId: string) {
+function startGame(countryId: string, loaded?: GameState) {
   const world = app.world;
   app.screen = 'game';
   document.body.dataset.screen = 'game';
   app.picker = null;
-  app.game = createInitialState(
-    buildScenario({ countries: world.countries, provinces: world.provinces, wars: world.wars, world: world.start }),
-    Date.now() >>> 0,
-    countryId,
-  );
+  app.game =
+    loaded ??
+    createInitialState(
+      buildScenario({ countries: world.countries, provinces: world.provinces, wars: world.wars, world: world.start }),
+      Date.now() >>> 0,
+      countryId,
+    );
+  const game = app.game;
   app.clock = createClock();
   app.map.setSelectedCountry(null);
   app.map.setSelectedProvince(-1);
-  app.gameUi = new GameUi(ui, world, countryId, {
+  app.map.setProvinceColours(null);
+  app.gameUi = new GameUi(ui, world, game, countryId, {
     onTogglePause: togglePause,
     onSpeed: setSpeed,
     onExitToMenu: goMenu,
@@ -94,7 +117,13 @@ function startGame(countryId: string) {
     onWorldView: () => app.map.fitWorld(),
     onFocusHome: () => app.map.flyToCountry(countryId, { padTop: 60, maxZoom: 14 }),
     onClosePanel: closePanel,
+    onSave: saveNow,
+    onMapMode: (colours) => app.map.setProvinceColours(colours),
+    onPause: () => {
+      if (!app.clock.paused) togglePause();
+    },
   });
+  if (loaded) app.gameUi.toast(`Loaded: ${formatDate(dayToDate(game.day))}`);
   updateHud();
   app.map.flyToCountry(countryId, { padTop: 60, maxZoom: 14 });
 }
@@ -112,6 +141,14 @@ function onMapClick(province: number) {
     app.map.setSelectedProvince(province);
     app.gameUi?.showProvince(province);
   }
+}
+
+async function saveNow() {
+  if (!app.game || !app.gameUi) return;
+  const ui = app.gameUi;
+  const why = await storeGame(app.game);
+  if (why) ui.toast(`Could not save: ${why}`, true);
+  else ui.toast(`Game saved (${formatDate(dayToDate(app.game.day))})`);
 }
 
 function closePanel() {
@@ -142,8 +179,17 @@ function gameLoop(now: number) {
   last = now;
   if (app.screen === 'game' && app.game) {
     const days = clockStep(app.clock, dt);
-    for (let i = 0; i < days; i++) tick(app.game);
-    if (days > 0) updateHud();
+    let newMonth = false;
+    for (let i = 0; i < days; i++) {
+      if (tick(app.game).newMonth) {
+        newMonth = true;
+        break; // stop at the 1st so the monthly report shows the right month
+      }
+    }
+    if (days > 0) {
+      updateHud();
+      app.gameUi?.afterTick(newMonth);
+    }
   }
   requestAnimationFrame(gameLoop);
 }
@@ -155,7 +201,14 @@ window.addEventListener('keydown', (e) => {
       e.preventDefault();
       togglePause();
     } else if (/^Digit[1-5]$/.test(e.code)) setSpeed(Number(e.code.slice(5)) as Speed);
-    else if (e.key === 'Escape') closePanel();
+    else if (e.key === 'Escape') {
+      if (app.gameUi?.isReportOpen()) app.gameUi.closeReport();
+      else if (app.gameUi?.isPanelOpen()) closePanel();
+      else app.gameUi?.closeSidePanel();
+    } else if (!e.ctrlKey && !e.metaKey && !e.altKey) {
+      const panel = ({ b: 'budget', t: 'taxes', e: 'economy', p: 'projects' } as const)[e.key.toLowerCase() as 'b'];
+      if (panel) app.gameUi?.toggleSidePanel(panel);
+    }
   }
   if (app.screen === 'game' || app.screen === 'picker') {
     const step = 80;

@@ -1,9 +1,17 @@
-// In-game interface: top bar (nation, date, pause and speed), hover tooltip and the info panel.
+// In-game interface: top bar (nation, date, pause and speed, key numbers, save), the left panel rail
+// (Budget, Taxes, Economy, Projects), the province panel with the project picker, map modes and the
+// monthly report. The UI only reads the game state; every action is an order (see actions.ts).
 
 import type { WorldData } from '../data/world';
+import type { ProvinceProps } from '../data/types';
 import type { Speed } from '../sim/clock';
+import type { GameState } from '../sim';
+import { orderStartProject, projectOptions } from './actions';
 import { countryCardHtml } from './countryCard';
 import { escapeHtml, formatArea, formatPopulation } from './format';
+import { MAP_MODES, PROJECT_COLOURS, RAMP_CSS, formatModeValue, legendFor, modeColours, provinceValue, type MapMode } from './mapModes';
+import { BudgetPanel, EconomyPanel, ProjectsPanel, TaxesPanel, projectRowsHtml, wireCancelButtons, type PanelId, type SidePanel } from './panels';
+import { buildReport, money, takeSnapshot, type MonthlyReport, type Snapshot } from './report';
 
 export interface GameUiActions {
   onTogglePause(): void;
@@ -13,6 +21,38 @@ export interface GameUiActions {
   onWorldView(): void;
   onFocusHome(): void;
   onClosePanel(): void;
+  onSave(): void;
+  onMapMode(colours: (number | null)[] | null): void;
+  /** Pause the game (used by the monthly report). */
+  onPause(): void;
+}
+
+const POP_BASIS: Record<string, string> = {
+  grid: 'GHSL 2025 population grid, scaled to the national total',
+  official: 'official province figures, scaled to the national total',
+  area: 'spread by area (estimated)',
+  national: 'national figure (one-province country)',
+};
+const GDP_BASIS: Record<string, string> = {
+  subnational: 'reported regional GDP (Kummu et al.), scaled to World Bank GDP',
+  modelled: 'modelled from gridded GDP (Kummu et al.), scaled to World Bank GDP',
+  population: 'population share (estimated)',
+  national: 'national GDP (World Bank 2024)',
+};
+
+const PANELS: { id: PanelId; name: string; key: string }[] = [
+  { id: 'budget', name: 'Budget', key: 'B' },
+  { id: 'taxes', name: 'Taxes', key: 'T' },
+  { id: 'economy', name: 'Economy', key: 'E' },
+  { id: 'projects', name: 'Projects', key: 'P' },
+];
+
+function readAutoPause(): boolean {
+  try {
+    return localStorage.getItem('daulat.reportPause') !== '0';
+  } catch {
+    return true;
+  }
 }
 
 export class GameUi {
@@ -20,16 +60,30 @@ export class GameUi {
   private pauseBtn!: HTMLButtonElement;
   private speedBtns: HTMLButtonElement[] = [];
   private panel!: HTMLElement;
+  private side!: HTMLElement;
   private tooltip!: HTMLElement;
   private menu!: HTMLElement;
+  private statsEl!: HTMLElement;
+  private toastEl!: HTMLElement;
+  private reportEl!: HTMLElement;
+  private legendEl!: HTMLElement;
+  private sidePanel: SidePanel | null = null;
+  private province = -1;
+  private mode: MapMode = 'political';
+  private snapshot: Snapshot;
+  private autoPause = readAutoPause();
+  private toastTimer = 0;
 
   constructor(
     private readonly root: HTMLElement,
     private readonly world: WorldData,
+    private readonly state: GameState,
     private readonly playerId: string,
     private readonly actions: GameUiActions,
   ) {
+    this.snapshot = takeSnapshot(state, playerId);
     this.render();
+    this.updateStats();
   }
 
   private render() {
@@ -52,40 +106,72 @@ export class GameUi {
             </div>
           </div>
           <div class="tb-right">
+            <div class="tb-stats" data-stats></div>
+            <button class="btn btn-ghost btn-small" data-save title="Save the game">Save</button>
             <button class="btn btn-ghost btn-small" data-menu>Menu</button>
           </div>
         </header>
         <div class="game-menu hidden">
           <button class="btn" data-resume>Resume</button>
+          <button class="btn" data-menu-save>Save game</button>
+          <label class="check"><input type="checkbox" data-autopause ${this.autoPause ? 'checked' : ''}/> Pause when the monthly report opens</label>
           <button class="btn" data-exit>Exit to main menu</button>
         </div>
+        <nav class="rail" aria-label="Government panels">
+          ${PANELS.map((p) => `<button class="rail-btn" data-panel="${p.id}" title="${p.name} (${p.key})"><span class="rail-ico rail-${p.id}"></span>${p.name}</button>`).join('')}
+        </nav>
+        <aside class="panel side-panel hidden"><button class="panel-close" data-close-side aria-label="Close panel" title="Close (Esc)">×</button><div class="side-body"></div></aside>
         <aside class="panel info-panel hidden" aria-live="polite"></aside>
         <div class="map-controls">
           <button class="mc" data-zoom-in title="Zoom in (+)" aria-label="Zoom in">+</button>
           <button class="mc" data-zoom-out title="Zoom out (−)" aria-label="Zoom out">−</button>
           <button class="mc mc-world" data-world title="Whole world (Home)" aria-label="Whole world">◎</button>
         </div>
-        <div class="hint">Drag to move · wheel to zoom · click for details · Space pauses</div>
-        <div class="attribution">Map: Natural Earth · Data: World Bank (CC BY 4.0), IMF</div>
+        <div class="modes">
+          <div class="modes-btns" role="group" aria-label="Map mode">
+            ${MAP_MODES.map((m) => `<button class="mode-btn${m.id === 'political' ? ' on' : ''}" data-mode="${m.id}" title="${escapeHtml(m.name)}">${escapeHtml(m.short)}</button>`).join('')}
+          </div>
+          <div class="mode-legend hidden" data-legend></div>
+        </div>
+        <div class="attribution">Map: Natural Earth · Data: World Bank (CC BY 4.0), IMF, GHSL, Kummu et al.</div>
+        <div class="toast hidden" role="status"></div>
+        <div class="report-wrap hidden"></div>
         <div class="tooltip hidden"></div>
       </div>`;
-    this.dateEl = this.root.querySelector('.tb-date')!;
-    this.pauseBtn = this.root.querySelector('[data-pause]')!;
+    const q = <T extends Element = HTMLElement>(s: string) => this.root.querySelector<T>(s)!;
+    this.dateEl = q('.tb-date');
+    this.pauseBtn = q<HTMLButtonElement>('[data-pause]');
     this.speedBtns = [...this.root.querySelectorAll<HTMLButtonElement>('[data-speed]')];
-    this.panel = this.root.querySelector('.info-panel')!;
-    this.tooltip = this.root.querySelector('.tooltip')!;
-    this.menu = this.root.querySelector('.game-menu')!;
+    this.panel = q('.info-panel');
+    this.side = q('.side-panel');
+    this.tooltip = q('.tooltip');
+    this.menu = q('.game-menu');
+    this.statsEl = q('[data-stats]');
+    this.toastEl = q('.toast');
+    this.reportEl = q('.report-wrap');
+    this.legendEl = q('[data-legend]');
 
     this.pauseBtn.addEventListener('click', () => this.actions.onTogglePause());
     this.speedBtns.forEach((b) => b.addEventListener('click', () => this.actions.onSpeed(Number(b.dataset.speed) as Speed)));
-    this.root.querySelector('[data-home]')!.addEventListener('click', () => this.actions.onFocusHome());
-    this.root.querySelector('[data-zoom-in]')!.addEventListener('click', () => this.actions.onZoom(1.8));
-    this.root.querySelector('[data-zoom-out]')!.addEventListener('click', () => this.actions.onZoom(1 / 1.8));
-    this.root.querySelector('[data-world]')!.addEventListener('click', () => this.actions.onWorldView());
-    this.root.querySelector('[data-menu]')!.addEventListener('click', () => this.menu.classList.toggle('hidden'));
-    this.root.querySelector('[data-resume]')!.addEventListener('click', () => this.menu.classList.add('hidden'));
-    this.root.querySelector('[data-exit]')!.addEventListener('click', () => this.actions.onExitToMenu());
+    q('[data-home]').addEventListener('click', () => this.actions.onFocusHome());
+    q('[data-zoom-in]').addEventListener('click', () => this.actions.onZoom(1.8));
+    q('[data-zoom-out]').addEventListener('click', () => this.actions.onZoom(1 / 1.8));
+    q('[data-world]').addEventListener('click', () => this.actions.onWorldView());
+    q('[data-menu]').addEventListener('click', () => this.menu.classList.toggle('hidden'));
+    q('[data-resume]').addEventListener('click', () => this.menu.classList.add('hidden'));
+    q('[data-exit]').addEventListener('click', () => this.actions.onExitToMenu());
+    q('[data-save]').addEventListener('click', () => this.actions.onSave());
+    q('[data-menu-save]').addEventListener('click', () => {
+      this.menu.classList.add('hidden');
+      this.actions.onSave();
+    });
+    q<HTMLInputElement>('[data-autopause]').addEventListener('change', (e) => this.setAutoPause((e.target as HTMLInputElement).checked));
+    q('[data-close-side]').addEventListener('click', () => this.closeSidePanel());
+    this.root.querySelectorAll<HTMLButtonElement>('[data-panel]').forEach((b) => b.addEventListener('click', () => this.toggleSidePanel(b.dataset.panel as PanelId)));
+    this.root.querySelectorAll<HTMLButtonElement>('[data-mode]').forEach((b) => b.addEventListener('click', () => this.setMapMode(b.dataset.mode as MapMode)));
   }
+
+  // ---------------------------------------------------------------- top bar
 
   setDate(text: string) {
     if (this.dateEl.textContent !== text) this.dateEl.textContent = text;
@@ -98,6 +184,105 @@ export class GameUi {
     this.speedBtns.forEach((b) => b.classList.toggle('on', Number(b.dataset.speed) <= speed));
   }
 
+  private updateStats() {
+    const c = this.state.countries[this.playerId];
+    const e = c.econ;
+    const p = c.pol;
+    if (!e || !p) {
+      this.statsEl.innerHTML = '';
+      return;
+    }
+    const main = p.democracy ? p.approval : p.stability;
+    const mainCls = main < 35 ? 'bad' : main >= 55 ? 'good' : '';
+    const def = e.deficitPct;
+    this.statsEl.innerHTML = `
+      <div class="tbs" title="Gross domestic product (yearly), growth ${e.growth.actual.toFixed(1)}%"><span class="tbs-l">GDP</span><span class="tbs-v">${money(e.gdp).replace(/ (trillion|billion|million)/, (m) => m[1].toUpperCase())}</span></div>
+      <div class="tbs" title="${p.democracy ? 'Approval: how the voters judge you (0–100)' : 'Stability: how secure the regime is (0–100)'}"><span class="tbs-l">${p.democracy ? 'Approval' : 'Stability'}</span><span class="tbs-v ${mainCls}">${main.toFixed(1)}</span></div>
+      <div class="tbs" title="Budget balance last month, share of GDP"><span class="tbs-l">${def >= 0 ? 'Deficit' : 'Surplus'}</span><span class="tbs-v ${def > 3 ? 'bad' : def <= 0 ? 'good' : ''}">${Math.abs(def).toFixed(1)}%</span></div>`;
+  }
+
+  /** Called after the game advanced some days. `newMonth` = the monthly update just ran. */
+  afterTick(newMonth: boolean) {
+    if (newMonth) {
+      this.updateStats();
+      if (this.mode !== 'political') this.actions.onMapMode(modeColours(this.state, this.mode, this.playerId));
+      this.showReport();
+    }
+    if (this.sidePanel && (newMonth || this.sidePanel.id === 'projects')) this.sidePanel.update();
+    if (this.province >= 0 && !this.panel.classList.contains('hidden')) {
+      if (newMonth) {
+        const st = this.panel.querySelector('[data-prov-stats]');
+        if (st) st.innerHTML = this.provinceStatsHtml(this.world.provinces[this.province], this.province);
+      }
+      this.updateProvinceProjects();
+    }
+  }
+
+  /** Called right after an order was queued or applied outside the panels (e.g. after loading). */
+  refreshAll() {
+    this.updateStats();
+    this.sidePanel?.update();
+    if (this.province >= 0 && !this.panel.classList.contains('hidden')) this.showProvince(this.province);
+  }
+
+  toast(text: string, bad = false) {
+    this.toastEl.textContent = text;
+    this.toastEl.classList.toggle('bad', bad);
+    this.toastEl.classList.remove('hidden');
+    clearTimeout(this.toastTimer);
+    this.toastTimer = window.setTimeout(() => this.toastEl.classList.add('hidden'), 2600);
+  }
+
+  // ---------------------------------------------------------------- side panels
+
+  toggleSidePanel(id: PanelId) {
+    if (this.sidePanel?.id === id) return this.closeSidePanel();
+    const body = this.side.querySelector<HTMLElement>('.side-body')!;
+    body.scrollTop = 0;
+    this.side.classList.remove('hidden');
+    this.side.dataset.panel = id;
+    const { state, playerId: c } = this;
+    if (!state.countries[c].econ) {
+      body.innerHTML = '<div class="sp-head"><div class="panel-title">No data</div><div class="panel-sub">This country has no economic data, so it cannot be run yet.</div></div>';
+      this.sidePanel = null;
+    } else if (id === 'budget') this.sidePanel = new BudgetPanel(body, state, c);
+    else if (id === 'taxes') this.sidePanel = new TaxesPanel(body, state, c, this.world);
+    else if (id === 'economy') this.sidePanel = new EconomyPanel(body, state, c);
+    else this.sidePanel = new ProjectsPanel(body, state, c);
+    this.root.querySelectorAll<HTMLElement>('[data-panel]').forEach((b) => b.classList.toggle('on', b.dataset.panel === id));
+  }
+
+  closeSidePanel() {
+    this.sidePanel = null;
+    this.side.classList.add('hidden');
+    this.root.querySelectorAll<HTMLElement>('[data-panel]').forEach((b) => b.classList.remove('on'));
+  }
+
+  isSidePanelOpen() {
+    return this.sidePanel !== null;
+  }
+
+  // ---------------------------------------------------------------- map modes
+
+  setMapMode(mode: MapMode) {
+    this.mode = mode;
+    this.root.querySelectorAll<HTMLElement>('[data-mode]').forEach((b) => b.classList.toggle('on', b.dataset.mode === mode));
+    this.actions.onMapMode(modeColours(this.state, mode, this.playerId));
+    const lg = legendFor(mode);
+    const hex = (n: number) => '#' + n.toString(16).padStart(6, '0');
+    if (lg)
+      this.legendEl.innerHTML = `<span class="lg-name">${escapeHtml(MAP_MODES.find((m) => m.id === mode)!.name)}</span><span>${escapeHtml(lg.lo)}</span><i class="lg-ramp" style="background:${RAMP_CSS}"></i><span>${escapeHtml(lg.hi)}</span>`;
+    else if (mode === 'projects')
+      this.legendEl.innerHTML = `<span class="lg-key"><i style="background:${hex(PROJECT_COLOURS.building)}"></i>Building</span><span class="lg-key"><i style="background:${hex(PROJECT_COLOURS.open)}"></i>Open</span><span class="lg-key"><i style="background:${hex(PROJECT_COLOURS.own)}"></i>Your provinces</span>`;
+    this.legendEl.classList.toggle('hidden', mode === 'political');
+  }
+
+  getMapMode() {
+    return this.mode;
+  }
+
+  // ---------------------------------------------------------------- tooltip and province panel
+
   showTooltip(province: number, x: number, y: number) {
     if (province < 0) {
       this.tooltip.classList.add('hidden');
@@ -106,10 +291,12 @@ export class GameUi {
     const p = this.world.provinces[province];
     const owner = this.world.countryById.get(p.owner);
     const ctrl = p.controller ? this.world.countryById.get(p.controller) : null;
+    const v = this.mode === 'political' || this.mode === 'projects' ? null : provinceValue(this.state, this.mode, province);
     this.tooltip.innerHTML = `
       <div class="tt-name">${escapeHtml(p.name)}</div>
       <div class="tt-country"><span class="swatch" style="background:${owner?.colour}"></span>${escapeHtml(owner?.name ?? p.owner)}</div>
-      ${ctrl ? `<div class="tt-ctrl">Controlled by ${escapeHtml(ctrl.name)}</div>` : ''}`;
+      ${ctrl ? `<div class="tt-ctrl">Controlled by ${escapeHtml(ctrl.name)}</div>` : ''}
+      ${v !== null ? `<div class="tt-val">${escapeHtml(formatModeValue(this.mode, v))}</div>` : ''}`;
     this.tooltip.classList.remove('hidden');
     const r = this.tooltip.getBoundingClientRect();
     const left = Math.min(window.innerWidth - r.width - 8, x + 16);
@@ -117,10 +304,31 @@ export class GameUi {
     this.tooltip.style.transform = `translate(${left}px, ${top}px)`;
   }
 
+  private provinceStatsHtml(p: ProvinceProps, i: number): string {
+    const pe = this.state.provinces[i]?.econ;
+    const stat = (label: string, value: string, sub = '', title = '') =>
+      `<div class="stat"${title ? ` title="${escapeHtml(title)}"` : ''}><div class="stat-label">${escapeHtml(label)}</div><div class="stat-value">${escapeHtml(value)}</div>${sub ? `<div class="stat-sub">${escapeHtml(sub)}</div>` : ''}</div>`;
+    if (!pe)
+      return `<div class="stats stats-3">${stat('Area', formatArea(p.area))}${stat('Population', p.population ? formatPopulation(p.population) : 'No data', p.population ? 'start of 2025' : 'no economic data')}</div>`;
+    const popSrc = POP_BASIS[p.populationBasis ?? ''] ?? 'source not recorded';
+    const gdpSrc = GDP_BASIS[p.gdpBasis ?? ''] ?? 'source not recorded';
+    return `<div class="stats stats-3">
+      ${stat('Population', formatPopulation(pe.pop), `start ${formatPopulation(pe.pop0)}`, `Start: ${popSrc}`)}
+      ${stat('GDP', money(pe.gdp), `start ${money(pe.gdp0)}`, `Start: ${gdpSrc}`)}
+      ${stat('GDP per person', pe.pop > 0 ? `$${Math.round(pe.gdp / pe.pop).toLocaleString('en-US')}` : 'No data', `growth ${pe.growth.toFixed(1)}% a year`)}
+      ${stat('Infrastructure', `${pe.infra.toFixed(1)} / 10`, 'estimated', 'Game estimate (1–10) from GDP per person, density and urban share; projects raise it.')}
+      ${stat('Urban share', `${Math.round(pe.urban * 100)}%`, 'GHSL urban clusters')}
+      ${stat('Area', formatArea(pe.areaKm2), pe.coastal ? 'coastal' : 'inland')}
+    </div>
+    <div class="src-note"><b>Sources.</b> Population: ${escapeHtml(popSrc)}. GDP: ${escapeHtml(gdpSrc)}.</div>`;
+  }
+
   showProvince(province: number) {
+    this.province = province;
     const p = this.world.provinces[province];
     const owner = this.world.countryById.get(p.owner)!;
     const ctrl = p.controller ? this.world.countryById.get(p.controller) : null;
+    const mine = p.owner === this.playerId && !!this.state.provinces[province]?.econ;
     this.panel.classList.remove('hidden');
     this.panel.innerHTML = `
       <button class="panel-close" data-close aria-label="Close panel" title="Close (Esc)">×</button>
@@ -129,22 +337,143 @@ export class GameUi {
         <div class="prov-name">${escapeHtml(p.name)}</div>
         ${p.territory ? `<div class="prov-territory">Part of ${escapeHtml(p.territory)}</div>` : ''}
         ${ctrl ? `<div class="prov-occupied"><b>Controlled by ${escapeHtml(ctrl.name)}</b>${p.note ? `<br>${escapeHtml(p.note)}` : ''}</div>` : ''}
-        <div class="stats stats-3">
-          <div class="stat"><div class="stat-label">Area</div><div class="stat-value">${formatArea(p.area)}</div></div>
-          <div class="stat"><div class="stat-label">Population</div><div class="stat-value muted-value">No data yet</div><div class="stat-sub">province figures come in Stage 2</div></div>
-          ${p.city ? `<div class="stat"><div class="stat-label">Largest city</div><div class="stat-value">${escapeHtml(p.city)}</div><div class="stat-sub">${formatPopulation(p.cityPop ?? null)} (metro est.)</div></div>` : ''}
-        </div>
+        <div data-prov-stats>${this.provinceStatsHtml(p, province)}</div>
+        ${p.city ? `<div class="stat-sub">Largest city: ${escapeHtml(p.city)} (${formatPopulation(p.cityPop ?? null)}, metro est.)</div>` : ''}
       </section>
+      ${mine ? '<div class="divider"></div><section data-prov-projects></section>' : ''}
       <div class="divider"></div>
-      ${countryCardHtml(owner, this.world)}`;
+      ${countryCardHtml(owner, this.world, { compact: mine })}`;
     this.panel.querySelector('[data-close]')!.addEventListener('click', () => this.actions.onClosePanel());
+    if (mine) this.updateProvinceProjects();
+  }
+
+  private updateProvinceProjects() {
+    const host = this.panel.querySelector<HTMLElement>('[data-prov-projects]');
+    if (!host) return;
+    const { state, playerId: c, province: i } = this;
+    const opts = projectOptions(state, c, i);
+    const open = host.querySelector<HTMLDetailsElement>('details')?.open ?? false;
+    const scroll = host.querySelector('.pick-list')?.scrollTop ?? 0;
+    host.innerHTML = `
+      <div class="sp-sec">Projects here</div>
+      ${projectRowsHtml(state, c, (pr) => pr === i)}
+      <details class="pick" ${open ? 'open' : ''}>
+        <summary class="btn btn-small">Start a project</summary>
+        <div class="pick-list">
+          ${opts
+            .map(
+              (o) => `<div class="pick-row${o.blocked ? ' blocked' : ''}">
+              <div class="pick-main"><b>${escapeHtml(o.name)}</b>
+                <span>${money(o.cost)} · ${o.buildMonths} months · upkeep ${money(o.upkeepPerYear)}/yr</span>
+                ${o.blocked ? `<span class="pick-why">${escapeHtml(o.blocked)}</span>` : ''}</div>
+              ${o.queued ? '<span class="pending">Queued</span>' : `<button class="btn btn-small" data-start="${o.type}" ${o.blocked ? 'disabled' : ''}>Start</button>`}
+            </div>`,
+            )
+            .join('')}
+        </div>
+      </details>`;
+    const list = host.querySelector('.pick-list');
+    if (list) list.scrollTop = scroll;
+    wireCancelButtons(host, state, c, () => this.updateProvinceProjects());
+    host.querySelectorAll<HTMLButtonElement>('[data-start]').forEach((b) =>
+      b.addEventListener('click', () => {
+        const why = orderStartProject(state, c, b.dataset.start!, i);
+        if (why) this.toast(why, true);
+        else this.toast('Project ordered: it starts when the game runs.');
+        this.updateProvinceProjects();
+        if (this.sidePanel?.id === 'projects') this.sidePanel.update();
+      }),
+    );
   }
 
   hidePanel() {
+    this.province = -1;
     this.panel.classList.add('hidden');
   }
 
   isPanelOpen() {
     return !this.panel.classList.contains('hidden');
   }
+
+  // ---------------------------------------------------------------- monthly report
+
+  private setAutoPause(on: boolean) {
+    this.autoPause = on;
+    try {
+      localStorage.setItem('daulat.reportPause', on ? '1' : '0');
+    } catch {
+      /* storage blocked: keep the setting for this session only */
+    }
+    this.root.querySelectorAll<HTMLInputElement>('[data-autopause]').forEach((x) => (x.checked = on));
+  }
+
+  isReportOpen() {
+    return !this.reportEl.classList.contains('hidden');
+  }
+
+  closeReport() {
+    this.reportEl.classList.add('hidden');
+  }
+
+  private showReport() {
+    if (!this.state.countries[this.playerId].econ) return;
+    const r = buildReport(this.state, this.playerId, this.snapshot);
+    this.snapshot = takeSnapshot(this.state, this.playerId);
+    this.reportEl.innerHTML = reportHtml(r, this.dateEl.textContent ?? '', this.world.countryById.get(this.playerId)?.name ?? '', this.autoPause);
+    this.reportEl.classList.remove('hidden');
+    this.reportEl.querySelector('[data-close-report]')!.addEventListener('click', () => this.closeReport());
+    this.reportEl.querySelector('[data-budget]')!.addEventListener('click', () => {
+      this.closeReport();
+      if (this.sidePanel?.id !== 'budget') this.toggleSidePanel('budget');
+    });
+    this.reportEl.querySelector<HTMLInputElement>('[data-autopause]')!.addEventListener('change', (e) => this.setAutoPause((e.target as HTMLInputElement).checked));
+    if (this.autoPause) this.actions.onPause();
+  }
+}
+
+function reportHtml(r: MonthlyReport, date: string, country: string, autoPause: boolean): string {
+  const sgn = (v: number, d = 1, unit = '') => `${v >= 0 ? '+' : '−'}${Math.abs(v).toFixed(d)}${unit}`;
+  const cls = (v: number | null, upIsGood: boolean | null) => (v === null || upIsGood === null || Math.abs(v) < 0.05 ? '' : v > 0 === upIsGood ? 'good' : 'bad');
+  const ch = (v: number | null, unit: string, up: boolean | null) =>
+    v === null ? '<td class="muted">—</td>' : `<td class="${cls(v, up)}">${unit === '$' ? sgn(v, 0, '').replace(/^([+−])/, '$1$') : sgn(v, unit === '%' ? 1 : 1, unit)}</td>`;
+  return `<div class="report" role="dialog" aria-label="Monthly report">
+    <div class="rp-head">
+      <div><div class="stat-label">Monthly report · ${escapeHtml(country)}</div><div class="rp-date">${escapeHtml(date)}</div></div>
+      <div class="rp-main"><span class="stat-label">${r.mainLabel}</span><b>${r.main.toFixed(1)}</b><span class="${r.mainDelta >= 0 ? 'good' : 'bad'}">${sgn(r.mainDelta)}</span></div>
+    </div>
+    <div class="rp-groups">${r.groups
+      .map(
+        (g) => `<div class="rg" title="${escapeHtml(g.name)}: ${g.value.toFixed(1)} (${sgn(g.delta)})"><span>${escapeHtml(g.name.replace(' & security', ''))}</span>
+        <div class="bar"><i style="width:${Math.max(0, Math.min(100, g.value)).toFixed(0)}%"></i></div><b>${g.value.toFixed(0)}</b></div>`,
+      )
+      .join('')}</div>
+    <div class="rp-cols">
+      <div>
+        <div class="sp-sec">Key numbers</div>
+        <table class="rp-table"><thead><tr><th></th><th>Now</th><th>Month</th><th>12 mo</th></tr></thead><tbody>
+          ${r.keys.map((k) => `<tr><td>${escapeHtml(k.label)}</td><td><b>${escapeHtml(k.value)}</b></td>${ch(k.month, k.unit, k.upIsGood)}${k.unit === '$' ? '<td></td>' : ch(k.year, k.unit, k.upIsGood)}</tr>`).join('')}
+        </tbody></table>
+      </div>
+      <div>
+        <div class="sp-sec">What changed and why</div>
+        ${
+          r.changes.length
+            ? r.changes
+                .map(
+                  (c) => `<div class="rp-change"><b>${escapeHtml(c.label)} ${sgn(c.delta, 1, c.suffix)}</b>${
+                    c.why.length ? ` — ${c.why.map((w) => `${escapeHtml(w.label)} (${sgn(w.delta)})`).join(', ')}` : ''
+                  }</div>`,
+                )
+                .join('')
+            : '<div class="muted">A quiet month: nothing moved more than usual.</div>'
+        }
+        ${r.projects.length ? `<div class="sp-sec">Projects</div>${r.projects.map((p) => `<div class="rp-proj">${escapeHtml(p)}</div>`).join('')}` : ''}
+        ${r.warnings.length ? `<div class="sp-sec">Warnings</div>${r.warnings.map((w) => `<div class="rp-warn">${escapeHtml(w)}</div>`).join('')}` : ''}
+      </div>
+    </div>
+    <div class="rp-foot">
+      <label class="check"><input type="checkbox" data-autopause ${autoPause ? 'checked' : ''}/> Pause when the report opens</label>
+      <span class="rp-btns"><button class="btn btn-small" data-budget>Open budget</button><button class="btn btn-primary btn-small" data-close-report>Close</button></span>
+    </div>
+  </div>`;
 }

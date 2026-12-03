@@ -2,6 +2,7 @@
 // Every missing figure uses the labelled fallback of the design and is listed in `estimated`.
 
 import {
+  GROUP_IDS,
   INDICATOR_IDS,
   LINES,
   LINE_RULES,
@@ -9,6 +10,7 @@ import {
   RULES,
   TAX_IDS,
   incomeGroupFor,
+  type GroupId,
   type IncomeGroup,
   type IndicatorId,
   type TaxId,
@@ -110,7 +112,7 @@ export function setupEconomy(state: GameState, input: ScenarioInput): void {
     c.econ.vocX = c.econ.vocX0;
     const ci = inputById.get(id);
     c.pol = setupPolitics(c.econ, ci?.govType ?? null, num(ci?.politicalStability) ? ci!.politicalStability! : 0);
-    c.history = { t: [], gdp: [], growth: [], inflation: [], unemployment: [], deficit: [], debt: [], approval: [], stability: [] };
+    c.history = { t: [], gdp: [], growth: [], inflation: [], unemployment: [], deficit: [], debt: [], approval: [], stability: [], groups: Object.fromEntries(GROUP_IDS.map((g) => [g, []])) as unknown as Record<GroupId, number[]> };
   }
 }
 

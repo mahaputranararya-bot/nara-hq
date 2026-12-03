@@ -25,13 +25,19 @@ export function showError(root: HTMLElement, message: string) {
 
 export interface MenuActions {
   onNewGame(): void;
+  onContinue(): void;
+}
+
+export interface MenuHandle {
+  /** Turns on the Continue button once a saved game is found. */
+  enableContinue(label: string): void;
 }
 
 /**
  * Title screen. `map` (optional) is used to place the decorative routes between capitals;
  * without it the menu still works, just without that layer.
  */
-export function showMenu(root: HTMLElement, world: WorldData, actions: MenuActions, map?: MapProjector) {
+export function showMenu(root: HTMLElement, world: WorldData, actions: MenuActions, map?: MapProjector): MenuHandle {
   root.innerHTML = `
     <div class="screen menu-screen">
       <div class="menu-fx menu-drift"></div>
@@ -44,8 +50,8 @@ export function showMenu(root: HTMLElement, world: WorldData, actions: MenuActio
         </div>
         <nav class="menu-buttons" aria-label="Main menu">
           <button class="btn btn-primary menu-btn" data-action="new"><span>New Game</span><i class="menu-chev"></i></button>
-          <button class="btn menu-btn" data-action="continue" disabled title="Saving and loading arrive in Stage 2">
-            <span>Continue</span><small class="menu-soon">Soon</small>
+          <button class="btn menu-btn" data-action="continue" disabled title="No saved game yet">
+            <span>Continue</span><small class="menu-soon">No save</small>
           </button>
           <button class="btn menu-btn" data-action="credits"><span>Data &amp; credits</span><i class="menu-chev"></i></button>
           <button class="btn menu-btn" data-action="about"><span>About</span><i class="menu-chev"></i></button>
@@ -59,6 +65,17 @@ export function showMenu(root: HTMLElement, world: WorldData, actions: MenuActio
   root.querySelector('[data-action="new"]')!.addEventListener('click', actions.onNewGame);
   root.querySelector('[data-action="credits"]')!.addEventListener('click', () => showCredits(root, world));
   root.querySelector('[data-action="about"]')!.addEventListener('click', () => showAbout(root, world));
+  const cont = root.querySelector<HTMLButtonElement>('[data-action="continue"]')!;
+  cont.addEventListener('click', () => {
+    if (!cont.disabled) actions.onContinue();
+  });
+  return {
+    enableContinue(label: string) {
+      cont.disabled = false;
+      cont.title = `Continue your saved game (${label})`;
+      cont.innerHTML = `<span>Continue</span><small class="menu-save-label">${escapeHtml(label)}</small>`;
+    },
+  };
 }
 
 /** Opens a window over the current screen. Closes with the button, a click outside, or Esc. */
