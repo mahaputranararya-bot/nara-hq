@@ -1,6 +1,30 @@
-# Project Sovereign (modern-world grand strategy) — Status
+# Daulat (formerly Project Sovereign) — Status
 
 Owner: Games CEO · Own project (not schoolwork) · Last updated: 3 Dec 2026
+
+## ⏸ PAUSED 3 Dec 2026 (Nara's usage limit) — where Stage 2 stopped
+Stage 2 plan: /root/.claude/plans/can-we-create-a-ethereal-eclipse.md (may be gone in a new session; summary below).
+Nara's decisions: 1 Jan 2025 start; disputed places separate + playable; the 4 ongoing wars active;
+3 taxes (income, corporate, VAT); 13 ministries with sub-budgets; approval by group; stability for
+non-democracies; effects a bit faster than reality; REAL province data; regional projects in Stage 2;
+name = **Daulat**. Azalea's defaults for designer questions: every country starts at 50 approval,
+Nusantara under construction (~50%), projects more generous than real life, autopilot shrinks war
+deficits at half speed, bad news counts double.
+
+- ✅ Design v0.2 (design.md): taxes, ministries, group approval, projects, wars, autopilot, Indonesia example.
+- ✅ Real data (commit a8c4bc6, tests passed then): province population/GDP, tax rates, WGI, fuel
+  subsidies, wars.json, all 200 leaders verified. Details: data-notes.md.
+- ✅ Faster zoom (Nara's feedback).
+- 🟡 Economy engine (games-ceo): STOPPED mid-work. data/ministries.json, projects.json, economy-rules.json
+  exist; src/sim/ changes are partial and UNTESTED. Next: finish state.ts + setup, economy/ and
+  politics/ modules, orders queue, tests (design §3.14, §3.15).
+- 🟡 Stage 3 events (game-designer): STOPPED; events.md / game/data/events/ may be partial or missing.
+- 🟡 Logo + title screen (games-ceo): STOPPED near the end (public/brand/, src/ui/brand.ts, loading.ts,
+  menuFx.ts, menu.ts). Next: Playwright screenshots 06/07, finish the rename to Daulat in README/index.html.
+- ⏭ Then: Stage 2 UI (budget, taxes, economy charts, province projects, monthly report, map modes,
+  save/load), game-tester pass, report to Nara.
+- Play page for Nara (Stage 1 + faster zoom): https://claude.ai/artifact/JLRcvxLySsWjoszQLEwCCD
+- ⚠ Tests/build were NOT re-run after the stop; run `npm test` and `npm run build` first when resuming.
 
 ## Where we are
 **Stage 1 (world map): built and tested — waiting for Nara to look at it and answer the questions below.**

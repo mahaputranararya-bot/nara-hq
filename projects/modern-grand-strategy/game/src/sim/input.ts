@@ -1,0 +1,93 @@
+// What the simulation needs to start a game. Every economy field is optional: when a figure is
+// missing, the engine uses the labelled fallbacks of design.md §3.3–§3.14 and lists the field in
+// the country's `estimated` list. `src/sim/scenario.ts` builds this from the processed data files.
+
+import type { TaxId } from './defs';
+
+export interface EconomyScenarioInput {
+  name?: string;
+  /** Government type from the leaders data (decides approval vs stability as the main score). */
+  govType?: string | null;
+  population?: number | null;
+  gdpUsd?: number | null;
+  gdpGrowthPct?: number | null;
+  inflationPct?: number | null;
+  unemploymentPct?: number | null;
+  popGrowthPct?: number | null;
+
+  govRevenuePctGdp?: number | null;
+  govSpendingPctGdp?: number | null;
+  govBalancePctGdp?: number | null;
+  govDebtPctGdp?: number | null;
+  taxRevenuePctGdp?: number | null;
+  /** Interest payments, % of government revenue. */
+  interestPctRevenue?: number | null;
+
+  /** Tax structure, % of revenue. */
+  taxIncomePctRevenue?: number | null;
+  taxGoodsPctRevenue?: number | null;
+  taxTradePctRevenue?: number | null;
+  socialContribPctRevenue?: number | null;
+  /** Personal share of income taxes, 0–1 (rest is corporate). */
+  personalIncomeTaxShare?: number | null;
+  resourceRentsPctGdp?: number | null;
+  /** Real headline rates in %. */
+  taxRates?: Partial<Record<TaxId, number | null>>;
+
+  militarySpendPctGdp?: number | null;
+  healthSpendPctGdp?: number | null;
+  educationSpendPctGdp?: number | null;
+  rndSpendPctGdp?: number | null;
+  fuelSubsidyPctGdp?: number | null;
+  /** Any other budget line with a sourced figure, % of GDP, by line id. */
+  lineSharesPctGdp?: Record<string, number>;
+
+  lifeExpectancy?: number | null;
+  povertyPct?: number | null;
+  urbanPct?: number | null;
+  age65PlusPct?: number | null;
+  age0to14Pct?: number | null;
+  agricultureEmploymentPct?: number | null;
+  armedForces?: number | null;
+
+  /** Worldwide Governance Indicators, −2.5…+2.5. */
+  politicalStability?: number | null;
+  govEffectiveness?: number | null;
+  controlOfCorruption?: number | null;
+
+  /** Fields the data itself marks as estimates (shown as "estimated" in game). */
+  estimated?: string[];
+}
+
+export interface ProvinceScenarioInput {
+  name?: string;
+  areaKm2?: number | null;
+  population?: number | null;
+  gdpUsd?: number | null;
+  /** 0–1. */
+  urbanShare?: number | null;
+  /** 1–10. */
+  infrastructure?: number | null;
+  coastal?: boolean | null;
+  estimated?: string[];
+}
+
+export type WarKind = 'own_soil' | 'civil' | 'abroad';
+
+export interface WarScenarioInput {
+  id: string;
+  name?: string;
+  participants: { country: string; kind: WarKind }[];
+  /** Province names (as in the data) with fighting at the start. */
+  warZones?: { country: string; provinces: string[] }[];
+}
+
+export interface WorldScenarioInput {
+  /** Brent, US$ per barrel, at the start. */
+  oilPrice?: number | null;
+}
+
+export interface ScenarioOptions {
+  /** Starting progress of projects that begin under construction (Nusantara). Default from the rules file. */
+  nusantaraProgress?: number;
+}

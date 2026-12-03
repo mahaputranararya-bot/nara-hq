@@ -513,6 +513,13 @@
     "warAutopilotSpeed": 0.5,
     "warAutopilotNote": "Azalea default: countries at war glide their deficit down at half speed, never cutting defence.",
     "historyMaxMonths": 600,
-    "eventsMax": 200
+    "eventsMax": 200,
+    "defaultPopGrowthPct": {
+      "high": 0.4,
+      "upper_middle": 0.7,
+      "lower_middle": 1.4,
+      "low": 2.4
+    },
+    "defaultPersonalShareNote": "Used when the data gives no split of income taxes (design §3.3.2 default)."
   }
 }

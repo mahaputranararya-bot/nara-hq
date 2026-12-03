@@ -2,21 +2,47 @@
 // The map and UI only read this; they never change it directly (they send orders instead).
 
 import { seedRng, nextU32, type RngState } from './rng';
+import type { EconomyScenarioInput, ProvinceScenarioInput, ScenarioOptions, WarScenarioInput, WorldScenarioInput } from './input';
+import type {
+  EconomyState,
+  HistoryState,
+  PoliticsState,
+  ProjectSim,
+  ProvinceEconomy,
+  SimEvent,
+  WorldSim,
+} from './economy/types';
+import type { Order } from './orders';
+import { setupEconomy } from './economy/setup';
 
 export interface CountrySim {
   id: string;
-  /** Per-country random seed, reserved for AI personality in Stage 5. */
+  /** Per-country random seed (business cycle; AI personality in Stage 5). */
   aiSeed: number;
+  /** Autopilot for this country even if it is the player's (§3.12 "just watch" mode). */
+  autopilot: boolean;
+  /** Missing when the country's economy is not simulated (no population data). */
+  econ?: EconomyState;
+  pol?: PoliticsState;
+  history?: HistoryState;
 }
 
 export interface ProvinceSim {
   owner: string;
   /** Who holds it right now (different from owner when occupied, e.g. Crimea). */
   controller: string;
+  /** Missing when the owner's economy is not simulated. */
+  econ?: ProvinceEconomy;
+}
+
+export interface WarSim {
+  id: string;
+  name: string;
+  participants: { country: string; kind: 'own_soil' | 'civil' | 'abroad' }[];
 }
 
 export interface GameState {
-  version: 1;
+  version: 2;
   seed: number;
   rng: RngState;
   /** Days since the start date (day 0 = 1 January 2025). */
@@ -24,12 +50,23 @@ export interface GameState {
   player: string | null;
   countries: Record<string, CountrySim>;
   provinces: ProvinceSim[];
+  world: WorldSim;
+  wars: WarSim[];
+  projects: ProjectSim[];
+  nextProjectId: number;
+  /** Orders waiting to be applied at the start of the next tick. */
+  orders: Order[];
+  /** Recent messages (newest last, capped). */
+  events: SimEvent[];
 }
 
-/** The minimal data needed to start a game (taken from the processed data files). */
+/** The data needed to start a game. Only ids and owners are required; everything else is optional. */
 export interface ScenarioInput {
-  countries: { id: string }[];
-  provinces: { owner: string; controller?: string }[];
+  countries: { id: string; econ?: EconomyScenarioInput }[];
+  provinces: { owner: string; controller?: string; econ?: ProvinceScenarioInput }[];
+  wars?: WarScenarioInput[];
+  world?: WorldScenarioInput;
+  options?: ScenarioOptions;
 }
 
 export function createInitialState(input: ScenarioInput, seed: number, player: string | null = null): GameState {
@@ -37,15 +74,23 @@ export function createInitialState(input: ScenarioInput, seed: number, player: s
   const countries: Record<string, CountrySim> = {};
   // Sorted so the result does not depend on the order of the data file.
   for (const c of [...input.countries].sort((a, b) => a.id.localeCompare(b.id))) {
-    countries[c.id] = { id: c.id, aiSeed: nextU32(rng) };
+    countries[c.id] = { id: c.id, aiSeed: nextU32(rng), autopilot: false };
   }
-  return {
-    version: 1,
+  const state: GameState = {
+    version: 2,
     seed,
     rng,
     day: 0,
     player,
     countries,
     provinces: input.provinces.map((p) => ({ owner: p.owner, controller: p.controller ?? p.owner })),
+    world: { oil: 75, oil0: 75, oilPrev: 75 },
+    wars: [],
+    projects: [],
+    nextProjectId: 1,
+    orders: [],
+    events: [],
   };
+  setupEconomy(state, input);
+  return state;
 }

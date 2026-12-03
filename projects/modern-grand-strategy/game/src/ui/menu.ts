@@ -106,7 +106,7 @@ export function showCredits(root: HTMLElement, world: WorldData) {
 
 /** Build stages from design.md §4. `now` marks the stage that is playable in this version. */
 const STAGES: { n: number; name: string; what: string; now?: boolean }[] = [
-  { n: 1, name: 'World map', what: 'Real borders, 2,476 provinces, every nation playable, time and speeds.', now: true },
+  { n: 1, name: 'World map', what: 'Real borders and provinces, country and province info, time and game speeds.', now: true },
   { n: 2, name: 'Run a country', what: '13 ministries and their budgets, three taxes, regional projects, approval, monthly report, saving.' },
   { n: 3, name: 'Politics', what: 'Laws with trade-offs, elections and events.' },
   { n: 4, name: 'Land war', what: 'Armies, movement, battles, occupation and peace deals.' },

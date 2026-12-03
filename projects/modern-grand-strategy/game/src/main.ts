@@ -37,7 +37,8 @@ async function boot() {
   const map = await MapView.create(mapHost, world, shapes);
   app = { world, map, screen: 'loading', picker: null, gameUi: null, game: null, clock: createClock() };
   // Small hook for automated tests and debugging in the browser console.
-  (window as any).__sovereign = app;
+  // (`__sovereign` is the old name, still used by scripts/screenshots.cjs.)
+  (window as any).__daulat = (window as any).__sovereign = app;
   map.setCallbacks({
     onHover: (province, x, y) => {
       if (app.screen === 'game') app.gameUi?.showTooltip(province, x, y);
@@ -58,7 +59,7 @@ function goMenu() {
   app.map.setSelectedProvince(-1);
   app.map.fitWorld();
   document.body.dataset.screen = 'menu';
-  showMenu(ui, app.world, { onNewGame: goPicker });
+  showMenu(ui, app.world, { onNewGame: goPicker }, app.map);
 }
 
 function goPicker() {
