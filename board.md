@@ -10,7 +10,7 @@ research and give feedback only, Nara writes the submitted work. Unknown → tre
 |---|---|
 | Archipelago life sim (Indonesian-inspired, Harvest Moon-like, browser game) | Released — improving |
 | Basket Random-style game, 1v1 online across devices | Idea |
-| Modern-world grand strategy "Project Sovereign" (real countries + leaders, 2025 start, single player vs AI, country management + war) — `projects/modern-grand-strategy/` | Stage 1 (world map) in progress |
+| Modern-world grand strategy "Project Sovereign" (real countries + leaders, 2025 start, single player vs AI, country management + war) — `projects/modern-grand-strategy/` | Stage 1 (world map) done — waiting for Nara's review + answers before Stage 2 |
 
 ## School CEO
 | Project | Status | AI use |
