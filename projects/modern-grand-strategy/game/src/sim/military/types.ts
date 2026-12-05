@@ -144,4 +144,7 @@ export interface MilitaryState {
   supply: Record<string, Record<string, number>>;
   /** Totals for reports and tests. */
   stats: { battles: number; captures: number; peaceDeals: number };
+  /** Recent battle results for the UI (newest last, capped at 60). */
+  log?: { seq: number; day: number; prov: number; winner: string; loser: string }[];
+  logSeq?: number;
 }

@@ -36,7 +36,28 @@ export interface MapCallbacks {
   onHover?(province: number, clientX: number, clientY: number): void;
   /** A province (or the sea, -1) was clicked without dragging. */
   onClick?(province: number): void;
+  /** A unit chip was clicked (its province); `add` = Shift held (add to the selection). */
+  onChipClick?(province: number, add: boolean): void;
+  /** Right-click on a province (move order). */
+  onRightClick?(province: number): void;
+  /** Shift + drag box: provinces whose chips are inside the box. */
+  onBoxSelect?(provinces: number[], add: boolean): void;
 }
+
+/** One counter on the map: all divisions of one country in one province. */
+export interface UnitChip {
+  prov: number;
+  colour: number;
+  count: number;
+  own: boolean;
+  selected: boolean;
+  /** Shown at every zoom (player's units, countries at war); others only when zoomed in. */
+  always: boolean;
+}
+
+const CHIP_FONT = 'DaulatChip';
+/** Unit chips of other countries show from this zoom (relative to the whole-world view). */
+export const CHIP_ZOOM = 3;
 
 function hexToRgb(hex: string): [number, number, number] {
   const n = parseInt(hex.replace('#', ''), 16);
@@ -163,6 +184,16 @@ export class MapView {
   private rafId = 0;
   private provinceOwner: string[];
   private provinceController: string[];
+  /** A map mode is showing (custom colours): ownership changes do not repaint the fill. */
+  private customColours = false;
+  private readonly unitLayer = new Container();
+  private readonly pathLayer = new Graphics();
+  private readonly boxLayer = new Graphics();
+  private chips: UnitChip[] = [];
+  private chipPool: { c: Container; bg: Graphics; txt: BitmapText; key: string }[] = [];
+  private chipRects: { prov: number; x0: number; y0: number; x1: number; y1: number }[] = [];
+  private battles: number[] = [];
+  private paths: number[][] = [];
 
   private constructor(app: Application, data: WorldData, shapes: ProvinceShape[]) {
     this.app = app;
@@ -264,7 +295,13 @@ export class MapView {
       this.hoverOutline.mesh,
       this.selectOutline.mesh,
     );
-    this.overlay.addChild(this.provinceLabelLayer, this.capitalLayer, this.labelLayer);
+    this.overlay.addChild(this.provinceLabelLayer, this.capitalLayer, this.labelLayer, this.pathLayer, this.unitLayer, this.boxLayer);
+    BitmapFont.install({
+      name: CHIP_FONT,
+      style: { fontFamily: 'Segoe UI, Helvetica Neue, Arial, sans-serif', fontSize: 24, fontWeight: '700', fill: 0xffffff, stroke: { color: 0x0b1622, width: 4, join: 'round' } },
+      chars: [['0123456789+']],
+      resolution: Math.min(window.devicePixelRatio || 1, 2),
+    });
     this.app.stage.addChild(this.world, this.overlay);
 
     // One shared bitmap font for all map labels (fast to scale, no per-label textures).
@@ -359,7 +396,8 @@ export class MapView {
    * Map modes: paints every province with its own colour (0xRRGGBB, null = neutral grey) instead of
    * the owner's colour, and hides the occupation stripes. Pass null to go back to the political map.
    */
-  setProvinceColours(colours: (number | null)[] | null) {
+  setProvinceColours(colours: (number | null)[] | null, stripes?: (number | null)[]) {
+    this.customColours = !!colours;
     if (!colours) {
       this.writeOwnerColours();
       return;
@@ -371,13 +409,129 @@ export class MapView {
       const c = colours[i] ?? 0x39424d;
       const rgb = [(c >> 16) & 255, (c >> 8) & 255, c & 255, 255];
       owner.set(rgb, i * 4);
-      ctrl.set(rgb, i * 4);
-      state[i * 4 + 2] = 0;
+      const st = stripes?.[i];
+      if (st !== undefined && st !== null) {
+        ctrl.set([(st >> 16) & 255, (st >> 8) & 255, st & 255, 255], i * 4);
+        state[i * 4 + 2] = 255;
+      } else {
+        ctrl.set(rgb, i * 4);
+        state[i * 4 + 2] = 0;
+      }
     }
     this.ownerTex.update();
     this.ctrlTex.update();
     this.stateTex.update();
     this.dirty = true;
+  }
+
+  /** Live owners and controllers from the game (occupation stripes on the political map). */
+  setOwnership(owner: string[], controller: string[]) {
+    let changed = false;
+    for (let i = 0; i < this.provinceOwner.length; i++) {
+      if (owner[i] !== undefined && owner[i] !== this.provinceOwner[i]) ((this.provinceOwner[i] = owner[i]), (changed = true));
+      if (controller[i] !== undefined && controller[i] !== this.provinceController[i]) ((this.provinceController[i] = controller[i]), (changed = true));
+    }
+    if (changed && !this.customColours) this.writeOwnerColours();
+    return changed;
+  }
+
+  // ------------------------------------------------------------------ units
+
+  /** Unit counters, battle markers (provinces) and planned paths (lists of provinces). */
+  setUnits(chips: UnitChip[], battles: number[], paths: number[][]) {
+    this.chips = chips;
+    this.battles = battles;
+    this.paths = paths;
+    this.updateUnits();
+    this.dirty = true;
+  }
+
+  private provPoint(p: number): [number, number] {
+    const d = this.data.provinces[p];
+    return this.toScreen(d.lx, d.ly);
+  }
+
+  private updateUnits() {
+    const [w, h] = this.viewSize();
+    const zoom = this.scale / this.minScale;
+    const showAll = zoom >= CHIP_ZOOM;
+    // Paths.
+    const g = this.pathLayer.clear();
+    for (const path of this.paths) {
+      if (path.length < 2) continue;
+      const pts = path.map((p) => this.provPoint(p));
+      g.moveTo(pts[0][0], pts[0][1]);
+      for (let k = 1; k < pts.length; k++) g.lineTo(pts[k][0], pts[k][1]);
+      g.stroke({ width: 4, color: 0x0b1622, alpha: 0.7 });
+      g.moveTo(pts[0][0], pts[0][1]);
+      for (let k = 1; k < pts.length; k++) g.lineTo(pts[k][0], pts[k][1]);
+      g.stroke({ width: 2, color: 0xffe08a, alpha: 0.95 });
+      const [ex, ey] = pts[pts.length - 1];
+      g.circle(ex, ey, 4.5).fill({ color: 0xffe08a }).stroke({ width: 1.5, color: 0x0b1622 });
+    }
+    // Chips: several countries in one province sit side by side.
+    const perProv = new Map<number, number>();
+    const rects: typeof this.chipRects = [];
+    let used = 0;
+    const small = zoom < 2;
+    const cw = small ? 22 : 28;
+    const ch = small ? 13 : 16;
+    for (const chip of this.chips) {
+      if (!chip.always && !showAll) continue;
+      const k = perProv.get(chip.prov) ?? 0;
+      perProv.set(chip.prov, k + 1);
+      const [px, py] = this.provPoint(chip.prov);
+      const sx = px + k * (cw + 2) - (k ? 0 : 0);
+      const sy = py;
+      if (sx < -30 || sy < -20 || sx > w + 30 || sy > h + 20) continue;
+      let o = this.chipPool[used];
+      if (!o) {
+        const c = new Container();
+        const bg = new Graphics();
+        const txt = new BitmapText({ text: '', style: { fontFamily: CHIP_FONT, fontSize: 24 } });
+        txt.anchor.set(0.5);
+        c.addChild(bg, txt);
+        this.unitLayer.addChild(c);
+        o = this.chipPool[used] = { c, bg, txt, key: '' };
+      }
+      used++;
+      const key = `${chip.colour}|${chip.own}|${chip.selected}|${cw}`;
+      if (o.key !== key) {
+        o.key = key;
+        o.bg
+          .clear()
+          .roundRect(-cw / 2, -ch / 2, cw, ch, 4)
+          .fill({ color: chip.colour })
+          .stroke({ width: chip.selected ? 2.5 : 1.5, color: chip.selected ? 0xffffff : chip.own ? 0xffe08a : 0x0b1622 });
+        o.bg.rect(-cw / 2 + 3, -ch / 2 + 3, 3, ch - 6).fill({ color: 0x0b1622, alpha: 0.55 });
+      }
+      const t = String(chip.count);
+      if (o.txt.text !== t) o.txt.text = t;
+      o.txt.scale.set((ch - 2) / 24);
+      o.txt.position.set(2, 0);
+      o.c.position.set(sx, sy);
+      o.c.visible = true;
+      rects.push({ prov: chip.prov, x0: sx - cw / 2, y0: sy - ch / 2, x1: sx + cw / 2, y1: sy + ch / 2 });
+    }
+    for (let k = used; k < this.chipPool.length; k++) this.chipPool[k].c.visible = false;
+    this.chipRects = rects;
+    // Battle markers: crossed swords in a red disc, above the first chip.
+    for (const p of this.battles) {
+      const [px, py] = this.provPoint(p);
+      if (px < -20 || py < -20 || px > w + 20 || py > h + 20) continue;
+      const bx = px;
+      const by = py - (small ? 16 : 20);
+      g.circle(bx, by, 8).fill({ color: 0xb8322a }).stroke({ width: 1.5, color: 0x0b1622 });
+      g.moveTo(bx - 4, by - 4).lineTo(bx + 4, by + 4).moveTo(bx + 4, by - 4).lineTo(bx - 4, by + 4).stroke({ width: 2, color: 0xffffff });
+    }
+  }
+
+  private chipAt(sx: number, sy: number): number {
+    for (let k = this.chipRects.length - 1; k >= 0; k--) {
+      const r = this.chipRects[k];
+      if (sx >= r.x0 && sx <= r.x1 && sy >= r.y0 && sy <= r.y1) return r.prov;
+    }
+    return -1;
   }
 
   // ------------------------------------------------------------------ highlight
@@ -471,6 +625,7 @@ export class MapView {
     this.provinceBorders.setAlpha(Math.min(0.38, Math.max(0, (zoom - 1.2) * 0.25)));
     this.countryBorders.setWidth(zoom < 1.6 ? 1.4 : zoom < 4 ? 1.9 : 2.4);
     this.updateOverlay();
+    this.updateUnits();
     this.dirty = true;
   }
 
@@ -656,7 +811,7 @@ export class MapView {
 
   private attachInput() {
     const canvas = this.app.canvas;
-    let down: { x: number; y: number; camX: number; camY: number; moved: boolean; id: number } | null = null;
+    let down: { x: number; y: number; camX: number; camY: number; moved: boolean; id: number; box: boolean } | null = null;
     const rel = (e: PointerEvent | WheelEvent): [number, number] => {
       const r = canvas.getBoundingClientRect();
       return [e.clientX - r.left, e.clientY - r.top];
@@ -665,7 +820,7 @@ export class MapView {
     canvas.addEventListener('pointerdown', (e) => {
       if (!this.interactive || e.button !== 0) return;
       const [x, y] = rel(e);
-      down = { x, y, camX: this.camX, camY: this.camY, moved: false, id: e.pointerId };
+      down = { x, y, camX: this.camX, camY: this.camY, moved: false, id: e.pointerId, box: e.shiftKey && !!this.callbacks.onBoxSelect };
       canvas.setPointerCapture(e.pointerId);
     });
     canvas.addEventListener('pointermove', (e) => {
@@ -677,6 +832,11 @@ export class MapView {
         if (!down.moved && Math.hypot(dx, dy) > 4) {
           down.moved = true;
           canvas.classList.add('dragging');
+        }
+        if (down.moved && down.box) {
+          this.boxLayer.clear().rect(Math.min(x, down.x), Math.min(y, down.y), Math.abs(dx), Math.abs(dy)).fill({ color: 0xffe08a, alpha: 0.12 }).stroke({ width: 1.5, color: 0xffe08a });
+          this.dirty = true;
+          return;
         }
         if (down.moved) {
           this.anim = null;
@@ -696,15 +856,38 @@ export class MapView {
       const wasClick = !down.moved;
       canvas.classList.remove('dragging');
       if (canvas.hasPointerCapture(down.id)) canvas.releasePointerCapture(down.id);
+      const box = down.box && down.moved ? down : null;
       down = null;
+      if (box) {
+        this.boxLayer.clear();
+        this.dirty = true;
+        const [x, y] = rel(e);
+        const [x0, x1] = [Math.min(x, box.x), Math.max(x, box.x)];
+        const [y0, y1] = [Math.min(y, box.y), Math.max(y, box.y)];
+        const provs = this.chipRects.filter((r) => (r.x0 + r.x1) / 2 >= x0 && (r.x0 + r.x1) / 2 <= x1 && (r.y0 + r.y1) / 2 >= y0 && (r.y0 + r.y1) / 2 <= y1).map((r) => r.prov);
+        this.callbacks.onBoxSelect?.(provs, false);
+        return;
+      }
       if (wasClick && e.type === 'pointerup' && this.interactive) {
         const [x, y] = rel(e);
+        const chip = this.chipAt(x, y);
+        if (chip >= 0 && this.callbacks.onChipClick) {
+          this.callbacks.onChipClick(chip, e.shiftKey);
+          return;
+        }
         const [mx, my] = this.toMap(x, y);
         this.callbacks.onClick?.(this.picker.pick(mx, my));
       }
     };
     canvas.addEventListener('pointerup', end);
     canvas.addEventListener('pointercancel', end);
+    canvas.addEventListener('contextmenu', (e) => {
+      e.preventDefault();
+      if (!this.interactive || !this.callbacks.onRightClick) return;
+      const [x, y] = rel(e);
+      const [mx, my] = this.toMap(x, y);
+      this.callbacks.onRightClick(this.picker.pick(mx, my));
+    });
     canvas.addEventListener('pointerleave', () => {
       if (!down) {
         this.setHover(-1);

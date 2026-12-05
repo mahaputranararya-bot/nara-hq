@@ -171,7 +171,13 @@ function move(byProv: Map<number, Division[]>, d: Division, to: number): void {
   else byProv.set(to, [d]);
 }
 
-function creditBattle(state: GameState, winner: string, loser: string): void {
+function creditBattle(state: GameState, winner: string, loser: string, prov: number): void {
+  // Battle log for the UI (toasts, news). Capped; not used by the simulation.
+  const mil = state.military!;
+  const log = (mil.log ??= []);
+  mil.logSeq = (mil.logSeq ?? 0) + 1;
+  log.push({ seq: mil.logSeq, day: state.day, prov, winner, loser });
+  if (log.length > 60) log.splice(0, log.length - 60);
   for (const w of state.wars) {
     const m = w.mil;
     if (!m || m.ended) continue;
@@ -289,7 +295,7 @@ export function combatDaily(state: GameState): void {
     const defLeft = defenders.filter((d) => !defBroken.includes(d));
     const attLeft = attackers.filter((d) => !attBroken.includes(d));
     if (defLeft.length === 0 && attLeft.length > 0) {
-      creditBattle(state, attLeft[0].country, defenders[0].country);
+      creditBattle(state, attLeft[0].country, defenders[0].country, p);
       if (!isProtectedCapital(state, p)) {
         for (const d of attLeft) {
           if (d.prov !== p) {
@@ -300,7 +306,7 @@ export function combatDaily(state: GameState): void {
         }
         setController(state, p, captor(state, attLeft[0].country, p));
       }
-    } else if (attLeft.length === 0) creditBattle(state, defenders[0].country, attackers[0].country);
+    } else if (attLeft.length === 0) creditBattle(state, defenders[0].country, attackers[0].country, p);
   }
 
   // Front attrition: divisions with enemy divisions next door (or in the same province) lose a little each day.
