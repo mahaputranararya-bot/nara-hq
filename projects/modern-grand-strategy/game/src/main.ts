@@ -45,6 +45,16 @@ async function boot() {
       if (app.screen === 'game') app.gameUi?.showTooltip(province, x, y);
     },
     onClick: (province) => onMapClick(province),
+    onChipClick: (province, add) => {
+      if (app.screen !== 'game') return;
+      if (!app.gameUi?.chipClicked(province, add)) onMapClick(province);
+    },
+    onRightClick: (province) => {
+      if (app.screen === 'game') app.gameUi?.moveSelectedTo(province);
+    },
+    onBoxSelect: (provinces) => {
+      if (app.screen === 'game') app.gameUi?.boxSelect(provinces);
+    },
   });
   goMenu();
   requestAnimationFrame(gameLoop);
@@ -61,6 +71,11 @@ function goMenu() {
   app.map.fitWorld();
   document.body.dataset.screen = 'menu';
   app.map.setProvinceColours(null);
+  app.map.setUnits([], [], []);
+  app.map.setOwnership(
+    app.world.provinces.map((p) => p.owner),
+    app.world.provinces.map((p) => p.controller ?? p.owner),
+  );
   const menu = showMenu(ui, app.world, { onNewGame: goPicker, onContinue: continueGame }, app.map);
   // Enable "Continue" when a saved game exists (storage errors just leave it disabled).
   saveInfo().then((info) => {
@@ -119,7 +134,16 @@ function startGame(countryId: string, loaded?: GameState, speed: Speed = 1, opti
     onFocusHome: () => app.map.flyToCountry(countryId, { padTop: 60, maxZoom: 14 }),
     onClosePanel: closePanel,
     onSave: saveNow,
-    onMapMode: (colours) => app.map.setProvinceColours(colours),
+    onMapMode: (colours, stripes) => app.map.setProvinceColours(colours, stripes),
+    onUnits: (chips, battles, paths) => app.map.setUnits(chips, battles, paths),
+    onOwnership: (owner, controller) => app.map.setOwnership(owner, controller),
+    onFocusProvince: (p) => {
+      const d = app.world.provinces[p];
+      if (!d) return;
+      const [lon, lat] = app.map.toLonLatOfMap(d.lx, d.ly);
+      app.map.lookAt(lon, lat, Math.max(5, app.map.getZoomFactor()));
+      app.map.setSelectedProvince(p);
+    },
     onPause: () => {
       if (!app.clock.paused) togglePause();
     },
@@ -213,11 +237,12 @@ window.addEventListener('keydown', (e) => {
       togglePause();
     } else if (/^Digit[1-5]$/.test(e.code)) setSpeed(Number(e.code.slice(5)) as Speed);
     else if (e.key === 'Escape') {
-      if (app.gameUi?.isReportOpen()) app.gameUi.closeReport();
+      if (app.gameUi?.hasSelection()) app.gameUi.selectDivisions([]);
+      else if (app.gameUi?.isReportOpen()) app.gameUi.closeReport();
       else if (app.gameUi?.isPanelOpen()) closePanel();
       else app.gameUi?.closeSidePanel();
     } else if (!e.ctrlKey && !e.metaKey && !e.altKey) {
-      const panel = ({ b: 'budget', t: 'taxes', e: 'economy', p: 'projects', l: 'laws', g: 'politics' } as const)[e.key.toLowerCase() as 'b'];
+      const panel = ({ b: 'budget', t: 'taxes', e: 'economy', p: 'projects', l: 'laws', g: 'politics', m: 'military', w: 'war' } as const)[e.key.toLowerCase() as 'b'];
       if (panel) app.gameUi?.toggleSidePanel(panel);
     }
   }
@@ -228,7 +253,7 @@ window.addEventListener('keydown', (e) => {
     else if (e.key === 'Home') app.map.fitWorld();
     else if (e.key === 'ArrowLeft' || e.key === 'a') app.map.panBy(step, 0);
     else if (e.key === 'ArrowRight' || e.key === 'd') app.map.panBy(-step, 0);
-    else if (e.key === 'ArrowUp' || e.key === 'w') app.map.panBy(0, step);
+    else if (e.key === 'ArrowUp' || (e.key === 'w' && app.screen === 'picker')) app.map.panBy(0, step); // W = War panel in game
     else if (e.key === 'ArrowDown' || e.key === 's') app.map.panBy(0, -step);
   }
 });

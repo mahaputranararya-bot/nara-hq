@@ -299,7 +299,7 @@ export class MapView {
     BitmapFont.install({
       name: CHIP_FONT,
       style: { fontFamily: 'Segoe UI, Helvetica Neue, Arial, sans-serif', fontSize: 24, fontWeight: '700', fill: 0xffffff, stroke: { color: 0x0b1622, width: 4, join: 'round' } },
-      chars: [['0123456789+']],
+      chars: ['0123456789+'],
       resolution: Math.min(window.devicePixelRatio || 1, 2),
     });
     this.app.stage.addChild(this.world, this.overlay);
@@ -637,6 +637,11 @@ export class MapView {
   /** Screen pixels -> map units. */
   toMap(sx: number, sy: number): [number, number] {
     return [(sx - this.camX) / this.scale, (sy - this.camY) / this.scale];
+  }
+
+  /** Map units -> longitude/latitude. */
+  toLonLatOfMap(x: number, y: number): [number, number] {
+    return unproject(x, y);
   }
 
   /** Screen pixels -> longitude/latitude (for debugging and tests). */

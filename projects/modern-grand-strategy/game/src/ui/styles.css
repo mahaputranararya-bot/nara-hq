@@ -2352,3 +2352,236 @@ kbd {
   margin: 10px 0 8px;
   font-size: 13px;
 }
+
+/* ---------------------------------------------------------------- Stage 4 war */
+.rail-military {
+  border-radius: 3px 3px 8px 8px;
+  width: 16px;
+  background: linear-gradient(180deg, transparent 0 35%, currentColor 35% 50%, transparent 50%);
+}
+.rail-war {
+  border: 0;
+  background:
+    linear-gradient(45deg, transparent 44%, currentColor 44% 58%, transparent 58%),
+    linear-gradient(-45deg, transparent 44%, currentColor 44% 58%, transparent 58%);
+}
+.mil-row {
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+  font-size: 12.5px;
+  margin: 3px 0;
+  flex-wrap: wrap;
+}
+.mil-row .swatch {
+  width: 10px;
+  height: 10px;
+  border-radius: 2px;
+  display: inline-block;
+}
+.mil-budget {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  font-size: 12.5px;
+  color: var(--muted);
+}
+.mil-budget b {
+  color: var(--text);
+}
+.mil-budget .btn {
+  flex: none;
+}
+.rec-form {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+  margin-bottom: 6px;
+}
+.rec-form label {
+  display: grid;
+  gap: 3px;
+  font-size: 11.5px;
+  color: var(--muted);
+}
+.rec-form select {
+  font: inherit;
+  font-size: 12.5px;
+  color: var(--text);
+  background: #0f1c29;
+  border: 1px solid var(--line-strong);
+  border-radius: 6px;
+  padding: 4px 6px;
+  min-width: 0;
+}
+.rec-cost,
+.declare-cost {
+  font-size: 12px;
+  color: var(--muted);
+  margin: 4px 0 8px;
+  line-height: 1.45;
+}
+.declare-cost.bad div:first-child {
+  color: var(--danger);
+}
+.mil-train {
+  font-size: 12px;
+  margin-top: 6px;
+  color: var(--muted);
+}
+.div-list {
+  max-height: 300px;
+  overflow-y: auto;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+}
+.div-row {
+  display: grid;
+  grid-template-columns: 1.3fr 1.6fr 0.5fr 0.5fr 0.5fr;
+  gap: 4px;
+  width: 100%;
+  padding: 4px 8px;
+  font: inherit;
+  font-size: 12px;
+  text-align: left;
+  color: var(--text);
+  background: none;
+  border: 0;
+  border-bottom: 1px solid var(--line);
+  cursor: pointer;
+}
+.div-row span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.div-row i {
+  font-style: normal;
+  color: var(--muted);
+  font-size: 11px;
+}
+.div-row i.fight {
+  color: var(--danger);
+}
+.div-row:hover,
+.div-row.on {
+  background: var(--gold-soft);
+}
+.div-head {
+  position: sticky;
+  top: 0;
+  background: var(--panel-solid);
+  color: var(--muted);
+  cursor: default;
+  font-size: 11px;
+}
+.sp-sec .link-btn {
+  float: right;
+  color: var(--gold);
+  text-transform: none;
+  letter-spacing: 0;
+}
+.war-card {
+  border: 1px solid var(--line-strong);
+  border-radius: 8px;
+  padding: 8px 10px;
+  margin-bottom: 8px;
+  background: rgba(255, 255, 255, 0.03);
+}
+.war-name {
+  font-weight: 700;
+  color: var(--gold);
+}
+.war-sides {
+  display: flex;
+  gap: 6px;
+  font-size: 12.5px;
+  margin: 3px 0 6px;
+}
+.war-sides b {
+  color: var(--muted);
+}
+.war-score,
+.just-row {
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  align-items: center;
+  gap: 8px;
+  font-size: 12px;
+}
+.just-row {
+  grid-template-columns: 1.4fr 1fr auto;
+  margin: 6px 0;
+}
+.ws-bar {
+  position: relative;
+  height: 6px;
+  border-radius: 3px;
+  background: linear-gradient(90deg, #8a3a32, #3b4652 50%, #3f7a52);
+}
+.ws-bar i {
+  position: absolute;
+  top: -3px;
+  width: 3px;
+  height: 12px;
+  margin-left: -1px;
+  background: #fff;
+  border-radius: 1px;
+}
+.ws-bar.prog {
+  background: rgba(255, 255, 255, 0.08);
+}
+.ws-bar.prog i {
+  top: 0;
+  left: 0;
+  height: 6px;
+  margin: 0;
+  background: var(--gold);
+  border-radius: 3px;
+}
+.war-stats {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 3px 10px;
+  font-size: 11.5px;
+  color: var(--muted);
+  margin: 6px 0 8px;
+}
+.war-stats b {
+  color: var(--text);
+}
+.war-allies {
+  font-size: 12.5px;
+}
+.war-offer {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  font-size: 12.5px;
+  margin-bottom: 6px;
+}
+.war-offer span:last-child {
+  display: flex;
+  gap: 4px;
+  flex: none;
+}
+.btn-danger {
+  border-color: rgba(229, 138, 122, 0.8);
+  color: #ffd2c8;
+  background: rgba(184, 50, 42, 0.35);
+}
+.peace-dialog .ev-opt i.good {
+  color: #8fd19e;
+}
+.peace-dialog .ev-opt i.bad {
+  color: var(--danger);
+}
+.lg-stripe {
+  background: repeating-linear-gradient(45deg, #c9a04a 0 3px, #39424d 3px 6px) !important;
+}
+.lg-battle {
+  background: #b8322a !important;
+  border-radius: 50%;
+}

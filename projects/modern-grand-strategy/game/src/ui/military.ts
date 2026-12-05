@@ -1,0 +1,483 @@
+// Stage 4 war screens: the Military panel (M), the War panel (W), the peace dialog, unit chips for
+// the map, the Military map mode and the province's military section. The UI only reads the state;
+// every action is an order in the queue (applied at the start of the next game day).
+
+import type { WorldData } from '../data/world';
+import { queueOrder, type GameState, type Order } from '../sim';
+import { activeWars, computeSupply, findPath, friendSet } from '../sim/military/map';
+import { MIL, UNIT_TYPES, UNITS } from '../sim/military/rules';
+import { manpowerCap } from '../sim/military/setup';
+import { aiAccepts, atWarWith, militaryAllies, relation, scoreFor } from '../sim/military/war';
+import type { Division, PeaceDeal, UnitType, WarMil, WarReason } from '../sim/military/types';
+import type { UnitChip } from '../map/MapView';
+import { escapeHtml, formatPopulation } from './format';
+import { money } from './report';
+import type { SidePanel } from './panels';
+
+const hexNum = (hex: string | undefined) => parseInt((hex ?? '#777777').replace('#', ''), 16);
+const nameOf = (world: WorldData, id: string) => world.countryById.get(id)?.name ?? id;
+const int = (n: number) => Math.round(n).toLocaleString('en-US');
+const pctTxt = (v: number) => `${Math.round(v * 100)}%`;
+
+export const REASONS: { id: WarReason; name: string }[] = [
+  { id: 'claim', name: 'Claim on their land' },
+  { id: 'threat', name: 'They threaten us' },
+  { id: 'ally_request', name: 'An ally asked for help' },
+];
+export const DEALS: { id: PeaceDeal; name: string }[] = [
+  { id: 'white_peace', name: 'White peace' },
+  { id: 'take_occupied', name: 'Take occupied provinces' },
+  { id: 'reparations', name: 'Reparations' },
+];
+
+/** Player's wars that are still going, with the side it is on. */
+export function playerWars(state: GameState, c: string): { id: string; name: string; mil: WarMil }[] {
+  return state.wars.filter((w) => w.mil && !w.mil.ended && (w.mil.sideA.includes(c) || w.mil.sideB.includes(c))).map((w) => ({ id: w.id, name: w.name, mil: w.mil! }));
+}
+
+/** Countries taking part in any war with fronts (their chips show at every zoom). */
+export function countriesAtWar(state: GameState): Set<string> {
+  const s = new Set<string>();
+  for (const { mil } of activeWars(state)) for (const c of [...mil.sideA, ...mil.sideB]) s.add(c);
+  return s;
+}
+
+/** One chip per (province, country). */
+export function unitChips(state: GameState, world: WorldData, player: string, selected: Set<number>): UnitChip[] {
+  const mil = state.military;
+  if (!mil) return [];
+  const atWar = countriesAtWar(state);
+  const map = new Map<string, UnitChip>();
+  for (const d of mil.divisions) {
+    const key = `${d.prov}|${d.country}`;
+    let chip = map.get(key);
+    if (!chip) {
+      const own = d.country === player;
+      chip = { prov: d.prov, colour: hexNum(world.countryById.get(d.country)?.colour), count: 0, own, selected: false, always: own || atWar.has(d.country) };
+      map.set(key, chip);
+    }
+    chip.count++;
+    if (selected.has(d.id)) chip.selected = true;
+  }
+  // Own chips last, so they draw on top and win clicks.
+  return [...map.values()].sort((a, b) => Number(a.own) - Number(b.own));
+}
+
+/** Where a fighting division's battle is: the province it attacks, or the one it stands in. */
+function battleSite(d: Division): number {
+  return d.path.length > 0 ? d.path[0] : d.prov;
+}
+
+export function battleProvinces(state: GameState): number[] {
+  const s = new Set<number>();
+  for (const d of state.military?.divisions ?? []) if (d.fighting > 0) s.add(battleSite(d));
+  return [...s];
+}
+
+export function divisionStatus(state: GameState, d: Division): string {
+  const pn = (p: number) => state.provinces[p]?.econ?.name ?? `province ${p}`;
+  if (d.fighting > 0) return `In battle (${pn(battleSite(d))})`;
+  if (d.path.length) return `Moving to ${pn(d.path[d.path.length - 1])}`;
+  if (d.dig >= MIL.digInDays) return 'Dug in';
+  return 'Ready';
+}
+
+/** Military map mode: owner colours dimmed outside wars, controller stripes, fronts tinted red. */
+export function militaryColours(state: GameState, world: WorldData): { fill: (number | null)[]; stripes: (number | null)[] } {
+  const atWar = countriesAtWar(state);
+  const mil = state.military;
+  const enemyOf = new Map<string, Set<string>>();
+  for (const { mil: m } of activeWars(state)) {
+    for (const a of m.sideA) for (const b of m.sideB) {
+      (enemyOf.get(a) ?? enemyOf.set(a, new Set()).get(a)!).add(b);
+      (enemyOf.get(b) ?? enemyOf.set(b, new Set()).get(b)!).add(a);
+    }
+  }
+  const dim = (c: number, f: number) => (Math.round(((c >> 16) & 255) * f) << 16) | (Math.round(((c >> 8) & 255) * f) << 8) | Math.round((c & 255) * f);
+  const mixRed = (c: number) => (Math.round(((c >> 16) & 255) * 0.55 + 220 * 0.45) << 16) | (Math.round(((c >> 8) & 255) * 0.55 + 50 * 0.45) << 8) | Math.round((c & 255) * 0.55 + 40 * 0.45);
+  const fill: (number | null)[] = [];
+  const stripes: (number | null)[] = [];
+  for (let i = 0; i < state.provinces.length; i++) {
+    const p = state.provinces[i];
+    const own = hexNum(world.countryById.get(p.owner)?.colour);
+    const ctrlC = hexNum(world.countryById.get(p.controller)?.colour);
+    const war = atWar.has(p.owner) || atWar.has(p.controller);
+    let f = war ? own : dim(own, 0.4);
+    const en = enemyOf.get(p.controller);
+    const front = !!mil && !!en && mil.map.nb[i]?.some(([q]) => en.has(state.provinces[q].controller));
+    if (front) f = mixRed(f);
+    fill.push(f);
+    stripes.push(p.controller !== p.owner ? (war ? ctrlC : dim(ctrlC, 0.5)) : null);
+  }
+  return { fill, stripes };
+}
+
+/** The province panel's military part: units there, terrain, supply, resistance. */
+export function provinceMilitaryHtml(state: GameState, world: WorldData, player: string, p: number): string {
+  const mil = state.military;
+  if (!mil) return '';
+  const here = mil.divisions.filter((d) => d.prov === p);
+  const by = new Map<string, Division[]>();
+  for (const d of here) (by.get(d.country) ?? by.set(d.country, []).get(d.country)!).push(d);
+  const units = [...by.entries()]
+    .map(([c, ds]) => {
+      const types = UNIT_TYPES.map((t) => [t, ds.filter((d) => d.type === t).length] as const).filter(([, n]) => n > 0);
+      return `<div class="mil-row"><span class="swatch" style="background:${world.countryById.get(c)?.colour ?? '#777'}"></span><b>${escapeHtml(nameOf(world, c))}</b> ${ds.length} div. <span class="muted">(${types.map(([t, n]) => `${n} ${UNITS[t].name.toLowerCase()}`).join(', ')})</span></div>`;
+    })
+    .join('');
+  let sup = mil.supply[player]?.[p];
+  if (sup === undefined) sup = computeSupply(state, player).get(p) ?? 0;
+  const occ = mil.occupation[p];
+  const fort = mil.forts[p] ?? 0;
+  const stat = (label: string, value: string, sub = '') => `<div class="stat"><div class="stat-label">${escapeHtml(label)}</div><div class="stat-value">${escapeHtml(value)}</div>${sub ? `<div class="stat-sub">${escapeHtml(sub)}</div>` : ''}</div>`;
+  const terrain = mil.map.terrain[p] ?? 'plains';
+  return `<div class="sp-sec">Military</div>
+    <div class="stats stats-3">
+      ${stat('Terrain', terrain[0].toUpperCase() + terrain.slice(1), 'estimated')}
+      ${stat('Your supply', pctTxt(sup), sup <= 0 ? 'no route from your capital' : 'from your capital')}
+      ${stat('Resistance', occ ? `${Math.round(occ.resistance)} / 100` : 'None', occ ? 'occupied' : fort ? `forts level ${fort}` : '')}
+    </div>
+    ${units || '<div class="muted">No divisions here.</div>'}`;
+}
+
+// ---------------------------------------------------------------- Military panel (M)
+
+export interface MilitaryHooks {
+  selected: () => Set<number>;
+  select: (ids: number[]) => void;
+  focus: (prov: number) => void;
+  openBudget: () => void;
+  toast: (text: string, bad?: boolean) => void;
+  /** Province chosen on the map (default recruit location). */
+  province: () => number;
+}
+
+export class MilitaryPanel implements SidePanel {
+  readonly id = 'military';
+  private unit: UnitType = 'infantry';
+  private loc = -1;
+  constructor(
+    private readonly host: HTMLElement,
+    private readonly state: GameState,
+    private readonly country: string,
+    private readonly world: WorldData,
+    private readonly hooks: MilitaryHooks,
+  ) {
+    this.update();
+  }
+
+  private locations(): number[] {
+    const econ = this.state.countries[this.country].econ!;
+    return econ.provinces.filter((i) => this.state.provinces[i].controller === this.country);
+  }
+
+  update() {
+    const { state, country: c, world } = this;
+    const mil = state.military;
+    if (!mil) {
+      this.host.innerHTML = '<div class="sp-head"><div class="panel-title">Military</div><div class="panel-sub">War is not enabled in this game (no war map).</div></div>';
+      return;
+    }
+    const scroll = this.host.querySelector('.div-list')?.scrollTop ?? 0;
+    const econ = state.countries[c].econ!;
+    const cm = mil.countries[c];
+    const divs = mil.divisions.filter((d) => d.country === c);
+    const cap = manpowerCap(state, c);
+    const readiness = econ.indicators.military_readiness.value;
+    const defShare = econ.lines.def_army.share + econ.lines.def_procurement.share;
+    const locs = this.locations();
+    const pick = this.hooks.province();
+    if (this.loc < 0 || !locs.includes(this.loc)) this.loc = locs.includes(pick) ? pick : (mil.map.capitals[c] !== undefined && locs.includes(mil.map.capitals[c]) ? mil.map.capitals[c] : (locs[0] ?? -1));
+    const u = UNITS[this.unit];
+    const price = cm?.unitPrice ?? 0;
+    const oneOff = MIL.recruitCostMonths * u.cost * price;
+    const queued = state.orders.filter((o) => o.kind === 'recruit' && o.country === c).length;
+    const training = mil.recruiting.filter((r) => r.country === c && !r.built);
+    const sel = this.hooks.selected();
+    const pn = (p: number) => state.provinces[p]?.econ?.name ?? world.provinces[p]?.name ?? `#${p}`;
+    const soldiers = divs.reduce((s, d) => s + d.str * UNITS[d.type].soldiers, 0);
+    const tot = (label: string, v: string, sub = '') => `<div class="tot"><span>${escapeHtml(label)}</span><b>${escapeHtml(v)}</b>${sub ? `<i>${escapeHtml(sub)}</i>` : ''}</div>`;
+    this.host.innerHTML = `
+      <div class="sp-head"><div class="panel-title">Military</div>
+        <div class="panel-sub">Select units on the map (click, or Shift + drag), then right-click a province to move.</div></div>
+      <div class="totals totals-3">
+        ${tot('Manpower', formatPopulation(cm?.manpower ?? 0), `of ${formatPopulation(cap)}`)}
+        ${tot('Divisions', String(divs.length), `${formatPopulation(soldiers)} soldiers`)}
+        ${tot('Readiness', readiness.toFixed(0), `funding ${pctTxt(Math.min(9.99, cm?.funding ?? 0))}`)}
+      </div>
+      <div class="mil-budget"><span>Defence budget (army + procurement): <b>${defShare.toFixed(2)}% of GDP</b>. Readiness sets the equipment level.</span>
+        <button class="btn btn-small" data-open-budget>Open budget</button></div>
+      <div class="sp-sec">Recruit a division</div>
+      <div class="rec-form">
+        <label>Type <select data-unit>${UNIT_TYPES.map((t) => `<option value="${t}" ${t === this.unit ? 'selected' : ''}>${UNITS[t].name}</option>`).join('')}</select></label>
+        <label>Where <select data-loc>${locs
+          .slice()
+          .sort((a, b) => pn(a).localeCompare(pn(b)))
+          .map((p) => `<option value="${p}" ${p === this.loc ? 'selected' : ''}>${escapeHtml(pn(p))}</option>`)
+          .join('')}</select></label>
+      </div>
+      <div class="rec-cost">Cost ${escapeHtml(money(oneOff))} over ${u.recruitMonths} months · upkeep ${escapeHtml(money(u.cost * price))}/month · ${int(u.soldiers)} soldiers · ready in ${u.recruitMonths} months</div>
+      <button class="btn btn-primary btn-small" data-recruit ${locs.length ? '' : 'disabled'}>Recruit</button>
+      ${queued ? `<span class="pending">${queued} queued</span>` : ''}
+      ${training.length ? `<div class="mil-train">${training.map((r) => `<div>${escapeHtml(UNITS[r.type].name)} in ${escapeHtml(pn(r.prov))}: ready in ${Math.max(0, Math.ceil(r.daysLeft / 30))} month${Math.ceil(r.daysLeft / 30) === 1 ? '' : 's'}</div>`).join('')}</div>` : ''}
+      <div class="sp-sec">Divisions (${divs.length}) <button class="link-btn" data-sel-all>Select all</button></div>
+      <div class="div-list">
+        <div class="div-row div-head"><span>Unit</span><span>Where</span><span title="Strength">Str</span><span title="Organisation">Org</span><span title="Equipment">Eq</span></div>
+        ${divs
+          .map(
+            (d) => `<button class="div-row${sel.has(d.id) ? ' on' : ''}" data-div="${d.id}" title="${escapeHtml(divisionStatus(state, d))}">
+              <span>${escapeHtml(UNITS[d.type].name)} ${d.id}</span><span>${escapeHtml(pn(d.prov))}${d.fighting ? ' <i class="fight">battle</i>' : d.path.length ? ' <i>moving</i>' : ''}</span>
+              <span>${pctTxt(d.str)}</span><span>${Math.round(d.org)}</span><span>${pctTxt(d.eq)}</span></button>`,
+          )
+          .join('')}
+      </div>`;
+    const list = this.host.querySelector('.div-list');
+    if (list) list.scrollTop = scroll;
+    const q = <T extends Element>(s: string) => this.host.querySelector<T>(s);
+    q('[data-open-budget]')?.addEventListener('click', () => this.hooks.openBudget());
+    q<HTMLSelectElement>('[data-unit]')?.addEventListener('change', (e) => ((this.unit = (e.target as HTMLSelectElement).value as UnitType), this.update()));
+    q<HTMLSelectElement>('[data-loc]')?.addEventListener('change', (e) => (this.loc = Number((e.target as HTMLSelectElement).value)));
+    q('[data-recruit]')?.addEventListener('click', () => {
+      const pending = state.orders.filter((o) => o.kind === 'recruit' && o.country === c).length;
+      if ((cm?.manpower ?? 0) < u.soldiers * (pending + 1)) return this.hooks.toast(`Not enough manpower (${int(cm?.manpower ?? 0)} available)`, true);
+      queueOrder(state, { kind: 'recruit', country: c, unit: this.unit, province: this.loc });
+      this.hooks.toast(`${u.name} division ordered in ${pn(this.loc)}: ready in ${u.recruitMonths} months.`);
+      this.update();
+    });
+    q('[data-sel-all]')?.addEventListener('click', () => this.hooks.select(divs.map((d) => d.id)));
+    this.host.querySelectorAll<HTMLElement>('[data-div]').forEach((b) =>
+      b.addEventListener('click', () => {
+        const d = divs.find((x) => x.id === Number(b.dataset.div));
+        if (!d) return;
+        this.hooks.select([d.id]);
+        this.hooks.focus(d.prov);
+      }),
+    );
+  }
+}
+
+/** Queues move orders for the selected divisions. Returns a message for the toast. */
+export function orderMove(state: GameState, c: string, ids: number[], target: number): { text: string; bad: boolean; paths: number[][] } {
+  const mil = state.military;
+  if (!mil) return { text: 'War is not enabled in this game', bad: true, paths: [] };
+  let ok = 0;
+  const paths: number[][] = [];
+  for (const id of ids) {
+    const d = mil.divisions.find((x) => x.id === id && x.country === c);
+    if (!d) continue;
+    if (d.prov === target) continue;
+    const path = findPath(state, c, d.prov, target);
+    if (!path) continue;
+    state.orders = state.orders.filter((o) => !(o.kind === 'move_division' && o.division === id));
+    queueOrder(state, { kind: 'move_division', country: c, division: id, province: target });
+    paths.push([d.prov, ...path]);
+    ok++;
+  }
+  const name = state.provinces[target]?.econ?.name ?? 'there';
+  if (ok === 0) return { text: `No route to ${name} (only through your own or allied land, or into an enemy province next to it)`, bad: true, paths };
+  return { text: `${ok} division${ok === 1 ? '' : 's'} ordered to ${name}`, bad: false, paths };
+}
+
+// ---------------------------------------------------------------- War panel (W)
+
+export interface WarHooks {
+  openPeace: (warId: string) => void;
+  toast: (text: string, bad?: boolean) => void;
+}
+
+export class WarPanel implements SidePanel {
+  readonly id = 'war';
+  private justifyTarget = '';
+  private reason: WarReason = 'claim';
+  private declareTarget = '';
+  constructor(
+    private readonly host: HTMLElement,
+    private readonly state: GameState,
+    private readonly country: string,
+    private readonly world: WorldData,
+    private readonly hooks: WarHooks,
+  ) {
+    this.update();
+  }
+
+  /** Neighbours first (by land or sea), then everyone else, by name. */
+  private targets(): string[] {
+    const { state, country: c } = this;
+    const mil = state.military!;
+    const near = new Set<string>();
+    for (const i of state.countries[c].econ!.provinces) for (const [q] of mil.map.nb[i] ?? []) near.add(state.provinces[q].owner);
+    near.delete(c);
+    const all = Object.keys(state.countries).filter((x) => x !== c && state.countries[x].econ);
+    const by = (a: string, b: string) => nameOf(this.world, a).localeCompare(nameOf(this.world, b));
+    return [...all.filter((x) => near.has(x)).sort(by), ...all.filter((x) => !near.has(x)).sort(by)];
+  }
+
+  update() {
+    const { state, country: c, world } = this;
+    const mil = state.military;
+    if (!mil) {
+      this.host.innerHTML = '<div class="sp-head"><div class="panel-title">War</div><div class="panel-sub">War is not enabled in this game (no war map).</div></div>';
+      return;
+    }
+    const nm = (x: string) => escapeHtml(nameOf(world, x));
+    const wars = playerWars(state, c);
+    const allies = militaryAllies(state, c);
+    const targets = this.targets();
+    if (!targets.includes(this.justifyTarget)) this.justifyTarget = targets[0] ?? '';
+    if (!targets.includes(this.declareTarget)) this.declareTarget = mil.justifications.find((j) => j.country === c)?.target ?? targets[0] ?? '';
+    const offers = mil.offers.filter((o) => o.to === c);
+    const queued = (k: Order['kind'], target?: string) => state.orders.some((o) => o.kind === k && o.country === c && (!target || (o as { target?: string }).target === target));
+    const myJust = mil.justifications.filter((j) => j.country === c);
+    const dT = this.declareTarget;
+    const justified = myJust.some((j) => j.target === dT && j.readyDay <= state.day);
+    const targetAllies = dT ? militaryAllies(state, dT).filter((a) => a !== c && !allies.includes(a)) : [];
+    const appr = justified ? MIL.declareApproval.justified : MIL.declareApproval.unjustified;
+    const stab = justified ? MIL.declareStability.justified : MIL.declareStability.unjustified;
+    const opts = (sel: string) => targets.map((t) => `<option value="${t}" ${t === sel ? 'selected' : ''}>${nm(t)}</option>`).join('');
+    const occ = (holders: string[], owners: string[]) => state.provinces.filter((p) => owners.includes(p.owner) && holders.includes(p.controller) && p.owner !== p.controller).length;
+
+    this.host.innerHTML = `
+      <div class="sp-head"><div class="panel-title">War</div>
+        <div class="panel-sub">Wars, allies, justifying and declaring war, and peace.</div></div>
+      ${
+        offers.length
+          ? `<div class="sp-sec">Offers to you</div>${offers
+              .map((o) => {
+                const w = state.wars.find((x) => x.id === o.war);
+                const txt = o.kind === 'call_to_arms' ? `${nm(o.from)} calls you to arms in the ${escapeHtml(w?.name ?? 'war')}` : `${nm(o.from)} offers peace: ${escapeHtml(DEALS.find((d) => d.id === o.deal)?.name ?? '')}`;
+                return `<div class="war-offer"><span>${txt}</span><span><button class="btn btn-small btn-primary" data-answer="${o.uid}" data-yes="1">Accept</button><button class="btn btn-small" data-answer="${o.uid}" data-yes="0">Decline</button></span></div>`;
+              })
+              .join('')}`
+          : ''
+      }
+      <div class="sp-sec">Current wars</div>
+      ${
+        wars.length
+          ? wars
+              .map(({ id, name, mil: m }) => {
+                const mine = m.sideA.includes(c) ? m.sideA : m.sideB;
+                const theirs = m.sideA.includes(c) ? m.sideB : m.sideA;
+                const s = scoreFor(state, m, c);
+                const myLoss = mine.reduce((t, x) => t + (mil.countries[x]?.lossesTotal ?? 0), 0);
+                const theirLoss = theirs.reduce((t, x) => t + (mil.countries[x]?.lossesTotal ?? 0), 0);
+                const won = m.sideA.includes(c) ? m.battlesA : m.battlesB;
+                const lost = m.sideA.includes(c) ? m.battlesB : m.battlesA;
+                const sending = queued('offer_peace');
+                return `<div class="war-card">
+                  <div class="war-name">${escapeHtml(name)}</div>
+                  <div class="war-sides"><span>${mine.map(nm).join(', ')}</span><b>vs</b><span>${theirs.map(nm).join(', ')}</span></div>
+                  <div class="war-score"><span>War score</span><div class="ws-bar"><i style="left:${50 + s / 2}%"></i></div><b class="${s >= 0 ? 'good' : 'bad'}">${s >= 0 ? '+' : '−'}${Math.abs(s).toFixed(0)}</b></div>
+                  <div class="war-stats">
+                    <span>We hold <b>${occ(mine, theirs)}</b> of their provinces</span><span>They hold <b>${occ(theirs, mine)}</b> of ours</span>
+                    <span>Battles won/lost <b>${won} / ${lost}</b></span><span>Casualties (all wars): ours <b>${formatPopulation(myLoss)}</b>, theirs <b>${formatPopulation(theirLoss)}</b></span>
+                  </div>
+                  ${sending ? '<span class="pending">Peace offer sent</span>' : `<button class="btn btn-small" data-peace="${escapeHtml(id)}">Propose peace</button>`}
+                </div>`;
+              })
+              .join('')
+          : '<div class="muted">You are at peace.</div>'
+      }
+      <div class="sp-sec">Allies (defence pacts)</div>
+      <div class="war-allies">${allies.length ? allies.map(nm).join(', ') : '<span class="muted">No military allies.</span>'}</div>
+      <div class="sp-sec">Justify a war</div>
+      <div class="rec-form">
+        <label>Target <select data-jtarget>${opts(this.justifyTarget)}</select></label>
+        <label>Reason <select data-reason>${REASONS.map((r) => `<option value="${r.id}" ${r.id === this.reason ? 'selected' : ''}>${r.name}</option>`).join('')}</select></label>
+      </div>
+      <div class="rec-cost">Takes ${MIL.justifyDays} days. A justified war costs much less approval and no stability.</div>
+      ${queued('justify_war', this.justifyTarget) ? '<span class="pending">Queued</span>' : `<button class="btn btn-small" data-justify>Justify war</button>`}
+      ${myJust
+        .map((j) => {
+          const done = Math.min(1, (state.day - j.startDay) / Math.max(1, j.readyDay - j.startDay));
+          return `<div class="just-row"><span>${nm(j.target)} (${escapeHtml(REASONS.find((r) => r.id === j.reason)?.name ?? j.reason)})</span><div class="ws-bar prog"><i style="width:${Math.round(done * 100)}%"></i></div><b>${done >= 1 ? 'Ready' : `${Math.max(0, j.readyDay - state.day)} days`}</b></div>`;
+        })
+        .join('')}
+      <div class="sp-sec">Declare war</div>
+      <div class="rec-form"><label>Target <select data-dtarget>${opts(dT)}</select></label></div>
+      <div class="declare-cost ${justified ? '' : 'bad'}">
+        <div>${justified ? 'Justified war' : 'No justification'}: approval ${appr} (all groups, 12 months)${stab ? `, stability ${stab}` : ''}</div>
+        <div>Relations ${MIL.declareRelations.everyone} with every country${targetAllies.length ? `, ${MIL.declareRelations.targetAllies} with their allies` : ''} · now with ${nm(dT)}: ${dT ? relation(state, c, dT).toFixed(0) : '0'}</div>
+        ${targetAllies.length ? `<div>Their allies will join: ${targetAllies.slice(0, 8).map(nm).join(', ')}${targetAllies.length > 8 ? ` and ${targetAllies.length - 8} more` : ''}</div>` : `<div>No defence pacts will pull others in.</div>`}
+      </div>
+      ${dT && atWarWith(state, c, dT) ? '<span class="muted">Already at war.</span>' : queued('declare_war', dT) ? '<span class="pending">Queued</span>' : `<button class="btn btn-small btn-danger" data-declare>Declare war</button>`}`;
+
+    const q = <T extends Element>(s: string) => this.host.querySelector<T>(s);
+    q<HTMLSelectElement>('[data-jtarget]')?.addEventListener('change', (e) => ((this.justifyTarget = (e.target as HTMLSelectElement).value), this.update()));
+    q<HTMLSelectElement>('[data-reason]')?.addEventListener('change', (e) => (this.reason = (e.target as HTMLSelectElement).value as WarReason));
+    q<HTMLSelectElement>('[data-dtarget]')?.addEventListener('change', (e) => ((this.declareTarget = (e.target as HTMLSelectElement).value), this.update()));
+    q('[data-justify]')?.addEventListener('click', () => {
+      queueOrder(state, { kind: 'justify_war', country: c, target: this.justifyTarget, reason: this.reason });
+      this.hooks.toast(`Justifying a war on ${nameOf(world, this.justifyTarget)}: ready in ${MIL.justifyDays} days.`);
+      this.update();
+    });
+    q('[data-declare]')?.addEventListener('click', () => {
+      queueOrder(state, { kind: 'declare_war', country: c, target: dT });
+      this.hooks.toast(`War on ${nameOf(world, dT)} declared: it starts when the game runs.`);
+      this.update();
+    });
+    this.host.querySelectorAll<HTMLElement>('[data-peace]').forEach((b) => b.addEventListener('click', () => this.hooks.openPeace(b.dataset.peace!)));
+    this.host.querySelectorAll<HTMLElement>('[data-answer]').forEach((b) =>
+      b.addEventListener('click', () => {
+        queueOrder(state, { kind: 'answer_offer', country: c, uid: Number(b.dataset.answer), accept: b.dataset.yes === '1' });
+        this.hooks.toast(b.dataset.yes === '1' ? 'Accepted.' : 'Declined.');
+        b.closest('.war-offer')?.remove();
+      }),
+    );
+  }
+}
+
+// ---------------------------------------------------------------- peace dialog
+
+/** What each deal means and whether the other side would likely say yes (same rules as the AI). */
+export function peaceOptions(state: GameState, warId: string, c: string, world: WorldData): { id: PeaceDeal; name: string; what: string; likely: boolean }[] {
+  const w = state.wars.find((x) => x.id === warId);
+  const m = w?.mil;
+  if (!m) return [];
+  const fromSide = m.sideA.includes(c) ? 'A' : 'B';
+  const other = fromSide === 'A' ? 'B' : 'A';
+  const to = fromSide === 'A' ? m.sideB[0] : m.sideA[0];
+  const s = scoreFor(state, m, c);
+  const mine = fromSide === 'A' ? m.sideA : m.sideB;
+  const theirs = fromSide === 'A' ? m.sideB : m.sideA;
+  const held = (h: string[], o: string[]) => state.provinces.filter((p) => o.includes(p.owner) && h.includes(p.controller) && p.owner !== p.controller).length;
+  const gdp = (x: string) => state.countries[x]?.econ?.gdp ?? 0;
+  return DEALS.map(({ id, name }) => {
+    const winner = id === 'white_peace' ? null : s < 0 ? other : fromSide;
+    const weWin = winner === fromSide;
+    let what = '';
+    if (id === 'white_peace') what = 'Everyone goes home; occupied land goes back to its owner.';
+    else if (id === 'take_occupied') {
+      const n = weWin ? held(mine, theirs) : held(theirs, mine);
+      const pl = `${n} province${n === 1 ? '' : 's'}`;
+      what = n === 0 ? 'Nobody holds enemy land, so this ends the war like a white peace.' : weWin ? `We keep the ${pl} we hold.` : `They keep the ${pl} they hold (we are losing).`;
+    }
+    else {
+      const payer = weWin ? to : c;
+      const per = (MIL.reparationsShareGdp * gdp(payer)) / 12;
+      what = `${nameOf(world, payer)} pays ${money(per)} a month for ${MIL.reparationsMonths} months${weWin ? '' : ' (we are losing)'}.`;
+    }
+    return { id, name, what, likely: aiAccepts(state, m, to, id, winner) };
+  });
+}
+
+export function peaceDialogHtml(state: GameState, warId: string, c: string, world: WorldData): string {
+  const w = state.wars.find((x) => x.id === warId);
+  const m = w?.mil;
+  if (!w || !m) return '';
+  const s = scoreFor(state, m, c);
+  const to = m.sideA.includes(c) ? m.sideB[0] : m.sideA[0];
+  return `<div class="ev-dialog peace-dialog" role="dialog" aria-label="Propose peace">
+    <div class="stat-label">Propose peace · war score ${s >= 0 ? '+' : '−'}${Math.abs(s).toFixed(0)}</div>
+    <div class="ev-title">${escapeHtml(w.name)}</div>
+    <p class="ev-text">Choose the terms to offer ${escapeHtml(nameOf(world, to))}. They decide by the war score: the better the war goes for you, the more they accept.</p>
+    <div class="ev-opts">${peaceOptions(state, warId, c, world)
+      .map((o) => `<button class="ev-opt" data-deal="${o.id}"><b>${escapeHtml(o.name)}</b><span>${escapeHtml(o.what)} <i class="${o.likely ? 'good' : 'bad'}">${o.likely ? 'Likely accepted' : 'Likely refused'}</i></span></button>`)
+      .join('')}</div>
+    <div class="ev-foot"><span class="muted">The answer comes when the game runs (the next day).</span><button class="btn btn-ghost btn-small" data-cancel-peace>Cancel</button></div>
+  </div>`;
+}
+
+/** Same friend test as the engine (used to decide who a battle result is "ours"). */
+export function isFriend(state: GameState, a: string, b: string): boolean {
+  return friendSet(state, a).has(b);
+}

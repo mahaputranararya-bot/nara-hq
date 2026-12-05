@@ -5,13 +5,15 @@
 import type { WorldData } from '../data/world';
 import type { ProvinceProps } from '../data/types';
 import type { Speed } from '../sim/clock';
-import type { GameState } from '../sim';
+import { queueOrder, type GameState, type PeaceDeal } from '../sim';
 import { orderStartProject, projectOptions } from './actions';
 import { countryCardHtml, type LiveCountryNumbers } from './countryCard';
 import { escapeHtml, formatArea, formatPopulation } from './format';
 import { MAP_MODES, PROJECT_COLOURS, RAMP_CSS, formatModeValue, legendFor, modeColours, provinceValue, type MapMode } from './mapModes';
 import { BudgetPanel, EconomyPanel, ProjectsPanel, TaxesPanel, projectRowsHtml, wireCancelButtons, type PanelId, type SidePanel } from './panels';
 import { buildReport, money, takeSnapshot, type MonthlyReport, type Snapshot } from './report';
+import { MilitaryPanel, WarPanel, battleProvinces, isFriend, militaryColours, orderMove, peaceDialogHtml, provinceMilitaryHtml, unitChips } from './military';
+import type { UnitChip } from '../map/MapView';
 import { LawsPanel, PoliticsPanel, chooseEvent, electionPopupHtml, electionResult, eventPopupHtml, lastNewsSeq, newsSince, playerPendingEvent } from './politics';
 
 export interface GameUiActions {
@@ -23,7 +25,12 @@ export interface GameUiActions {
   onFocusHome(): void;
   onClosePanel(): void;
   onSave(): void;
-  onMapMode(colours: (number | null)[] | null): void;
+  onMapMode(colours: (number | null)[] | null, stripes?: (number | null)[]): void;
+  /** Stage 4: unit chips, battle markers and planned paths for the map. */
+  onUnits(chips: UnitChip[], battles: number[], paths: number[][]): void;
+  /** Stage 4: live owners/controllers (occupation stripes on the political map). */
+  onOwnership(owner: string[], controller: string[]): void;
+  onFocusProvince(province: number): void;
   /** Pause the game (used by the monthly report). */
   onPause(): void;
   /** Resume the game (after a popup that paused it closes). */
@@ -51,6 +58,8 @@ const PANELS: { id: PanelId; name: string; key: string }[] = [
   { id: 'projects', name: 'Projects', key: 'P' },
   { id: 'laws', name: 'Laws', key: 'L' },
   { id: 'politics', name: 'Politics', key: 'G' },
+  { id: 'military', name: 'Military', key: 'M' },
+  { id: 'war', name: 'War', key: 'W' },
 ];
 
 function readAutoPause(): boolean {
@@ -88,7 +97,13 @@ export class GameUi {
   private eventBadgeEl!: HTMLElement;
   private tickerEl!: HTMLElement;
   /** What the popup shows now: a player event (by uid) or an election result. */
-  private modal: { kind: 'event'; uid: number } | { kind: 'election' } | null = null;
+  private modal: { kind: 'event'; uid: number } | { kind: 'election' } | { kind: 'peace'; war: string } | null = null;
+  /** Stage 4: selected divisions (ids) and the paths of move orders not applied yet. */
+  private selected = new Set<number>();
+  private pendingPaths = new Map<number, number[]>();
+  private battleSeen = 0;
+  private lastEvent: GameState['events'][number] | null = null;
+  private controlKey = '';
   /** The game was running when the popup opened (it resumes when the popup closes). */
   private modalPaused = false;
   /** Events the player closed without choosing (shown as a badge, not reopened by themselves). */
@@ -110,6 +125,9 @@ export class GameUi {
     this.layoutModes();
     this.updateTicker();
     this.checkPolitics();
+    this.battleSeen = state.military?.logSeq ?? 0;
+    this.lastEvent = state.events[state.events.length - 1] ?? null;
+    this.syncMilitary(true);
   }
 
   private render() {
@@ -254,9 +272,11 @@ export class GameUi {
 
   /** Called after the game advanced some days. `newMonth` = the monthly update just ran. */
   afterTick(newMonth: boolean) {
+    this.syncMilitary(false);
+    this.checkNewEvents();
     if (newMonth) {
       this.updateStats();
-      if (this.mode !== 'political') this.actions.onMapMode(modeColours(this.state, this.mode, this.playerId));
+      if (this.mode !== 'political' && this.mode !== 'military') this.applyMode();
       this.checkPolitics();
       this.showReport();
       this.updateTicker();
@@ -266,12 +286,15 @@ export class GameUi {
       if (card && this.province >= 0) card.innerHTML = this.countryCard(this.province);
     }
     const lawOrdered = this.sidePanel?.id === 'laws' && !!this.side.querySelector('.law .pending');
-    if (this.sidePanel && (newMonth || this.sidePanel.id === 'projects' || lawOrdered)) this.sidePanel.update();
+    const live = this.sidePanel?.id === 'military' || this.sidePanel?.id === 'war';
+    if (this.sidePanel && (newMonth || this.sidePanel.id === 'projects' || lawOrdered || (live && this.state.day % 3 === 0))) this.sidePanel.update();
     if (this.province >= 0) {
       if (newMonth) {
         const st = this.panel.querySelector('[data-prov-stats]');
         if (st) st.innerHTML = this.provinceStatsHtml(this.world.provinces[this.province], this.province);
       }
+      const pm = this.panel.querySelector('[data-prov-mil]');
+      if (pm && (newMonth || this.state.day % 3 === 0)) pm.innerHTML = provinceMilitaryHtml(this.state, this.world, this.playerId, this.province);
       this.updateProvinceProjects();
     }
   }
@@ -310,6 +333,17 @@ export class GameUi {
     else if (id === 'economy') this.sidePanel = new EconomyPanel(body, state, c);
     else if (id === 'laws') this.sidePanel = new LawsPanel(body, state, c);
     else if (id === 'politics') this.sidePanel = new PoliticsPanel(body, state, c, (x) => this.world.countryById.get(x)?.name ?? x);
+    else if (id === 'military')
+      this.sidePanel = new MilitaryPanel(body, state, c, this.world, {
+        selected: () => this.selected,
+        select: (ids) => this.selectDivisions(ids),
+        focus: (p) => this.actions.onFocusProvince(p),
+        openBudget: () => this.toggleSidePanel('budget'),
+        toast: (t, bad) => this.toast(t, bad),
+        province: () => this.province,
+      });
+    else if (id === 'war')
+      this.sidePanel = new WarPanel(body, state, c, this.world, { openPeace: (w) => this.openPeace(w), toast: (t, bad) => this.toast(t, bad) });
     else this.sidePanel = new ProjectsPanel(body, state, c);
     this.root.querySelectorAll<HTMLElement>('[data-panel]').forEach((b) => b.classList.toggle('on', b.dataset.panel === id));
     this.layoutReport();
@@ -331,14 +365,137 @@ export class GameUi {
   setMapMode(mode: MapMode) {
     this.mode = mode;
     this.root.querySelectorAll<HTMLElement>('[data-mode]').forEach((b) => b.classList.toggle('on', b.dataset.mode === mode));
-    this.actions.onMapMode(modeColours(this.state, mode, this.playerId));
+    this.applyMode();
     const lg = legendFor(mode);
     const hex = (n: number) => '#' + n.toString(16).padStart(6, '0');
     if (lg)
       this.legendEl.innerHTML = `<span class="lg-name">${escapeHtml(MAP_MODES.find((m) => m.id === mode)!.name)}</span><span>${escapeHtml(lg.lo)}</span><i class="lg-ramp" style="background:${RAMP_CSS}"></i><span>${escapeHtml(lg.hi)}</span>`;
     else if (mode === 'projects')
       this.legendEl.innerHTML = `<span class="lg-key"><i style="background:${hex(PROJECT_COLOURS.building)}"></i>Building</span><span class="lg-key"><i style="background:${hex(PROJECT_COLOURS.open)}"></i>Open</span><span class="lg-key"><i style="background:${hex(PROJECT_COLOURS.own)}"></i>Your provinces</span>`;
+    else if (mode === 'military')
+      this.legendEl.innerHTML = `<span class="lg-key"><i class="lg-stripe"></i>Occupied</span><span class="lg-key"><i style="background:#c0503c"></i>Front</span><span class="lg-key"><i style="background:#2c3540"></i>Not at war</span><span class="lg-key"><i class="lg-battle"></i>Battle</span>`;
     this.legendEl.classList.toggle('hidden', mode === 'political');
+  }
+
+  private applyMode() {
+    if (this.mode === 'military') {
+      const { fill, stripes } = militaryColours(this.state, this.world);
+      this.actions.onMapMode(fill, stripes);
+    } else this.actions.onMapMode(modeColours(this.state, this.mode, this.playerId));
+  }
+
+  // ---------------------------------------------------------------- Stage 4: units on the map
+
+  /** Map, chips and the military map mode follow the game (cheap: only redraws what changed). */
+  syncMilitary(force: boolean) {
+    const mil = this.state.military;
+    if (!mil) return;
+    const key = `${mil.stats.captures}|${mil.stats.peaceDeals}|${this.state.wars.length}`;
+    if (force || key !== this.controlKey) {
+      this.controlKey = key;
+      this.actions.onOwnership(
+        this.state.provinces.map((p) => p.owner),
+        this.state.provinces.map((p) => p.controller),
+      );
+      if (this.mode === 'military') this.applyMode();
+    }
+    // Selected divisions that no longer exist drop out; applied move orders drop their pending path.
+    const alive = new Set(mil.divisions.map((d) => d.id));
+    for (const id of [...this.selected]) if (!alive.has(id)) this.selected.delete(id);
+    for (const id of [...this.pendingPaths.keys()]) if (!this.state.orders.some((o) => o.kind === 'move_division' && o.division === id)) this.pendingPaths.delete(id);
+    const paths: number[][] = [];
+    for (const d of mil.divisions) {
+      if (!this.selected.has(d.id)) continue;
+      const pp = this.pendingPaths.get(d.id);
+      if (pp) paths.push(pp);
+      else if (d.path.length) paths.push([d.prov, ...d.path]);
+    }
+    this.actions.onUnits(unitChips(this.state, this.world, this.playerId, this.selected), battleProvinces(this.state), paths);
+  }
+
+  selectDivisions(ids: number[]) {
+    this.selected = new Set(ids);
+    this.syncMilitary(false);
+    if (this.sidePanel?.id === 'military') this.sidePanel.update();
+    if (ids.length) this.toast(`${ids.length} division${ids.length === 1 ? '' : 's'} selected: right-click a province to move`);
+  }
+
+  hasSelection() {
+    return this.selected.size > 0;
+  }
+
+  /** Click on a chip: selects your divisions there (Shift adds); other countries' chips open the province. */
+  chipClicked(prov: number, add: boolean): boolean {
+    const own = (this.state.military?.divisions ?? []).filter((d) => d.prov === prov && d.country === this.playerId).map((d) => d.id);
+    if (!own.length) return false;
+    this.selectDivisions(add ? [...this.selected, ...own] : own);
+    return true;
+  }
+
+  boxSelect(provs: number[]) {
+    const set = new Set(provs);
+    this.selectDivisions((this.state.military?.divisions ?? []).filter((d) => d.country === this.playerId && set.has(d.prov)).map((d) => d.id));
+  }
+
+  /** Right-click: move the selected divisions there. */
+  moveSelectedTo(prov: number) {
+    if (!this.selected.size || prov < 0) return;
+    const r = orderMove(this.state, this.playerId, [...this.selected], prov);
+    for (const p of r.paths) {
+      const d = this.state.military!.divisions.find((x) => x.prov === p[0] && this.selected.has(x.id) && !this.pendingPaths.has(x.id));
+      if (d) this.pendingPaths.set(d.id, p);
+    }
+    this.toast(r.text, r.bad);
+    this.syncMilitary(false);
+  }
+
+  /** Battle results for the player (toasts) and the player's rejected orders (e.g. peace refused). */
+  private checkNewEvents() {
+    const mil = this.state.military;
+    if (mil?.log) {
+      const fresh = mil.log.filter((b) => b.seq > this.battleSeen);
+      this.battleSeen = mil.logSeq ?? this.battleSeen;
+      const mine = fresh.filter((b) => isFriend(this.state, this.playerId, b.winner) || isFriend(this.state, this.playerId, b.loser));
+      const b = mine[mine.length - 1];
+      if (b) {
+        const won = isFriend(this.state, this.playerId, b.winner);
+        const where = this.state.provinces[b.prov]?.econ?.name ?? this.world.provinces[b.prov]?.name ?? 'the front';
+        const foe = this.world.countryById.get(won ? b.loser : b.winner)?.name ?? '';
+        this.toast(`${won ? 'Battle won' : 'Battle lost'} at ${where} against ${foe}${mine.length > 1 ? ` (+${mine.length - 1} more)` : ''}`, !won);
+      }
+    }
+    const ev = this.state.events;
+    let i = this.lastEvent ? ev.lastIndexOf(this.lastEvent) : -1;
+    if (this.lastEvent && i < 0) i = ev.length - 1; // capped list rolled over: skip
+    let war = false;
+    for (const e of ev.slice(i + 1)) {
+      if (e.kind === 'order_rejected' && e.country === this.playerId) this.toast(e.text, true);
+      if (e.kind === 'war') {
+        war = true;
+        if (/^Peace:/.test(e.text)) this.toast(e.text);
+      }
+    }
+    this.lastEvent = ev[ev.length - 1] ?? null;
+    if (war) {
+      this.updateTicker();
+      if (this.sidePanel?.id === 'war') this.sidePanel.update();
+    }
+  }
+
+  openPeace(warId: string) {
+    if (this.modal) return;
+    const html = peaceDialogHtml(this.state, warId, this.playerId, this.world);
+    if (!html) return;
+    this.modal = { kind: 'peace', war: warId };
+    this.showModal(html);
+    this.modalEl.querySelectorAll<HTMLButtonElement>('[data-deal]').forEach((b) =>
+      b.addEventListener('click', () => {
+        queueOrder(this.state, { kind: 'offer_peace', country: this.playerId, war: warId, deal: b.dataset.deal as PeaceDeal });
+        this.toast(`Peace offer sent: ${b.querySelector('b')?.textContent ?? ''}. The answer comes tomorrow.`);
+        this.closeModal();
+      }),
+    );
+    this.modalEl.querySelector('[data-cancel-peace]')!.addEventListener('click', () => this.closeModal());
   }
 
   getMapMode() {
@@ -354,7 +511,9 @@ export class GameUi {
     }
     const p = this.world.provinces[province];
     const owner = this.world.countryById.get(p.owner);
-    const ctrl = p.controller ? this.world.countryById.get(p.controller) : null;
+    const live = this.state.provinces[province];
+    const ctrlId = live ? (live.controller !== live.owner ? live.controller : null) : p.controller;
+    const ctrl = ctrlId ? this.world.countryById.get(ctrlId) : null;
     const v = this.mode === 'political' || this.mode === 'projects' ? null : provinceValue(this.state, this.mode, province);
     this.tooltip.innerHTML = `
       <div class="tt-name">${escapeHtml(p.name)}</div>
@@ -390,7 +549,9 @@ export class GameUi {
   showProvince(province: number) {
     this.province = province;
     const p = this.world.provinces[province];
-    const ctrl = p.controller ? this.world.countryById.get(p.controller) : null;
+    const live = this.state.provinces[province];
+    const ctrlId = live ? (live.controller !== live.owner ? live.controller : null) : p.controller;
+    const ctrl = ctrlId ? this.world.countryById.get(ctrlId) : null;
     const mine = p.owner === this.playerId && !!this.state.provinces[province]?.econ;
     this.panel.classList.remove('hidden');
     this.panel.innerHTML = `
@@ -402,6 +563,7 @@ export class GameUi {
         ${ctrl ? `<div class="prov-occupied"><b>Controlled by ${escapeHtml(ctrl.name)}</b>${p.note ? `<br>${escapeHtml(p.note)}` : ''}</div>` : ''}
         <div data-prov-stats>${this.provinceStatsHtml(p, province)}</div>
         ${p.city ? `<div class="stat-sub">Largest city: ${escapeHtml(p.city)} (${formatPopulation(p.cityPop ?? null)}, metro est.)</div>` : ''}
+        ${this.state.military ? `<div data-prov-mil>${provinceMilitaryHtml(this.state, this.world, this.playerId, province)}</div>` : ''}
       </section>
       ${mine ? '<div class="divider"></div><section data-prov-projects></section>' : ''}
       <div class="divider"></div>
@@ -580,7 +742,9 @@ export class GameUi {
     const s = this.state;
     const latest = [...(s.politics?.news ?? [])].reverse().find((n) => n.country !== this.playerId);
     const big = [...s.events].reverse().find((e) => e.kind === 'event' && e.country !== this.playerId && (s.countries[e.country]?.econ?.gdp ?? 0) > 5e11);
-    const item = !latest || (big && big.day > latest.day) ? big : latest;
+    let item = !latest || (big && big.day > latest.day) ? big : latest;
+    const war = [...s.events].reverse().find((e) => e.kind === 'war');
+    if (war && (!item || war.day >= item.day)) item = war;
     if (!item) return this.tickerEl.classList.add('hidden');
     const name = this.world.countryById.get(item.country)?.name ?? item.country;
     const text = item.text.startsWith(name) ? item.text : `${name}: ${item.text}`;
