@@ -1,0 +1,355 @@
+// Stage 3 politics screens: the event popup, the Laws panel (key L), the Politics panel (key G), the
+// election result popup and the world news ticker. Helpers at the top have no DOM, so they can be
+// tested. Every player action is an order (sendOrder): choose_event_option and set_law.
+
+import {
+  EVENT_BY_ID,
+  GROUP_IDS,
+  GROUP_RULES,
+  INDICATOR_NAMES,
+  LAWS,
+  LAW_BY_ID,
+  LINE_BY_ID,
+  TAX_NAMES,
+  dayToDate,
+  formatDate,
+  incumbentWinChance,
+  type GameState,
+  type GroupId,
+  type IndicatorId,
+  type PendingEvent,
+  type TaxId,
+} from '../sim';
+import { LAWS_FILE } from '../sim/politics/data';
+import { sendOrder } from './actions';
+import { escapeHtml } from './format';
+import type { SidePanel } from './panels';
+
+const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+
+/** Month index (0 = Jan 2025) of a game day. */
+export function monthIndex(day: number): number {
+  const d = dayToDate(day);
+  return (d.year - 2025) * 12 + d.month - 1;
+}
+
+export function monthLabel(mi: number): string {
+  return `${MONTHS[((mi % 12) + 12) % 12]} ${2025 + Math.floor(mi / 12)}`;
+}
+
+const num = (v: number, d = 1) => {
+  const r = Math.abs(v) >= 10 || Number.isInteger(v) ? Math.abs(v).toFixed(0) : Math.abs(v).toFixed(d);
+  return `${v >= 0 ? '+' : '−'}${r}`;
+};
+const humanise = (k: string) => k.charAt(0).toUpperCase() + k.slice(1).replace(/_/g, ' ');
+const groupName = (g: string) => (GROUP_RULES[g as GroupId]?.name ?? humanise(g)).replace(' & security', '');
+
+/** One short phrase per effect, e.g. ["Workers +3", "Deficit +0.2% GDP (once)"]. Works for event and law effects. */
+export function effectParts(fx: Record<string, unknown> | undefined): string[] {
+  if (!fx) return [];
+  const out: string[] = [];
+  const n = (v: unknown) => (typeof v === 'number' && Number.isFinite(v) && v !== 0 ? v : null);
+  for (const [g, v] of Object.entries((fx.mood ?? {}) as Record<string, number>)) if (n(v)) out.push(`${groupName(g)} ${num(v)}`);
+  if (n(fx.stability)) out.push(`Stability ${num(fx.stability as number)}`);
+  if (n(fx.growth)) out.push(`Growth ${num(fx.growth as number)} pts`);
+  if (n(fx.inflation)) out.push(`Inflation ${num(fx.inflation as number)} pts`);
+  if (n(fx.unemployment)) out.push(`Unemployment ${num(fx.unemployment as number)} pts`);
+  if (n(fx.costPctGdp)) out.push(`Deficit ${num(fx.costPctGdp as number, 2)}% GDP (once)`);
+  if (n(fx.pensionCostPct)) out.push(`Pension cost ${num(fx.pensionCostPct as number)}%`);
+  for (const [k, v] of Object.entries((fx.indicators ?? {}) as Record<string, number>)) if (n(v)) out.push(`${INDICATOR_NAMES[k as IndicatorId] ?? humanise(k)} ${num(v)}`);
+  for (const [k, v] of Object.entries((fx.lines ?? {}) as Record<string, number>)) if (n(v)) out.push(`${LINE_BY_ID[k]?.name ?? humanise(k)} budget ${num(v, 0)}%`);
+  for (const [k, v] of Object.entries((fx.taxes ?? {}) as Record<string, number>)) if (n(v)) out.push(`${TAX_NAMES[k as TaxId] ?? humanise(k)} ${num(v)} pts`);
+  const prov = fx.province as { infra?: number; gdpPct?: number } | undefined;
+  if (prov && n(prov.infra)) out.push(`Province infrastructure ${num(prov.infra!)}`);
+  if (prov && n(prov.gdpPct)) out.push(`Province GDP ${num(prov.gdpPct!)}%`);
+  for (const [k, v] of Object.entries((fx.projectProgress ?? {}) as Record<string, number>)) if (n(v)) out.push(`${humanise(k)} progress ${num(v * 100, 0)}%`);
+  if (Array.isArray(fx.relations) && fx.relations.length) out.push('Relations change');
+  if (fx.newLeader || (fx.leader && fx.leader !== '$leader')) out.push('New leader');
+  return out;
+}
+
+// ---------------------------------------------------------------- events
+
+export interface EventOptionView {
+  id: string;
+  text: string;
+  effects: string[];
+  fadeMonths: number;
+  /** Has mood or stability effects (they fade). */
+  fades: boolean;
+}
+
+/** The player's oldest event still waiting for an answer (null when none, or when the answer is queued). */
+export function playerPendingEvent(state: GameState, player: string): PendingEvent | null {
+  const answered = new Set(state.orders.filter((o) => o.kind === 'choose_event_option').map((o) => (o as { uid: number }).uid));
+  return state.politics?.pending.find((p) => p.country === player && !answered.has(p.uid)) ?? null;
+}
+
+export function eventOptions(p: PendingEvent): EventOptionView[] {
+  const def = EVENT_BY_ID[p.event];
+  return p.options.map((o) => {
+    const d = def?.options.find((x) => x.id === o.id);
+    return { id: o.id, text: o.text, effects: effectParts(d?.effects as Record<string, unknown> | undefined), fadeMonths: d?.fadeMonths ?? 12, fades: !!(d?.effects.stability || Object.keys(d?.effects.mood ?? {}).length) };
+  });
+}
+
+export function chooseEvent(state: GameState, player: string, uid: number, option: string): void {
+  sendOrder(state, { kind: 'choose_event_option', country: player, uid, option });
+}
+
+export function eventPopupHtml(state: GameState, p: PendingEvent): string {
+  const days = Math.max(0, p.deadline - state.day);
+  const where = p.province !== null ? state.provinces[p.province]?.econ?.name : null;
+  return `<div class="ev-dialog" role="dialog" aria-label="${escapeHtml(p.title)}">
+    <div class="stat-label">Event · ${escapeHtml(formatDate(dayToDate(p.day)))}${where ? ` · ${escapeHtml(where)}` : ''}</div>
+    <div class="ev-title">${escapeHtml(p.title)}</div>
+    <p class="ev-text">${escapeHtml(p.text)}</p>
+    <div class="ev-opts">${eventOptions(p)
+      .map(
+        (o) => `<button class="ev-opt" data-option="${escapeHtml(o.id)}"><b>${escapeHtml(o.text)}</b>
+          <span>${o.effects.length ? escapeHtml(o.effects.join(', ')) : 'No direct effect'}${o.fades ? ` <i>(mood fades over ${o.fadeMonths} months)</i>` : ''}</span></button>`,
+      )
+      .join('')}</div>
+    <div class="ev-foot"><span class="muted">If you do not decide within ${days} days, your advisers choose.</span><button class="btn btn-ghost btn-small" data-later>Decide later</button></div>
+  </div>`;
+}
+
+// ---------------------------------------------------------------- laws
+
+export interface LawOptionView {
+  level: number;
+  name: string;
+  effects: string[];
+}
+
+export interface LawView {
+  id: string;
+  name: string;
+  description: string;
+  level: number;
+  levelName: string;
+  /** Still phasing in: from-level name and progress 0–1. */
+  phasing: { from: string; progress: number; monthsLeft: number } | null;
+  lockedMonths: number;
+  queuedLevel: number | null;
+  phaseMonths: number;
+  cooldownMonths: number;
+  /** One-off cost of a change (fades over changeFadeMonths). */
+  cost: string[];
+  options: LawOptionView[];
+}
+
+function diff(a: Record<string, unknown> = {}, b: Record<string, unknown> = {}): Record<string, unknown> {
+  const out: Record<string, unknown> = {};
+  for (const k of new Set([...Object.keys(a), ...Object.keys(b)])) {
+    const x = a[k];
+    const y = b[k];
+    if (typeof x === 'object' || typeof y === 'object') out[k] = diff((x ?? {}) as Record<string, unknown>, (y ?? {}) as Record<string, unknown>);
+    else out[k] = ((x as number) ?? 0) - ((y as number) ?? 0);
+  }
+  return out;
+}
+
+export function lawViews(state: GameState, country: string): LawView[] {
+  const pol = state.countries[country]?.pol;
+  if (!pol?.laws) return [];
+  const mi = monthIndex(state.day);
+  return LAWS.map((def) => {
+    const s = pol.laws![def.id];
+    const queued = state.orders.find((o) => o.kind === 'set_law' && o.country === country && o.law === def.id) as { level: number } | undefined;
+    const cur = def.levels[s.level];
+    const left = s.progress < 1 ? Math.ceil((1 - s.progress) * def.phaseMonths - 1e-9) : 0;
+    return {
+      id: def.id,
+      name: def.name,
+      description: def.description,
+      level: s.level,
+      levelName: cur.name,
+      phasing: s.progress < 1 ? { from: def.levels[s.from].name, progress: s.progress, monthsLeft: left } : null,
+      lockedMonths: Math.max(0, s.lockedUntil - mi),
+      queuedLevel: queued ? queued.level : null,
+      phaseMonths: def.phaseMonths,
+      cooldownMonths: def.cooldownMonths,
+      cost: effectParts(def.changeCost as Record<string, unknown>),
+      options: def.levels
+        .map((lv, i) => ({ level: i, name: lv.name, effects: effectParts(diff(lv.effects, cur.effects)) }))
+        .filter((o) => o.level !== s.level),
+    };
+  });
+}
+
+export function orderLaw(state: GameState, country: string, law: string, level: number): void {
+  sendOrder(state, { kind: 'set_law', country, law, level });
+}
+
+export class LawsPanel implements SidePanel {
+  readonly id = 'laws';
+  constructor(
+    private readonly host: HTMLElement,
+    private readonly state: GameState,
+    private readonly country: string,
+  ) {
+    this.update();
+  }
+
+  update() {
+    const scroll = this.host.scrollTop;
+    const open = new Set([...this.host.querySelectorAll<HTMLDetailsElement>('details[data-law]')].filter((d) => d.open).map((d) => d.dataset.law));
+    const laws = lawViews(this.state, this.country);
+    this.host.innerHTML = `
+      <div class="sp-head"><div class="panel-title">Laws</div>
+        <div class="panel-sub">A change costs some stability and mood at once (fading over ${LAWS_FILE.changeFadeMonths} months), phases in slowly, then is locked for a while. Effects are compared with the current level.</div></div>
+      ${laws.map((l) => this.lawHtml(l, open.has(l.id))).join('')}`;
+    this.host.scrollTop = scroll;
+    this.host.querySelectorAll<HTMLButtonElement>('[data-set-law]').forEach((b) =>
+      b.addEventListener('click', () => {
+        orderLaw(this.state, this.country, b.dataset.setLaw!, Number(b.dataset.level));
+        this.update();
+      }),
+    );
+  }
+
+  private lawHtml(l: LawView, open: boolean): string {
+    const status = l.queuedLevel !== null
+      ? `<span class="pending">Ordered: ${escapeHtml(LAW_BY_ID[l.id].levels[l.queuedLevel].name)}</span>`
+      : l.lockedMonths > 0
+        ? `<span class="law-lock" title="Changed recently">Locked ${l.lockedMonths} mo</span>`
+        : '';
+    return `<details class="law" data-law="${l.id}" ${open ? 'open' : ''}>
+      <summary><span class="law-name">${escapeHtml(l.name)}</span><span class="law-level">${escapeHtml(l.levelName)}</span>${status}</summary>
+      ${l.phasing ? `<div class="law-phase"><span>Phasing in from ${escapeHtml(l.phasing.from)}: ${Math.round(l.phasing.progress * 100)}% · ${l.phasing.monthsLeft} mo left</span><div class="bar"><i style="width:${Math.round(l.phasing.progress * 100)}%"></i></div></div>` : ''}
+      <div class="law-body">
+        <div class="muted">${escapeHtml(l.description)} Phase-in ${l.phaseMonths} months, then locked ${l.cooldownMonths} months.</div>
+        <div class="law-cost">Cost of a change: ${escapeHtml(l.cost.join(', ') || 'none')}, plus groups who lose feel it at once.</div>
+        ${l.options
+          .map(
+            (o) => `<div class="law-opt"><div><b>${escapeHtml(o.name)}</b><span>${escapeHtml(o.effects.join(', ') || 'No lasting effect')}</span></div>
+            <button class="btn btn-small" data-set-law="${l.id}" data-level="${o.level}" ${l.lockedMonths > 0 || l.queuedLevel !== null ? 'disabled' : ''}>Change</button></div>`,
+          )
+          .join('')}
+      </div>
+    </details>`;
+  }
+}
+
+// ---------------------------------------------------------------- politics overview
+
+const GOV_NAMES: Record<string, string> = {
+  presidential: 'Presidential republic',
+  semi_presidential: 'Semi-presidential republic',
+  parliamentary: 'Parliamentary republic',
+  constitutional_monarchy: 'Constitutional monarchy',
+  absolute_monarchy: 'Absolute monarchy',
+  one_party: 'One-party state',
+};
+
+export interface PoliticsView {
+  govType: string;
+  democracy: boolean;
+  leader: { name: string; title: string; party: string | null; since: string };
+  main: { label: string; value: number };
+  election: { date: string; monthsLeft: number; estimated: boolean; chance: number } | null;
+  groups: { id: GroupId; name: string; value: number }[];
+  history: { date: string; text: string; mine: boolean; kind: string }[];
+}
+
+export function politicsView(state: GameState, country: string, names: (id: string) => string = (id) => id): PoliticsView | null {
+  const pol = state.countries[country]?.pol;
+  if (!pol?.leader) return null;
+  const mi = monthIndex(state.day);
+  const el = pol.election;
+  const news = [...(state.politics?.news ?? [])].reverse().slice(0, 40);
+  return {
+    govType: GOV_NAMES[pol.govType ?? ''] ?? (pol.govType ? humanise(pol.govType) : 'Unknown'),
+    democracy: pol.democracy,
+    leader: { name: pol.leader.name, title: pol.leader.title, party: pol.leader.party, since: formatDate(dayToDate(pol.leader.since)) },
+    main: pol.democracy ? { label: 'Approval', value: pol.approval } : { label: 'Stability', value: pol.stability },
+    election: el && pol.democracy ? { date: monthLabel(el.next), monthsLeft: Math.max(0, el.next - mi), estimated: el.estimated, chance: incumbentWinChance(pol.approval) } : null,
+    groups: GROUP_IDS.map((g) => ({ id: g, name: GROUP_RULES[g].name, value: pol.groups[g].approval })),
+    history: news.map((n) => ({ date: formatDate(dayToDate(n.day)), text: n.text.startsWith(names(n.country)) ? n.text : `${names(n.country)}: ${n.text}`, mine: n.country === country, kind: n.kind })),
+  };
+}
+
+export class PoliticsPanel implements SidePanel {
+  readonly id = 'politics';
+  private mineOnly = false;
+  constructor(
+    private readonly host: HTMLElement,
+    private readonly state: GameState,
+    private readonly country: string,
+    private readonly names: (id: string) => string,
+  ) {
+    this.update();
+  }
+
+  update() {
+    const v = politicsView(this.state, this.country, this.names);
+    if (!v) {
+      this.host.innerHTML = '<div class="sp-head"><div class="panel-title">Politics</div><div class="panel-sub">No political data for this country.</div></div>';
+      return;
+    }
+    const cls = (x: number) => (x < 35 ? 'bad' : x >= 55 ? 'good' : '');
+    const hist = v.history.filter((h) => !this.mineOnly || h.mine);
+    const el = v.election;
+    this.host.innerHTML = `
+      <div class="sp-head"><div class="panel-title">Politics</div><div class="panel-sub">${escapeHtml(v.govType)}</div></div>
+      <div class="pol-leader"><div class="stat-label">${escapeHtml(v.leader.title)}</div><b>${escapeHtml(v.leader.name)}</b>
+        <span class="muted">${escapeHtml(v.leader.party ?? 'No party listed')} · in office since ${escapeHtml(v.leader.since)}</span></div>
+      <div class="totals totals-3">
+        <div class="tot"><div class="stat-label">${v.main.label}</div><div class="tot-v ${cls(v.main.value)}">${v.main.value.toFixed(1)}</div><div class="stat-sub">0–100</div></div>
+        ${
+          el
+            ? `<div class="tot" title="${el.estimated ? 'Estimated date (term length by government type)' : 'Scheduled date'}"><div class="stat-label">Next election</div><div class="tot-v">${escapeHtml(el.date)}</div><div class="stat-sub">${el.monthsLeft === 0 ? 'this month' : `in ${el.monthsLeft} months`}${el.estimated ? ' (est.)' : ''}</div></div>
+               <div class="tot" title="Chance the government wins if the vote were today (depends on approval)"><div class="stat-label">Win chance</div><div class="tot-v ${cls(el.chance * 100)}">${Math.round(el.chance * 100)}%</div><div class="stat-sub">if held today</div></div>`
+            : `<div class="tot"><div class="stat-label">Elections</div><div class="tot-v">None</div><div class="stat-sub">${v.democracy ? 'no date known' : 'not a democracy'}</div></div><div class="tot"><div class="stat-label">Risk</div><div class="tot-v ${cls(v.main.value)}">${v.main.value < 15 ? 'Crisis' : v.main.value < 30 ? 'Unrest' : 'Calm'}</div><div class="stat-sub">${v.democracy ? '' : 'below 30: unrest'}</div></div>`
+        }
+      </div>
+      <div class="sp-sec">Approval by group</div>
+      <div class="pol-groups">${v.groups
+        .map((g) => `<div class="rg" title="${escapeHtml(g.name)}: ${g.value.toFixed(1)}"><span>${escapeHtml(g.name.replace(' & security', ''))}</span><div class="bar"><i style="width:${Math.max(0, Math.min(100, g.value)).toFixed(0)}%"></i></div><b class="${cls(g.value)}">${g.value.toFixed(0)}</b></div>`)
+        .join('')}</div>
+      <div class="sp-sec pol-hist-head">Political history <label class="check"><input type="checkbox" data-mine ${this.mineOnly ? 'checked' : ''}/> Only my country</label></div>
+      <div class="pol-hist">${
+        hist.length
+          ? hist.map((h) => `<div class="pol-news${h.mine ? ' mine' : ''}"><span class="muted">${escapeHtml(h.date)}</span> ${escapeHtml(h.text)}</div>`).join('')
+          : '<div class="muted">No elections or leader changes yet.</div>'
+      }</div>`;
+    this.host.querySelector<HTMLInputElement>('[data-mine]')!.addEventListener('change', (e) => {
+      this.mineOnly = (e.target as HTMLInputElement).checked;
+      this.update();
+    });
+  }
+}
+
+// ---------------------------------------------------------------- election results and world news
+
+export interface ElectionResult {
+  won: boolean;
+  postponed: boolean;
+  text: string;
+  date: string;
+}
+
+/** Classifies a news item about the player's country (null when it is not an election result). */
+export function electionResult(n: { day: number; kind: string; text: string }): ElectionResult | null {
+  const date = formatDate(dayToDate(n.day));
+  if (n.kind === 'election') return { won: !/postponed/.test(n.text), postponed: /postponed/.test(n.text), text: n.text, date };
+  if (n.kind === 'leader_change' && /lost the election/.test(n.text)) return { won: false, postponed: false, text: n.text, date };
+  return null;
+}
+
+export function electionPopupHtml(r: ElectionResult, leader: { name: string; title: string; party: string | null }, country: string): string {
+  const head = r.postponed ? 'Election postponed' : r.won ? 'You won the election' : 'You lost the election';
+  const sub = r.postponed
+    ? 'The vote is delayed by a year.'
+    : r.won
+      ? `${leader.name} stays in office.`
+      : `${leader.name}${leader.party ? ` (${leader.party})` : ''} is the new ${leader.title}. You keep playing ${country} as the new government.`;
+  return `<div class="ev-dialog el-dialog ${r.won ? 'won' : 'lost'}" role="dialog" aria-label="${head}">
+    <div class="stat-label">Election · ${escapeHtml(country)} · ${escapeHtml(r.date)}</div>
+    <div class="ev-title">${head}</div>
+    <p class="ev-text"><b>${escapeHtml(sub)}</b></p>
+    <p class="ev-text muted">${escapeHtml(r.text)}</p>
+    <div class="ev-foot"><span></span><button class="btn btn-primary btn-small" data-close-election>Continue</button></div>
+  </div>`;
+}

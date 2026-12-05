@@ -12,6 +12,7 @@ import { escapeHtml, formatArea, formatPopulation } from './format';
 import { MAP_MODES, PROJECT_COLOURS, RAMP_CSS, formatModeValue, legendFor, modeColours, provinceValue, type MapMode } from './mapModes';
 import { BudgetPanel, EconomyPanel, ProjectsPanel, TaxesPanel, projectRowsHtml, wireCancelButtons, type PanelId, type SidePanel } from './panels';
 import { buildReport, money, takeSnapshot, type MonthlyReport, type Snapshot } from './report';
+import { LawsPanel, PoliticsPanel, chooseEvent, electionPopupHtml, electionResult, eventPopupHtml, playerPendingEvent } from './politics';
 
 export interface GameUiActions {
   onTogglePause(): void;
@@ -25,6 +26,9 @@ export interface GameUiActions {
   onMapMode(colours: (number | null)[] | null): void;
   /** Pause the game (used by the monthly report). */
   onPause(): void;
+  /** Resume the game (after a popup that paused it closes). */
+  onResume(): void;
+  isPaused(): boolean;
 }
 
 const POP_BASIS: Record<string, string> = {
@@ -45,6 +49,8 @@ const PANELS: { id: PanelId; name: string; key: string }[] = [
   { id: 'taxes', name: 'Taxes', key: 'T' },
   { id: 'economy', name: 'Economy', key: 'E' },
   { id: 'projects', name: 'Projects', key: 'P' },
+  { id: 'laws', name: 'Laws', key: 'L' },
+  { id: 'politics', name: 'Politics', key: 'G' },
 ];
 
 function readAutoPause(): boolean {
@@ -78,6 +84,18 @@ export class GameUi {
   private snapshot: Snapshot;
   private autoPause = readAutoPause();
   private toastTimer = 0;
+  private modalEl!: HTMLElement;
+  private eventBadgeEl!: HTMLElement;
+  private tickerEl!: HTMLElement;
+  /** What the popup shows now: a player event (by uid) or an election result. */
+  private modal: { kind: 'event'; uid: number } | { kind: 'election' } | null = null;
+  /** The game was running when the popup opened (it resumes when the popup closes). */
+  private modalPaused = false;
+  /** Events the player closed without choosing (shown as a badge, not reopened by themselves). */
+  private deferred = new Set<number>();
+  /** Political news already seen (the rest is new: election popups and the ticker). */
+  private newsSeen = 0;
+  private electionQueue: { day: number; kind: string; text: string }[] = [];
 
   constructor(
     private readonly root: HTMLElement,
@@ -87,9 +105,12 @@ export class GameUi {
     private readonly actions: GameUiActions,
   ) {
     this.snapshot = takeSnapshot(state, playerId);
+    this.newsSeen = state.politics?.news?.length ?? 0;
     this.render();
     this.updateStats();
     this.layoutModes();
+    this.updateTicker();
+    this.checkPolitics();
   }
 
   private render() {
@@ -138,10 +159,15 @@ export class GameUi {
             ${MAP_MODES.map((m) => `<button class="mode-btn${m.id === 'political' ? ' on' : ''}" data-mode="${m.id}" title="${escapeHtml(m.name)}">${escapeHtml(m.short)}</button>`).join('')}
           </div>
           <div class="mode-legend hidden" data-legend></div>
+          <button class="news-ticker hidden" data-ticker title="World news: open the Politics panel (G)"></button>
         </div>
         <div class="attribution">Map: Natural Earth · Data: World Bank (CC BY 4.0), IMF, GHSL, Kummu et al.</div>
         <div class="toast hidden" role="status"></div>
-        <div class="report-badge hidden"><button class="rb-open" data-open-report title="Open the monthly report"></button><button class="rb-x" data-dismiss-report aria-label="Dismiss" title="Dismiss">×</button></div>
+        <div class="badges">
+          <div class="report-badge event-badge hidden"><button class="rb-open" data-open-event title="Open the event and decide"></button></div>
+          <div class="report-badge hidden"><button class="rb-open" data-open-report title="Open the monthly report"></button><button class="rb-x" data-dismiss-report aria-label="Dismiss" title="Dismiss">×</button></div>
+        </div>
+        <div class="modal-wrap hidden"></div>
         <div class="report-wrap hidden"></div>
         <div class="tooltip hidden"></div>
       </div>`;
@@ -156,7 +182,14 @@ export class GameUi {
     this.statsEl = q('[data-stats]');
     this.toastEl = q('.toast');
     this.reportEl = q('.report-wrap');
-    this.badgeEl = q('.report-badge');
+    this.badgeEl = q('.report-badge:not(.event-badge)');
+    this.eventBadgeEl = q('.event-badge');
+    this.modalEl = q('.modal-wrap');
+    this.tickerEl = q('[data-ticker]');
+    q('[data-open-event]').addEventListener('click', () => this.openEvent(true));
+    this.tickerEl.addEventListener('click', () => {
+      if (this.sidePanel?.id !== 'politics') this.toggleSidePanel('politics');
+    });
     q('[data-open-report]').addEventListener('click', () => this.openReport());
     q('[data-dismiss-report]').addEventListener('click', () => this.badgeEl.classList.add('hidden'));
     window.removeEventListener('resize', this.onResize);
@@ -196,7 +229,14 @@ export class GameUi {
     this.speedBtns.forEach((b) => b.classList.toggle('on', Number(b.dataset.speed) <= speed));
   }
 
+  private updateLeader() {
+    const l = this.state.countries[this.playerId]?.pol?.leader;
+    const el = this.root.querySelector('.tb-leader');
+    if (l && el && el.textContent !== l.name) el.textContent = l.name;
+  }
+
   private updateStats() {
+    this.updateLeader();
     const c = this.state.countries[this.playerId];
     const e = c.econ;
     const p = c.pol;
@@ -218,11 +258,16 @@ export class GameUi {
     if (newMonth) {
       this.updateStats();
       if (this.mode !== 'political') this.actions.onMapMode(modeColours(this.state, this.mode, this.playerId));
+      this.checkPolitics();
       this.showReport();
+      this.updateTicker();
+    } else this.checkPolitics();
+    if (newMonth) {
       const card = this.panel.querySelector('[data-country-card]');
       if (card && this.province >= 0) card.innerHTML = this.countryCard(this.province);
     }
-    if (this.sidePanel && (newMonth || this.sidePanel.id === 'projects')) this.sidePanel.update();
+    const lawOrdered = this.sidePanel?.id === 'laws' && !!this.side.querySelector('.law .pending');
+    if (this.sidePanel && (newMonth || this.sidePanel.id === 'projects' || lawOrdered)) this.sidePanel.update();
     if (this.province >= 0) {
       if (newMonth) {
         const st = this.panel.querySelector('[data-prov-stats]');
@@ -235,6 +280,7 @@ export class GameUi {
   /** Called right after an order was queued or applied outside the panels (e.g. after loading). */
   refreshAll() {
     this.updateStats();
+    this.updateLeader();
     this.sidePanel?.update();
     if (this.province >= 0 && !this.infoHiddenByReport) this.showProvince(this.province);
   }
@@ -242,7 +288,7 @@ export class GameUi {
   toast(text: string, bad = false) {
     this.toastEl.textContent = text;
     this.toastEl.classList.toggle('bad', bad);
-    this.toastEl.classList.toggle('below-badge', !this.badgeEl.classList.contains('hidden'));
+    this.toastEl.classList.toggle('below-badge', !this.badgeEl.classList.contains('hidden') || !this.eventBadgeEl.classList.contains('hidden'));
     this.toastEl.classList.remove('hidden');
     clearTimeout(this.toastTimer);
     this.toastTimer = window.setTimeout(() => this.toastEl.classList.add('hidden'), 2600);
@@ -263,6 +309,8 @@ export class GameUi {
     } else if (id === 'budget') this.sidePanel = new BudgetPanel(body, state, c);
     else if (id === 'taxes') this.sidePanel = new TaxesPanel(body, state, c, this.world);
     else if (id === 'economy') this.sidePanel = new EconomyPanel(body, state, c);
+    else if (id === 'laws') this.sidePanel = new LawsPanel(body, state, c);
+    else if (id === 'politics') this.sidePanel = new PoliticsPanel(body, state, c, (x) => this.world.countryById.get(x)?.name ?? x);
     else this.sidePanel = new ProjectsPanel(body, state, c);
     this.root.querySelectorAll<HTMLElement>('[data-panel]').forEach((b) => b.classList.toggle('on', b.dataset.panel === id));
     this.layoutReport();
@@ -435,6 +483,108 @@ export class GameUi {
     return this.province >= 0;
   }
 
+  // ---------------------------------------------------------------- politics popups (Stage 3)
+
+  isModalOpen() {
+    return this.modal !== null;
+  }
+
+  /** Opens the player's waiting event or a new election result; updates the event badge. */
+  private checkPolitics() {
+    const news = this.state.politics?.news ?? [];
+    if (news.length < this.newsSeen) this.newsSeen = 0; // capped list was trimmed
+    for (const n of news.slice(this.newsSeen)) if (n.country === this.playerId && electionResult(n)) this.electionQueue.push(n);
+    if (news.length !== this.newsSeen) {
+      this.newsSeen = news.length;
+      this.updateTicker();
+      this.updateLeader();
+    }
+    const p = playerPendingEvent(this.state, this.playerId);
+    if (!this.modal) {
+      if (this.electionQueue.length) this.openElection();
+      else if (p && !this.deferred.has(p.uid)) this.openEvent(false);
+    } else if (this.modal.kind === 'event' && (!p || p.uid !== this.modal.uid)) this.closeModal(); // advisers chose
+    this.eventBadgeEl.classList.toggle('hidden', !p || this.modal?.kind === 'event');
+    if (p) this.eventBadgeEl.querySelector('[data-open-event]')!.textContent = `Decision needed: ${p.title}`;
+  }
+
+  private showModal(html: string) {
+    if (!this.modalPaused && !this.actions.isPaused()) {
+      this.modalPaused = true;
+      this.actions.onPause();
+    }
+    // The popup takes the player's attention: an open monthly report waits behind the badge.
+    if (this.isReportOpen()) {
+      this.closeReport();
+      if (this.lastReport) {
+        this.badgeEl.querySelector('[data-open-report]')!.textContent = `${this.lastReport.date.split(' ')[1] ?? ''} report ready`;
+        this.badgeEl.classList.remove('hidden');
+      }
+    }
+    this.modalEl.innerHTML = html;
+    this.modalEl.classList.remove('hidden');
+  }
+
+  /** Opens the player's waiting event (pauses the game until they choose or close it). */
+  openEvent(fromBadge: boolean) {
+    const p = playerPendingEvent(this.state, this.playerId);
+    if (!p || (this.modal && this.modal.kind !== 'event')) return;
+    if (fromBadge) this.deferred.delete(p.uid);
+    this.modal = { kind: 'event', uid: p.uid };
+    this.showModal(eventPopupHtml(this.state, p));
+    this.eventBadgeEl.classList.add('hidden');
+    this.modalEl.querySelectorAll<HTMLButtonElement>('[data-option]').forEach((b) =>
+      b.addEventListener('click', () => {
+        chooseEvent(this.state, this.playerId, p.uid, b.dataset.option!);
+        this.toast(`Decision made: ${b.querySelector('b')?.textContent ?? ''}`);
+        this.closeModal();
+      }),
+    );
+    this.modalEl.querySelector('[data-later]')!.addEventListener('click', () => this.dismissModal());
+  }
+
+  private openElection() {
+    const n = this.electionQueue.shift()!;
+    const r = electionResult(n)!;
+    const l = this.state.countries[this.playerId].pol?.leader;
+    this.modal = { kind: 'election' };
+    this.showModal(electionPopupHtml(r, l ?? { name: '', title: 'Leader', party: null }, this.world.countryById.get(this.playerId)?.name ?? this.playerId));
+    this.modalEl.querySelector('[data-close-election]')!.addEventListener('click', () => this.closeModal());
+  }
+
+  /** Esc or "Decide later": an event goes to the badge; an election result just closes. */
+  dismissModal() {
+    if (this.modal?.kind === 'event') this.deferred.add(this.modal.uid);
+    this.closeModal();
+  }
+
+  private closeModal() {
+    this.modal = null;
+    this.modalEl.classList.add('hidden');
+    this.modalEl.innerHTML = '';
+    this.checkPolitics();
+    if (!this.modal && this.modalPaused) {
+      this.modalPaused = false;
+      if (this.actions.isPaused()) this.actions.onResume();
+    }
+    this.updateStats();
+    this.sidePanel?.update();
+  }
+
+  /** One line of world news (elections, leader changes, events in big countries), newest first. */
+  private updateTicker() {
+    const s = this.state;
+    const latest = [...(s.politics?.news ?? [])].reverse().find((n) => n.country !== this.playerId);
+    const big = [...s.events].reverse().find((e) => e.kind === 'event' && e.country !== this.playerId && (s.countries[e.country]?.econ?.gdp ?? 0) > 5e11);
+    const item = !latest || (big && big.day > latest.day) ? big : latest;
+    if (!item) return this.tickerEl.classList.add('hidden');
+    const name = this.world.countryById.get(item.country)?.name ?? item.country;
+    const text = item.text.startsWith(name) ? item.text : `${name}: ${item.text}`;
+    this.tickerEl.innerHTML = `<b>World news</b> ${escapeHtml(text)}`;
+    this.tickerEl.title = `${text}\nClick for the Politics panel (G)`;
+    this.tickerEl.classList.remove('hidden');
+  }
+
   // ---------------------------------------------------------------- monthly report
 
   private setAutoPause(on: boolean) {
@@ -467,7 +617,11 @@ export class GameUi {
     const report = buildReport(this.state, this.playerId, this.snapshot);
     this.snapshot = takeSnapshot(this.state, this.playerId);
     this.lastReport = { report, date: this.dateEl.textContent ?? '' };
-    if (this.autoPause || this.isReportOpen()) {
+    if (this.modal) {
+      const month = this.lastReport.date.split(' ')[1] ?? '';
+      this.badgeEl.querySelector('[data-open-report]')!.textContent = `${month} report ready`;
+      this.badgeEl.classList.remove('hidden');
+    } else if (this.autoPause || this.isReportOpen()) {
       this.openReport();
       if (this.autoPause) this.actions.onPause();
     } else {

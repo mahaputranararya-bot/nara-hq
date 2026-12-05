@@ -10,7 +10,7 @@ type SortMode = 'gdp' | 'name' | 'population';
 
 export interface PickerActions {
   onBack(): void;
-  onStart(countryId: string): void;
+  onStart(countryId: string, options: { historicalEvents: boolean }): void;
 }
 
 /** Lower-case and strip accents so "turkiye" finds "Türkiye" and "cote" finds "Côte d'Ivoire". */
@@ -33,6 +33,8 @@ export function searchCountries(countries: CountryData[], query: string): Countr
 
 export class CountryPicker {
   private selected: string | null = null;
+  /** New-game setting: real 2025 leader changes as events (off by default). */
+  private historical = false;
   private sort: SortMode = 'gdp';
   private query = '';
   private listEl!: HTMLElement;
@@ -133,8 +135,10 @@ export class CountryPicker {
     this.cardEl.classList.remove('hidden');
     this.cardEl.innerHTML = `
       ${countryCardHtml(c, this.world, { compact: true })}
+      <label class="check new-setting" title="Real 2025 leader changes happen on their dates; your own country gets a choice."><input type="checkbox" data-historical ${this.historical ? 'checked' : ''}/> Historical events</label>
       <button class="btn btn-primary btn-wide" data-start>Lead ${escapeHtml(c.name)}</button>`;
-    this.cardEl.querySelector('[data-start]')!.addEventListener('click', () => this.actions.onStart(id));
+    this.cardEl.querySelector<HTMLInputElement>('[data-historical]')!.addEventListener('change', (e) => (this.historical = (e.target as HTMLInputElement).checked));
+    this.cardEl.querySelector('[data-start]')!.addEventListener('click', () => this.actions.onStart(id, { historicalEvents: this.historical }));
   }
 
   getSelected() {

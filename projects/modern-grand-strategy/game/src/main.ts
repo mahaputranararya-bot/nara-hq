@@ -88,11 +88,11 @@ function goPicker() {
   app.map.setSelectedProvince(-1);
   app.picker = new CountryPicker(ui, app.world, app.map, {
     onBack: goMenu,
-    onStart: startGame,
+    onStart: (id, opts) => startGame(id, undefined, 1, opts),
   });
 }
 
-function startGame(countryId: string, loaded?: GameState, speed: Speed = 1) {
+function startGame(countryId: string, loaded?: GameState, speed: Speed = 1, options: { historicalEvents?: boolean } = {}) {
   const world = app.world;
   app.screen = 'game';
   document.body.dataset.screen = 'game';
@@ -100,7 +100,7 @@ function startGame(countryId: string, loaded?: GameState, speed: Speed = 1) {
   app.game =
     loaded ??
     createInitialState(
-      buildScenario({ countries: world.countries, provinces: world.provinces, wars: world.wars, world: world.start }),
+      { ...buildScenario({ countries: world.countries, provinces: world.provinces, wars: world.wars, world: world.start }), options: { historicalEvents: !!options.historicalEvents } },
       Date.now() >>> 0,
       countryId,
     );
@@ -123,6 +123,10 @@ function startGame(countryId: string, loaded?: GameState, speed: Speed = 1) {
     onPause: () => {
       if (!app.clock.paused) togglePause();
     },
+    onResume: () => {
+      if (app.clock.paused) togglePause();
+    },
+    isPaused: () => app.clock.paused,
   });
   if (loaded) app.gameUi.toast(`Loaded: ${formatDate(dayToDate(game.day))}`);
   updateHud();
@@ -178,7 +182,7 @@ let last = performance.now();
 function gameLoop(now: number) {
   const dt = now - last;
   last = now;
-  if (app.screen === 'game' && app.game) {
+  if (app.screen === 'game' && app.game && !app.gameUi?.isModalOpen()) {
     const days = clockStep(app.clock, dt);
     let newMonth = false;
     for (let i = 0; i < days; i++) {
@@ -198,6 +202,12 @@ function gameLoop(now: number) {
 window.addEventListener('keydown', (e) => {
   if (!app || (e.target as HTMLElement)?.tagName === 'INPUT') return;
   if (app.screen === 'game') {
+    if (app.gameUi?.isModalOpen()) {
+      // A popup is open: only Esc (close it) works; the game stays paused until it is answered.
+      if (e.key === 'Escape') app.gameUi.dismissModal();
+      if (e.code === 'Space') e.preventDefault();
+      return;
+    }
     if (e.code === 'Space') {
       e.preventDefault();
       togglePause();
@@ -207,7 +217,7 @@ window.addEventListener('keydown', (e) => {
       else if (app.gameUi?.isPanelOpen()) closePanel();
       else app.gameUi?.closeSidePanel();
     } else if (!e.ctrlKey && !e.metaKey && !e.altKey) {
-      const panel = ({ b: 'budget', t: 'taxes', e: 'economy', p: 'projects' } as const)[e.key.toLowerCase() as 'b'];
+      const panel = ({ b: 'budget', t: 'taxes', e: 'economy', p: 'projects', l: 'laws', g: 'politics' } as const)[e.key.toLowerCase() as 'b'];
       if (panel) app.gameUi?.toggleSidePanel(panel);
     }
   }
