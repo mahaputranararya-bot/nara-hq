@@ -1,6 +1,59 @@
 # Daulat (formerly Project Sovereign) — Status
 
-Owner: Games CEO · Own project (not schoolwork) · Last updated: 5 Dec 2026 (Stage 3 done)
+Owner: Games CEO · Own project (not schoolwork) · Last updated: 5 Dec 2026 (Stage 4 step 1: war engine done)
+
+## 🚧 Stage 4 in progress: land war
+**Step 1 done (5 Dec 2026): the war ENGINE** (simulation + tests, no screens yet). Design: design.md §3.6.
+Code: `game/src/sim/military/` (types, rules, map, combat, war, setup, ai, orders, index).
+- **Province graph** `public/data/military-map.json` (115 KB, `npx tsx scripts/build-military-map.ts`):
+  5,810 land links, 186 sea links (naval crossing −50%), Kerch bridge, capital provinces, terrain
+  (estimated). Every province reaches its capital inside its own country except real exclaves/far
+  islands (Kaliningrad, Alaska, Hawaii, Gaza, Sabah/Sarawak, overseas territories...).
+- **Armies:** 1,824 divisions worldwide (armed forces / 15,000), 5 unit types, manpower from the
+  conscription law, upkeep from Army + Procurement lines, recruiting = order (months, money, manpower).
+- **Combat** daily: terrain, dig-in, forts, supply from the capital, equipment, organisation, retreat,
+  casualties -> manpower and approval. **Occupation:** controller, tax loss/gain, resistance, revolts.
+- **War and peace:** justify (90 days, reason) / declare (approval, stability, relations matrix),
+  defensive alliances join, nuclear capitals protected, war score, white peace / take occupied /
+  reparations, AI accepts by score and asks for peace below −40. AI never declares new wars.
+- **Starting wars have fronts** (Russia–Ukraine, Israel–Hamas); Sudan/Myanmar stay economic only.
+  10 years, seeds 1–3: no war ends; the Russia–Ukraine front moves only inside the eastern/southern
+  oblasts; Kyiv, Lviv, Moscow never fall.
+- **New orders:** `recruit`, `move_division`, `justify_war`, `declare_war`, `offer_peace`, `answer_offer`.
+  Player gets peace offers and calls to arms in `state.military.offers` (expire after 30 days).
+- Checks: tsc, **121 tests** (new tests/military.test.ts: 13 — graph symmetric + reachable, stronger /
+  dug-in side wins, terrain, supply, occupation + tax, justified war + peace, unjustified war + allies +
+  nuclear capital, AI peace below −40, starting fronts, 10-year all-countries run, determinism), build
+  OK (dist 4.0 MB). Old economy/politics tests unchanged (they run without the war map).
+  Dev report: `npx tsx scripts/war-report.ts <seed> <years>`.
+- **Next: step 2 = war screens** (divisions on the map, move/attack, recruit panel, declare/peace
+  dialogs, war score, offers), then the game-tester. Not yet checked in the browser (smoke scripts).
+
+### Decisions to review (Stage 4, made without Nara, 5 Dec 2026)
+1. **Donetsk is contested** (Ukraine holds it, 6 Russian divisions fight inside); Luhansk, Crimea and
+   Sevastopol are Russian-held; Zaporizhzhia and Kherson stay Ukrainian-held (their regional capitals
+   were Ukrainian on 1 Jan 2025). Kursk stays Russian-held (Ukraine's incursion is not modelled).
+2. **Gaza starts Israeli-held** with resistance 60; Hamas is resistance, not divisions (data has 0
+   armed forces for Palestine). Israel may only attack Gaza; the West Bank is not a target.
+3. **Sudan and Myanmar civil wars stay economic only** (no rebel faction yet; Stage 5).
+4. **Stabilisers for the starting wars:** fort levels (Donetsk/Zaporizhzhia/Kherson/Kharkiv/Sumy/
+   Luhansk/Crimea 3, others 1–2), limited war goals (Russia only the 5 front oblasts + Crimea; Ukraine
+   only its own land), war score counts only changes since 1 Jan 2025, North Korea commits only 2%.
+5. Russia sends 50% of its divisions to the front, Ukraine 90% (AI commit shares, estimates).
+6. **Terrain is estimated** (no elevation data); marsh only from a short name list; no river crossings.
+7. Unit stats, starting army mix, quality from spending per soldier, front attrition 0.1%/day, supply
+   loss per 100 km, resistance numbers, casualty-approval formula: all my estimates (game-designer
+   to review). Battles last days to weeks; casualties ~15–25k/month Russia, ~10–17k Ukraine.
+8. Countries with no defence budget in the data (Costa Rica, Panama...) pay army upkeep as if 0.5% GDP.
+9. Same-owner islands up to **350 km** apart are linked by sea (so Indonesia's islands connect).
+10. **Relations stored as a sparse matrix** (base from blocs + changes), not a full 200×200 table.
+11. A player who is called to arms by an ally gets an offer (AI allies join automatically); declining
+    costs −30 relations with that ally. Unanswered offers expire after 30 days (declined).
+12. "Total mobilisation 5%" from the design is not a law level yet (laws.json has 3 levels).
+13. After peace, divisions left in foreign land walk home (teleported to the capital if no route).
+14. Occupier tax: 10% of an estimated 15%-of-GDP tax take, times (1 − resistance).
+15. The new 10-year war test checks sums, NaN, approval range and growth −5…+9 for countries not at
+    war; the three old economy 10-year runs stay without the war map (pure economy baseline).
 
 ## ✅ Stage 3 done (5 Dec 2026): politics
 Elections (172 democracies), 12 laws, 60 events with popups, Politics (G) and Laws (L) panels, election
@@ -212,7 +265,7 @@ deficits at half speed, bad news counts double.
 - Tests/build re-run 3 Dec 2026 after the engine was finished: all pass.
 
 ## Where we are
-**Stage 1 (world map) and Stage 2 (run a country) done. Stage 3 (politics): engine done, screens next.**
+**Stages 1–3 done. Stage 4 (land war): engine done, screens next.**
 
 ## What works now (Stage 1)
 - Main menu → "Choose your nation" (search box + click on the map, sort by economy/population/A–Z)

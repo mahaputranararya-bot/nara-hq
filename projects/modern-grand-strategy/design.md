@@ -455,24 +455,82 @@ unstable places) are checked as "stays within 15 points of its start" instead.
 
 ### 3.6 Military (Stage 4; navy and air Stage 6)
 
-- **Manpower:** available = population × recruitable share: volunteer 0.25%, limited conscription
-  1%, extensive conscription 2.5%, total mobilisation 5% (each step costs approval and growth).
-- **Divisions** of ~10,000 soldiers; templates: infantry, mechanised, armour, artillery, special
-  forces. Starting divisions = armed forces personnel / 15,000 (data year shown).
-- **Production:** military factories make equipment; efficiency starts at 30% and rises 1%/week to
-  100%. Factories at start ≈ military spending.
-- **Daily combat:** damage dealt = attack × equipment level × supply (0–1) × organisation/100 ×
-  terrain modifier × random 0.9–1.1. Terrain penalties for the attacker: plains 0%, desert −10%,
-  hills −25%, forest/jungle −30%, marsh −40%, urban −40%, mountains −50%, river crossing −30%.
-  Defender dug in for 5+ days: +25%. A side whose organisation reaches 0 retreats.
-- **Supply:** from the capital along infrastructure; supply factor = min(1, infrastructure / need).
-- **Occupation:** controller changes; occupied provinces give little tax and have resistance.
-- **Peace conference:** war score from occupied provinces (weighted by GDP share) and battles; demands
-  (provinces, reparations, regime change) cost points.
-- **Nuclear weapons:** only an abstract deterrence rule. Nuclear-armed states (list to be sourced in
-  Stage 4) cannot be fully conquered; pushing them too far raises world tension to crisis level.
-- The **military readiness** indicator (§3.9) built up in Stage 2 becomes the starting organisation
-  and equipment level of divisions here.
+**Engine done (Stage 4 step 1, Dec 2026)** in `game/src/sim/military/`; numbers in `military/rules.ts`.
+"(est.)" = Games CEO estimate, to be reviewed by game-designer.
+
+- **Map:** `public/data/military-map.json` (built by `scripts/build-military-map.ts`, no internet):
+  land neighbours from shared borders (5,810 links), **186 sea links** (coasts ≤ 60 km apart, e.g.
+  Java–Sumatra 26 km, Java–Bali 6 km; plus the shortest crossings ≤ 350 km that join a country's own
+  islands, e.g. Java–Kalimantan), the Kerch bridge as a land link, capital provinces. Terrain per
+  province is **estimated** (no elevation data): urban (≥ 1,000 people/km²), marsh/mountain name lists,
+  mountain countries, desert (15–35° latitude and < 15/km²), jungle (< 12°, < 120/km²), forest (≥ 50°,
+  < 15/km²), hilly countries, else plains.
+- **Manpower:** cap = population × share by the conscription law (Stage 3): volunteers 0.25%, selective
+  1%, universal 2.5%. 25% of the cap is ready at the start; refills cap/60 a month. Reinforcing
+  divisions and recruiting use it. (Total mobilisation 5% is not a law level yet.)
+- **Divisions:** start = armed forces / 15,000 (≥ 5,000 soldiers → at least 1). Mix by income group
+  (est.): high 50/20/15/15 % infantry/mechanised/armour/artillery, upper-middle 60/15/10/15,
+  lower-middle 70/10/5/15, low 85/0/0/15; plus 1 special-forces division from 10 divisions. Placed:
+  a third in the capital, the rest round-robin in border provinces (largest GDP first).
+
+| Unit | Attack | Defence | Org | Equipment need | Cost units/month | km/day | Soldiers | Recruit months |
+|---|---|---|---|---|---|---|---|---|
+| Infantry | 10 | 14 | 60 | 1.0 | 1.0 | 15 | 10,000 | 3 |
+| Mechanised | 14 | 16 | 60 | 1.6 | 1.8 | 25 | 10,000 | 5 |
+| Armour | 22 | 12 | 50 | 2.5 | 3.0 | 22 | 10,000 | 6 |
+| Artillery | 18 | 8 | 40 | 1.8 | 1.5 | 12 | 10,000 | 4 |
+| Special forces | 14 | 12 | 80 | 1.4 | 2.5 | 18 | 5,000 | 6 |
+
+- **Money:** one cost unit's price is set so the starting army costs exactly the starting Army +
+  Procurement lines (no defence data: 0.5% GDP). Funding = (Army + Procurement money) / upkeep.
+  Equipment moves 1/3 a month towards `readiness/100 × min(1.2, funding)`. Recruiting costs 6 months
+  of upkeep, paid in instalments from the Procurement line (like project payments), plus manpower.
+- **Quality (est.):** `1 + 0.25 × log10(defence spending per soldier / $50,000)`, 0.6–1.5
+  (Ukraine 1.16, Russia 1.08, USA 1.29, Indonesia 0.89).
+- **Organisation:** max = unit org × (0.5 + readiness/200); +3/day × supply out of battle.
+- **Movement:** along the graph; days = distance between province centres / (speed × terrain speed);
+  sea links at half speed. Only through own/allied-held land; entering an enemy province = attack.
+- **Daily combat:** attack power = attack × strength × equipment × supply × org/max org × quality ×
+  (1 + terrain) × (sea crossing 0.5); defence power = defence × … × dig-in (+25% after 5 days) ×
+  (1 + 0.15 × fort level). Random 0.9–1.1 per side per day. Each enemy unit loses 0.5 org and 0.15%
+  strength per point of damage per unit of strength it faces. Org 0 → retreat to a safe neighbour
+  (none → destroyed). Terrain (attacker): plains 0, desert −10%, hills −25%, forest/jungle −30%,
+  marsh −40%, urban −40%, mountains −50%; naval crossing −50% (river crossings: no river data yet).
+  Front attrition (est.): units facing enemies next door lose 0.1% strength a day.
+- **Supply:** from the capital through own/allied land; each step × `1 − 0.02 × km/100 × (11 − infra)/10`
+  (sea × 0.8), enemy provinces next to it 70%, floor 20%. Stacking: a province feeds `2 + infra`
+  divisions. Refreshed weekly for countries at war.
+- **Casualties:** soldiers lost; approval of every group −`4,000 × losses/population` a month (max 3,
+  fades over 6 months).
+- **Occupation:** controller changes; the owner loses that province's tax (income, corporate, VAT,
+  social) and the occupier gets 10% × 15% of its GDP × (1 − resistance). Measured against the start,
+  so 1 Jan 2025 stays neutral. Resistance starts at 20, +3/month, −2 per garrison division; at 90 with
+  no garrison the province goes back to its owner.
+- **War declaration (§3.5):** justification takes 90 days and needs a reason (claim, threat, ally
+  request). Declaring: approval −5 justified / −20 not; stability −10 not; relations −30 with everyone,
+  −40 with the target's allies. Relations matrix: base (defence pact 60, military alliance 50, other
+  bloc 25, else 0) + stored changes drifting 1 pt/month back. Military alliances and defence pacts of
+  the target (NATO, CSTO, AUKUS, AES, US_JPN …) join a defensive war (the player gets a call to arms).
+- **Nuclear deterrence:** USA, Russia, China, UK, France, India, Pakistan, North Korea, Israel (Israel
+  undeclared, widely reported; SIPRI/FAS lists): their capital province cannot be taken; world tension
+  +10/month while one has > 30% of its GDP occupied.
+- **War score:** `100 × (enemy GDP share I hold − my GDP share they hold) + 20 × (battles won − lost) /
+  (battles + 5)`, −100…100. Starting wars count only changes since the start.
+- **Peace:** white peace, take occupied provinces, reparations (2% of GDP a year for 5 years). An AI
+  accepts a white peace if its score ≤ 25, a deal that costs it if −score ≥ 0.8 × value (provinces:
+  their GDP share × 100; reparations 20), a deal it gains from always. An AI side leader below −40
+  offers its occupied provinces (or reparations).
+- **AI at war:** defend first (sends 50% of divisions to an abroad war, 90% when defending, 25% for
+  allies; fronts weighted by enemy strength nearby), then attacks a neighbouring goal province when its
+  power ≥ 1.5 × the dug-in defence; recruits infantry while funding stays ≥ 0.8 (war leaders and
+  invaded countries only). AI countries **never declare** new wars in Stage 4.
+- **Starting fronts (§3.11):** Russia–Ukraine: Russia holds Crimea, Sevastopol, Luhansk; Donetsk is
+  contested (6 Russian divisions inside); forts level 3 on the front oblasts; Russia may attack only
+  Luhansk, Donetsk, Zaporizhzhia, Kherson, Kharkiv (+ Crimea, Sevastopol); Ukraine only its own land;
+  North Korea commits 2%. Israel–Hamas: Israel holds Gaza (resistance 60); Hamas is modelled as
+  resistance, not divisions. Sudan and Myanmar stay economic only. Over 10 years (seeds 1–3) the
+  Russia–Ukraine front moves inside the eastern and southern oblasts, about 15–25k casualties a month
+  for Russia and 10–17k for Ukraine, and no war ends.
 
 ### 3.7 Research (Stage 6)
 
