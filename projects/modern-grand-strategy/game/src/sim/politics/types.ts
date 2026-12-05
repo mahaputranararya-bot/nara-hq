@@ -110,4 +110,6 @@ export interface WorldPolitics {
   historicalDone: string[];
   /** Counters for tests and the dev report. */
   stats: { elections: number; leaderChanges: number; events: number };
+  /** Political history (elections and leader changes, worldwide), newest last, capped. Missing in early Stage 3 saves. */
+  news?: { day: number; country: string; kind: 'election' | 'leader_change'; text: string }[];
 }

@@ -34,6 +34,10 @@ function orderKey(o: Order): string | null {
       return `line:${o.country}:${o.line}`;
     case 'set_autopilot':
       return `auto:${o.country}`;
+    case 'set_law':
+      return `law:${o.country}:${o.law}`;
+    case 'choose_event_option':
+      return `event:${o.country}:${o.uid}`;
     default:
       return null;
   }
