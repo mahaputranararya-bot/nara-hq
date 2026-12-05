@@ -13,6 +13,7 @@ import {
   TAX_NAMES,
   dayToDate,
   formatDate,
+  formatDateP,
   incumbentWinChance,
   type GameState,
   type GroupId,
@@ -101,7 +102,7 @@ export function eventPopupHtml(state: GameState, p: PendingEvent): string {
   const days = Math.max(0, p.deadline - state.day);
   const where = p.province !== null ? state.provinces[p.province]?.econ?.name : null;
   return `<div class="ev-dialog" role="dialog" aria-label="${escapeHtml(p.title)}">
-    <div class="stat-label">Event · ${escapeHtml(formatDate(dayToDate(p.day)))}${where ? ` · ${escapeHtml(where)}` : ''}</div>
+    <div class="stat-label">Event · ${escapeHtml(formatDateP(dayToDate(p.day), p.monthOnly))}${where ? ` · ${escapeHtml(where)}` : ''}</div>
     <div class="ev-title">${escapeHtml(p.title)}</div>
     <p class="ev-text">${escapeHtml(p.text)}</p>
     <div class="ev-opts">${eventOptions(p)
@@ -262,11 +263,11 @@ export function politicsView(state: GameState, country: string, names: (id: stri
   return {
     govType: GOV_NAMES[pol.govType ?? ''] ?? (pol.govType ? humanise(pol.govType) : 'Unknown'),
     democracy: pol.democracy,
-    leader: { name: pol.leader.name, title: pol.leader.title, party: pol.leader.party, since: formatDate(dayToDate(pol.leader.since)) },
+    leader: { name: pol.leader.name, title: pol.leader.title, party: pol.leader.party, since: formatDateP(dayToDate(pol.leader.since), pol.leader.monthOnly) },
     main: pol.democracy ? { label: 'Approval', value: pol.approval } : { label: 'Stability', value: pol.stability },
     election: el && pol.democracy ? { date: monthLabel(el.next), monthsLeft: Math.max(0, el.next - mi), estimated: el.estimated, chance: incumbentWinChance(pol.approval) } : null,
     groups: GROUP_IDS.map((g) => ({ id: g, name: GROUP_RULES[g].name, value: pol.groups[g].approval })),
-    history: news.map((n) => ({ date: formatDate(dayToDate(n.day)), text: n.text.startsWith(names(n.country)) ? n.text : `${names(n.country)}: ${n.text}`, mine: n.country === country, kind: n.kind })),
+    history: news.map((n) => ({ date: formatDateP(dayToDate(n.day), n.monthOnly), text: n.text.startsWith(names(n.country)) ? n.text : `${names(n.country)}: ${n.text}`, mine: n.country === country, kind: n.kind })),
   };
 }
 
@@ -328,6 +329,19 @@ export interface ElectionResult {
   postponed: boolean;
   text: string;
   date: string;
+}
+
+/** Sequence number of the newest news item (0 when none). Old saves without `seq` count by position. */
+export function lastNewsSeq(news: { seq?: number }[]): number {
+  return news.length ? (news[news.length - 1].seq ?? news.length) : 0;
+}
+
+/**
+ * News items added after `seenSeq` (by their monotonic seq, so this keeps working once the list is
+ * capped and its length stops growing). Items from old saves without `seq` are treated as seen.
+ */
+export function newsSince<T extends { seq?: number }>(news: T[], seenSeq: number): T[] {
+  return news.filter((n) => n.seq !== undefined && n.seq > seenSeq);
 }
 
 /** Classifies a news item about the player's country (null when it is not an election result). */

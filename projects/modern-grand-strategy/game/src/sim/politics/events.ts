@@ -248,8 +248,19 @@ export function eventsDaily(state: GameState, year: number, month: number, day: 
       const pol = state.countries[id]?.pol;
       if (!pol) continue;
       // Historical events do not count towards the yearly limits (events.md §5).
-      if (isPlayer(state, id)) fireEvent(state, id, pol, e, seedRng(hashSeeds(state.seed, state.day, 17)));
-      else applyOption(state, id, pol, e, aiChoice(state, id, e, null), null);
+      const monthOnly = e.datePrecision === 'month';
+      const seq0 = wp.newsSeq ?? 0;
+      if (isPlayer(state, id)) {
+        fireEvent(state, id, pol, e, seedRng(hashSeeds(state.seed, state.day, 17)));
+        const p = wp.pending.find((x) => x.country === id && x.event === e.id);
+        if (p && monthOnly) p.monthOnly = true;
+      } else {
+        applyOption(state, id, pol, e, aiChoice(state, id, e, null), null);
+        if (monthOnly) {
+          for (const n of wp.news ?? []) if ((n.seq ?? 0) > seq0 && n.country === id) n.monthOnly = true;
+          if (pol.leader && pol.leader.since === state.day) pol.leader.monthOnly = true;
+        }
+      }
     }
   }
 }

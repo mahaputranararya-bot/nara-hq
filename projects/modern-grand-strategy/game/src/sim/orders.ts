@@ -46,12 +46,13 @@ export function pushEvent(state: GameState, e: GameState['events'][number]): voi
   // Elections and leader changes are also kept in a longer political history (the Politics panel).
   if (state.politics && (e.kind === 'election' || e.kind === 'leader_change')) {
     const news = (state.politics.news ??= []);
-    news.push({ day: e.day, country: e.country, kind: e.kind, text: e.text });
+    const seq = (state.politics.newsSeq = Math.max(state.politics.newsSeq ?? 0, news.length) + 1);
+    news.push({ day: e.day, country: e.country, kind: e.kind, text: e.text, seq });
     if (news.length > NEWS_MAX) news.splice(0, news.length - NEWS_MAX);
   }
 }
 
-const NEWS_MAX = 120;
+export const NEWS_MAX = 120;
 
 /** Applies one order. Returns null when applied, or the reason it was rejected. */
 export function applyOrder(state: GameState, o: Order): string | null {

@@ -41,6 +41,18 @@ PARTIES = {
     'ZAF': ['African National Congress', 'Democratic Alliance'],
 }
 
+# Main opposition party as of 1 Jan 2025 (our estimate): it takes over when the government loses.
+OPPOSITION = {
+    'IDN': 'PDI-P', 'BRA': 'Liberal Party (PL)', 'MEX': 'National Action Party (PAN)', 'KOR': 'Democratic Party of Korea',
+    'TUR': "Republican People's Party (CHP)", 'POL': 'Law and Justice (PiS)', 'ITA': 'Democratic Party (PD)',
+}
+# Electoral autocracies (estimate, from Freedom House 'Not Free' ratings): they hold elections, but the
+# ruling side always wins, so the vote is not competitive (no leader change from an election).
+NON_COMPETITIVE = {
+    'AZE', 'BLR', 'BDI', 'CAF', 'CMR', 'COG', 'DJI', 'DZA', 'EGY', 'GNQ', 'KAZ', 'KHM', 'NIC', 'RUS', 'RWA',
+    'SSD', 'TCD', 'TGO', 'TJK', 'TKM', 'UGA', 'UZB', 'VEN', 'ZWE',
+}
+
 SOUTH_AMERICA = {'ARG', 'BOL', 'BRA', 'CHL', 'COL', 'ECU', 'GUY', 'PRY', 'PER', 'SUR', 'URY', 'VEN'}
 ASIA_OVERRIDE = {'TUR', 'GEO', 'ARM', 'AZE', 'CYP', 'CYN', 'KAZ', 'ISR', 'PSE', 'JOR', 'LBN', 'SYR', 'SAU', 'YEM', 'OMN', 'ARE', 'QAT', 'BHR', 'KWT', 'IRQ', 'IRN'}
 
@@ -70,10 +82,12 @@ for c in sorted(countries, key=lambda x: x['id']):
             est = True
         e.update({'termYears': term, 'next': nxt, 'estimated': est})
         if c['id'] in PARTIES: e['parties'] = PARTIES[c['id']]
+        if c['id'] in OPPOSITION: e['opposition'] = OPPOSITION[c['id']]
+        if c['id'] in NON_COMPETITIVE: e['competitive'] = False
     out[c['id']] = e
 
 doc = {
-    'about': 'Daulat Stage 3 elections (design §3.16). next = month of the next national election that decides the head of government, as known on 1 Jan 2025 (snap elections called later are not included). estimated = default by government type (presidential/semi-presidential 5 years, parliamentary/monarchy/directorial 4) with a spread-out first date, or the latest legal date. Non-democracies (economy-rules nonDemocracyGovTypes) have no entry fields beyond region. region = Natural Earth-style continent worked out from the capital (scripts/build-elections.py).',
+    'about': 'Daulat Stage 3 elections (design §3.16). next = month of the next national election that decides the head of government, as known on 1 Jan 2025 (snap elections called later are not included). estimated = default by government type (presidential/semi-presidential 5 years, parliamentary/monarchy/directorial 4) with a spread-out first date, or the latest legal date. Non-democracies (economy-rules nonDemocracyGovTypes) have no entry fields beyond region. opposition = main opposition party as of 1 Jan 2025 (estimate). competitive = false: electoral autocracy (estimate from Freedom House Not Free ratings), the ruling side always wins. region = Natural Earth-style continent worked out from the capital (scripts/build-elections.py).',
     'rules': {'incumbentMid': 48, 'incumbentScale': 6, 'honeymoonTarget': 55, 'honeymoonShare': 0.7, 'honeymoonFadeMonths': 12, 'postponeWhenWarKinds': ['own_soil', 'civil'], 'postponeMonths': 12},
     'countries': out,
 }

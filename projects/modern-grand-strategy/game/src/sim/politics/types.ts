@@ -10,6 +10,8 @@ export interface Leader {
   party: string | null;
   /** Game day they took office (0 = at the start). */
   since: number;
+  /** The real date is only known to the month (historical events): show "May 2025". */
+  monthOnly?: boolean;
 }
 
 export interface ElectionState {
@@ -91,6 +93,10 @@ export interface PendingEvent {
   /** After this day the option with the highest AI weight is taken. */
   deadline: number;
   options: { id: string; text: string }[];
+  /** The player chose "Decide later": shown as the badge, not a popup (kept in saves). */
+  deferred?: boolean;
+  /** Historical event with a month-only date. */
+  monthOnly?: boolean;
 }
 
 export interface PoliticsSettings {
@@ -102,6 +108,17 @@ export interface PoliticsSettings {
   maxEventsAi: number;
 }
 
+/** One political news item. `seq` = 1, 2, 3… in the order added (never reused, even after the cap trims old items). */
+export interface NewsItem {
+  day: number;
+  country: string;
+  kind: 'election' | 'leader_change';
+  text: string;
+  seq?: number;
+  /** Historical event with a month-only date: show "May 2025", not the day it fired. */
+  monthOnly?: boolean;
+}
+
 export interface WorldPolitics {
   settings: PoliticsSettings;
   pending: PendingEvent[];
@@ -111,5 +128,7 @@ export interface WorldPolitics {
   /** Counters for tests and the dev report. */
   stats: { elections: number; leaderChanges: number; events: number };
   /** Political history (elections and leader changes, worldwide), newest last, capped. Missing in early Stage 3 saves. */
-  news?: { day: number; country: string; kind: 'election' | 'leader_change'; text: string }[];
+  news?: NewsItem[];
+  /** Number of news items ever added (monotonic; the list itself is capped). Missing in early saves. */
+  newsSeq?: number;
 }

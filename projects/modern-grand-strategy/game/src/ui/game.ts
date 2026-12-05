@@ -12,7 +12,7 @@ import { escapeHtml, formatArea, formatPopulation } from './format';
 import { MAP_MODES, PROJECT_COLOURS, RAMP_CSS, formatModeValue, legendFor, modeColours, provinceValue, type MapMode } from './mapModes';
 import { BudgetPanel, EconomyPanel, ProjectsPanel, TaxesPanel, projectRowsHtml, wireCancelButtons, type PanelId, type SidePanel } from './panels';
 import { buildReport, money, takeSnapshot, type MonthlyReport, type Snapshot } from './report';
-import { LawsPanel, PoliticsPanel, chooseEvent, electionPopupHtml, electionResult, eventPopupHtml, playerPendingEvent } from './politics';
+import { LawsPanel, PoliticsPanel, chooseEvent, electionPopupHtml, electionResult, eventPopupHtml, lastNewsSeq, newsSince, playerPendingEvent } from './politics';
 
 export interface GameUiActions {
   onTogglePause(): void;
@@ -92,8 +92,7 @@ export class GameUi {
   /** The game was running when the popup opened (it resumes when the popup closes). */
   private modalPaused = false;
   /** Events the player closed without choosing (shown as a badge, not reopened by themselves). */
-  private deferred = new Set<number>();
-  /** Political news already seen (the rest is new: election popups and the ticker). */
+  /** Seq of the newest political news already seen (the rest is new: election popups and the ticker). */
   private newsSeen = 0;
   private electionQueue: { day: number; kind: string; text: string }[] = [];
 
@@ -105,7 +104,7 @@ export class GameUi {
     private readonly actions: GameUiActions,
   ) {
     this.snapshot = takeSnapshot(state, playerId);
-    this.newsSeen = state.politics?.news?.length ?? 0;
+    this.newsSeen = lastNewsSeq(state.politics?.news ?? []);
     this.render();
     this.updateStats();
     this.layoutModes();
@@ -492,17 +491,18 @@ export class GameUi {
   /** Opens the player's waiting event or a new election result; updates the event badge. */
   private checkPolitics() {
     const news = this.state.politics?.news ?? [];
-    if (news.length < this.newsSeen) this.newsSeen = 0; // capped list was trimmed
-    for (const n of news.slice(this.newsSeen)) if (n.country === this.playerId && electionResult(n)) this.electionQueue.push(n);
-    if (news.length !== this.newsSeen) {
-      this.newsSeen = news.length;
+    // Tracked by the monotonic seq, not the list length: the list is capped at NEWS_MAX.
+    const fresh = newsSince(news, this.newsSeen);
+    for (const n of fresh) if (n.country === this.playerId && electionResult(n)) this.electionQueue.push(n);
+    if (fresh.length) {
+      this.newsSeen = lastNewsSeq(news);
       this.updateTicker();
       this.updateLeader();
     }
     const p = playerPendingEvent(this.state, this.playerId);
     if (!this.modal) {
       if (this.electionQueue.length) this.openElection();
-      else if (p && !this.deferred.has(p.uid)) this.openEvent(false);
+      else if (p && !p.deferred) this.openEvent(false);
     } else if (this.modal.kind === 'event' && (!p || p.uid !== this.modal.uid)) this.closeModal(); // advisers chose
     this.eventBadgeEl.classList.toggle('hidden', !p || this.modal?.kind === 'event');
     if (p) this.eventBadgeEl.querySelector('[data-open-event]')!.textContent = `Decision needed: ${p.title}`;
@@ -529,7 +529,7 @@ export class GameUi {
   openEvent(fromBadge: boolean) {
     const p = playerPendingEvent(this.state, this.playerId);
     if (!p || (this.modal && this.modal.kind !== 'event')) return;
-    if (fromBadge) this.deferred.delete(p.uid);
+    if (fromBadge) p.deferred = false;
     this.modal = { kind: 'event', uid: p.uid };
     this.showModal(eventPopupHtml(this.state, p));
     this.eventBadgeEl.classList.add('hidden');
@@ -554,7 +554,11 @@ export class GameUi {
 
   /** Esc or "Decide later": an event goes to the badge; an election result just closes. */
   dismissModal() {
-    if (this.modal?.kind === 'event') this.deferred.add(this.modal.uid);
+    if (this.modal?.kind === 'event') {
+      const uid = this.modal.uid;
+      const p = this.state.politics?.pending.find((x) => x.uid === uid);
+      if (p) p.deferred = true; // saved with the game, so it stays a badge after Continue
+    }
     this.closeModal();
   }
 

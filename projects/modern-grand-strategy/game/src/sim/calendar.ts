@@ -63,6 +63,11 @@ export function formatDate(date: GameDate): string {
   return `${date.day} ${MONTHS[date.month - 1]} ${date.year}`;
 }
 
+/** "May 2025" (for dates only known to the month); "6 May 2025" otherwise. */
+export function formatDateP(date: GameDate, monthOnly?: boolean): string {
+  return monthOnly ? `${MONTHS_LONG[date.month - 1]} ${date.year}` : formatDate(date);
+}
+
 /** "1 January 2025" */
 export function formatDateLong(date: GameDate): string {
   return `${date.day} ${MONTHS_LONG[date.month - 1]} ${date.year}`;
