@@ -3,6 +3,25 @@
 Owner: Games CEO · Own project (not schoolwork) · Last updated: 5 Dec 2026
 
 ## 🔧 Stage 3 in progress (5 Dec 2026)
+**Step 2 done: the politics SCREENS** (every action is an order: `choose_event_option`, `set_law`).
+- **Event popup:** title, text, 2–3 options with effects in words ("Workers +2, Deficit +0.02% GDP (once)").
+  The game pauses while it is open and resumes after the choice. "Decide later" / Esc closes it and a red
+  badge "Decision needed: ..." stays at the top until you open it again (advisers choose after 30 days).
+- **Laws panel (key L):** 12 laws, current level, the other levels with their effects (compared with now),
+  cost of a change, phase-in and lock times, a progress bar while phasing in, "Locked N mo" badge.
+- **Politics panel (key G):** government type, leader + party + since, approval/stability, next election
+  with countdown and win chance "if held today", approval by group, political history (world, or "only
+  my country"). Top-bar leader name updates after a change.
+- **Election result popup** for your country (won / lost, the new leader takes over, you keep playing),
+  and a one-line **World news** ticker above the map modes (click = Politics panel).
+- **New game:** "Historical events" checkbox in the country card, off by default. Saves already hold all
+  politics state; new `politics.news` list (last 120 elections/leader changes) is saved too.
+- Checks: tsc, build, **101 tests** (new tests/politics-ui.test.ts: 5), smoke `scripts/smoke-stage3.cjs`
+  (Indonesia 2 years at speed 5, every event answered, one law changed, forced election, save + Continue):
+  0 console errors, 0 NaN/undefined, 0 overlaps at 1366x768 and 1024x640. Stage 2 smoke still passes.
+  Screenshots 16-event-popup, 17-laws, 18-politics, 19-election.
+- **Next:** game-tester playtest of Stage 3 (balance of events and elections), then war (Stage 4).
+
 **Step 1 done: the politics ENGINE** (simulation + tests, no screens yet). Design: design.md §3.16.
 - Elections for all 172 democracies (AI countries too): `game/data/elections.json` (39 real dates as known
   on 1 Jan 2025, the rest estimated by government type; built by `game/scripts/build-elections.py`).
@@ -45,6 +64,13 @@ Owner: Games CEO · Own project (not schoolwork) · Last updated: 5 Dec 2026
    were breaking the growth limits).
 11. Two new events written by me (unrest, regime crisis): game-designer should review them.
 12. Unknown capital province: "capital" events use the province with the most city dwellers.
+13. (UI) Closing an event popup without choosing keeps the game paused only until you press play; the
+    red badge reminds you. With the popup open, Space does nothing (you must choose or close it).
+14. (UI) When an event and the monthly report arrive together, the event wins; the report waits as a badge.
+15. (UI) Politics panel key is **G** (government); P was taken by Projects.
+16. (UI) World news ticker shows elections/leader changes worldwide and events in countries with GDP over
+    $500B; it shows one line (the newest), the full list is in the Politics panel.
+17. (UI) Smoke tests use a test hook to force Indonesia's election to Feb 2026 for the screenshot.
 
 ## ✅ Stage 2 done (3 Dec 2026): run a country
 You can now run any country: set 3 taxes and 38 budget lines, start projects in provinces, watch GDP,

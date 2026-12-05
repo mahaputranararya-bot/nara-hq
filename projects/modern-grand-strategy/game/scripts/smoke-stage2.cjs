@@ -93,6 +93,8 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
   await page.click('[data-start]');
   await page.waitForSelector('.topbar');
   await settle();
+  // Stage 3 event popups would block the clicks below (smoke-stage3.cjs tests them): none for the player here.
+  await page.evaluate(() => (window.__daulat.game.politics.settings.maxEventsPlayer = 0));
 
   // Budget: open Health and Social protection, raise hospitals, cut the fuel subsidy, show a "why" tip.
   await page.keyboard.press('b');

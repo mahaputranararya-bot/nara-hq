@@ -1933,11 +1933,13 @@ kbd {
   position: absolute;
   z-index: 10;
   top: 62px;
-  left: 50%;
-  transform: translateX(-50%);
+  /* The free space between the open panels, like the map-mode bar (see GameUi.layoutModes). */
+  left: var(--free-l, 96px);
+  right: var(--free-r, 12px);
   display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
   gap: 8px;
-  max-width: calc(100vw - 200px);
   pointer-events: none;
 }
 .report-badge {
