@@ -80,6 +80,9 @@ export interface WarScenarioInput {
   participants: { country: string; kind: WarKind }[];
   /** Province names (as in the data) with fighting at the start. */
   warZones?: { country: string; provinces: string[] }[];
+  sideA?: string[];
+  sideB?: string[];
+  internal?: boolean;
 }
 
 export interface WorldScenarioInput {
@@ -94,4 +97,6 @@ export interface ScenarioOptions {
   politics?: boolean;
   /** Real 2025 leader changes as events (default off). */
   historicalEvents?: boolean;
+  /** Stage 4 land war (default on when the scenario has the war map). */
+  military?: boolean;
 }

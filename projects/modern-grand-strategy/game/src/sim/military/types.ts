@@ -1,0 +1,147 @@
+// Stage 4 land war state (design §3.6, §3.11). Plain JSON so it saves with the game.
+
+export type Terrain = 'plains' | 'hills' | 'mountains' | 'forest' | 'jungle' | 'desert' | 'marsh' | 'urban';
+export type UnitType = 'infantry' | 'mechanised' | 'armour' | 'artillery' | 'special_forces';
+export type PeaceDeal = 'white_peace' | 'take_occupied' | 'reparations';
+export type WarReason = 'claim' | 'threat' | 'ally_request';
+
+/** The static map (scripts/build-military-map.ts → public/data/military-map.json). */
+export interface MilitaryMapInput {
+  adj: number[][];
+  /** [a, b, km] naval crossings. */
+  sea: [number, number, number][];
+  terrain: string[];
+  lon: number[];
+  lat: number[];
+  capitals: Record<string, number>;
+}
+
+/** The map as kept in the state: land + sea neighbours in one list (sea marked). */
+export interface MilMap {
+  /** Neighbours per province: [province, km, sea ? 1 : 0]. */
+  nb: [number, number, number][][];
+  terrain: Terrain[];
+  capitals: Record<string, number>;
+}
+
+export interface Division {
+  id: number;
+  country: string;
+  type: UnitType;
+  /** Province it stands in. */
+  prov: number;
+  /** 0–1 of full size. */
+  str: number;
+  org: number;
+  /** Equipment level 0–1. */
+  eq: number;
+  /** Provinces still to walk through (path[0] = next). */
+  path: number[];
+  /** km walked towards path[0]. */
+  prog: number;
+  /** Days without moving (dig-in). */
+  dig: number;
+  /** Days in a battle in a row (for tests and the UI). */
+  fighting: number;
+}
+
+export interface Recruiting {
+  country: string;
+  type: UnitType;
+  prov: number;
+  daysLeft: number;
+  /** Paid each month from the defence procurement line, US$. */
+  payPerMonth: number;
+  monthsToPay: number;
+  built?: boolean;
+}
+
+export interface CountryMil {
+  /** Recruitable people not in service now. */
+  manpower: number;
+  /** Price of one "cost unit" a month, US$ (calibrated so the starting army costs the starting defence lines). */
+  unitPrice: number;
+  /** Fixed quality from defence spending per soldier (estimated), 0.6–1.5. */
+  quality: number;
+  /** Defence money / army upkeep (last month). */
+  funding: number;
+  /** Casualties this month and in total (soldiers). */
+  lossesMonth: number;
+  lossesTotal: number;
+  /** Recruitment instalments booked this month (US$). */
+  pay: number;
+  /** Reparations: monthly payment (US$, + = pays, − = receives) and months left. */
+  reparations: { other: string; perMonth: number; monthsLeft: number }[];
+  /** Tax share lost / gained through occupation at the start (neutral start). */
+  occLoss0: number;
+  occGain0?: number;
+}
+
+export interface Justification {
+  country: string;
+  target: string;
+  reason: WarReason;
+  startDay: number;
+  readyDay: number;
+}
+
+export interface WarMil {
+  /** Side A attacks (declared), side B defends. War leaders are sideA[0] and sideB[0]. */
+  sideA: string[];
+  sideB: string[];
+  startDay: number;
+  /** Provinces each side may attack. 'all' = any province of the other side. */
+  goalsA: number[] | 'all';
+  goalsB: number[] | 'all';
+  battlesA: number;
+  battlesB: number;
+  justified: boolean;
+  /** Share of divisions a country sends to this war's fronts (overrides the AI default). */
+  commit?: Record<string, number>;
+  /** Occupation part of the score at the start (starting wars count only changes since 1 Jan 2025). */
+  scoreOffset?: number;
+  ended?: { day: number; deal: PeaceDeal; winner: 'A' | 'B' | null };
+}
+
+export interface Offer {
+  uid: number;
+  kind: 'peace' | 'call_to_arms';
+  war: string;
+  from: string;
+  to: string;
+  deal?: PeaceDeal;
+  /** Who would gain from the deal (the side of the country that keeps provinces / gets paid). */
+  winner?: 'A' | 'B' | null;
+  day: number;
+}
+
+export interface OccupationInfo {
+  /** 0–100. */
+  resistance: number;
+  since: number;
+}
+
+export interface MilitaryState {
+  map: MilMap;
+  divisions: Division[];
+  nextDivId: number;
+  recruiting: Recruiting[];
+  countries: Record<string, CountryMil>;
+  /** Relations changes from the base (alliances, blocs), "A|B" with A < B. Base: see relations.ts. */
+  relMod: Record<string, number>;
+  /** Military alliances and defence pacts (from blocs.json), and other blocs, as member lists. */
+  alliances: { id: string; military: boolean; members: string[] }[];
+  justifications: Justification[];
+  offers: Offer[];
+  nextOfferUid: number;
+  /** Per occupied province (index as string). */
+  occupation: Record<string, OccupationInfo>;
+  /** Fortification level 0–3 per province (sparse). */
+  forts: Record<string, number>;
+  /** World tension 0–100 (rises when a nuclear-armed state is pushed hard). */
+  tension: number;
+  /** Supply per country per province, refreshed weekly for countries at war (sparse). */
+  supply: Record<string, Record<string, number>>;
+  /** Totals for reports and tests. */
+  stats: { battles: number; captures: number; peaceDeals: number };
+}

@@ -100,7 +100,7 @@ function startGame(countryId: string, loaded?: GameState, speed: Speed = 1, opti
   app.game =
     loaded ??
     createInitialState(
-      { ...buildScenario({ countries: world.countries, provinces: world.provinces, wars: world.wars, world: world.start }), options: { historicalEvents: !!options.historicalEvents } },
+      { ...buildScenario({ countries: world.countries, provinces: world.provinces, wars: world.wars, world: world.start, military: world.military, blocs: world.blocs }), options: { historicalEvents: !!options.historicalEvents } },
       Date.now() >>> 0,
       countryId,
     );

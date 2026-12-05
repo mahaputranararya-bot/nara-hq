@@ -47,6 +47,16 @@ export function computeBudget(state: GameState, countryId: string, econ: Economy
   r.social = (econ.rev0.social * gdpRatio * jobs) / 12;
   r.resource = (econ.rev0.resource * (0.4 + (0.6 * state.world.oil) / state.world.oil0)) / 12;
   r.other = (econ.rev0.other * gdpRatio) / 12;
+  // Stage 4: occupied provinces pay little tax (relative to the start, so the start stays neutral).
+  const mt = econ.mil;
+  if (mt) {
+    const keep = 1 - mt.taxLost;
+    r.income *= keep;
+    r.corporate *= keep;
+    r.vat *= keep;
+    r.social *= keep;
+    r.other += mt.taxGain;
+  }
   r.total = r.income + r.corporate + r.vat + r.tariffs + r.social + r.resource + r.other;
 
   // Lines.
@@ -61,6 +71,7 @@ export function computeBudget(state: GameState, countryId: string, econ: Economy
     const line = econ.lines[PROJECT_BY_ID[p.type].paidFrom];
     if (line) line.projectPay += pay.build + pay.upkeep;
   }
+  if (econ.mil?.pay) econ.lines.def_procurement.projectPay += econ.mil.pay;
   const s = econ.spending;
   s.lines = 0;
   s.beyond = 0;

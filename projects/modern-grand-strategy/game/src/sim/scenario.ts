@@ -5,12 +5,15 @@ import type { CountryData, ProvinceProps, War, WorldStart } from '../data/types'
 import { RULES } from './defs';
 import type { EconomyScenarioInput } from './input';
 import type { ScenarioInput } from './state';
+import type { MilitaryMapInput } from './military/types';
 
 export interface ScenarioSource {
   countries: CountryData[];
   provinces: ProvinceProps[];
   wars?: War[];
   world?: WorldStart;
+  military?: MilitaryMapInput;
+  blocs?: { id: string; type: string; members: string[] }[];
 }
 
 export function countryEconomyInput(c: CountryData): EconomyScenarioInput {
@@ -86,7 +89,9 @@ export function buildScenario(src: ScenarioSource): ScenarioInput {
     })),
     wars: (src.wars ?? [])
       .filter((w) => w.participants && w.participants.length > 0)
-      .map((w) => ({ id: w.id, name: w.name, participants: w.participants!.map((p) => ({ country: p.country, kind: p.kind })), warZones: w.warZones })),
+      .map((w) => ({ id: w.id, name: w.name, participants: w.participants!.map((p) => ({ country: p.country, kind: p.kind })), warZones: w.warZones, sideA: w.sideA, sideB: w.sideB, internal: w.internal })),
+    military: src.military,
+    blocs: src.blocs,
     world: { oilPrice: src.world?.oilPrice.brentUsdPerBarrel ?? RULES.economy.oil.start },
   };
 }

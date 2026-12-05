@@ -11,6 +11,7 @@ import { chooseEventOption } from './politics/events';
 import { ensureStage3 } from './politics/stage3';
 import { dayToDate } from './calendar';
 import { LAW_BY_ID } from './politics/data';
+import { applyMilitaryOrder, type MilitaryOrder } from './military/orders';
 
 export type Order =
   | { kind: 'set_tax'; country: string; tax: TaxId; rate: number }
@@ -24,7 +25,9 @@ export type Order =
   /** Stage 3: change a law to a level (index into laws.json levels). */
   | { kind: 'set_law'; country: string; law: string; level: number }
   /** Stage 3: the player's answer to a pending event. */
-  | { kind: 'choose_event_option'; country: string; uid: number; option: string };
+  | { kind: 'choose_event_option'; country: string; uid: number; option: string }
+  /** Stage 4: recruit, move, justify/declare war, peace (military/orders.ts). */
+  | MilitaryOrder;
 
 export function queueOrder(state: GameState, order: Order): void {
   state.orders.push(order);
@@ -106,6 +109,8 @@ export function applyOrder(state: GameState, o: Order): string | null {
     }
     case 'choose_event_option':
       return chooseEventOption(state, o.country, o.uid, o.option);
+    default:
+      return applyMilitaryOrder(state, o);
   }
 }
 

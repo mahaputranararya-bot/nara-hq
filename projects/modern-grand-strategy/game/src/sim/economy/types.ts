@@ -196,6 +196,8 @@ export interface EconomyState {
   zonesUnemployment: number;
 
   wars: { id: string; kind: WarKind }[];
+  /** Stage 4: recruitment paid from the procurement line (US$/month) and occupation tax effects vs the start. */
+  mil?: { pay: number; taxLost: number; taxGain: number };
   /** Event costs waiting to be booked at the next monthly update, US$ (Stage 3). */
   eventCost?: number;
   /** Retirement-age law: pension cost change, % (Stage 3). */
@@ -306,7 +308,7 @@ export interface ProjectSim {
 export interface SimEvent {
   day: number;
   country: string;
-  kind: 'order_rejected' | 'project_started' | 'project_opened' | 'project_cancelled' | 'capital_moved' | 'autopilot' | 'election' | 'leader_change' | 'event' | 'event_pending' | 'law_changed';
+  kind: 'order_rejected' | 'project_started' | 'project_opened' | 'project_cancelled' | 'capital_moved' | 'autopilot' | 'election' | 'leader_change' | 'event' | 'event_pending' | 'law_changed' | 'war';
   text: string;
   projectId?: number;
 }

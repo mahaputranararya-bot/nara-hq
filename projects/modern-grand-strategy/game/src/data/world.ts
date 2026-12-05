@@ -1,6 +1,7 @@
 // Loads the processed data files and links them together.
 
 import type { Topology, GeometryCollection } from 'topojson-specification';
+import type { MilitaryMapInput } from '../sim/military/types';
 import type { Bloc, CountriesFile, CountryData, MetaFile, ProvinceProps, War, WorldStart } from './types';
 
 export interface WorldData {
@@ -15,6 +16,8 @@ export interface WorldData {
   wars: War[];
   /** World figures at the start (oil price). */
   start?: WorldStart;
+  /** Stage 4 war map (adjacency, terrain, capitals); missing if the file could not be loaded. */
+  military?: MilitaryMapInput;
 }
 
 export function linkWorld(topology: Topology, countriesFile: CountriesFile, meta: MetaFile): WorldData {
@@ -48,5 +51,11 @@ export async function loadWorld(base = import.meta.env.BASE_URL): Promise<WorldD
     getJson<CountriesFile>(`${dir}/countries.json`),
     getJson<MetaFile>(`${dir}/meta.json`),
   ]);
-  return linkWorld(topology, countries, meta);
+  const world = linkWorld(topology, countries, meta);
+  try {
+    world.military = await getJson<MilitaryMapInput>(`${dir}/military-map.json`);
+  } catch {
+    world.military = undefined; // the game runs without the land war
+  }
+  return world;
 }

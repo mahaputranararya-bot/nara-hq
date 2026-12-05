@@ -16,6 +16,8 @@ import type { Order } from './orders';
 import { setupEconomy } from './economy/setup';
 import { setupStage3 } from './politics/stage3';
 import type { WorldPolitics } from './politics/types';
+import type { MilitaryMapInput, MilitaryState, WarMil } from './military/types';
+import { setupMilitary } from './military/setup';
 
 export interface CountrySim {
   id: string;
@@ -41,6 +43,8 @@ export interface WarSim {
   id: string;
   name: string;
   participants: { country: string; kind: 'own_soil' | 'civil' | 'abroad' }[];
+  /** Stage 4: sides, goals, battles and the ending (missing for wars that are economic only). */
+  mil?: WarMil;
 }
 
 export interface GameState {
@@ -62,6 +66,8 @@ export interface GameState {
   events: SimEvent[];
   /** Stage 3 politics (elections, laws, events). Missing in older saves: filled in on the next update. */
   politics?: WorldPolitics;
+  /** Stage 4 land war (missing when the scenario has no war map). */
+  military?: MilitaryState;
 }
 
 /** The data needed to start a game. Only ids and owners are required; everything else is optional. */
@@ -71,6 +77,10 @@ export interface ScenarioInput {
   wars?: WarScenarioInput[];
   world?: WorldScenarioInput;
   options?: ScenarioOptions;
+  /** Stage 4: the war map (adjacency, terrain, capitals). Without it there is no land war. */
+  military?: MilitaryMapInput;
+  /** Alliances and blocs (military ones can join defensive wars). */
+  blocs?: { id: string; type: string; members: string[] }[];
 }
 
 export function createInitialState(input: ScenarioInput, seed: number, player: string | null = null): GameState {
@@ -97,5 +107,6 @@ export function createInitialState(input: ScenarioInput, seed: number, player: s
   };
   setupEconomy(state, input);
   setupStage3(state, input);
+  setupMilitary(state, input);
   return state;
 }
