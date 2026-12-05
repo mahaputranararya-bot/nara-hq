@@ -64,8 +64,8 @@ Owner: Games CEO · Own project (not schoolwork) · Last updated: 5 Dec 2026
    were breaking the growth limits).
 11. Two new events written by me (unrest, regime crisis): game-designer should review them.
 12. Unknown capital province: "capital" events use the province with the most city dwellers.
-13. (UI) Closing an event popup without choosing keeps the game paused only until you press play; the
-    red badge reminds you. With the popup open, Space does nothing (you must choose or close it).
+13. (UI) Closing an event popup without choosing lets the game run on (the red badge reminds you; advisers
+    choose after 30 days). With the popup open, Space does nothing (you must choose or close it).
 14. (UI) When an event and the monthly report arrive together, the event wins; the report waits as a badge.
 15. (UI) Politics panel key is **G** (government); P was taken by Projects.
 16. (UI) World news ticker shows elections/leader changes worldwide and events in countries with GDP over
