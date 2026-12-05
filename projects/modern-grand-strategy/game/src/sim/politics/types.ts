@@ -10,6 +10,8 @@ export interface Leader {
   party: string | null;
   /** Game day they took office (0 = at the start). */
   since: number;
+  /** The party (or the name) is our estimate, not real data. */
+  estimated?: boolean;
   /** The real date is only known to the month (historical events): show "May 2025". */
   monthOnly?: boolean;
 }

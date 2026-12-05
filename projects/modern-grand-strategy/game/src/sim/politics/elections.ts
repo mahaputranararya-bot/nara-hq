@@ -36,13 +36,28 @@ function shortTitle(title: string): string {
 }
 
 /** Replaces the leader and logs it. */
-export function setLeader(state: GameState, id: string, pol: PoliticsState, l: { name: string | null; title: string | null; party: string | null }, why: string): void {
+export function setLeader(state: GameState, id: string, pol: PoliticsState, l: { name: string | null; title: string | null; party: string | null; estimated?: boolean }, why: string): void {
   const name = state.countries[id].econ?.name ?? id;
   const title = l.title ?? pol.leader?.title ?? 'Leader';
-  const leader: Leader = { name: l.name ?? `New ${shortTitle(title)} of ${name}`, title, party: l.party, since: state.day };
+  // Unknown winner: "President (PDI-P)" when the party is known, else "New President of Indonesia".
+  const leaderName = l.name ?? (l.party ? `${shortTitle(title)} (${l.party})` : `New ${shortTitle(title)} of ${name}`);
+  const leader: Leader = { name: leaderName, title, party: l.party, since: state.day, ...(l.estimated ? { estimated: true } : {}) };
   pol.leader = leader;
   if (state.politics) state.politics.stats.leaderChanges += 1;
-  pushEvent(state, { day: state.day, country: id, kind: 'leader_change', text: `${name}: ${leader.name}${leader.party ? ` (${leader.party})` : ''} takes office. ${why}` });
+  pushEvent(state, { day: state.day, country: id, kind: 'leader_change', text: leaderNews(name, leader, why) });
+}
+
+/** "Ghana: John Mahama takes office." (+ the reason, unless it only repeats "Ghana: new President"). */
+export function leaderNews(country: string, l: { name: string; party: string | null }, why: string): string {
+  const who = l.party && !l.name.includes(`(${l.party})`) ? `${l.name} (${l.party})` : l.name;
+  const verb = /\band\b|&/.test(l.name) ? 'take' : 'takes'; // "Denise Bronzetti and Italo Righi take office"
+  const reason = why.startsWith(`${country}:`) ? '' : ` ${why}`;
+  return `${country}: ${who} ${verb} office.${reason}`;
+}
+
+/** Generic name for the side that wins when the government loses (by system of government). */
+export function genericOpposition(govType: string | null | undefined): string {
+  return govType === 'presidential' || govType === 'semi_presidential' ? 'Opposition alliance' : 'Opposition coalition';
 }
 
 /** Months 0.., runs on the 1st. Returns true when an election was held. */
@@ -59,6 +74,12 @@ export function electionsMonthly(state: GameState, id: string, pol: PoliticsStat
   el.next = mi + el.termMonths;
   el.held += 1;
   if (state.politics) state.politics.stats.elections += 1;
+  const data = ELECTIONS.countries[id];
+  if (data?.competitive === false) {
+    // Electoral autocracy: the vote is held, but it is not a free contest (the ruling side always wins).
+    pushEvent(state, { day: state.day, country: id, kind: 'election', text: `${name}: the ruling side wins an election that was not a free contest.` });
+    return true;
+  }
   const p = incumbentWinChance(pol.approval);
   const won = nextFloat(rng) < p;
   const pct = Math.round(p * 100);
@@ -68,12 +89,15 @@ export function electionsMonthly(state: GameState, id: string, pol: PoliticsStat
   }
   el.lost += 1;
   const old = pol.leader;
-  // Known two-party systems hand over to the other party; otherwise a generic opposition.
-  const party = el.parties?.find((x) => x !== old?.party) ?? 'Opposition';
+  // Known two-party systems hand over to the other party; then the known main opposition party
+  // (estimate); otherwise a generic opposition by system of government.
+  const known = el.parties?.find((x) => x !== old?.party);
+  const opp = data?.opposition && data.opposition !== old?.party ? data.opposition : undefined;
+  const party = known ?? opp ?? genericOpposition(pol.govType);
   const shift = policyShift(state, id, pol, mi, rng);
   // Elections choose the government: where the listed leader is a monarch, the winner is Prime Minister.
   const title = old?.title && !MONARCH.test(old.title) ? old.title : 'Prime Minister';
-  setLeader(state, id, pol, { name: null, title, party }, `The government lost the election (chance was ${pct}%). ${shift}`);
+  setLeader(state, id, pol, { name: null, title, party, estimated: !known }, `The government lost the election (chance was ${pct}%). ${shift}`);
   honeymoon(pol);
   return true;
 }

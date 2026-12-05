@@ -263,7 +263,7 @@ export function politicsView(state: GameState, country: string, names: (id: stri
   return {
     govType: GOV_NAMES[pol.govType ?? ''] ?? (pol.govType ? humanise(pol.govType) : 'Unknown'),
     democracy: pol.democracy,
-    leader: { name: pol.leader.name, title: pol.leader.title, party: pol.leader.party, since: formatDateP(dayToDate(pol.leader.since), pol.leader.monthOnly) },
+    leader: { name: pol.leader.name, title: pol.leader.title, party: pol.leader.party ? `${pol.leader.party}${pol.leader.estimated ? ' (estimated)' : ''}` : null, since: formatDateP(dayToDate(pol.leader.since), pol.leader.monthOnly) },
     main: pol.democracy ? { label: 'Approval', value: pol.approval } : { label: 'Stability', value: pol.stability },
     election: el && pol.democracy ? { date: monthLabel(el.next), monthsLeft: Math.max(0, el.next - mi), estimated: el.estimated, chance: incumbentWinChance(pol.approval) } : null,
     groups: GROUP_IDS.map((g) => ({ id: g, name: GROUP_RULES[g].name, value: pol.groups[g].approval })),
@@ -358,7 +358,7 @@ export function electionPopupHtml(r: ElectionResult, leader: { name: string; tit
     ? 'The vote is delayed by a year.'
     : r.won
       ? `${leader.name} stays in office.`
-      : `${leader.name}${leader.party ? ` (${leader.party})` : ''} is the new ${leader.title}. You keep playing ${country} as the new government.`;
+      : `${leader.party && !leader.name.includes(`(${leader.party})`) ? `${leader.name} (${leader.party})` : leader.name} is the new ${leader.title}. You keep playing ${country} as the new government.`;
   return `<div class="ev-dialog el-dialog ${r.won ? 'won' : 'lost'}" role="dialog" aria-label="${head}">
     <div class="stat-label">Election · ${escapeHtml(country)} · ${escapeHtml(r.date)}</div>
     <div class="ev-title">${head}</div>

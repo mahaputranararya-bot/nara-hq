@@ -100,7 +100,7 @@ describe('elections (design §3.16)', () => {
     p.election!.next = 0;
     let k = 0;
     while (p.election!.lost === 0) electionsMonthly(s, 'AUS', p, 0, seedRng(k++)), (p.election!.next = 0);
-    expect(p.leader!.name).toBe('New Prime Minister of Australia');
+    expect(p.leader!.name).toBe('Prime Minister (Liberal–National Coalition)');
     expect(p.leader!.party).toBe('Liberal–National Coalition');
     expect(p.approval).toBeGreaterThan(45);
     expect(p.mods!.some((m) => m.key === 'honeymoon')).toBe(true);

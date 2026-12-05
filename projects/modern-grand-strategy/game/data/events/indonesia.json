@@ -89,8 +89,8 @@
     {
       "id": "idn_mudik", "title": "Mudik: going home for Eid", "category": "country",
       "text": "Millions of people are travelling from the cities to their home towns for the Eid holidays, the tradition called mudik. Toll roads, ports and trains are packed. The transport minister asks how to keep everyone moving safely.",
-      "trigger": { "countries": ["IDN"] },
-      "mtthMonths": 6, "cooldownMonths": 11,
+      "trigger": { "countries": ["IDN"], "eidMonth": true },
+      "mtthMonths": 0.5, "cooldownMonths": 11,
       "options": [
         { "id": "a", "text": "Free extra buses, trains and ferries", "aiWeight": 45, "fadeMonths": 4,
           "effects": { "costPctGdp": 0.02, "mood": { "workers": 2, "farmers": 1 } } },

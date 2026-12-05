@@ -43,6 +43,8 @@ export interface Condition {
   notFlags?: string[];
   minPopulation?: number;
   projectUnderConstruction?: string;
+  /** true = only in the month of mudik, the week before Eid al-Fitr (data/eid.json, approximate). */
+  eidMonth?: boolean;
 }
 
 export interface EventEffects {
@@ -174,6 +176,6 @@ export interface ElectionsFile {
     postponeWhenWarKinds: string[];
     postponeMonths: number;
   };
-  countries: Record<string, { region: string; termYears?: number; next?: string; estimated?: boolean; parties?: string[] }>;
+  countries: Record<string, { region: string; termYears?: number; next?: string; estimated?: boolean; parties?: string[]; opposition?: string; competitive?: boolean }>;
 }
 export const ELECTIONS = electionsJson as unknown as ElectionsFile;

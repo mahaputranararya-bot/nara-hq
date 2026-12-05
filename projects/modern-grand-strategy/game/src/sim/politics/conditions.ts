@@ -2,14 +2,25 @@
 // event-schema test fails on them, so a typo never silently fires an event everywhere.
 
 import type { GameState } from '../state';
+import eidJson from '../../../data/eid.json';
+import { dayToDate } from '../calendar';
 import type { Condition, Range } from './data';
 
 export const CONDITION_KEYS = [
   'countries', 'notCountries', 'regions', 'democracy', 'govTypes', 'incomeGroups', 'coastal', 'atWar', 'minYear', 'maxYear',
   'date', 'approval', 'stability', 'support', 'growth', 'inflation', 'unemployment', 'deficitPct', 'debtPct', 'oil',
   'resourceRentsPct', 'indicators', 'groups', 'lineCut', 'taxAboveStart', 'flags', 'notFlags', 'minPopulation',
-  'projectUnderConstruction',
+  'projectUnderConstruction', 'eidMonth',
 ] as const;
+
+/** 'YYYY-MM' months with mudik (the week before Eid al-Fitr, approximate Hijri dates in data/eid.json). */
+export const MUDIK_MONTHS: ReadonlySet<string> = new Set(
+  (eidJson.eidAlFitr as string[]).map((d) => {
+    const [y, m, day] = d.split('-').map(Number);
+    const t = new Date(Date.UTC(y, m - 1, day - 7));
+    return `${t.getUTCFullYear()}-${String(t.getUTCMonth() + 1).padStart(2, '0')}`;
+  }),
+);
 
 function inRange(v: number, r: Range | undefined): boolean {
   if (!r) return true;
@@ -67,6 +78,10 @@ export function checkCondition(state: GameState, id: string, cond: Condition, ye
   if (cond.flags && !cond.flags.every((f) => flags.includes(f))) return false;
   if (cond.notFlags && cond.notFlags.some((f) => flags.includes(f))) return false;
   if (cond.minPopulation !== undefined && econ.pop < cond.minPopulation) return false;
+  if (cond.eidMonth !== undefined) {
+    const d = dayToDate(state.day);
+    if (cond.eidMonth !== MUDIK_MONTHS.has(`${d.year}-${String(d.month).padStart(2, '0')}`)) return false;
+  }
   if (cond.projectUnderConstruction && !state.projects.some((p) => p.country === id && p.type === cond.projectUnderConstruction && p.status === 'building'))
     return false;
   return true;

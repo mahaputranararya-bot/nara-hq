@@ -1,8 +1,29 @@
 # Daulat (formerly Project Sovereign) — Status
 
-Owner: Games CEO · Own project (not schoolwork) · Last updated: 5 Dec 2026
+Owner: Games CEO · Own project (not schoolwork) · Last updated: 5 Dec 2026 (Stage 3 done)
 
-## 🔧 Stage 3 in progress (5 Dec 2026)
+## ✅ Stage 3 done (5 Dec 2026): politics
+Elections (172 democracies), 12 laws, 60 events with popups, Politics (G) and Laws (L) panels, election
+result popup, world news ticker; all saved. The game-tester's playtest (test-report-stage3.md) found
+1 major + 6 minor bugs; **all fixed**:
+- **B1 (major):** the election result popup stopped after ~2 years (news list capped at 120). News items
+  now carry a never-reused number (`seq`), and the UI tracks that, not the list length.
+- B2: a new leader after a lost election is named after the winning party, e.g. "President (PDI-P)", with
+  the party marked "(estimated)". Main opposition parties for 7 countries in `data/elections.json`
+  (`opposition`), else "Opposition alliance" (presidential) / "Opposition coalition" (parliamentary).
+- B3: month-only historical dates show "May 2025".
+- B4: the mudik event only fires in the month before Eid al-Fitr (`data/eid.json`, approximate dates
+  2025–2035, new event condition `eidMonth`).
+- B5: "X and Y take office"; no repeated "Ghana: new President" after the news line.
+- B6: 24 electoral autocracies (Belarus, Russia, Venezuela...) hold elections the ruling side always wins
+  (`competitive: false` in elections.json).
+- B7: "Decide later" is saved with the event, so after Continue it comes back as the badge.
+- Checks: tsc, **108 tests** (new tests/stage3-fixes.test.ts: 7, incl. the news-cap regression), build,
+  smoke-stage2 and smoke-stage3: 0 console errors, 0 NaN, 0 problems.
+- **Next: Stage 4 (land war).** Still open from the playtest notes: groups all start at the same approval;
+  Australia's May 2025 election is random even with historical events on.
+
+### Stage 3 build log
 **Step 2 done: the politics SCREENS** (every action is an order: `choose_event_option`, `set_law`).
 - **Event popup:** title, text, 2–3 options with effects in words ("Workers +2, Deficit +0.02% GDP (once)").
   The game pauses while it is open and resumes after the choice. "Decide later" / Esc closes it and a red
@@ -71,6 +92,13 @@ Owner: Games CEO · Own project (not schoolwork) · Last updated: 5 Dec 2026
 16. (UI) World news ticker shows elections/leader changes worldwide and events in countries with GDP over
     $500B; it shows one line (the newest), the full list is in the Politics panel.
 17. (UI) Smoke tests use a test hook to force Indonesia's election to Feb 2026 for the screenshot.
+18. (Fixes) Main opposition parties (IDN PDI-P, BRA PL, MEX PAN, KOR Democratic Party, TUR CHP, POL PiS,
+    ITA PD) are my estimate as of 1 Jan 2025.
+19. (Fixes) The 24 "not competitive" election countries come from Freedom House "Not Free" ratings (estimate):
+    AZE BLR BDI CAF CMR COG DJI DZA EGY GNQ KAZ KHM NIC RUS RWA SSD TCD TGO TJK TKM UGA UZB VEN ZWE.
+    They keep approval as their main score; only the election result is fixed.
+20. (Fixes) Mudik fires with a high chance (MTTH 0.5 months) in the mudik month, never in other months.
+21. (Fixes) Month-only historical events still fire on the last day of the month; only the shown date changed.
 
 ## ✅ Stage 2 done (3 Dec 2026): run a country
 You can now run any country: set 3 taxes and 38 budget lines, start projects in provinces, watch GDP,
