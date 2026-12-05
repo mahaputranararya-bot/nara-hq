@@ -4,6 +4,7 @@ import { GROUP_IDS, GROUP_RULES, INDICATOR_IDS, INDICATOR_NAMES, LINE_BY_ID, PRO
 import type { EconomyState, GroupState, PoliticsState } from '../economy/types';
 import type { GameState } from '../state';
 import { clamp, pushTerm, smoothLn, sumTerms, type Term } from '../util';
+import { extraTerms } from './mods';
 
 const A = RULES.approvalRules;
 const GS = RULES.groupSizes;
@@ -146,6 +147,8 @@ export function politicsMonthly(state: GameState, countryId: string, econ: Econo
     terms.push(...lineTerms);
     const pa = clamp(projectAppr[gid] ?? 0, -5, 5);
     pushTerm(terms, 'projects', 'New projects opened', pa);
+    // Stage 3: events, law changes, election honeymoon (fading) and laws in force.
+    terms.push(...extraTerms(pol, gid));
     const target = clamp(A.start + sumTerms(terms), A.targetMin, A.targetMax);
     gs.target = target;
     gs.approval = clamp(gs.approval + (target - gs.approval) * A.monthlyMove, 0, 100);
@@ -184,6 +187,15 @@ export function politicsMonthly(state: GameState, countryId: string, econ: Econo
     pushTerm(st, 'military_readiness', 'Military readiness', S.nonDemocracy.militaryReadiness * (mr.value - mr.start));
     pushTerm(st, 'intel', 'Intelligence spending', S.nonDemocracy.intelLog * smoothLn(econ.intelX, econ.intelX0));
   }
+  // Oil-state cushion (§3.16): resource income offsets part of the loss from the terms above.
+  const rc = S.rentierCushion;
+  if (rc) {
+    const share = rc.maxShare * clamp(((pol.resourceRents ?? 0) - rc.minRentsPct) / (rc.fullRentsPct - rc.minRentsPct), 0, 1);
+    let loss = 0;
+    for (const t of st) if (t.key !== 'start' && t.value < 0) loss += t.value;
+    pushTerm(st, 'rentier', 'Oil and gas income cushion', -share * loss);
+  }
+  st.push(...extraTerms(pol, 'stability'));
   pol.stabilityTarget = clamp(sumTerms(st), 0, 100);
   pol.stabilityTerms = st;
   pol.stability = clamp(pol.stability + (pol.stabilityTarget - pol.stability) * S.monthlyMove, 0, 100);

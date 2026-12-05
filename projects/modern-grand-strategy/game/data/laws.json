@@ -1,0 +1,770 @@
+{
+ "about": "Daulat Stage 3 laws (design §3.16). Each level's effects are permanent while it is in force, measured against the country's starting level (so every country starts neutral). A change phases in over phaseMonths (effects blend from the old to the new level), costs changeCost at once (fading over changeFadeMonths), and groups that lose from the new level feel the loss twice at first. Then the law is locked for cooldownMonths. Start levels: countries (estimated, only where commonly known) > first matching rule (government type / income group / democracy) > default. All start levels are estimates.",
+ "changeFadeMonths": 12,
+ "effectKeys": {
+  "mood": "group approval target pts",
+  "stability": "stability target pts",
+  "growth": "yearly growth pts",
+  "indicators": "indicator target pts",
+  "unemployment": "natural unemployment pts",
+  "inflation": "inflation target pts",
+  "pensionCostPct": "pension line cost, %"
+ },
+ "laws": [
+  {
+   "id": "conscription",
+   "name": "Military service",
+   "description": "Who must serve in the armed forces.",
+   "phaseMonths": 12,
+   "cooldownMonths": 24,
+   "changeCost": {
+    "stability": -1
+   },
+   "levels": [
+    {
+     "id": "none",
+     "name": "Volunteers only",
+     "effects": {}
+    },
+    {
+     "id": "selective",
+     "name": "Selective service",
+     "effects": {
+      "indicators": {
+       "military_readiness": 5
+      },
+      "mood": {
+       "youth": -3,
+       "military": 2
+      },
+      "growth": -0.1
+     }
+    },
+    {
+     "id": "universal",
+     "name": "Universal service",
+     "effects": {
+      "indicators": {
+       "military_readiness": 12
+      },
+      "mood": {
+       "youth": -7,
+       "military": 4,
+       "workers": -1
+      },
+      "growth": -0.3
+     }
+    }
+   ],
+   "start": {
+    "default": 0,
+    "rules": [
+     {
+      "if": {
+       "govTypes": [
+        "military",
+        "one_party",
+        "theocracy"
+       ]
+      },
+      "level": 1
+     }
+    ],
+    "countries": {
+     "KOR": 2,
+     "ISR": 2,
+     "SGP": 2,
+     "FIN": 2,
+     "EST": 2,
+     "CHE": 2,
+     "AUT": 2,
+     "GRC": 2,
+     "TUR": 2,
+     "UKR": 2,
+     "IRN": 2,
+     "PRK": 2,
+     "EGY": 2,
+     "VNM": 2,
+     "CUB": 2,
+     "ERI": 2,
+     "TWN": 1,
+     "NOR": 1,
+     "SWE": 1,
+     "DNK": 1,
+     "RUS": 1,
+     "THA": 1,
+     "LTU": 1,
+     "LVA": 1,
+     "CYP": 2,
+     "ARM": 2,
+     "AZE": 2,
+     "GEO": 1,
+     "BRA": 1,
+     "MEX": 1,
+     "COL": 1
+    }
+   }
+  },
+  {
+   "id": "trade_openness",
+   "name": "Trade openness",
+   "description": "Tariffs and limits on imports and exports.",
+   "phaseMonths": 18,
+   "cooldownMonths": 24,
+   "changeCost": {
+    "stability": -1
+   },
+   "levels": [
+    {
+     "id": "protected",
+     "name": "Protected markets",
+     "effects": {
+      "growth": -0.4,
+      "mood": {
+       "farmers": 2,
+       "workers": 1,
+       "business": -2
+      }
+     }
+    },
+    {
+     "id": "mixed",
+     "name": "Mixed",
+     "effects": {}
+    },
+    {
+     "id": "open",
+     "name": "Open trade",
+     "effects": {
+      "growth": 0.3,
+      "mood": {
+       "farmers": -2,
+       "workers": -1,
+       "business": 2
+      }
+     }
+    }
+   ],
+   "start": {
+    "default": 1,
+    "rules": [
+     {
+      "if": {
+       "incomeGroups": [
+        "high"
+       ]
+      },
+      "level": 2
+     }
+    ]
+   }
+  },
+  {
+   "id": "emergency_powers",
+   "name": "Emergency powers",
+   "description": "How far the government can act without parliament or courts.",
+   "phaseMonths": 3,
+   "cooldownMonths": 12,
+   "changeCost": {
+    "stability": -1
+   },
+   "levels": [
+    {
+     "id": "none",
+     "name": "Normal law",
+     "effects": {}
+    },
+    {
+     "id": "limited",
+     "name": "Limited emergency powers",
+     "effects": {
+      "stability": 3,
+      "indicators": {
+       "public_order": 2,
+       "clean_government": -2
+      },
+      "mood": {
+       "youth": -2,
+       "business": -1,
+       "workers": -1
+      }
+     }
+    },
+    {
+     "id": "sweeping",
+     "name": "Sweeping emergency powers",
+     "effects": {
+      "stability": 6,
+      "indicators": {
+       "public_order": 4,
+       "clean_government": -5
+      },
+      "mood": {
+       "youth": -5,
+       "business": -2,
+       "workers": -3,
+       "military": 1
+      }
+     }
+    }
+   ],
+   "start": {
+    "default": 0,
+    "rules": [
+     {
+      "if": {
+       "govTypes": [
+        "absolute_monarchy",
+        "one_party",
+        "military",
+        "theocracy",
+        "transitional"
+       ]
+      },
+      "level": 1
+     }
+    ],
+    "countries": {
+     "UKR": 2,
+     "ISR": 1
+    }
+   }
+  },
+  {
+   "id": "press_freedom",
+   "name": "Press freedom",
+   "description": "How freely newspapers, TV and websites can report.",
+   "phaseMonths": 6,
+   "cooldownMonths": 24,
+   "changeCost": {
+    "stability": -1
+   },
+   "levels": [
+    {
+     "id": "free",
+     "name": "Free press",
+     "effects": {}
+    },
+    {
+     "id": "limited",
+     "name": "Limited press",
+     "effects": {
+      "stability": 1,
+      "indicators": {
+       "clean_government": -4
+      },
+      "mood": {
+       "youth": -3,
+       "business": -1
+      }
+     }
+    },
+    {
+     "id": "controlled",
+     "name": "State-controlled press",
+     "effects": {
+      "stability": 3,
+      "indicators": {
+       "clean_government": -8
+      },
+      "mood": {
+       "youth": -6,
+       "business": -2
+      }
+     }
+    }
+   ],
+   "start": {
+    "default": 0,
+    "rules": [
+     {
+      "if": {
+       "govTypes": [
+        "absolute_monarchy",
+        "one_party",
+        "military",
+        "theocracy",
+        "transitional"
+       ]
+      },
+      "level": 2
+     }
+    ]
+   }
+  },
+  {
+   "id": "minimum_wage",
+   "name": "Minimum wage",
+   "description": "The lowest pay an employer may offer.",
+   "phaseMonths": 12,
+   "cooldownMonths": 24,
+   "changeCost": {
+    "stability": -1
+   },
+   "levels": [
+    {
+     "id": "none",
+     "name": "No minimum wage",
+     "effects": {
+      "mood": {
+       "workers": -3,
+       "business": 2
+      },
+      "growth": 0.1,
+      "unemployment": -0.3
+     }
+    },
+    {
+     "id": "basic",
+     "name": "Basic minimum wage",
+     "effects": {}
+    },
+    {
+     "id": "generous",
+     "name": "Generous minimum wage",
+     "effects": {
+      "mood": {
+       "workers": 4,
+       "business": -4
+      },
+      "growth": -0.15,
+      "unemployment": 0.4,
+      "inflation": 0.3
+     }
+    }
+   ],
+   "start": {
+    "default": 1
+   }
+  },
+  {
+   "id": "environment",
+   "name": "Environmental rules",
+   "description": "Limits on pollution, logging and emissions.",
+   "phaseMonths": 24,
+   "cooldownMonths": 24,
+   "changeCost": {
+    "stability": -1
+   },
+   "levels": [
+    {
+     "id": "minimal",
+     "name": "Minimal rules",
+     "effects": {
+      "growth": 0.15,
+      "indicators": {
+       "health": -3
+      },
+      "mood": {
+       "business": 2,
+       "farmers": 1,
+       "youth": -2
+      }
+     }
+    },
+    {
+     "id": "standard",
+     "name": "Standard rules",
+     "effects": {}
+    },
+    {
+     "id": "strict",
+     "name": "Strict rules",
+     "effects": {
+      "growth": -0.2,
+      "indicators": {
+       "health": 3
+      },
+      "mood": {
+       "business": -2,
+       "farmers": -2,
+       "youth": 3
+      }
+     }
+    }
+   ],
+   "start": {
+    "default": 1,
+    "rules": [
+     {
+      "if": {
+       "incomeGroups": [
+        "high"
+       ]
+      },
+      "level": 2
+     },
+     {
+      "if": {
+       "incomeGroups": [
+        "low"
+       ]
+      },
+      "level": 0
+     }
+    ]
+   }
+  },
+  {
+   "id": "foreign_investment",
+   "name": "Foreign investment",
+   "description": "How easily foreign companies can buy and build here.",
+   "phaseMonths": 18,
+   "cooldownMonths": 24,
+   "changeCost": {
+    "stability": -1
+   },
+   "levels": [
+    {
+     "id": "restricted",
+     "name": "Restricted",
+     "effects": {
+      "growth": -0.3,
+      "mood": {
+       "business": -1,
+       "workers": 1
+      }
+     }
+    },
+    {
+     "id": "screened",
+     "name": "Screened",
+     "effects": {}
+    },
+    {
+     "id": "open",
+     "name": "Open",
+     "effects": {
+      "growth": 0.3,
+      "mood": {
+       "business": 2,
+       "workers": -1
+      },
+      "stability": -1
+     }
+    }
+   ],
+   "start": {
+    "default": 1,
+    "rules": [
+     {
+      "if": {
+       "incomeGroups": [
+        "high"
+       ],
+       "democracy": true
+      },
+      "level": 2
+     }
+    ]
+   }
+  },
+  {
+   "id": "internet_control",
+   "name": "Internet control",
+   "description": "Filtering and monitoring of the internet.",
+   "phaseMonths": 6,
+   "cooldownMonths": 24,
+   "changeCost": {
+    "stability": -1
+   },
+   "levels": [
+    {
+     "id": "open",
+     "name": "Open internet",
+     "effects": {}
+    },
+    {
+     "id": "filtered",
+     "name": "Filtered internet",
+     "effects": {
+      "stability": 1,
+      "growth": -0.05,
+      "indicators": {
+       "public_order": 1
+      },
+      "mood": {
+       "youth": -3,
+       "business": -1
+      }
+     }
+    },
+    {
+     "id": "controlled",
+     "name": "Controlled internet",
+     "effects": {
+      "stability": 2,
+      "growth": -0.15,
+      "indicators": {
+       "public_order": 2
+      },
+      "mood": {
+       "youth": -6,
+       "business": -3
+      }
+     }
+    }
+   ],
+   "start": {
+    "default": 0,
+    "rules": [
+     {
+      "if": {
+       "govTypes": [
+        "transitional"
+       ]
+      },
+      "level": 1
+     },
+     {
+      "if": {
+       "govTypes": [
+        "absolute_monarchy",
+        "one_party",
+        "military",
+        "theocracy",
+        "transitional"
+       ]
+      },
+      "level": 2
+     }
+    ]
+   }
+  },
+  {
+   "id": "retirement_age",
+   "name": "Retirement age",
+   "description": "When people can draw a state pension.",
+   "phaseMonths": 36,
+   "cooldownMonths": 36,
+   "changeCost": {
+    "stability": -1
+   },
+   "levels": [
+    {
+     "id": "early",
+     "name": "Early (around 60)",
+     "effects": {
+      "mood": {
+       "retirees": 3,
+       "workers": 1
+      },
+      "pensionCostPct": 15
+     }
+    },
+    {
+     "id": "standard",
+     "name": "Standard (around 65)",
+     "effects": {}
+    },
+    {
+     "id": "late",
+     "name": "Late (67 or more)",
+     "effects": {
+      "mood": {
+       "retirees": -4,
+       "workers": -2
+      },
+      "pensionCostPct": -10,
+      "growth": 0.05
+     }
+    }
+   ],
+   "start": {
+    "default": 1,
+    "rules": [
+     {
+      "if": {
+       "incomeGroups": [
+        "low",
+        "lower_middle"
+       ]
+      },
+      "level": 0
+     }
+    ]
+   }
+  },
+  {
+   "id": "labour_rights",
+   "name": "Labour rights",
+   "description": "Unions, strikes and protection from being fired.",
+   "phaseMonths": 12,
+   "cooldownMonths": 24,
+   "changeCost": {
+    "stability": -1
+   },
+   "levels": [
+    {
+     "id": "weak",
+     "name": "Weak protection",
+     "effects": {
+      "mood": {
+       "workers": -3,
+       "business": 3
+      },
+      "growth": 0.1,
+      "unemployment": -0.3
+     }
+    },
+    {
+     "id": "standard",
+     "name": "Standard protection",
+     "effects": {}
+    },
+    {
+     "id": "strong",
+     "name": "Strong protection",
+     "effects": {
+      "mood": {
+       "workers": 3,
+       "business": -3
+      },
+      "growth": -0.1,
+      "unemployment": 0.3
+     }
+    }
+   ],
+   "start": {
+    "default": 1,
+    "rules": [
+     {
+      "if": {
+       "govTypes": [
+        "absolute_monarchy",
+        "one_party",
+        "military",
+        "theocracy",
+        "transitional"
+       ]
+      },
+      "level": 0
+     },
+     {
+      "if": {
+       "incomeGroups": [
+        "high"
+       ]
+      },
+      "level": 2
+     }
+    ]
+   }
+  },
+  {
+   "id": "central_bank",
+   "name": "Central bank",
+   "description": "Who sets interest rates and controls the money supply.",
+   "phaseMonths": 12,
+   "cooldownMonths": 24,
+   "changeCost": {
+    "stability": -1
+   },
+   "levels": [
+    {
+     "id": "directed",
+     "name": "Government-directed",
+     "effects": {
+      "inflation": 2,
+      "growth": 0.1,
+      "mood": {
+       "business": -2,
+       "retirees": -1
+      }
+     }
+    },
+    {
+     "id": "partly_independent",
+     "name": "Partly independent",
+     "effects": {
+      "inflation": 0.5,
+      "mood": {
+       "business": -1
+      }
+     }
+    },
+    {
+     "id": "independent",
+     "name": "Independent",
+     "effects": {}
+    }
+   ],
+   "start": {
+    "default": 1,
+    "rules": [
+     {
+      "if": {
+       "incomeGroups": [
+        "high",
+        "upper_middle"
+       ],
+       "democracy": true
+      },
+      "level": 2
+     }
+    ]
+   }
+  },
+  {
+   "id": "religion_state",
+   "name": "Religion and state",
+   "description": "The formal link between religious institutions and the state. No level is better than another in this game; changing it unsettles society either way.",
+   "phaseMonths": 24,
+   "cooldownMonths": 60,
+   "changeCost": {
+    "stability": -3,
+    "mood": {
+     "workers": -2,
+     "business": -2,
+     "farmers": -2,
+     "youth": -2,
+     "retirees": -2,
+     "military": -2
+    }
+   },
+   "levels": [
+    {
+     "id": "separate",
+     "name": "Separate",
+     "effects": {}
+    },
+    {
+     "id": "cooperative",
+     "name": "Cooperative (recognised faiths)",
+     "effects": {}
+    },
+    {
+     "id": "official",
+     "name": "Official religion",
+     "effects": {}
+    },
+    {
+     "id": "religious_law",
+     "name": "Religious law",
+     "effects": {}
+    }
+   ],
+   "start": {
+    "default": 1,
+    "rules": [
+     {
+      "if": {
+       "govTypes": [
+        "theocracy"
+       ]
+      },
+      "level": 3
+     },
+     {
+      "if": {
+       "govTypes": [
+        "absolute_monarchy"
+       ]
+      },
+      "level": 2
+     }
+    ]
+   }
+  }
+ ]
+}

@@ -132,6 +132,7 @@ export interface Rules {
     monthlyMove: number;
     democracy: { approval: number; publicOrder: number };
     nonDemocracy: { support: number; publicOrder: number; militaryReadiness: number; intelLog: number };
+    rentierCushion?: { minRentsPct: number; fullRentsPct: number; maxShare: number };
     warnUnrest: number;
     warnCrisis: number;
   };

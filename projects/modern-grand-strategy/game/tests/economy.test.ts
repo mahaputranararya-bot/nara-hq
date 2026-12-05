@@ -43,7 +43,7 @@ function checkSums(s: GameState): string[] {
       lines += l.money;
       beyond += l.beyond;
     }
-    close(e.spending.total, lines + beyond + e.spending.interest, 'spending', id);
+    close(e.spending.total, lines + beyond + e.spending.interest + (e.spending.events ?? 0), 'spending', id);
     close(e.deficit, e.spending.total - r.total, 'deficit', id);
     close(e.lastDebt.end, e.lastDebt.afterInflation + e.lastDebt.deficit, 'debt step', id);
     close(e.debt, e.lastDebt.end, 'debt', id);
@@ -65,7 +65,8 @@ interface YearRecord {
 }
 
 function runTenYears(seed: number) {
-  const s = createInitialState(realScenario(), seed, null);
+  // Economy baseline: Stage 3 politics (elections, laws, events) off. tests/politics.test.ts runs it on.
+  const s = createInitialState({ ...realScenario(), options: { politics: false } }, seed, null);
   const rec: Record<string, YearRecord> = {};
   const sumErrors: string[] = [];
   const rangeErrors: string[] = [];

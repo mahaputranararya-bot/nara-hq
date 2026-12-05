@@ -1,0 +1,1177 @@
+{
+ "about": "Daulat Stage 3 elections (design §3.16). next = month of the next national election that decides the head of government, as known on 1 Jan 2025 (snap elections called later are not included). estimated = default by government type (presidential/semi-presidential 5 years, parliamentary/monarchy/directorial 4) with a spread-out first date, or the latest legal date. Non-democracies (economy-rules nonDemocracyGovTypes) have no entry fields beyond region. region = Natural Earth-style continent worked out from the capital (scripts/build-elections.py).",
+ "rules": {
+  "incumbentMid": 48,
+  "incumbentScale": 6,
+  "honeymoonTarget": 55,
+  "honeymoonShare": 0.7,
+  "honeymoonFadeMonths": 12,
+  "postponeWhenWarKinds": [
+   "own_soil",
+   "civil"
+  ],
+  "postponeMonths": 12
+ },
+ "countries": {
+  "AFG": {
+   "region": "Asia"
+  },
+  "AGO": {
+   "region": "Africa",
+   "termYears": 5,
+   "next": "2027-04",
+   "estimated": true
+  },
+  "ALB": {
+   "region": "Europe",
+   "termYears": 4,
+   "next": "2027-10",
+   "estimated": true
+  },
+  "AND": {
+   "region": "Europe",
+   "termYears": 4,
+   "next": "2028-05",
+   "estimated": true
+  },
+  "ARE": {
+   "region": "Asia"
+  },
+  "ARG": {
+   "region": "South America",
+   "termYears": 4,
+   "next": "2027-10",
+   "estimated": false
+  },
+  "ARM": {
+   "region": "Asia",
+   "termYears": 5,
+   "next": "2026-06",
+   "estimated": false
+  },
+  "ATG": {
+   "region": "North America",
+   "termYears": 4,
+   "next": "2026-12",
+   "estimated": true
+  },
+  "AUS": {
+   "region": "Oceania",
+   "termYears": 3,
+   "next": "2025-05",
+   "estimated": true,
+   "parties": [
+    "Australian Labor Party",
+    "Liberal–National Coalition"
+   ]
+  },
+  "AUT": {
+   "region": "Europe",
+   "termYears": 5,
+   "next": "2029-09",
+   "estimated": true
+  },
+  "AZE": {
+   "region": "Asia",
+   "termYears": 5,
+   "next": "2027-02",
+   "estimated": true
+  },
+  "BDI": {
+   "region": "Africa",
+   "termYears": 5,
+   "next": "2029-11",
+   "estimated": true
+  },
+  "BEL": {
+   "region": "Europe",
+   "termYears": 5,
+   "next": "2029-06",
+   "estimated": false
+  },
+  "BEN": {
+   "region": "Africa",
+   "termYears": 5,
+   "next": "2027-09",
+   "estimated": true
+  },
+  "BFA": {
+   "region": "Africa"
+  },
+  "BGD": {
+   "region": "Asia"
+  },
+  "BGR": {
+   "region": "Europe",
+   "termYears": 4,
+   "next": "2028-04",
+   "estimated": true
+  },
+  "BHR": {
+   "region": "Asia",
+   "termYears": 4,
+   "next": "2028-07",
+   "estimated": true
+  },
+  "BHS": {
+   "region": "North America",
+   "termYears": 4,
+   "next": "2029-01",
+   "estimated": true
+  },
+  "BIH": {
+   "region": "Europe",
+   "termYears": 4,
+   "next": "2026-08",
+   "estimated": true
+  },
+  "BLR": {
+   "region": "Europe",
+   "termYears": 5,
+   "next": "2025-03",
+   "estimated": true
+  },
+  "BLZ": {
+   "region": "North America",
+   "termYears": 4,
+   "next": "2029-01",
+   "estimated": true
+  },
+  "BOL": {
+   "region": "South America",
+   "termYears": 5,
+   "next": "2025-08",
+   "estimated": false
+  },
+  "BRA": {
+   "region": "South America",
+   "termYears": 4,
+   "next": "2026-10",
+   "estimated": false
+  },
+  "BRB": {
+   "region": "North America",
+   "termYears": 4,
+   "next": "2026-12",
+   "estimated": true
+  },
+  "BRN": {
+   "region": "Asia"
+  },
+  "BTN": {
+   "region": "Asia",
+   "termYears": 4,
+   "next": "2028-09",
+   "estimated": true
+  },
+  "BWA": {
+   "region": "Africa",
+   "termYears": 4,
+   "next": "2025-11",
+   "estimated": true
+  },
+  "CAF": {
+   "region": "Africa",
+   "termYears": 5,
+   "next": "2028-04",
+   "estimated": true
+  },
+  "CAN": {
+   "region": "North America",
+   "termYears": 4,
+   "next": "2025-10",
+   "estimated": false,
+   "parties": [
+    "Liberal Party of Canada",
+    "Conservative Party of Canada"
+   ]
+  },
+  "CHE": {
+   "region": "Europe",
+   "termYears": 4,
+   "next": "2027-10",
+   "estimated": false
+  },
+  "CHL": {
+   "region": "South America",
+   "termYears": 4,
+   "next": "2025-11",
+   "estimated": false
+  },
+  "CHN": {
+   "region": "Asia"
+  },
+  "CIV": {
+   "region": "Africa",
+   "termYears": 5,
+   "next": "2025-04",
+   "estimated": true
+  },
+  "CMR": {
+   "region": "Africa",
+   "termYears": 5,
+   "next": "2026-01",
+   "estimated": true
+  },
+  "COD": {
+   "region": "Africa",
+   "termYears": 5,
+   "next": "2025-06",
+   "estimated": true
+  },
+  "COG": {
+   "region": "Africa",
+   "termYears": 5,
+   "next": "2025-04",
+   "estimated": true
+  },
+  "COL": {
+   "region": "South America",
+   "termYears": 4,
+   "next": "2026-05",
+   "estimated": false
+  },
+  "COM": {
+   "region": "Africa",
+   "termYears": 5,
+   "next": "2025-06",
+   "estimated": true
+  },
+  "CPV": {
+   "region": "Africa",
+   "termYears": 4,
+   "next": "2027-08",
+   "estimated": true
+  },
+  "CRI": {
+   "region": "North America",
+   "termYears": 5,
+   "next": "2027-03",
+   "estimated": true
+  },
+  "CUB": {
+   "region": "North America"
+  },
+  "CYN": {
+   "region": "Asia",
+   "termYears": 5,
+   "next": "2027-07",
+   "estimated": true
+  },
+  "CYP": {
+   "region": "Asia",
+   "termYears": 5,
+   "next": "2028-02",
+   "estimated": false
+  },
+  "CZE": {
+   "region": "Europe",
+   "termYears": 4,
+   "next": "2025-10",
+   "estimated": false
+  },
+  "DEU": {
+   "region": "Europe",
+   "termYears": 4,
+   "next": "2025-02",
+   "estimated": false,
+   "parties": [
+    "Social Democratic Party (SPD)",
+    "Christian Democratic Union (CDU)"
+   ]
+  },
+  "DJI": {
+   "region": "Africa",
+   "termYears": 5,
+   "next": "2029-11",
+   "estimated": true
+  },
+  "DMA": {
+   "region": "North America",
+   "termYears": 4,
+   "next": "2025-02",
+   "estimated": true
+  },
+  "DNK": {
+   "region": "Europe",
+   "termYears": 4,
+   "next": "2026-10",
+   "estimated": true
+  },
+  "DOM": {
+   "region": "North America",
+   "termYears": 5,
+   "next": "2028-11",
+   "estimated": true
+  },
+  "DZA": {
+   "region": "Africa",
+   "termYears": 5,
+   "next": "2029-08",
+   "estimated": true
+  },
+  "ECU": {
+   "region": "South America",
+   "termYears": 4,
+   "next": "2025-02",
+   "estimated": false
+  },
+  "EGY": {
+   "region": "Africa",
+   "termYears": 6,
+   "next": "2029-12",
+   "estimated": true
+  },
+  "ERI": {
+   "region": "Africa"
+  },
+  "ESH": {
+   "region": "Africa"
+  },
+  "ESP": {
+   "region": "Europe",
+   "termYears": 4,
+   "next": "2027-07",
+   "estimated": true,
+   "parties": [
+    "Spanish Socialist Workers' Party (PSOE)",
+    "People's Party (PP)"
+   ]
+  },
+  "EST": {
+   "region": "Europe",
+   "termYears": 4,
+   "next": "2027-03",
+   "estimated": false
+  },
+  "ETH": {
+   "region": "Africa",
+   "termYears": 4,
+   "next": "2026-01",
+   "estimated": true
+  },
+  "FIN": {
+   "region": "Europe",
+   "termYears": 4,
+   "next": "2027-04",
+   "estimated": false
+  },
+  "FJI": {
+   "region": "Oceania",
+   "termYears": 4,
+   "next": "2026-01",
+   "estimated": true
+  },
+  "FRA": {
+   "region": "Europe",
+   "termYears": 5,
+   "next": "2027-04",
+   "estimated": false
+  },
+  "FSM": {
+   "region": "Oceania",
+   "termYears": 4,
+   "next": "2025-12",
+   "estimated": true
+  },
+  "GAB": {
+   "region": "Africa"
+  },
+  "GBR": {
+   "region": "Europe",
+   "termYears": 5,
+   "next": "2029-07",
+   "estimated": true,
+   "parties": [
+    "Labour Party",
+    "Conservative Party"
+   ]
+  },
+  "GEO": {
+   "region": "Asia",
+   "termYears": 4,
+   "next": "2028-10",
+   "estimated": false
+  },
+  "GHA": {
+   "region": "Africa",
+   "termYears": 4,
+   "next": "2028-12",
+   "estimated": false
+  },
+  "GIN": {
+   "region": "Africa"
+  },
+  "GMB": {
+   "region": "Africa",
+   "termYears": 5,
+   "next": "2028-09",
+   "estimated": true
+  },
+  "GNB": {
+   "region": "Africa",
+   "termYears": 5,
+   "next": "2029-02",
+   "estimated": true
+  },
+  "GNQ": {
+   "region": "Africa",
+   "termYears": 5,
+   "next": "2025-12",
+   "estimated": true
+  },
+  "GRC": {
+   "region": "Europe",
+   "termYears": 4,
+   "next": "2027-06",
+   "estimated": true
+  },
+  "GRD": {
+   "region": "North America",
+   "termYears": 4,
+   "next": "2025-10",
+   "estimated": true
+  },
+  "GTM": {
+   "region": "North America",
+   "termYears": 5,
+   "next": "2025-08",
+   "estimated": true
+  },
+  "GUY": {
+   "region": "South America",
+   "termYears": 5,
+   "next": "2029-12",
+   "estimated": true
+  },
+  "HND": {
+   "region": "North America",
+   "termYears": 5,
+   "next": "2025-06",
+   "estimated": true
+  },
+  "HRV": {
+   "region": "Europe",
+   "termYears": 4,
+   "next": "2028-04",
+   "estimated": true
+  },
+  "HTI": {
+   "region": "North America"
+  },
+  "HUN": {
+   "region": "Europe",
+   "termYears": 4,
+   "next": "2026-04",
+   "estimated": false
+  },
+  "IDN": {
+   "region": "Asia",
+   "termYears": 5,
+   "next": "2029-02",
+   "estimated": false
+  },
+  "IND": {
+   "region": "Asia",
+   "termYears": 5,
+   "next": "2029-05",
+   "estimated": true,
+   "parties": [
+    "Bharatiya Janata Party",
+    "Indian National Congress"
+   ]
+  },
+  "IRL": {
+   "region": "Europe",
+   "termYears": 5,
+   "next": "2029-11",
+   "estimated": true
+  },
+  "IRN": {
+   "region": "Asia"
+  },
+  "IRQ": {
+   "region": "Asia",
+   "termYears": 4,
+   "next": "2025-11",
+   "estimated": true
+  },
+  "ISL": {
+   "region": "Europe",
+   "termYears": 4,
+   "next": "2028-11",
+   "estimated": true
+  },
+  "ISR": {
+   "region": "Asia",
+   "termYears": 4,
+   "next": "2026-10",
+   "estimated": false
+  },
+  "ITA": {
+   "region": "Europe",
+   "termYears": 5,
+   "next": "2027-09",
+   "estimated": true
+  },
+  "JAM": {
+   "region": "North America",
+   "termYears": 5,
+   "next": "2025-09",
+   "estimated": true
+  },
+  "JOR": {
+   "region": "Asia",
+   "termYears": 4,
+   "next": "2028-04",
+   "estimated": true
+  },
+  "JPN": {
+   "region": "Asia",
+   "termYears": 4,
+   "next": "2028-10",
+   "estimated": true,
+   "parties": [
+    "Liberal Democratic Party",
+    "Constitutional Democratic Party"
+   ]
+  },
+  "KAZ": {
+   "region": "Asia",
+   "termYears": 5,
+   "next": "2029-03",
+   "estimated": true
+  },
+  "KEN": {
+   "region": "Africa",
+   "termYears": 5,
+   "next": "2027-08",
+   "estimated": false
+  },
+  "KGZ": {
+   "region": "Asia",
+   "termYears": 5,
+   "next": "2027-09",
+   "estimated": true
+  },
+  "KHM": {
+   "region": "Asia",
+   "termYears": 4,
+   "next": "2028-01",
+   "estimated": true
+  },
+  "KIR": {
+   "region": "Oceania",
+   "termYears": 5,
+   "next": "2027-01",
+   "estimated": true
+  },
+  "KNA": {
+   "region": "North America",
+   "termYears": 4,
+   "next": "2028-12",
+   "estimated": true
+  },
+  "KOR": {
+   "region": "Asia",
+   "termYears": 5,
+   "next": "2027-03",
+   "estimated": false
+  },
+  "KOS": {
+   "region": "Europe",
+   "termYears": 4,
+   "next": "2027-01",
+   "estimated": true
+  },
+  "KWT": {
+   "region": "Asia",
+   "termYears": 4,
+   "next": "2027-07",
+   "estimated": true
+  },
+  "LAO": {
+   "region": "Asia"
+  },
+  "LBN": {
+   "region": "Asia",
+   "termYears": 4,
+   "next": "2025-08",
+   "estimated": true
+  },
+  "LBR": {
+   "region": "Africa",
+   "termYears": 5,
+   "next": "2029-11",
+   "estimated": true
+  },
+  "LBY": {
+   "region": "Africa"
+  },
+  "LCA": {
+   "region": "North America",
+   "termYears": 4,
+   "next": "2025-08",
+   "estimated": true
+  },
+  "LIE": {
+   "region": "Europe",
+   "termYears": 4,
+   "next": "2025-07",
+   "estimated": true
+  },
+  "LKA": {
+   "region": "Asia",
+   "termYears": 5,
+   "next": "2029-09",
+   "estimated": true
+  },
+  "LSO": {
+   "region": "Africa",
+   "termYears": 4,
+   "next": "2026-06",
+   "estimated": true
+  },
+  "LTU": {
+   "region": "Europe",
+   "termYears": 4,
+   "next": "2028-10",
+   "estimated": false
+  },
+  "LUX": {
+   "region": "Europe",
+   "termYears": 5,
+   "next": "2028-10",
+   "estimated": false
+  },
+  "LVA": {
+   "region": "Europe",
+   "termYears": 4,
+   "next": "2026-10",
+   "estimated": false
+  },
+  "MAR": {
+   "region": "Africa",
+   "termYears": 4,
+   "next": "2028-11",
+   "estimated": true
+  },
+  "MCO": {
+   "region": "Europe",
+   "termYears": 4,
+   "next": "2028-04",
+   "estimated": true
+  },
+  "MDA": {
+   "region": "Europe",
+   "termYears": 4,
+   "next": "2025-08",
+   "estimated": true
+  },
+  "MDG": {
+   "region": "Africa",
+   "termYears": 5,
+   "next": "2025-09",
+   "estimated": true
+  },
+  "MDV": {
+   "region": "Asia",
+   "termYears": 5,
+   "next": "2025-07",
+   "estimated": true
+  },
+  "MEX": {
+   "region": "North America",
+   "termYears": 6,
+   "next": "2030-06",
+   "estimated": false
+  },
+  "MHL": {
+   "region": "Oceania",
+   "termYears": 4,
+   "next": "2025-09",
+   "estimated": true
+  },
+  "MKD": {
+   "region": "Europe",
+   "termYears": 4,
+   "next": "2025-08",
+   "estimated": true
+  },
+  "MLI": {
+   "region": "Africa"
+  },
+  "MLT": {
+   "region": "Europe",
+   "termYears": 5,
+   "next": "2027-06",
+   "estimated": true
+  },
+  "MMR": {
+   "region": "Asia"
+  },
+  "MNE": {
+   "region": "Europe",
+   "termYears": 4,
+   "next": "2028-03",
+   "estimated": true
+  },
+  "MNG": {
+   "region": "Asia",
+   "termYears": 4,
+   "next": "2028-06",
+   "estimated": false
+  },
+  "MOZ": {
+   "region": "Africa",
+   "termYears": 5,
+   "next": "2028-11",
+   "estimated": true
+  },
+  "MRT": {
+   "region": "Africa",
+   "termYears": 5,
+   "next": "2029-04",
+   "estimated": true
+  },
+  "MUS": {
+   "region": "Africa",
+   "termYears": 4,
+   "next": "2026-04",
+   "estimated": true
+  },
+  "MWI": {
+   "region": "Africa",
+   "termYears": 5,
+   "next": "2028-08",
+   "estimated": true
+  },
+  "MYS": {
+   "region": "Asia",
+   "termYears": 5,
+   "next": "2027-12",
+   "estimated": true
+  },
+  "NAM": {
+   "region": "Africa",
+   "termYears": 5,
+   "next": "2029-03",
+   "estimated": true
+  },
+  "NER": {
+   "region": "Africa"
+  },
+  "NGA": {
+   "region": "Africa",
+   "termYears": 4,
+   "next": "2027-02",
+   "estimated": false
+  },
+  "NIC": {
+   "region": "North America",
+   "termYears": 5,
+   "next": "2027-08",
+   "estimated": true
+  },
+  "NLD": {
+   "region": "Europe",
+   "termYears": 4,
+   "next": "2028-03",
+   "estimated": true
+  },
+  "NOR": {
+   "region": "Europe",
+   "termYears": 4,
+   "next": "2025-09",
+   "estimated": false
+  },
+  "NPL": {
+   "region": "Asia",
+   "termYears": 4,
+   "next": "2027-01",
+   "estimated": true
+  },
+  "NRU": {
+   "region": "Oceania",
+   "termYears": 4,
+   "next": "2026-11",
+   "estimated": true
+  },
+  "NZL": {
+   "region": "Oceania",
+   "termYears": 3,
+   "next": "2026-11",
+   "estimated": true,
+   "parties": [
+    "National Party",
+    "Labour Party"
+   ]
+  },
+  "OMN": {
+   "region": "Asia"
+  },
+  "PAK": {
+   "region": "Asia",
+   "termYears": 5,
+   "next": "2029-02",
+   "estimated": true
+  },
+  "PAN": {
+   "region": "North America",
+   "termYears": 5,
+   "next": "2027-11",
+   "estimated": true
+  },
+  "PER": {
+   "region": "South America",
+   "termYears": 5,
+   "next": "2026-04",
+   "estimated": false
+  },
+  "PHL": {
+   "region": "Asia",
+   "termYears": 6,
+   "next": "2028-05",
+   "estimated": false
+  },
+  "PLW": {
+   "region": "Oceania",
+   "termYears": 5,
+   "next": "2029-02",
+   "estimated": true
+  },
+  "PNG": {
+   "region": "Oceania",
+   "termYears": 4,
+   "next": "2028-08",
+   "estimated": true
+  },
+  "POL": {
+   "region": "Europe",
+   "termYears": 4,
+   "next": "2027-10",
+   "estimated": true
+  },
+  "PRK": {
+   "region": "Asia"
+  },
+  "PRT": {
+   "region": "Europe",
+   "termYears": 4,
+   "next": "2028-01",
+   "estimated": true
+  },
+  "PRY": {
+   "region": "South America",
+   "termYears": 5,
+   "next": "2028-04",
+   "estimated": false
+  },
+  "PSE": {
+   "region": "Asia",
+   "termYears": 5,
+   "next": "2029-12",
+   "estimated": true
+  },
+  "QAT": {
+   "region": "Asia"
+  },
+  "ROU": {
+   "region": "Europe",
+   "termYears": 5,
+   "next": "2025-05",
+   "estimated": true
+  },
+  "RUS": {
+   "region": "Europe",
+   "termYears": 6,
+   "next": "2030-03",
+   "estimated": false
+  },
+  "RWA": {
+   "region": "Africa",
+   "termYears": 5,
+   "next": "2027-03",
+   "estimated": true
+  },
+  "SAU": {
+   "region": "Asia"
+  },
+  "SDN": {
+   "region": "Africa"
+  },
+  "SEN": {
+   "region": "Africa",
+   "termYears": 5,
+   "next": "2026-02",
+   "estimated": true
+  },
+  "SGP": {
+   "region": "Asia",
+   "termYears": 5,
+   "next": "2025-11",
+   "estimated": true
+  },
+  "SLB": {
+   "region": "Oceania",
+   "termYears": 4,
+   "next": "2028-12",
+   "estimated": true
+  },
+  "SLE": {
+   "region": "Africa",
+   "termYears": 5,
+   "next": "2028-11",
+   "estimated": true
+  },
+  "SLV": {
+   "region": "North America",
+   "termYears": 5,
+   "next": "2026-01",
+   "estimated": true
+  },
+  "SMR": {
+   "region": "Europe",
+   "termYears": 4,
+   "next": "2026-01",
+   "estimated": true
+  },
+  "SOL": {
+   "region": "Africa",
+   "termYears": 5,
+   "next": "2025-04",
+   "estimated": true
+  },
+  "SOM": {
+   "region": "Africa",
+   "termYears": 4,
+   "next": "2026-02",
+   "estimated": true
+  },
+  "SRB": {
+   "region": "Europe",
+   "termYears": 4,
+   "next": "2027-11",
+   "estimated": true
+  },
+  "SSD": {
+   "region": "Africa",
+   "termYears": 5,
+   "next": "2026-07",
+   "estimated": true
+  },
+  "STP": {
+   "region": "Africa",
+   "termYears": 5,
+   "next": "2026-01",
+   "estimated": true
+  },
+  "SUR": {
+   "region": "South America",
+   "termYears": 4,
+   "next": "2027-12",
+   "estimated": true
+  },
+  "SVK": {
+   "region": "Europe",
+   "termYears": 4,
+   "next": "2027-09",
+   "estimated": true
+  },
+  "SVN": {
+   "region": "Europe",
+   "termYears": 4,
+   "next": "2026-04",
+   "estimated": true
+  },
+  "SWE": {
+   "region": "Europe",
+   "termYears": 4,
+   "next": "2026-09",
+   "estimated": false
+  },
+  "SWZ": {
+   "region": "Africa"
+  },
+  "SYC": {
+   "region": "Africa",
+   "termYears": 5,
+   "next": "2025-06",
+   "estimated": true
+  },
+  "SYR": {
+   "region": "Asia"
+  },
+  "TCD": {
+   "region": "Africa",
+   "termYears": 5,
+   "next": "2028-07",
+   "estimated": true
+  },
+  "TGO": {
+   "region": "Africa",
+   "termYears": 5,
+   "next": "2028-03",
+   "estimated": true
+  },
+  "THA": {
+   "region": "Asia",
+   "termYears": 4,
+   "next": "2027-05",
+   "estimated": true
+  },
+  "TJK": {
+   "region": "Asia",
+   "termYears": 5,
+   "next": "2025-11",
+   "estimated": true
+  },
+  "TKM": {
+   "region": "Asia",
+   "termYears": 5,
+   "next": "2025-11",
+   "estimated": true
+  },
+  "TLS": {
+   "region": "Asia",
+   "termYears": 5,
+   "next": "2028-11",
+   "estimated": true
+  },
+  "TON": {
+   "region": "Oceania",
+   "termYears": 4,
+   "next": "2026-09",
+   "estimated": true
+  },
+  "TTO": {
+   "region": "North America",
+   "termYears": 4,
+   "next": "2026-05",
+   "estimated": true
+  },
+  "TUN": {
+   "region": "Africa",
+   "termYears": 5,
+   "next": "2027-06",
+   "estimated": true
+  },
+  "TUR": {
+   "region": "Asia",
+   "termYears": 5,
+   "next": "2028-05",
+   "estimated": false
+  },
+  "TUV": {
+   "region": "Oceania",
+   "termYears": 4,
+   "next": "2028-12",
+   "estimated": true
+  },
+  "TWN": {
+   "region": "Asia",
+   "termYears": 4,
+   "next": "2028-01",
+   "estimated": false,
+   "parties": [
+    "Democratic Progressive Party",
+    "Kuomintang (KMT)"
+   ]
+  },
+  "TZA": {
+   "region": "Africa",
+   "termYears": 5,
+   "next": "2028-08",
+   "estimated": true
+  },
+  "UGA": {
+   "region": "Africa",
+   "termYears": 5,
+   "next": "2027-07",
+   "estimated": true
+  },
+  "UKR": {
+   "region": "Europe",
+   "termYears": 5,
+   "next": "2029-01",
+   "estimated": true
+  },
+  "URY": {
+   "region": "South America",
+   "termYears": 5,
+   "next": "2029-10",
+   "estimated": false
+  },
+  "USA": {
+   "region": "North America",
+   "termYears": 4,
+   "next": "2028-11",
+   "estimated": false,
+   "parties": [
+    "Democratic Party",
+    "Republican Party"
+   ]
+  },
+  "UZB": {
+   "region": "Asia",
+   "termYears": 5,
+   "next": "2029-05",
+   "estimated": true
+  },
+  "VAT": {
+   "region": "Europe"
+  },
+  "VCT": {
+   "region": "North America",
+   "termYears": 4,
+   "next": "2028-09",
+   "estimated": true
+  },
+  "VEN": {
+   "region": "South America",
+   "termYears": 5,
+   "next": "2029-05",
+   "estimated": true
+  },
+  "VNM": {
+   "region": "Asia"
+  },
+  "VUT": {
+   "region": "Oceania",
+   "termYears": 4,
+   "next": "2028-10",
+   "estimated": true
+  },
+  "WSM": {
+   "region": "Oceania",
+   "termYears": 4,
+   "next": "2027-07",
+   "estimated": true
+  },
+  "YEM": {
+   "region": "Asia"
+  },
+  "ZAF": {
+   "region": "Africa",
+   "termYears": 5,
+   "next": "2029-05",
+   "estimated": true,
+   "parties": [
+    "African National Congress",
+    "Democratic Alliance"
+   ]
+  },
+  "ZMB": {
+   "region": "Africa",
+   "termYears": 5,
+   "next": "2025-02",
+   "estimated": true
+  },
+  "ZWE": {
+   "region": "Africa",
+   "termYears": 5,
+   "next": "2027-10",
+   "estimated": true
+  }
+ }
+}

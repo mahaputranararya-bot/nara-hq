@@ -1,6 +1,50 @@
 # Daulat (formerly Project Sovereign) — Status
 
-Owner: Games CEO · Own project (not schoolwork) · Last updated: 3 Dec 2026
+Owner: Games CEO · Own project (not schoolwork) · Last updated: 5 Dec 2026
+
+## 🔧 Stage 3 in progress (5 Dec 2026)
+**Step 1 done: the politics ENGINE** (simulation + tests, no screens yet). Design: design.md §3.16.
+- Elections for all 172 democracies (AI countries too): `game/data/elections.json` (39 real dates as known
+  on 1 Jan 2025, the rest estimated by government type; built by `game/scripts/build-elections.py`).
+  Incumbent win chance `1/(1+e^(−(A−48)/6))`. Losing = new leader ("New Prime Minister of Australia",
+  party from the two main parties where known), one law shifted, honeymoon towards 55.
+- Non-democracies: no elections; new events "Unrest spreads" (stability < 30) and "Government in crisis"
+  (< 15, may bring a new leader) in `game/data/events/politics.json`.
+- 12 laws, 3–4 levels each (`game/data/laws.json`), start levels estimated by government type / income /
+  a short country list. Change = order `set_law`: costs stability/approval at once, phases in over months,
+  then locked (cooldown).
+- Events engine: loads all 60 events, monthly triggers with MTTH, cooldowns, max 4/year player, 2/year AI;
+  player gets a pending event (answer = order `choose_event_option`, auto-choice after 30 days); AI picks
+  by weight. Historical events off by default (setting `historicalEvents`).
+- Balance: oil-state stability cushion (economy-rules.json `stability.rentierCushion`): Qatar now 74 → ~64
+  over 10 years (was 57); Libya 17 → ~10 (was 3).
+- Checks: `npx tsc --noEmit`, **96 tests pass** (new tests/politics.test.ts: 13), `npm run build` OK.
+  10 years, 200 countries, seed 1: ~380 elections, ~165 leader changes, ~220 events a year in total, no NaN.
+  Dev report: `npx tsx scripts/politics-report.ts <seed>`.
+- The old economy 10-year tests now run with politics **off** (pure economy baseline); the new test
+  runs it on.
+- **Next:** Stage 3 step 2 = screens (event popup with pause, laws panel, election news/results, leader
+  in the top bar), then the game-tester. Then war (Stage 4).
+
+### Decisions to review (made without Nara, 5 Dec 2026)
+1. At most **4 events a year** for the player, 2 for AI countries (events.md default).
+2. **Historical events off** by default (new-game setting).
+3. **Oil-state softening:** resource-rich countries offset up to half of their stability loss
+   (full at 25% of GDP in resource rents). Qatar −10 instead of −17 over 10 years.
+4. **Kiribati data check still pending** (IMF revenue/spending gap vs balance; debt climbs to ~144%).
+5. Election dates = the schedule **as known on 1 Jan 2025** (e.g. Canada Oct 2025, not the snap April
+   2025 vote; Netherlands 2028). 133 of 172 democracies have estimated dates/terms.
+6. War on own soil or civil war **postpones elections** by a year (Ukraine, Palestine).
+7. A losing **player** keeps playing; the new government's policy shift is only *promised* to the player
+   (AI countries apply it). Election losers in constitutional monarchies are replaced by a "Prime Minister".
+8. All **law start levels are estimates** (government type, income group, ~30 countries for conscription).
+   "Religion and state" has no good/bad level: changing it only costs stability and mood.
+9. In the 10-year politics test, democracies' approval floor is **30** (not 35) because random events and
+   elections add noise (Iraq ended at 33 in one seed); non-democracies use the normal rule.
+10. Province disasters/booms are capped at **1% of national GDP** (tiny one-province countries like Monaco
+   were breaking the growth limits).
+11. Two new events written by me (unrest, regime crisis): game-designer should review them.
+12. Unknown capital province: "capital" events use the province with the most city dwellers.
 
 ## ✅ Stage 2 done (3 Dec 2026): run a country
 You can now run any country: set 3 taxes and 38 budget lines, start projects in provinces, watch GDP,
@@ -114,7 +158,7 @@ deficits at half speed, bad news counts double.
 - Tests/build re-run 3 Dec 2026 after the engine was finished: all pass.
 
 ## Where we are
-**Stage 1 (world map) and Stage 2 (run a country) done.** Next: Stage 3 (events, then war).
+**Stage 1 (world map) and Stage 2 (run a country) done. Stage 3 (politics): engine done, screens next.**
 
 ## What works now (Stage 1)
 - Main menu → "Choose your nation" (search box + click on the map, sort by economy/population/A–Z)
@@ -195,8 +239,8 @@ Open now:
   AI countries), and the game pauses when one opens. OK, or more/fewer? (item 10 below)
 - **Historical events default:** real 2025 leader changes are off by default; if on, your own country
   gets a choice "Follow history" or "no change". OK? (item 11 below)
-- **Qatar / Libya stability:** after 10 years on autopilot Qatar's stability falls 74 → 57 (approval to
-  34; oil-exporter effect still partly there) and Libya's 17 → 3. Accept, or ask game-designer to tune?
+- **Qatar / Libya stability:** softened on 5 Dec 2026 (oil-state cushion): Qatar 74 → ~64, Libya 17 → ~10.
+  OK? (see "Decisions to review" item 3)
 - **Kiribati data:** IMF revenue 76.1% and spending 98.1% of GDP (22% gap) but IMF balance −14.1%; its
   debt climbs to ~144%. Ask data-researcher to check, or accept for now?
 

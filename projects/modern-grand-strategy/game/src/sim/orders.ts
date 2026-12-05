@@ -6,6 +6,11 @@ import { LINE_BY_ID, RULES, TAX_NAMES, type TaxId } from './defs';
 import { cancelProject, canStartProject, startProject } from './economy/projects';
 import type { GameState } from './state';
 import { clamp } from './util';
+import { canChangeLaw, changeLaw } from './politics/laws';
+import { chooseEventOption } from './politics/events';
+import { ensureStage3 } from './politics/stage3';
+import { dayToDate } from './calendar';
+import { LAW_BY_ID } from './politics/data';
 
 export type Order =
   | { kind: 'set_tax'; country: string; tax: TaxId; rate: number }
@@ -15,7 +20,11 @@ export type Order =
   | { kind: 'set_entitlement'; country: string; line: string; setting: number }
   | { kind: 'start_project'; country: string; type: string; province: number }
   | { kind: 'cancel_project'; country: string; projectId: number }
-  | { kind: 'set_autopilot'; country: string; on: boolean };
+  | { kind: 'set_autopilot'; country: string; on: boolean }
+  /** Stage 3: change a law to a level (index into laws.json levels). */
+  | { kind: 'set_law'; country: string; law: string; level: number }
+  /** Stage 3: the player's answer to a pending event. */
+  | { kind: 'choose_event_option'; country: string; uid: number; option: string };
 
 export function queueOrder(state: GameState, order: Order): void {
   state.orders.push(order);
@@ -76,6 +85,18 @@ export function applyOrder(state: GameState, o: Order): string | null {
     case 'set_autopilot':
       c.autopilot = o.on;
       return null;
+    case 'set_law': {
+      ensureStage3(state);
+      const d = dayToDate(state.day);
+      const mi = (d.year - 2025) * 12 + d.month - 1;
+      const why = canChangeLaw(state, o.country, o.law, o.level, mi);
+      if (why) return why;
+      changeLaw(state, o.country, c.pol!, o.law, o.level, mi);
+      pushEvent(state, { day: state.day, country: o.country, kind: 'law_changed', text: `Law changed: ${LAW_BY_ID[o.law].name} -> ${LAW_BY_ID[o.law].levels[o.level].name}` });
+      return null;
+    }
+    case 'choose_event_option':
+      return chooseEventOption(state, o.country, o.uid, o.option);
   }
 }
 

@@ -14,6 +14,8 @@ import type {
 } from './economy/types';
 import type { Order } from './orders';
 import { setupEconomy } from './economy/setup';
+import { setupStage3 } from './politics/stage3';
+import type { WorldPolitics } from './politics/types';
 
 export interface CountrySim {
   id: string;
@@ -58,11 +60,13 @@ export interface GameState {
   orders: Order[];
   /** Recent messages (newest last, capped). */
   events: SimEvent[];
+  /** Stage 3 politics (elections, laws, events). Missing in older saves: filled in on the next update. */
+  politics?: WorldPolitics;
 }
 
 /** The data needed to start a game. Only ids and owners are required; everything else is optional. */
 export interface ScenarioInput {
-  countries: { id: string; econ?: EconomyScenarioInput }[];
+  countries: { id: string; econ?: EconomyScenarioInput; leader?: { name: string | null; title: string | null; party: string | null } | null }[];
   provinces: { owner: string; controller?: string; econ?: ProvinceScenarioInput }[];
   wars?: WarScenarioInput[];
   world?: WorldScenarioInput;
@@ -92,5 +96,6 @@ export function createInitialState(input: ScenarioInput, seed: number, player: s
     events: [],
   };
   setupEconomy(state, input);
+  setupStage3(state, input);
   return state;
 }

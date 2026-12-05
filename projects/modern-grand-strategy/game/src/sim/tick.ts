@@ -10,6 +10,8 @@ import { projectsDaily } from './economy/projects';
 import { applyOrders } from './orders';
 import { nextU32 } from './rng';
 import type { GameState } from './state';
+import { stage3Daily, stage3Monthly } from './politics/stage3';
+import { monthIndex } from './economy/month';
 
 export interface TickResult {
   date: GameDate;
@@ -26,7 +28,11 @@ export function tick(state: GameState, hooks?: MonthHooks): TickResult {
   nextU32(state.rng);
   projectsDaily(state);
   const newMonth = date.day === 1;
-  if (newMonth) stepMonth(state, date.year, date.month, hooks);
+  if (newMonth) {
+    stepMonth(state, date.year, date.month, hooks);
+    stage3Monthly(state, date.year, monthIndex(date.year, date.month));
+  }
+  stage3Daily(state, date.year, date.month, date.day);
   return { date, newMonth, newYear: newMonth && date.month === 1 };
 }
 

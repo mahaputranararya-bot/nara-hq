@@ -29,7 +29,7 @@ export function projectPayment(p: ProjectSim): { build: number; upkeep: number }
 export function entitlementShare(state: GameState, econ: EconomyState, id: string): number {
   const l = econ.lines[id];
   if (id === 'en_fuel_subsidy') return econ.fuelBill * l.setting * (state.world.oil / state.world.oil0);
-  if (id === 'soc_pensions') return l.share0 * l.setting * (econ.old / econ.old0);
+  if (id === 'soc_pensions') return l.share0 * l.setting * (econ.old / econ.old0) * (1 + (econ.lawPensionPct ?? 0) / 100);
   if (id === 'soc_unemployment') return l.share0 * l.setting * (econ.unemployment.value / econ.unemployment.start);
   return l.share;
 }

@@ -74,6 +74,12 @@ function countryMonth(state: GameState, id: string, c: CountrySim, mi: number, h
 
   // Budget, deficit, debt (§3.3.3).
   computeBudget(state, id, econ);
+  // Stage 3: one-off event costs (negative = one-off income) are booked this month.
+  econ.spending.events = econ.eventCost ?? 0;
+  econ.spending.byMinistry.events = econ.spending.events;
+  econ.spending.total += econ.spending.events;
+  econ.eventCost = 0;
+  const lawFx = pol.lawFx;
   const Y = econ.gdp;
   econ.deficit = econ.spending.total - econ.revenue.total;
   econ.deficitPct = ((econ.deficit * 12) / Y) * 100;
@@ -93,10 +99,12 @@ function countryMonth(state: GameState, id: string, c: CountrySim, mi: number, h
     const rule = INDICATOR_BY_ID[k];
     s.x = effectiveSpending(econ, k);
     const spend = rule.c * smoothLn(s.x, s.x0);
-    s.target = clamp(s.start + spend + s.bonus, 0, 100);
+    const law = lawFx?.indicators[k] ?? 0;
+    s.target = clamp(s.start + spend + s.bonus + law, 0, 100);
     s.terms = [{ key: 'start', label: 'Start', value: s.start }];
     pushTerm(s.terms, 'spending', 'Spending vs start', spend);
     pushTerm(s.terms, 'projects', 'Projects', s.bonus);
+    pushTerm(s.terms, 'laws', 'Laws in force', law);
     if (k !== 'infrastructure') s.value = clamp(s.value + (s.target - s.value) / rule.delayMonths, 0, 100);
   }
   econ.intelX = effectiveSpending(econ, 'intel');
@@ -127,7 +135,8 @@ function countryMonth(state: GameState, id: string, c: CountrySim, mi: number, h
   gr.services = clamp(services, -RULES.indicatorRules.servicesGrowthCap, RULES.indicatorRules.servicesGrowthCap);
   gr.stability = clamp(G.stabilityCoef * (pol.stability - pol.stability0), G.stabilityMin, G.stabilityMax);
   gr.war = warGrowth(econ);
-  gr.g = clamp(gr.trend + gr.cycle + gr.demand + gr.corp + gr.services + gr.stability + gr.war, G.clampMin, G.clampMax);
+  gr.laws = lawFx?.growth ?? 0;
+  gr.g = clamp(gr.trend + gr.cycle + gr.demand + gr.corp + gr.services + gr.stability + gr.war + gr.laws, G.clampMin, G.clampMax);
   econ.deficitHistory.push(econ.deficitPct);
   if (econ.deficitHistory.length > 12) econ.deficitHistory.shift();
 
@@ -144,6 +153,7 @@ function countryMonth(state: GameState, id: string, c: CountrySim, mi: number, h
   pushTerm(terms, 'services', 'Public services', gr.services);
   pushTerm(terms, 'stability', 'Stability', gr.stability);
   pushTerm(terms, 'war', 'Active war', gr.war);
+  pushTerm(terms, 'laws', 'Laws in force', gr.laws);
   pushTerm(terms, 'provinces', 'Provinces and projects', actual - gr.g);
   gr.terms = terms;
 
@@ -152,7 +162,7 @@ function countryMonth(state: GameState, id: string, c: CountrySim, mi: number, h
   const inf = econ.inflation;
   inf.anchor += I.anchorMove * (inf.goal - inf.anchor);
   const gap = gr.g - gr.trend - gr.war;
-  const target = inf.anchor + I.gapCoef * gap + I.deficitCoef * (econ.deficitPct - econ.deficitPct0);
+  const target = inf.anchor + I.gapCoef * gap + I.deficitCoef * (econ.deficitPct - econ.deficitPct0) + (lawFx?.inflation ?? 0);
   inf.core += (target - inf.core) / I.coreMoveMonths;
   const vat = econ.taxes.vat;
   const vatShock = (E.taxes.vat.inflationShockPerPt ?? 0.6) * (vat.rate - vat.rateAtLastUpdate);
@@ -162,18 +172,20 @@ function countryMonth(state: GameState, id: string, c: CountrySim, mi: number, h
   econ.pumpIndex = q;
   inf.shockVat = I.shockDecay * inf.shockVat + vatShock;
   inf.shockFuel = I.shockDecay * inf.shockFuel + fuelShock;
-  inf.shock = inf.shockVat + inf.shockFuel;
+  inf.shockEvent = I.shockDecay * (inf.shockEvent ?? 0);
+  inf.shock = inf.shockVat + inf.shockFuel + inf.shockEvent;
   inf.value = clamp(inf.core + inf.shock, I.min, I.max);
   inf.terms = [];
   pushTerm(inf.terms, 'core', 'Core inflation', inf.core);
   pushTerm(inf.terms, 'vat', `${TAX_NAMES.vat} changes`, inf.shockVat);
   pushTerm(inf.terms, 'fuel', 'Fuel price changes', inf.shockFuel);
+  pushTerm(inf.terms, 'events', 'Events', inf.shockEvent);
 
   // Unemployment (§3.3.6).
   const U = E.unemployment;
   const un = econ.unemployment;
   const voc = -U.vocationalLogCoef * smoothLn(econ.vocX, econ.vocX0);
-  un.natural += (un.start + voc + econ.zonesUnemployment - un.natural) / U.naturalMoveMonths;
+  un.natural += (un.start + voc + econ.zonesUnemployment + (lawFx?.unemployment ?? 0) - un.natural) / U.naturalMoveMonths;
   const uTarget = un.natural - U.gapCoef * gap;
   un.value = clamp(un.value + (uTarget - un.value) / U.moveMonths, U.min, U.max);
   un.terms = [];

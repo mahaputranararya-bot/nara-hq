@@ -214,7 +214,13 @@
       "intelLog": 5
     },
     "warnUnrest": 30,
-    "warnCrisis": 15
+    "warnCrisis": 15,
+    "rentierCushion": {
+      "minRentsPct": 5,
+      "fullRentsPct": 25,
+      "maxShare": 0.5,
+      "note": "Stage 3 balance (design §3.16): oil/gas states use resource income to cushion unrest. Up to half of the stability LOSS from support, approval, public order, readiness and intelligence is offset (linear from 5% to 25% of GDP in resource rents). Qatar 74 -> ~64 after 10 autopilot years (was ~55)."
+    }
   },
   "indicators": [
     {

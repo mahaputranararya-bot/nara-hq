@@ -65,7 +65,11 @@ export function countryEconomyInput(c: CountryData): EconomyScenarioInput {
 
 export function buildScenario(src: ScenarioSource): ScenarioInput {
   return {
-    countries: src.countries.map((c) => ({ id: c.id, econ: countryEconomyInput(c) })),
+    countries: src.countries.map((c) => ({
+      id: c.id,
+      econ: countryEconomyInput(c),
+      leader: c.leader ? { name: c.leader.name ?? null, title: c.leader.title ?? null, party: c.leader.party ?? null } : null,
+    })),
     provinces: src.provinces.map((p) => ({
       owner: p.owner,
       controller: p.controller ?? p.owner,

@@ -4,6 +4,7 @@
 import type { GroupId, IncomeGroup, IndicatorId, TaxId } from '../defs';
 import type { WarKind } from '../input';
 import type { Term } from '../util';
+import type { PoliticsExtra } from '../politics/types';
 
 export interface TaxState {
   /** Headline rate now, %. */
@@ -55,6 +56,8 @@ export interface SpendingBreakdown {
   /** Projects beyond budget (borrowed), Σ over lines. */
   beyond: number;
   interest: number;
+  /** One-off event costs this month (negative = one-off income), Stage 3. */
+  events?: number;
   total: number;
   byMinistry: Record<string, number>;
 }
@@ -74,6 +77,8 @@ export interface GrowthState {
   services: number;
   stability: number;
   war: number;
+  /** Laws in force vs the starting levels (Stage 3). */
+  laws?: number;
   /** National growth before provinces and projects (annual %). */
   g: number;
   /** Real result from the province sum, annual %. */
@@ -91,6 +96,8 @@ export interface InflationState {
   /** Parts of the shock still in the system (for the tooltip). */
   shockVat: number;
   shockFuel: number;
+  /** Price shocks from events (Stage 3). */
+  shockEvent?: number;
   anchor: number;
   goal: number;
   terms: Term[];
@@ -189,6 +196,10 @@ export interface EconomyState {
   zonesUnemployment: number;
 
   wars: { id: string; kind: WarKind }[];
+  /** Event costs waiting to be booked at the next monthly update, US$ (Stage 3). */
+  eventCost?: number;
+  /** Retirement-age law: pension cost change, % (Stage 3). */
+  lawPensionPct?: number;
   /** Year-start deficit target used by the autopilot (for the tooltip). */
   autopilotTarget: number;
 }
@@ -205,7 +216,7 @@ export interface GroupState {
   terms: Term[];
 }
 
-export interface PoliticsState {
+export interface PoliticsState extends PoliticsExtra {
   /** true = approval is the main score; false = stability (non-democracy, §3.4.4). */
   democracy: boolean;
   groups: Record<GroupId, GroupState>;
@@ -295,7 +306,7 @@ export interface ProjectSim {
 export interface SimEvent {
   day: number;
   country: string;
-  kind: 'order_rejected' | 'project_started' | 'project_opened' | 'project_cancelled' | 'capital_moved' | 'autopilot';
+  kind: 'order_rejected' | 'project_started' | 'project_opened' | 'project_cancelled' | 'capital_moved' | 'autopilot' | 'election' | 'leader_change' | 'event' | 'event_pending' | 'law_changed';
   text: string;
   projectId?: number;
 }

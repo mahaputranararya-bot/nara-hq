@@ -90,4 +90,8 @@ export interface WorldScenarioInput {
 export interface ScenarioOptions {
   /** Starting progress of projects that begin under construction (Nusantara). Default from the rules file. */
   nusantaraProgress?: number;
+  /** Stage 3 elections, laws and events (default on). */
+  politics?: boolean;
+  /** Real 2025 leader changes as events (default off). */
+  historicalEvents?: boolean;
 }

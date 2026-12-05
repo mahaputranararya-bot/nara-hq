@@ -395,7 +395,7 @@ The monthly report (§3.13) uses the same terms to say **why** something changed
 - **Events**: JSON files with trigger, mean time to happen, text and 2–3 options with effects.
   Disasters, scandals, protests, crises. Real-world events after 1 Jan 2025 can be optional
   "historical" events (e.g. scheduled leader changes), off by default. Full rules: **`events.md`**;
-  data: `game/data/events/*.json` (58 events).
+  data: `game/data/events/*.json` (58 events). **Built: see §3.16.**
 
 #### 3.4.7 Balance fix: autopilot approval (Dec 2026)
 
@@ -987,6 +987,46 @@ year** extra (VAT +$4.4 bn, fuel +$3.3 bn at $78 oil) to spend on things people 
 or schools. When the toll road opens (Feb 2028) West Java (infrastructure ~4.4, estimated with the §3.10.1 rule)
 gains `1.465 × 0.60 × (1.3 − 0.44)` =
 **$0.76 bn a year** of GDP (+0.42%), arriving over 24 months, and +1 infrastructure level.
+
+### 3.16 Politics engine (Stage 3, step 1: engine only, Dec 2026)
+
+Code: `game/src/sim/politics/` (stage3.ts runs it; elections.ts, laws.ts, events.ts, conditions.ts, mods.ts).
+Data: `game/data/elections.json`, `laws.json`, `events/*.json` (60 events: the 58 of events.md + 2 in
+`events/politics.json`). Game setting `options.politics` (on by default; the economy baseline test turns
+it off) and `options.historicalEvents` (off by default). Order each month: economy and approval (§3.3–3.4),
+then per country: fading terms age, laws phase in, election if due, events.
+
+- **Fading terms.** Events, law changes and the election honeymoon add a labelled term to a group's
+  approval target (or the stability target) that fades in a straight line to 0. They show in the "why" lists.
+- **Elections** (democracies only). Date and term from `elections.json`: real schedules as known on
+  1 Jan 2025 (snap elections called later are not included); otherwise 5 years (presidential,
+  semi-presidential) or 4 (parliamentary, monarchy, directorial) with a spread-out first date, marked
+  `estimated`. Incumbent wins with `1 / (1 + e^(−(A − 48)/6))` (seeded random). A war on the country's own
+  soil or a civil war postpones the vote by 12 months. A loss: new leader "New <title> of <country>"
+  (monarch titles become Prime Minister), party = the other main party where `parties` is known, else
+  "Opposition"; a stated policy shift (one law one level, chosen among the 3 most popular moves; applied
+  for computer-run countries, only promised to the player); honeymoon: group approvals move 70% of the
+  way to 55 and a fading lift (≤ 10, 12 months) holds the target there. AI countries vote too.
+- **Non-democracies:** no elections. Stability below 30 can fire "Unrest spreads"; below 15 "Government
+  in crisis" (one option is a new leader).
+- **Laws** (12, 3–4 levels each, `laws.json`). Each level has effects (group mood, stability, growth,
+  indicator targets, natural unemployment, inflation target, pension cost) measured against the
+  country's **start level**, so every country starts neutral. Start levels are estimates: a short
+  country list, then rules by government type / income group, then a default. Changing a law is the
+  order `set_law`: a one-off stability cost, groups that lose feel the loss twice at first (fading over
+  12 months), the effects phase in over 3–36 months, then the law is locked for 12–60 months.
+  Religion and state has no level effects at all: changing it only unsettles society (neutral).
+- **Events** (events.md): monthly trigger check, `p = 1 − 0.5^(1/MTTH)`, shortest MTTH first, one per
+  country per month, cooldowns, no repeat of a category within 3 months, at most 4 a year for the player
+  and 2 for AI countries. The player gets a pending event (answer = order `choose_event_option`; after
+  30 days the highest AI weight is taken); AI countries pick by AI weight. A province hit or boom is
+  capped at 1% of national GDP. Historical events fire on their date when the setting is on.
+- **Oil-state cushion** (`economy-rules.json` `stability.rentierCushion`): countries with resource rents
+  above 5% of GDP offset part of their stability loss (linear up to half at 25%). Qatar after 10
+  autopilot years: 74 → ~64 (was 57).
+- **Tests** (`tests/politics.test.ts`): schedule, low approval loses more, determinism, law effects and
+  cooldown, event limits/effects/pending choice, historical on/off, schema of every data file, and a
+  10-year all-country run (seed 1: ~380 elections, ~165 leader changes, ~220 events a year in total).
 
 ---
 

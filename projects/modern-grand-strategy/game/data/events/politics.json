@@ -1,0 +1,40 @@
+{
+ "about": "Daulat Stage 3 political crises (Games CEO, Dec 2026; to be reviewed by game-designer). Non-democracies have no elections in this game's model; very low stability can bring unrest and a regime crisis instead (design §3.4.4, §3.16). newLeader = a generic new leader of the same title.",
+ "events": [
+  {
+   "id": "gen_unrest",
+   "title": "Unrest spreads",
+   "category": "politics",
+   "text": "Protests have spread from the capital to other cities. Shops are closed and roads are blocked. People say they no longer trust the government to fix things.",
+   "trigger": { "democracy": false, "stability": { "below": 30 } },
+   "mtthMonths": 12,
+   "mtthModifiers": [ { "if": { "stability": { "below": 20 } }, "factor": 0.5 } ],
+   "cooldownMonths": 24,
+   "options": [
+    { "id": "a", "text": "Offer reforms and talks", "aiWeight": 40, "fadeMonths": 12,
+      "effects": { "mood": { "workers": 3, "youth": 3, "military": -2 }, "stability": 2, "costPctGdp": 0.1 } },
+    { "id": "b", "text": "Send in the security forces", "aiWeight": 45, "fadeMonths": 12,
+      "effects": { "mood": { "workers": -3, "youth": -5, "military": 2 }, "stability": 1, "indicators": { "public_order": 3 } } },
+    { "id": "c", "text": "Replace the cabinet", "aiWeight": 15, "fadeMonths": 9,
+      "effects": { "mood": { "workers": 1, "business": 1 }, "stability": 1 } }
+   ]
+  },
+  {
+   "id": "gen_regime_crisis",
+   "title": "Government in crisis",
+   "category": "politics",
+   "text": "Senior officials and commanders are openly split, and the leader's hold on power is in doubt. A handover is being discussed behind closed doors.",
+   "trigger": { "democracy": false, "stability": { "below": 15 } },
+   "mtthMonths": 12,
+   "cooldownMonths": 36,
+   "options": [
+    { "id": "a", "text": "Step aside for a new leader", "aiWeight": 40, "fadeMonths": 12,
+      "effects": { "newLeader": true, "mood": { "workers": 3, "business": 3, "farmers": 3, "youth": 3, "retirees": 3, "military": 3 }, "stability": 6 } },
+    { "id": "b", "text": "Buy loyalty with pay and favours", "aiWeight": 40, "fadeMonths": 12,
+      "effects": { "costPctGdp": 0.5, "mood": { "military": 5, "business": 3 }, "stability": 3 } },
+    { "id": "c", "text": "Hold on and crack down", "aiWeight": 20, "fadeMonths": 12,
+      "effects": { "mood": { "youth": -6, "workers": -4 }, "stability": -2, "indicators": { "public_order": 4 } } }
+   ]
+  }
+ ]
+}

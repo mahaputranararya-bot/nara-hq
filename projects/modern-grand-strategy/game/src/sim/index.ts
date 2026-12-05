@@ -13,3 +13,7 @@ export { canStartProject, projectCost, nationalCapacity } from './economy/projec
 export { taxRevenueYear } from './economy/budget';
 export type { MonthHooks } from './economy/month';
 export type { Term } from './util';
+export type * from './politics/types';
+export { LAWS, LAW_BY_ID, EVENTS, EVENT_BY_ID, ELECTIONS } from './politics/data';
+export { canChangeLaw, lawEffects } from './politics/laws';
+export { incumbentWinChance } from './politics/elections';
