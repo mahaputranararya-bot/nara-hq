@@ -26,8 +26,26 @@ Code: `game/src/sim/military/` (types, rules, map, combat, war, setup, ai, order
   nuclear capital, AI peace below −40, starting fronts, 10-year all-countries run, determinism), build
   OK (dist 4.0 MB). Old economy/politics tests unchanged (they run without the war map).
   Dev report: `npx tsx scripts/war-report.ts <seed> <years>`.
-- **Next: step 2 = war screens** (divisions on the map, move/attack, recruit panel, declare/peace
-  dialogs, war score, offers), then the game-tester. Not yet checked in the browser (smoke scripts).
+**Step 2 done (5 Dec 2026): the war SCREENS.** Every action is an order in the queue.
+- **Units on the map:** one PixiJS chip per country per province (count + country colour; your chips
+  have a gold edge). Your chips and those of countries at war show at every zoom, the rest from zoom 3.
+  Click a chip (Shift = add) or Shift + drag a box to select; right-click a province to move (the path
+  is drawn); red battle markers on provinces in combat. Esc clears the selection.
+- **Military panel (M):** manpower, divisions, readiness and funding, defence-budget link, recruit
+  (type, place, cost, months), units in training, division list (strength, organisation, equipment).
+- **War panel (W):** wars with war score bar, provinces held each way, battles won/lost, casualties;
+  allies; offers to you (accept/decline); Justify war (target + reason, 90-day progress bar); Declare
+  war with the approval/stability/relations cost and the allies who will join. **Propose peace** dialog:
+  white peace / take occupied / reparations, each with "Likely accepted/refused" (same rule as the AI).
+- **Military map mode** (controllers, occupied stripes, fronts in red, others dimmed); the political map
+  now shows live occupation stripes. Province panel: units there, terrain (estimated), your supply,
+  resistance/forts. Battle-result toasts, peace toasts, refused-order toasts, war news in the news line.
+- Save/load: the military state is part of the saved game (checked: identical after Continue).
+- Checks: tsc, 121 tests, build OK. New `scripts/smoke-stage4.cjs` (Ukraine 6 months: chip click
+  select, right-click move, recruit, War panel shows Russia; Indonesia: justify Timor-Leste, declare,
+  occupy Bobonaro, peace "take occupied" accepted as predicted; Save + Continue). Screenshots
+  `21-military-map.png`, `22-war-panel.png`, `23-peace.png`. SMOKE_RESULTS
+- **Next:** game-tester playtest of the war screens; then step 3 (balance with game-designer).
 
 ### Decisions to review (Stage 4, made without Nara, 5 Dec 2026)
 1. **Donetsk is contested** (Ukraine holds it, 6 Russian divisions fight inside); Luhansk, Crimea and
@@ -54,6 +72,17 @@ Code: `game/src/sim/military/` (types, rules, map, combat, war, setup, ai, order
 14. Occupier tax: 10% of an estimated 15%-of-GDP tax take, times (1 − resistance).
 15. The new 10-year war test checks sums, NaN, approval range and growth −5…+9 for countries not at
     war; the three old economy 10-year runs stay without the war map (pure economy baseline).
+16. (step 2) **W now opens the War panel**, so W no longer pans the map up in the game (arrow keys and
+    A/S/D still pan; W still pans on the country picker).
+17. **Box select is Shift + drag** (plain drag still pans the map). Esc clears the selection first.
+18. Unit chips group all divisions of one country in a province (no single-division counters);
+    other countries' chips appear from zoom level 3 (about one country fills the screen).
+19. Country borders on the map are not redrawn when a peace deal moves a province (the colour and
+    the owner change; the thick border line stays where it was). Fix later if it looks wrong.
+20. The peace dialog's "Likely accepted/refused" uses exactly the AI's rule, so it is always right
+    unless the war changes before the next day. The answer arrives the next game day as a toast.
+21. A small battle log was added to the engine state (`military.log`, last 60 battles) only for the
+    toasts and news; the simulation does not read it.
 
 ## ✅ Stage 3 done (5 Dec 2026): politics
 Elections (172 democracies), 12 laws, 60 events with popups, Politics (G) and Laws (L) panels, election

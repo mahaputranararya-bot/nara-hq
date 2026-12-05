@@ -46,6 +46,7 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
       ['.badges', '.info-panel'],
       ['.rail', '.side-panel'],
       ['.rail', '.modes'],
+      ['.rail', '.map-controls'],
     ];
     for (const [a, b] of pairs) {
       const r = await page.evaluate(([a, b]) => {
@@ -86,6 +87,18 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
     }
     if (!(await game(() => window.__daulat.clock.paused))) await page.keyboard.press('Space');
     await sleep(150);
+    await clearModal();
+  };
+  // An event popup (it pauses the game) would cover the map: answer it first.
+  const clearModal = async () => {
+    for (let k = 0; k < 5; k++) {
+      if (await game(() => document.querySelector('.modal-wrap').classList.contains('hidden'))) return;
+      const opt = await page.$('.modal-wrap [data-option]');
+      if (opt) await opt.click();
+      else if (await page.$('[data-close-election]')) await page.click('[data-close-election]');
+      await sleep(150);
+    }
+    if (await game(() => window.__daulat.clock.paused) === false) await page.keyboard.press('Space');
   };
   const frameTime = (pan) =>
     page.evaluate((pan) => new Promise((res) => {
@@ -112,8 +125,9 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
     await page.click('[data-start]');
     await page.waitForSelector('.topbar');
     await sleep(600);
+    // Monthly report: badge only (the setting is remembered between games, so set it, not toggle it).
     await page.click('[data-menu]');
-    await page.click('.game-menu [data-autopause]');
+    if (await page.isChecked('.game-menu [data-autopause]')) await page.click('.game-menu [data-autopause]');
     await page.click('[data-resume]');
     await page.evaluate(() => document.activeElement.blur());
     await settle();
@@ -244,6 +258,7 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
   await settle();
   await sleep(200);
   const [sx, sy] = await provScreen(tls);
+  await clearModal();
   await page.mouse.click(sx, sy, { button: 'right' });
   await sleep(200);
   const moves = await game((tls) => window.__daulat.game.orders.filter((o) => o.kind === 'move_division').length + window.__daulat.game.military.divisions.filter((d) => d.country === 'IDN' && d.path.includes(tls)).length, tls);

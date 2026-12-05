@@ -2585,3 +2585,16 @@ kbd {
   background: #b8322a !important;
   border-radius: 50%;
 }
+/* Eight rail buttons: compact on short screens so they stay clear of the zoom buttons. */
+@media (max-height: 760px) {
+  .rail {
+    gap: 4px;
+  }
+  .rail-btn {
+    padding: 4px 4px 4px;
+    gap: 2px;
+  }
+  .rail-ico {
+    height: 14px;
+  }
+}
