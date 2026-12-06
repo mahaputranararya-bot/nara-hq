@@ -7,7 +7,7 @@ import { queueOrder, type GameState, type Order } from '../sim';
 import { activeWars, computeSupply, findPath, friendSet } from '../sim/military/map';
 import { MIL, UNIT_TYPES, UNITS } from '../sim/military/rules';
 import { manpowerCap } from '../sim/military/setup';
-import { aiAccepts, atWarWith, militaryAllies, relation, scoreFor } from '../sim/military/war';
+import { aiAccepts, atWarWith, holderSide, militaryAllies, relation, scoreFor } from '../sim/military/war';
 import type { Division, PeaceDeal, UnitType, WarMil, WarReason } from '../sim/military/types';
 import type { UnitChip } from '../map/MapView';
 import { escapeHtml, formatPopulation } from './format';
@@ -30,6 +30,7 @@ export const DEALS: { id: PeaceDeal; name: string }[] = [
   { id: 'white_peace', name: 'White peace' },
   { id: 'take_occupied', name: 'Take occupied provinces' },
   { id: 'reparations', name: 'Reparations' },
+  { id: 'ceasefire', name: 'Ceasefire' },
 ];
 
 /** Player's wars that are still going, with the side it is on. */
@@ -311,6 +312,8 @@ export function noRouteReason(state: GameState, c: string, target: number, name:
 export interface WarHooks {
   openPeace: (warId: string) => void;
   toast: (text: string, bad?: boolean) => void;
+  /** Stage 5: a war without justification first shows its costs (and needs a confirmation). */
+  confirmDeclare?: (target: string) => void;
 }
 
 export class WarPanel implements SidePanel {
@@ -439,6 +442,7 @@ export class WarPanel implements SidePanel {
       this.update();
     });
     q('[data-declare]')?.addEventListener('click', () => {
+      if (!justified && this.hooks.confirmDeclare) return this.hooks.confirmDeclare(dT);
       queueOrder(state, { kind: 'declare_war', country: c, target: dT });
       this.hooks.toast(`War on ${nameOf(world, dT)} declared: it starts when the game runs.`);
       this.update();
@@ -473,13 +477,18 @@ export function peaceOptions(state: GameState, warId: string, c: string, world: 
   const held = (h: string[], o: string[]) => state.provinces.filter((p) => o.includes(p.owner) && h.includes(p.controller) && p.owner !== p.controller).length;
   const gdp = (x: string) => state.countries[x]?.econ?.gdp ?? 0;
   return DEALS.map(({ id, name }) => {
-    const winner = id === 'white_peace' ? null : s < 0 ? other : fromSide;
+    const winner = id === 'white_peace' ? null : id === 'ceasefire' ? holderSide(state, m) : s < 0 ? other : fromSide;
     const weWin = winner === fromSide;
     let what = '';
     let cost = 0;
     const myGdp = Math.max(1, gdp(c));
     const pctOf = (v: number) => `${Math.round((v / myGdp) * 100)}% of your economy`;
     if (id === 'white_peace') what = 'Everyone goes home; occupied land goes back to its owner.';
+    else if (id === 'ceasefire') {
+      const ours = held(mine, theirs);
+      const lost = held(theirs, mine);
+      what = `The fighting stops on today's lines. Occupied land stays occupied (you hold ${ours}, they hold ${lost}), but nobody gives up land on paper.`;
+    }
     else if (id === 'take_occupied') {
       const n = weWin ? held(mine, theirs) : held(theirs, mine);
       const pl = `${n} province${n === 1 ? '' : 's'}`;

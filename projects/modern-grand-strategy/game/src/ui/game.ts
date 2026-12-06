@@ -5,7 +5,7 @@
 import type { WorldData } from '../data/world';
 import type { ProvinceProps } from '../data/types';
 import type { Speed } from '../sim/clock';
-import { queueOrder, type GameState, type PeaceDeal } from '../sim';
+import { queueOrder, type GameState, type PeaceDeal, type WarReason } from '../sim';
 import { orderStartProject, projectOptions } from './actions';
 import { countryCardHtml, type LiveCountryNumbers } from './countryCard';
 import { escapeHtml, formatArea, formatPopulation } from './format';
@@ -15,6 +15,8 @@ import { buildReport, money, takeSnapshot, type MonthlyReport, type Snapshot } f
 import { MilitaryPanel, WarPanel, battleProvinces, isFriend, militaryColours, orderMove, peaceDialogHtml, provinceMilitaryHtml, unitChips } from './military';
 import { friendSet } from '../sim/military/map';
 import type { UnitChip } from '../map/MapView';
+import { DiplomacyPanel, declareWarnHtml, diploCardHtml, diplomacyColours, diplomacyLegendHtml, signed, tickerDiploNews, wireDiploCard } from './diplomacy';
+import { relationValue } from '../sim/diplomacy/relations';
 import { LawsPanel, PoliticsPanel, chooseEvent, electionPopupHtml, electionResult, eventPopupHtml, lastNewsSeq, newsSince, playerPendingEvent } from './politics';
 
 export interface GameUiActions {
@@ -61,6 +63,7 @@ const PANELS: { id: PanelId; name: string; key: string }[] = [
   { id: 'politics', name: 'Politics', key: 'G' },
   { id: 'military', name: 'Military', key: 'M' },
   { id: 'war', name: 'War', key: 'W' },
+  { id: 'diplomacy', name: 'Diplomacy', key: 'R' },
 ];
 
 function readAutoPause(): boolean {
@@ -98,7 +101,12 @@ export class GameUi {
   private eventBadgeEl!: HTMLElement;
   private tickerEl!: HTMLElement;
   /** What the popup shows now: a player event (by uid) or an election result. */
-  private modal: { kind: 'event'; uid: number } | { kind: 'election' } | { kind: 'peace'; war: string } | null = null;
+  private modal: { kind: 'event'; uid: number } | { kind: 'election' } | { kind: 'peace'; war: string } | { kind: 'declare'; target: string } | null = null;
+  /** Stage 5: what the diplomacy screens last showed (redrawn when it changes). */
+  private diploKey = '';
+  private justifyReason: WarReason = 'claim';
+  /** The ticker shows diplomacy news: a click opens the Diplomacy panel instead of Politics. */
+  private tickerDiplo = false;
   /** Stage 4: selected divisions (ids) and the paths of move orders not applied yet. */
   private selected = new Set<number>();
   private pendingPaths = new Map<number, number[]>();
@@ -219,7 +227,8 @@ export class GameUi {
     this.tickerEl = q('[data-ticker]');
     q('[data-open-event]').addEventListener('click', () => this.openEvent(true));
     this.tickerEl.addEventListener('click', () => {
-      if (this.sidePanel?.id !== 'politics') this.toggleSidePanel('politics');
+      const id = this.tickerDiplo ? 'diplomacy' : 'politics';
+      if (this.sidePanel?.id !== id) this.toggleSidePanel(id);
     });
     q('[data-open-report]').addEventListener('click', () => this.openReport());
     q('[data-dismiss-report]').addEventListener('click', () => this.badgeEl.classList.add('hidden'));
@@ -288,6 +297,7 @@ export class GameUi {
   afterTick(newMonth: boolean) {
     this.syncMilitary(false);
     this.checkNewEvents();
+    this.syncDiplomacy(newMonth);
     if (newMonth) {
       this.updateStats();
       if (this.mode !== 'political' && this.mode !== 'military') this.applyMode();
@@ -357,7 +367,8 @@ export class GameUi {
         province: () => this.province,
       });
     else if (id === 'war')
-      this.sidePanel = new WarPanel(body, state, c, this.world, { openPeace: (w) => this.openPeace(w), toast: (t, bad) => this.toast(t, bad) });
+      this.sidePanel = new WarPanel(body, state, c, this.world, { openPeace: (w) => this.openPeace(w), toast: (t, bad) => this.toast(t, bad), confirmDeclare: (t) => this.openDeclare(t) });
+    else if (id === 'diplomacy') this.sidePanel = new DiplomacyPanel(body, state, c, this.world, { openCountry: (x) => this.openCountry(x), toast: (t, bad) => this.toast(t, bad) });
     else this.sidePanel = new ProjectsPanel(body, state, c);
     this.root.querySelectorAll<HTMLElement>('[data-panel]').forEach((b) => b.classList.toggle('on', b.dataset.panel === id));
     this.layoutReport();
@@ -386,6 +397,7 @@ export class GameUi {
       this.legendEl.innerHTML = `<span class="lg-name">${escapeHtml(MAP_MODES.find((m) => m.id === mode)!.name)}</span><span>${escapeHtml(lg.lo)}</span><i class="lg-ramp" style="background:${RAMP_CSS}"></i><span>${escapeHtml(lg.hi)}</span>`;
     else if (mode === 'projects')
       this.legendEl.innerHTML = `<span class="lg-key"><i style="background:${hex(PROJECT_COLOURS.building)}"></i>Building</span><span class="lg-key"><i style="background:${hex(PROJECT_COLOURS.open)}"></i>Open</span><span class="lg-key"><i style="background:${hex(PROJECT_COLOURS.own)}"></i>Your provinces</span>`;
+    else if (mode === 'diplomacy') this.legendEl.innerHTML = diplomacyLegendHtml();
     else if (mode === 'military')
       this.legendEl.innerHTML = `<span class="lg-key"><i class="lg-stripe"></i>Occupied</span><span class="lg-key"><i style="background:#c0503c"></i>Front</span><span class="lg-key"><i style="background:#2c3540"></i>Not at war</span><span class="lg-key"><i class="lg-battle"></i>Battle</span>`;
     this.legendEl.classList.toggle('hidden', mode === 'political');
@@ -394,6 +406,9 @@ export class GameUi {
   private applyMode() {
     if (this.mode === 'military') {
       const { fill, stripes } = militaryColours(this.state, this.world);
+      this.actions.onMapMode(fill, stripes);
+    } else if (this.mode === 'diplomacy' && this.state.diplomacy) {
+      const { fill, stripes } = diplomacyColours(this.state, this.playerId);
       this.actions.onMapMode(fill, stripes);
     } else this.actions.onMapMode(modeColours(this.state, this.mode, this.playerId));
   }
@@ -485,6 +500,10 @@ export class GameUi {
     let war = false;
     for (const e of ev.slice(i + 1)) {
       if (e.kind === 'order_rejected' && e.country === this.playerId) this.toast(e.text, true);
+      if (e.kind === 'diplomacy' && e.country === this.playerId) {
+        const me = this.world.countryById.get(this.playerId)?.name ?? this.playerId;
+        this.toast(e.text, / refuses /.test(e.text) || (/ imposes sanctions on /.test(e.text) && e.text.endsWith(me)));
+      }
       if (e.kind === 'war') {
         war = true;
         if (/^Peace:/.test(e.text)) this.toast(e.text);
@@ -577,6 +596,64 @@ export class GameUi {
     return this.mode;
   }
 
+  // ---------------------------------------------------------------- Stage 5: diplomacy
+
+  /** Redraws the diplomacy card, panel and map mode when treaties, answers, efforts or wars change. */
+  private syncDiplomacy(newMonth: boolean) {
+    const d = this.state.diplomacy;
+    const mil = this.state.military;
+    if (!d || !mil) return;
+    const key = `${d.rev}|${d.nextUid}|${d.efforts.length}|${mil.justifications.length}|${this.state.wars.length}|${d.logSeq}|${this.state.orders.length}`;
+    if (key === this.diploKey && !newMonth) return;
+    this.diploKey = key;
+    this.renderDiploCard();
+    if (this.sidePanel?.id === 'diplomacy' && !newMonth) this.sidePanel.update(); // newMonth: afterTick updates it
+    if (this.mode === 'diplomacy' && !newMonth) this.applyMode();
+    if (!newMonth) this.updateTicker();
+  }
+
+  /** The diplomacy card of the country whose province is open (not the player's own). */
+  private renderDiploCard() {
+    const host = this.panel.querySelector<HTMLElement>('[data-diplo-card]');
+    if (!host) return;
+    const t = host.dataset.diploCard!;
+    host.innerHTML = diploCardHtml(this.state, this.world, this.playerId, t, this.justifyReason);
+    wireDiploCard(host, this.state, this.world, this.playerId, t, {
+      toast: (x, bad) => this.toast(x, bad),
+      confirmDeclare: (x) => this.openDeclare(x),
+      refresh: () => {
+        this.renderDiploCard();
+        if (this.sidePanel?.id === 'diplomacy' || this.sidePanel?.id === 'war') this.sidePanel.update();
+      },
+      reason: () => this.justifyReason,
+      setReason: (r) => (this.justifyReason = r),
+    });
+  }
+
+  /** Opens a country's card: its biggest province is selected and shown. */
+  openCountry(c: string) {
+    const e = this.state.countries[c]?.econ;
+    if (!e || !e.provinces.length) return;
+    const p = [...e.provinces].sort((a, b) => (this.state.provinces[b].econ?.gdp ?? 0) - (this.state.provinces[a].econ?.gdp ?? 0))[0];
+    this.actions.onFocusProvince(p);
+    this.showProvince(p);
+    this.panel.querySelector('[data-diplo-card]')?.scrollIntoView({ block: 'start' });
+  }
+
+  /** War without justification: the costs first, then a confirmation. */
+  openDeclare(target: string) {
+    if (this.modal) return;
+    this.modal = { kind: 'declare', target };
+    this.showModal(declareWarnHtml(this.state, this.world, this.playerId, target));
+    this.modalEl.querySelector('[data-cancel-declare]')!.addEventListener('click', () => this.closeModal());
+    this.modalEl.querySelector('[data-confirm-declare]')!.addEventListener('click', () => {
+      queueOrder(this.state, { kind: 'declare_war', country: this.playerId, target });
+      this.toast(`War on ${this.world.countryById.get(target)?.name ?? target} declared: it starts when the game runs.`, true);
+      this.closeModal();
+      this.renderDiploCard();
+    });
+  }
+
   // ---------------------------------------------------------------- tooltip and province panel
 
   showTooltip(province: number, x: number, y: number) {
@@ -590,11 +667,16 @@ export class GameUi {
     const ctrlId = live ? (live.controller !== live.owner ? live.controller : null) : p.controller;
     const ctrl = ctrlId ? this.world.countryById.get(ctrlId) : null;
     const v = this.mode === 'political' || this.mode === 'projects' ? null : provinceValue(this.state, this.mode, province);
+    const owns = live?.owner ?? p.owner;
+    const rel =
+      this.mode === 'diplomacy' && this.state.diplomacy && owns !== this.playerId && this.state.countries[owns]?.econ
+        ? `<div class="tt-val">Relations with you: ${signed(relationValue(this.state, this.playerId, owns))}</div>`
+        : '';
     this.tooltip.innerHTML = `
       <div class="tt-name">${escapeHtml(p.name)}</div>
       <div class="tt-country"><span class="swatch" style="background:${owner?.colour}"></span>${escapeHtml(owner?.name ?? p.owner)}</div>
       ${ctrl ? `<div class="tt-ctrl">Controlled by ${escapeHtml(ctrl.name)}</div>` : ''}
-      ${v !== null ? `<div class="tt-val">${escapeHtml(formatModeValue(this.mode, v))}</div>` : ''}`;
+      ${v !== null ? `<div class="tt-val">${escapeHtml(formatModeValue(this.mode, v))}</div>` : ''}${rel}`;
     this.tooltip.classList.remove('hidden');
     const r = this.tooltip.getBoundingClientRect();
     const left = Math.min(window.innerWidth - r.width - 8, x + 16);
@@ -628,6 +710,8 @@ export class GameUi {
     const ctrlId = live ? (live.controller !== live.owner ? live.controller : null) : p.controller;
     const ctrl = ctrlId ? this.world.countryById.get(ctrlId) : null;
     const mine = p.owner === this.playerId && !!this.state.provinces[province]?.econ;
+    const liveOwner = live?.owner ?? p.owner;
+    const diplo = !!this.state.diplomacy && liveOwner !== this.playerId && !!this.state.countries[liveOwner]?.econ;
     this.panel.classList.remove('hidden');
     this.panel.innerHTML = `
       <button class="panel-close" data-close aria-label="Close panel" title="Close (Esc)">×</button>
@@ -636,6 +720,7 @@ export class GameUi {
         <div class="prov-name">${escapeHtml(p.name)}</div>
         ${p.territory ? `<div class="prov-territory">Part of ${escapeHtml(p.territory)}</div>` : ''}
         ${ctrl ? `<div class="prov-occupied"><b>Controlled by ${escapeHtml(ctrl.name)}</b>${p.note ? `<br>${escapeHtml(p.note)}` : ''}</div>` : ''}
+        ${diplo ? `<div class="dcard" data-diplo-card="${liveOwner}"></div>` : ''}
         <div data-prov-stats>${this.provinceStatsHtml(p, province)}</div>
         ${p.city ? `<div class="stat-sub">Largest city: ${escapeHtml(p.city)} (${formatPopulation(p.cityPop ?? null)}, metro est.)</div>` : ''}
         ${this.state.military ? `<div data-prov-mil>${provinceMilitaryHtml(this.state, this.world, this.playerId, province)}</div>` : ''}
@@ -645,6 +730,7 @@ export class GameUi {
       <div data-country-card>${this.countryCard(province)}</div>`;
     this.panel.querySelector('[data-close]')!.addEventListener('click', () => this.actions.onClosePanel());
     if (mine) this.updateProvinceProjects();
+    this.renderDiploCard();
     this.infoHiddenByReport = false;
     this.layoutReport(true);
   }
@@ -820,11 +906,16 @@ export class GameUi {
     let item = !latest || (big && big.day > latest.day) ? big : latest;
     const war = [...s.events].reverse().find((e) => e.kind === 'war');
     if (war && (!item || war.day >= item.day)) item = war;
-    if (!item) return this.tickerEl.classList.add('hidden');
-    const name = this.world.countryById.get(item.country)?.name ?? item.country;
-    const text = item.text.startsWith(name) ? item.text : `${name}: ${item.text}`;
+    const dn = tickerDiploNews(s);
+    this.tickerDiplo = !!dn && (!item || dn.day > item.day);
+    if (!item && !dn) return this.tickerEl.classList.add('hidden');
+    let text = dn?.text ?? '';
+    if (!this.tickerDiplo && item) {
+      const name = this.world.countryById.get(item.country)?.name ?? item.country;
+      text = item.text.startsWith(name) ? item.text : `${name}: ${item.text}`;
+    }
     this.tickerEl.innerHTML = `<b>World news</b> ${escapeHtml(text)}`;
-    this.tickerEl.title = `${text}\nClick for the Politics panel (G)`;
+    this.tickerEl.title = `${text}\nClick for the ${this.tickerDiplo ? 'Diplomacy panel (R)' : 'Politics panel (G)'}`;
     this.tickerEl.classList.remove('hidden');
   }
 

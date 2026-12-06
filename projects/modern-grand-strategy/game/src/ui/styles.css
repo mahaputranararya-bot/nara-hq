@@ -2638,3 +2638,318 @@ kbd {
   font-weight: 650;
   margin-top: 4px;
 }
+
+/* ---------------------------------------------------------------- Stage 5 diplomacy */
+.rail-diplomacy {
+  width: 18px;
+  border-radius: 50%;
+  background:
+    linear-gradient(180deg, transparent 0 44%, currentColor 44% 56%, transparent 56%),
+    radial-gradient(ellipse 30% 50% at 50% 50%, transparent 0 70%, currentColor 72% 88%, transparent 90%);
+}
+.lg-stripe-s {
+  background: repeating-linear-gradient(45deg, #9b6ad8 0 3px, #4b5561 3px 6px) !important;
+}
+.lg-stripe-t {
+  background: repeating-linear-gradient(45deg, #2fb5a8 0 3px, #4b5561 3px 6px) !important;
+}
+.tip-row {
+  display: flex;
+  justify-content: space-between;
+  gap: 10px;
+}
+.tip-row b {
+  font-variant-numeric: tabular-nums;
+}
+.tip-total {
+  border-top: 1px solid var(--line-strong);
+  margin-top: 4px;
+  padding-top: 3px;
+}
+.dl {
+  display: inline-block;
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--muted);
+  border: 1px solid var(--line-strong);
+  border-radius: 999px;
+  padding: 0 6px;
+  margin-right: 3px;
+  white-space: nowrap;
+}
+.dl-ally {
+  color: #9cc3f2;
+  border-color: rgba(63, 127, 208, 0.7);
+}
+.dl-trade {
+  color: #8fe0d6;
+  border-color: rgba(47, 181, 168, 0.7);
+}
+.dl-sanc {
+  color: #cfb2f2;
+  border-color: rgba(155, 106, 216, 0.75);
+}
+.dl-war {
+  color: #ffb3a6;
+  border-color: rgba(229, 90, 70, 0.85);
+}
+.rel-chip {
+  display: inline-block;
+  min-width: 34px;
+  text-align: center;
+  font-size: 11.5px;
+  font-variant-numeric: tabular-nums;
+  color: #fff;
+  border-radius: 5px;
+  padding: 1px 5px;
+}
+
+/* the card of another country (province panel) */
+.dcard {
+  border: 1px solid rgba(231, 194, 109, 0.35);
+  border-radius: 8px;
+  padding: 0 10px 8px;
+  background: rgba(231, 194, 109, 0.04);
+}
+.dcard > .sp-sec {
+  margin-top: 10px;
+}
+.dc-rel {
+  position: relative;
+  display: grid;
+  grid-template-columns: auto 1fr;
+  align-items: baseline;
+  gap: 2px 10px;
+}
+.rel-big {
+  font-size: 26px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.1;
+}
+.dc-word {
+  font-size: 13px;
+  font-weight: 600;
+}
+.dc-bar {
+  grid-column: 1 / -1;
+  margin: 6px 0 4px;
+}
+.dc-links {
+  margin: 6px 0;
+  font-size: 12px;
+  display: grid;
+  gap: 3px;
+}
+.dc-links .just-row {
+  margin: 2px 0;
+}
+.dp-ans {
+  position: relative;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 6px;
+  font-size: 12px;
+  padding: 4px 8px;
+  margin: 4px 0;
+  border-radius: 6px;
+  border: 1px solid var(--line);
+  background: rgba(255, 255, 255, 0.03);
+}
+.dp-ans.yes {
+  border-color: rgba(143, 209, 158, 0.45);
+}
+.dp-ans.no {
+  border-color: rgba(229, 138, 122, 0.5);
+}
+.dc-acts {
+  display: grid;
+  gap: 5px;
+  margin-top: 8px;
+}
+.dact {
+  position: relative;
+  display: grid;
+  grid-template-columns: 118px 1fr;
+  gap: 8px;
+  align-items: start;
+}
+.dact .btn {
+  width: 100%;
+  padding: 5px 6px;
+  font-size: 12px;
+  white-space: normal;
+  line-height: 1.2;
+}
+.dact .pending {
+  font-size: 11.5px;
+  line-height: 1.3;
+}
+.dact-hint {
+  font-size: 11px;
+  line-height: 1.35;
+  color: var(--muted);
+}
+.dact-hint i {
+  font-style: normal;
+  font-weight: 700;
+  margin-right: 4px;
+}
+.dact-hint select {
+  display: block;
+  width: 100%;
+  margin-bottom: 3px;
+  font: inherit;
+  font-size: 11.5px;
+  color: var(--text);
+  background: #0f1c29;
+  border: 1px solid var(--line-strong);
+  border-radius: 5px;
+  padding: 2px 4px;
+}
+.dact.off .dact-why {
+  color: #d9b38a;
+}
+.dact .why-tip {
+  top: auto;
+  bottom: calc(100% + 4px);
+}
+
+/* the Diplomacy panel */
+.dp-tot {
+  position: relative;
+}
+.dp-tot .why-tip {
+  left: auto;
+  right: 0;
+  width: 260px;
+  text-transform: none;
+  letter-spacing: 0;
+}
+.dp-controls {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  align-items: center;
+  margin-bottom: 6px;
+}
+.dp-sort {
+  display: flex;
+  gap: 2px;
+  border: 1px solid var(--line-strong);
+  border-radius: 7px;
+  padding: 2px;
+}
+.dp-sort .mode-btn {
+  padding: 3px 8px;
+  font-size: 11.5px;
+}
+.dp-controls select,
+.dp-search {
+  font: inherit;
+  font-size: 12px;
+  color: var(--text);
+  background: #0f1c29;
+  border: 1px solid var(--line-strong);
+  border-radius: 6px;
+  padding: 4px 6px;
+  min-width: 0;
+}
+.dp-search {
+  flex: 1;
+  min-width: 110px;
+}
+.dp-list {
+  max-height: 250px;
+  overflow-y: auto;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+}
+@media (max-height: 700px) {
+  .dp-list {
+    max-height: 190px;
+  }
+}
+.dp-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto auto;
+  align-items: center;
+  gap: 6px;
+  width: 100%;
+  padding: 4px 8px;
+  font: inherit;
+  font-size: 12.5px;
+  text-align: left;
+  color: var(--text);
+  background: none;
+  border: 0;
+  border-bottom: 1px solid var(--line);
+  cursor: pointer;
+}
+.dp-row:hover {
+  background: var(--gold-soft);
+}
+.dp-name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.dp-tags {
+  display: flex;
+  gap: 2px;
+  flex-wrap: nowrap;
+  overflow: hidden;
+  max-width: 190px;
+}
+.dp-empty {
+  padding: 8px;
+}
+.dp-treaty {
+  font-size: 12.5px;
+  line-height: 1.6;
+  margin: 2px 0;
+}
+.dp-treaty .link-btn,
+.dp-effort .link-btn,
+.just-row .link-btn {
+  font-size: inherit;
+  padding: 0;
+  color: var(--text);
+  text-decoration: underline dotted rgba(255, 255, 255, 0.35);
+}
+.dp-effort {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  font-size: 12.5px;
+  margin: 4px 0;
+}
+.dp-news .pol-news.k-war_declared {
+  color: #ffb3a6;
+}
+.dp-news .pol-news.k-peace {
+  color: #8fd19e;
+}
+.declare-list {
+  margin: 0 0 6px;
+  padding-left: 18px;
+  font-size: 13px;
+  line-height: 1.5;
+  color: #ffd2c8;
+}
+.declare-dialog {
+  border-color: rgba(229, 90, 70, 0.8);
+}
+.lg-group {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  white-space: nowrap;
+}
+.lg-group .lg-ramp {
+  width: 100px;
+}

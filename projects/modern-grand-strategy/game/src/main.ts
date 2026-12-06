@@ -244,7 +244,7 @@ window.addEventListener('keydown', (e) => {
       else if (app.gameUi?.isPanelOpen()) closePanel();
       else app.gameUi?.closeSidePanel();
     } else if (!e.ctrlKey && !e.metaKey && !e.altKey) {
-      const panel = ({ b: 'budget', t: 'taxes', e: 'economy', p: 'projects', l: 'laws', g: 'politics', m: 'military', w: 'war' } as const)[e.key.toLowerCase() as 'b'];
+      const panel = ({ b: 'budget', t: 'taxes', e: 'economy', p: 'projects', l: 'laws', g: 'politics', m: 'military', w: 'war', r: 'diplomacy' } as const)[e.key.toLowerCase() as 'b'];
       if (panel) app.gameUi?.toggleSidePanel(panel);
     }
   }

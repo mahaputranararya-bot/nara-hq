@@ -457,6 +457,9 @@ unstable places) are checked as "stays within 15 points of its start" instead.
   incidents, game-made defence pacts, trade deals/sanctions in growth and tariffs (vs the start), relation
   efforts, proposals answered with terms, and a **ceasefire** peace deal (lines frozen). Numbers and
   choices: status.md "Decisions to review" 28–44.
+- **Screens done (Stage 5 step 2):** Diplomacy panel (R), country card with actions and "why" tooltips,
+  Diplomacy map mode, warning before a war without justification, ceasefire in the peace dialog
+  (`game/src/ui/diplomacy.ts`; decisions 45–51).
 
 ### 3.6 Military (Stage 4; navy and air Stage 6)
 

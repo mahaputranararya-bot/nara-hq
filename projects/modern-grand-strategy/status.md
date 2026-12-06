@@ -1,6 +1,33 @@
 # Daulat (formerly Project Sovereign) — Status
 
-Owner: Games CEO · Own project (not schoolwork) · Last updated: 6 Dec 2026 (Stage 5 step 1: diplomacy + AI engine done)
+Owner: Games CEO · Own project (not schoolwork) · Last updated: 6 Dec 2026 (Stage 5 step 2: diplomacy screens done)
+
+## Stage 5 step 2 done (6 Dec 2026): diplomacy SCREENS
+Code: `game/src/ui/diplomacy.ts` (new), small changes in `game.ts`, `military.ts`, `mapModes.ts`, `main.ts`, `styles.css`.
+- **Diplomacy panel** (rail button / key **R**): diplomats used, trade deals, growth effect (with why); answers to
+  your proposals (with why); relations list (all countries, sort Best/Worst/A–Z, filter neighbours/treaties/
+  unfriendly, search; coloured chips and tags Ally/Pact/Trade/Sanctioned/War/Diplomats; click opens the card);
+  your treaties, blocs, sanctions both ways; diplomats at work (Recall); war justifications with progress
+  (yours and cases against you); world diplomacy news (only-about-you filter).
+- **Country card**: click any other country on the map (or a list row). Relation with a "why" tooltip, links
+  (pact, alliance, blocs, trade deal, sanctions, war, justification bars), the last answer with its why, and
+  buttons: improve relations / recall, propose defence pact, propose trade deal, ask to lift their sanctions,
+  impose / lift sanctions, justify war (with reason), declare war, end pact / end trade deal. Proposals show
+  "They would say yes/no (score)" with the AI's why before sending. Disabled buttons say why next to them.
+- **War without justification**: a warning dialog with all costs (approval −20, stability −10, relations −30
+  with everyone and −40 with their allies, who joins); needs "Declare war anyway". Also used by the War panel.
+- **Diplomacy map mode**: red–grey–green by relation to you; you gold; allies blue; at war dark red; sanctions
+  purple stripes, trade deals teal stripes; map tooltip shows "Relations with you".
+- **News**: toasts for answers and sanctions on you; the world ticker shows AI wars, peace/ceasefires, pacts
+  and sanctions (click opens the Diplomacy panel). **Ceasefire** added to the player's peace dialog.
+- Checks: `npx tsc --noEmit` OK, **145 tests pass** (new tests/diplomacy-ui.test.ts: 5), `npm run build` OK,
+  `scripts/smoke-stage5.cjs` at 1366x768 and 1024x640: 0 console errors, 0 NaN/undefined, 0 overlaps
+  (Indonesia: diplomats to Australia, trade deal with Singapore accepted, sanctions on North Korea,
+  justification on Papua New Guinea, warning dialog, map mode, one year at speed 5 ≈ 25 s). smoke-stage4 still OK.
+- Screenshots: `screenshots/25-diplomacy-panel.png`, `26-country-card.png`, `27-proposal-answer.png`,
+  `28-declare-warning.png`, `29-diplomacy-map.png`, `30-diplomacy-after-year.png`, `31-card-and-panel.png`
+  (+ `-1024x640` versions).
+- **Next:** game-tester + game-designer review of Stage 5 (balance: decisions 30–42; AI proposals to the player).
 
 ## Stage 5 step 1 done (6 Dec 2026): diplomacy + AI ENGINE (simulation + tests, no screens yet)
 Design: design.md §3.5, §3.8. Code: `game/src/sim/diplomacy/` (types, rules, relations, power, economy,
@@ -100,6 +127,20 @@ partners, 9 sanctions regimes in force on 1 Jan 2025 = 196 country pairs; genera
     start blocs (NATO etc.) cannot be left yet. Guarantees are not in the design and were not built.
 44. Taiwan, Kosovo, Guyana, Somaliland, Western Sahara and Northern Cyprus have no divisions (armed forces
     missing or under 5,000 in the data), so their military power is 0; Taiwan's missing forces are a data gap.
+
+### Decisions to review (Stage 5 step 2 screens, made without Nara, 6 Dec 2026)
+45. The Diplomacy panel uses key **R** (D already pans the map).
+46. The country card sits in the province panel (above the province numbers) for every country but yours;
+    opening a country from the list selects its biggest province by GDP.
+47. Proposals preview the answer with the exact AI rule ("They would say yes/no"); the real answer comes the
+    next game day (orders queue like every other action), so it can differ if something changed meanwhile.
+48. A justified war is declared at once (as in the War panel); a war without a ready justification always
+    shows the warning dialog first, from the card and from the War panel.
+49. Map mode: military allies (incl. NATO-type blocs) blue, sanctions either way purple stripes, trade deals
+    teal stripes; relation colour ramp red (−100) – grey (0) – green (+100).
+50. Ceasefire is now offered in the player's peace dialog (lines frozen; likely answer by the same AI rule).
+51. AI countries still do not send proposals to the player (decision 43), so "incoming" shows answers to
+    your proposals, sanctions on you and world diplomacy news; leaving start blocs is shown disabled with why.
 
 ## ✅ Stage 4 done (6 Dec 2026): land war
 **Playtest fixes (test-report-stage4.md): 2 major + 7 minor, all fixed.**
