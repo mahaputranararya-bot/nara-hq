@@ -17,6 +17,13 @@ import { fileURLToPath } from 'node:url';
 const dir = fileURLToPath(new URL('../public/data/', import.meta.url));
 const SEA_KM = 60;
 const SEA_FAR_KM = 350;
+/** Coasts on different land masses within this distance get a sea link (nearest first, capped). */
+const SEA_LINK_KM = 250;
+/** Per province: at most this many sea links in total and per other country (crossings ≤ SEA_KM always kept). */
+const SEA_CAP = 6;
+const SEA_CAP_PER_COUNTRY = 2;
+/** A country with no foreign link at all gets its nearest foreign crossing up to this far. */
+const SEA_LONELY_KM = 600;
 
 interface Props {
   id: number;
@@ -82,6 +89,16 @@ const adj: Set<number>[] = Array.from({ length: N }, () => new Set<number>());
 for (const owners of arcOwners.values())
   for (const a of owners) for (const b of owners) if (a !== b) adj[a].add(b);
 
+// Curated straits and short crossings between provinces on the SAME land mass (the land route is long):
+// Gibraltar, Bab-el-Mandeb, Hormuz, Tiran, Otranto. Added as sea links.
+const STRAITS: [string, string][] = [
+  ['Andalucía', 'Tangier-Tetouan'],
+  ["Ta'izz", 'Djibouti'],
+  ['Lahij', 'Djibouti'],
+  ['Hormozgan', 'Musandam'],
+  ['South Sinai', 'Tabuk'],
+  ['Apulia', 'Vlorë'],
+];
 // Fixed links the shapes miss: the Kerch Strait bridge (road and rail since 2018–2019) counts as land.
 const EXTRA_LAND: [string, string][] = [['Crimea', 'Krasnodar Krai']];
 for (const [x, y] of EXTRA_LAND) {
@@ -150,27 +167,80 @@ function nearPairs(maxKm: number, accept: (a: number, b: number) => boolean): vo
       }
   }
 }
-nearPairs(SEA_KM, (a, b) => comp[a] !== comp[b]);
+// Every pair of coasts on different land masses within SEA_LINK_KM, nearest first, capped per province
+// and per (province, other country). Crossings ≤ SEA_KM are always kept.
+nearPairs(SEA_LINK_KM, (a, b) => comp[a] !== comp[b]);
+// Beyond SEA_KM both provinces must touch the sea (no inland provinces linked across the water).
+for (const [k2, d] of best) {
+  const [a, b] = k2.split(',').map(Number);
+  if (d > SEA_KM && (props[a].coastal === false || props[b].coastal === false)) best.delete(k2);
+}
+const seaMap = new Map<string, number>();
+const nSea = new Array<number>(N).fill(0);
+const nSeaTo = new Map<string, number>();
+const addSea = (k2: string, d: number, force: boolean): boolean => {
+  if (seaMap.has(k2)) return false;
+  const [a, b] = k2.split(',').map(Number);
+  const ka = `${a}>${props[b].owner}`;
+  const kb = `${b}>${props[a].owner}`;
+  if (!force && (nSea[a] >= SEA_CAP || nSea[b] >= SEA_CAP || (nSeaTo.get(ka) ?? 0) >= SEA_CAP_PER_COUNTRY || (nSeaTo.get(kb) ?? 0) >= SEA_CAP_PER_COUNTRY)) return false;
+  seaMap.set(k2, d);
+  nSea[a]++;
+  nSea[b]++;
+  nSeaTo.set(ka, (nSeaTo.get(ka) ?? 0) + 1);
+  nSeaTo.set(kb, (nSeaTo.get(kb) ?? 0) + 1);
+  return true;
+};
+const byDist = (m: Map<string, number>) => [...m].sort((x, y) => x[1] - y[1] || (x[0] < y[0] ? -1 : 1));
+for (const [k2, d] of byDist(best)) addSea(k2, d, d <= SEA_KM);
+for (const [x, y] of STRAITS) {
+  const a = props.findIndex((p) => p.name === x);
+  const b = props.findIndex((p) => p.name === y);
+  if (a < 0 || b < 0) {
+    console.warn('strait not found', x, y);
+    continue;
+  }
+  const d = km([props[a].lx, -props[a].ly], [props[b].lx, -props[b].ly]);
+  addSea(a < b ? `${a},${b}` : `${b},${a}`, d, true);
+}
 // Same-owner land masses still cut off from each other (e.g. Java and Kalimantan): join them with the
 // shortest crossings up to SEA_FAR_KM (union-find over the owner's land masses, nearest first).
-const before = new Map(best);
 best.clear();
 nearPairs(SEA_FAR_KM, (a, b) => comp[a] !== comp[b] && props[a].owner === props[b].owner);
 const uf = Array.from({ length: nComp }, (_, i) => i);
 const find = (x: number): number => (uf[x] === x ? x : (uf[x] = find(uf[x])));
-for (const k2 of before.keys()) {
+for (const k2 of seaMap.keys()) {
   const [a, b] = k2.split(',').map(Number);
   if (props[a].owner === props[b].owner) uf[find(comp[a])] = find(comp[b]);
 }
-const seaMap = new Map(before);
-for (const [k2, d] of [...best].sort((x, y) => x[1] - y[1] || (x[0] < y[0] ? -1 : 1))) {
+for (const [k2, d] of byDist(best)) {
   const [a, b] = k2.split(',').map(Number);
   const ra = find(comp[a]);
   const rb = find(comp[b]);
   if (ra === rb) continue;
   uf[ra] = rb;
-  seaMap.set(k2, d);
+  addSea(k2, d, true);
 }
+// Countries with no link at all to a foreign province (small island states): nearest crossing ≤ SEA_LONELY_KM.
+const foreignLinked = new Set<string>();
+for (let a = 0; a < N; a++) for (const b of adj[a]) if (props[a].owner !== props[b].owner) foreignLinked.add(props[a].owner);
+for (const k2 of seaMap.keys()) {
+  const [a, b] = k2.split(',').map(Number);
+  if (props[a].owner !== props[b].owner) (foreignLinked.add(props[a].owner), foreignLinked.add(props[b].owner));
+}
+const lonely = new Set(props.map((p) => p.owner).filter((o) => !foreignLinked.has(o)));
+best.clear();
+nearPairs(SEA_LONELY_KM, (a, b) => props[a].owner !== props[b].owner && (lonely.has(props[a].owner) || lonely.has(props[b].owner)));
+for (const [k2, d] of byDist(best)) {
+  const [a, b] = k2.split(',').map(Number);
+  const o = lonely.has(props[a].owner) ? props[a].owner : props[b].owner;
+  if (!lonely.has(o)) continue;
+  addSea(k2, d, true);
+  lonely.delete(o);
+  const o2 = props[a].owner === o ? props[b].owner : props[a].owner;
+  lonely.delete(o2);
+}
+const stillLonely = [...new Set(props.map((p) => p.owner))].filter((o) => !foreignLinked.has(o) && ![...seaMap.keys()].some((k2) => k2.split(',').map(Number).some((i) => props[i].owner === o)));
 const sea: [number, number, number][] = [...seaMap]
   .map(([k2, d]) => {
     const [a, b] = k2.split(',').map(Number);
@@ -247,11 +317,11 @@ for (const c of countries.countries) {
 
 const out = {
   _about:
-    'Stage 4 land-war map (design §3.6). adj = land neighbours (shared borders). sea = [a, b, km] naval crossings between close coasts (≤ ' +
-    SEA_KM +
-    ' km; a country\'s islands are joined by their shortest crossings ≤ ' +
+    'Stage 4 land-war map (design §3.6). adj = land neighbours (shared borders). sea = [a, b, km] naval crossings: coasts on different land masses ≤ ' +
+    SEA_LINK_KM +
+    ' km (nearest first, max ' + SEA_CAP + ' per province and ' + SEA_CAP_PER_COUNTRY + ' per province and other country; ≤ ' + SEA_KM + ' km always), curated straits (Gibraltar, Bab-el-Mandeb, Hormuz, Tiran, Otranto), a country\'s islands joined by their shortest crossings ≤ ' +
     SEA_FAR_KM +
-    ' km). terrain is ESTIMATED from latitude, density, urban share and short country/province lists (no elevation data). capitals = province holding the capital point. Built by scripts/build-military-map.ts.',
+    ' km, and countries with no foreign link joined to their nearest neighbour ≤ ' + SEA_LONELY_KM + ' km. terrain is ESTIMATED from latitude, density, urban share and short country/province lists (no elevation data). capitals = province holding the capital point. Built by scripts/build-military-map.ts.',
   terrainEstimated: true,
   adj: adj.map((s) => [...s].sort((a, b) => a - b)),
   sea,
@@ -266,3 +336,4 @@ for (const t of terrain) counts[t] = (counts[t] ?? 0) + 1;
 const isolated = adj.filter((s, i) => s.size === 0 && !sea.some(([a, b]) => a === i || b === i)).length;
 console.log(`provinces ${N}, land edges ${adj.reduce((s, x) => s + x.size, 0) / 2}, land masses ${nComp}, sea links ${sea.length}, no links ${isolated}, capitals ${Object.keys(capitals).length}`);
 console.log('terrain', counts);
+console.log('countries with no foreign link (remote):', stillLonely.join(' ') || 'none');
