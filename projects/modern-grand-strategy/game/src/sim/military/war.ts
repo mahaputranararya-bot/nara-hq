@@ -48,12 +48,35 @@ export function atWarWith(state: GameState, a: string, b: string): WarSim | unde
   return state.wars.find((w) => w.mil && !w.mil.ended && ((w.mil.sideA.includes(a) && w.mil.sideB.includes(b)) || (w.mil.sideB.includes(a) && w.mil.sideA.includes(b))));
 }
 
+/** Unions so close that members cannot go to war with each other (they are not military alliances). */
+export const CLOSE_UNIONS = ['EU'];
+
+/** A treaty that rules out a war between c and t (defence pact, military alliance, EU), or null. Stage 5 fix. */
+export function treatyBar(state: GameState, c: string, t: string): string | null {
+  for (const al of state.military?.alliances ?? []) {
+    if (!al.members.includes(c) || !al.members.includes(t)) continue;
+    if (al.id.startsWith('PACT_')) return 'You have a defence pact with them: end the pact first';
+    if (al.military) return `You are allies (${al.id}): you cannot attack an ally`;
+    if (CLOSE_UNIONS.includes(al.id)) return `You are both in the ${al.id}: members do not attack each other`;
+  }
+  return null;
+}
+
+/** A truce after a peace between the two (the AI keeps it, and so must the player before building a new case). */
+export function truceWith(state: GameState, a: string, b: string): number | null {
+  const t = state.diplomacy?.truces.find((x) => x.until > state.day && ((x.a === a && x.b === b) || (x.a === b && x.b === a)));
+  return t ? t.until : null;
+}
+
 export function canJustify(state: GameState, c: string, target: string, reason: WarReason): string | null {
   if (!state.military) return 'War is not enabled in this game';
   if (c === target) return 'Cannot justify a war on yourself';
   if (!state.countries[target]?.econ) return 'Unknown country';
   if (!['claim', 'threat', 'ally_request'].includes(reason)) return 'A justification needs a reason (claim, threat or ally request)';
   if (atWarWith(state, c, target)) return 'Already at war';
+  const bar = treatyBar(state, c, target);
+  if (bar) return bar;
+  if (truceWith(state, c, target) !== null) return 'Truce after your last war with them (5 years): no new case for war yet';
   if (state.military.justifications.some((j) => j.country === c && j.target === target)) return 'Already justifying';
   return null;
 }
@@ -68,7 +91,7 @@ export function canDeclare(state: GameState, c: string, target: string): string 
   if (c === target) return 'Cannot declare war on yourself';
   if (!state.countries[target]?.econ || !state.countries[c]?.econ) return 'Unknown country';
   if (atWarWith(state, c, target)) return 'Already at war';
-  return null;
+  return treatyBar(state, c, target);
 }
 
 function setWarKind(state: GameState, c: string, warId: string, kind: 'own_soil' | 'abroad'): void {
@@ -101,7 +124,12 @@ export function declareWar(state: GameState, c: string, target: string): string 
   const st = justified ? MIL.declareStability.justified : MIL.declareStability.unjustified;
   if (st !== 0 && state.countries[c].pol) addMod(state.countries[c].pol!, 'war_declared', 'Declared war without justification', 'stability', st, 12);
   const targetAllies = militaryAllies(state, target);
-  for (const other of Object.keys(state.countries).sort()) if (other !== c) changeRelation(state, c, other, MIL.declareRelations.everyone);
+  const R = MIL.declareRelations;
+  for (const other of Object.keys(state.countries).sort()) {
+    if (other === c) continue;
+    const friend = justified && other !== target && !targetAllies.includes(other) && relation(state, other, target) >= R.friendLevel;
+    changeRelation(state, c, other, justified ? R.everyoneJustified + (friend ? R.targetFriends : 0) : R.everyone);
+  }
   for (const a of targetAllies) if (a !== c) changeRelation(state, c, a, MIL.declareRelations.targetAllies);
 
   const id = `war-${state.day}-${c}-${target}`;
@@ -117,6 +145,7 @@ export function declareWar(state: GameState, c: string, target: string): string 
     if (a === c || militaryAllies(state, c).includes(a) || !state.countries[a]?.econ) continue;
     if (a === state.player) {
       mil.offers.push({ uid: mil.nextOfferUid++, kind: 'call_to_arms', war: id, from: target, to: a, day: state.day });
+      pushEvent(state, { day: state.day, country: a, kind: 'war', text: `Call to arms: ${state.countries[target].econ?.name ?? target} asks you to join the ${name}. Answer in the War panel (W).` });
       continue;
     }
     joinWar(state, id, a, 'B');
@@ -180,15 +209,37 @@ export function holderSide(state: GameState, m: WarMil): 'A' | 'B' | null {
   return a >= b ? 'A' : 'B';
 }
 
-/** Would an AI country accept this deal? (by war score, §3.6). */
+/** Would an AI country accept this deal? (§3.6, Stage 5 fix: war score, land held, weariness and war length). */
 export function aiAccepts(state: GameState, m: WarMil, c: string, deal: PeaceDeal, winner: 'A' | 'B' | null): boolean {
   const s = scoreFor(state, m, c);
   const mySide = m.sideA.includes(c) ? 'A' : 'B';
+  const mine = mySide === 'A' ? m.sideA : m.sideB;
+  const theirs = mySide === 'A' ? m.sideB : m.sideA;
   // Stage 5: a war-weary country settles for less (see diplomacy/ai.ts).
   const weary = wearyOf(state, c, m);
-  if (deal === 'white_peace' || winner === null) return s <= 25 || (weary && s <= 50);
+  const young = state.day - m.startDay < MIL.peaceMinDays;
+  // Land on both sides as held today (incl. land held since before 1 Jan 2025, like Crimea).
+  const iHold = 100 * occupiedShare(state, theirs, mine);
+  const theyHold = 100 * occupiedShare(state, mine, theirs);
+  if (deal === 'white_peace' || winner === null) {
+    const giveBack = iHold - theyHold;
+    if (giveBack > 0) {
+      // Handing back land we hold: only when clearly losing (weariness helps, but never in the first months).
+      if (weary) return -s >= Math.max(10, 0.5 * giveBack);
+      return young ? -s >= 50 : -s >= Math.max(25, 0.8 * giveBack);
+    }
+    // We gain land back or nothing changes: the attacker does not give up a fresh war it is not losing.
+    if (young && m.scoreOffset === undefined && m.sideA[0] === c && giveBack === 0) return s <= -10;
+    return s <= 25 || (weary && s <= 50);
+  }
+  if (deal === 'ceasefire' && winner === mySide) {
+    // Lines frozen with us holding more: fine when tired, or when the war has dragged on and is not going our way.
+    if (weary) return true;
+    return young ? s <= -25 : s < 0;
+  }
   if (winner === mySide) return true;
-  const v = dealValue(state, m, deal, winner);
+  // Any deal but a ceasefire also hands back the land we hold.
+  const v = dealValue(state, m, deal, winner) + (deal === 'ceasefire' ? 0 : iHold);
   return -s >= 0.8 * v || (weary && -s >= 0.4 * v - 10);
 }
 
@@ -296,6 +347,7 @@ export function proposePeace(state: GameState, warId: string, from: string, deal
     const mil = state.military!;
     if (mil.offers.some((o) => o.war === warId && o.kind === 'peace' && o.to === to)) return 'An offer is already waiting';
     mil.offers.push({ uid: mil.nextOfferUid++, kind: 'peace', war: warId, from, to, deal, winner, day: state.day });
+    pushEvent(state, { day: state.day, country: to, kind: 'war', text: `Peace offer: ${state.countries[from]?.econ?.name ?? from} offers ${deal.replace('_', ' ')} in the ${w!.name}. Answer in the War panel (W).` });
     return null;
   }
   if (!aiAccepts(state, m, to, deal, winner)) return `${state.countries[to]?.econ?.name ?? to} refuses`;

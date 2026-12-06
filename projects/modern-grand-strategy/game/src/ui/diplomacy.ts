@@ -5,10 +5,10 @@
 import type { WorldData } from '../data/world';
 import { dayToDate, formatDate, queueOrder, type GameState, type Order, type ProposalKind, type Term, type WarReason } from '../sim';
 import { effortGain, effortSlots, enemiesOf, evaluateProposal, pactId, proposalWhyNot } from '../sim/diplomacy/proposals';
-import { relationTerms, relationValue, sanction, tradeDeal } from '../sim/diplomacy/relations';
+import { heldProvinces, pairKey, relationTerms, relationValue, sanction, tradeDeal } from '../sim/diplomacy/relations';
 import { DIPLO } from '../sim/diplomacy/rules';
 import { MIL } from '../sim/military/rules';
-import { atWarWith, canJustify, militaryAllies } from '../sim/military/war';
+import { atWarWith, canJustify, militaryAllies, treatyBar } from '../sim/military/war';
 import { escapeHtml } from './format';
 import type { SidePanel } from './panels';
 
@@ -108,7 +108,7 @@ function lastAnswer(state: GameState, c: string, t?: string) {
 
 function answerHtml(world: WorldData, ans: NonNullable<ReturnType<typeof lastAnswer>>): string {
   return `<div class="dp-ans ${ans.accepted ? 'yes' : 'no'}"><span><span class="muted">${escapeHtml(dateOf(ans.day))}</span> ${escapeHtml(nameOf(world, ans.to))} <b class="${ans.accepted ? 'good' : 'bad'}">${ans.accepted ? 'accepted' : 'refused'}</b> ${PROPOSAL_NAMES[ans.kind]}</span>${whyIcon(
-    `<div class="tip-k">Why ${ans.accepted ? 'yes' : 'no'} (yes from 0 up)</div>${termsTipHtml(ans.terms, 'Their score', ans.score)}`,
+    `<div class="tip-k">Why ${ans.accepted ? 'yes' : 'no'} (${ans.kind === 'alliance' ? 'yes above 0' : 'yes from 0 up'})</div>${termsTipHtml(ans.terms, 'Their score', ans.score)}`,
   )}</div>`;
 }
 
@@ -148,7 +148,15 @@ export function diploActions(state: GameState, world: WorldData, c: string, t: s
   const slots = effortSlots(state, c);
   const gain = effortGain(state, c);
   if (effort)
-    out.push({ id: 'stop_improve', label: 'Recall diplomats', disabled: null, hint: `Working since ${dateOf(effort.since)}: +${gain.toFixed(1)} a month (up to +${DIPLO.effort.cap}).`, queued: queuedOrder(state, c, t, ['improve_relations']) });
+    out.push({
+      id: 'stop_improve',
+      label: 'Recall diplomats',
+      disabled: null,
+      hint:
+        (mil.relMod[pairKey(c, t)] ?? 0) >= DIPLO.effort.cap - 1e-9
+          ? `At the maximum (+${DIPLO.effort.cap} from diplomats): they add nothing more here, so recall them for another country.`
+          : `Working since ${dateOf(effort.since)}: +${gain.toFixed(1)} a month (up to +${DIPLO.effort.cap}).`,
+      queued: queuedOrder(state, c, t, ['improve_relations']) });
   else
     out.push({
       id: 'improve',
@@ -173,7 +181,7 @@ export function diploActions(state: GameState, world: WorldData, c: string, t: s
     if (!whyNot) {
       const ev = evaluateProposal(state, c, t, k);
       a.likely = ev.accept;
-      a.tip = `<div class="tip-k">How ${escapeHtml(nm)} judges it now (yes from 0 up)</div>${termsTipHtml(ev.terms, 'Their score', ev.score)}`;
+      a.tip = `<div class="tip-k">How ${escapeHtml(nm)} judges it now (${k === 'alliance' ? 'yes above 0' : 'yes from 0 up'})</div>${termsTipHtml(ev.terms, 'Their score', ev.score)}`;
       a.hint = `${ev.accept ? 'They would say yes' : 'They would say no'} (${signed(ev.score)}). ${what[k]}`;
     }
     out.push(a);
@@ -188,7 +196,7 @@ export function diploActions(state: GameState, world: WorldData, c: string, t: s
       id: 'sanction',
       label: 'Impose sanctions',
       disabled: allies.includes(t) ? 'You cannot sanction an ally.' : null,
-      hint: `Relations ${signed(DIPLO.rel.imposeSanctionsHit)} now and ${signed(DIPLO.rel.sanctions)} over 3 months; ends any trade deal; their growth falls, yours a little.${back ? ' They are big enough to sanction you back.' : ''}`,
+      hint: `Relations ${signed(DIPLO.rel.imposeSanctionsHit)} now and ${signed(DIPLO.rel.sanctions)} over 3 months; ends any trade deal; their growth falls, yours a little.${back ? ` They are big enough to sanction you back (their economy is ${Math.round((100 * gdp(state, t)) / Math.max(1, gdp(state, c)))}% the size of yours), which would also cut your growth.` : ''}`,
       queued: queuedOrder(state, c, t, ['impose_sanctions']),
       danger: back,
     });
@@ -212,9 +220,9 @@ export function diploActions(state: GameState, world: WorldData, c: string, t: s
   out.push({
     id: 'declare',
     label: ready ? 'Declare war' : 'Declare war…',
-    disabled: war ? 'Already at war.' : null,
+    disabled: war ? 'Already at war.' : treatyBar(state, c, t) ? `${treatyBar(state, c, t)}.` : null,
     hint: ready
-      ? `Justified: approval ${signed(MIL.declareApproval.justified)}, relations ${signed(MIL.declareRelations.everyone)} with every country.`
+      ? `Justified: approval ${signed(MIL.declareApproval.justified)}, relations ${signed(MIL.declareRelations.everyoneJustified)} with every country (${signed(MIL.declareRelations.everyoneJustified + MIL.declareRelations.targetFriends)} with their friends).`
       : `No justification: approval ${signed(MIL.declareApproval.unjustified)}, stability ${signed(MIL.declareStability.unjustified)}. You will see all the costs before it is sent.`,
     queued: queuedOrder(state, c, t, ['declare_war']),
     danger: true,
@@ -247,6 +255,19 @@ function linksHtml(state: GameState, world: WorldData, c: string, t: string): st
   if (s1) lines.push(`<span class="dl dl-sanc">Your sanctions</span> on ${nm}`);
   if (s2) lines.push(`<span class="dl dl-sanc">Their sanctions</span> on you`);
   if (atWarWith(state, c, t)) lines.push('<span class="dl dl-war">At war</span>');
+  else {
+    // After a ceasefire: a frozen conflict while land stays occupied.
+    const theyHold = heldProvinces(state, t, c);
+    const weHold = heldProvinces(state, c, t);
+    const cf = [...state.wars].reverse().find((w) => w.mil?.ended?.deal === 'ceasefire' && [...w.mil.sideA, ...w.mil.sideB].includes(c) && [...w.mil.sideA, ...w.mil.sideB].includes(t));
+    if (cf || theyHold || weHold) {
+      const parts: string[] = [];
+      if (cf?.mil?.ended) parts.push(`ceasefire since ${escapeHtml(dateOf(cf.mil.ended.day))}`);
+      if (theyHold) parts.push(`they hold ${theyHold} of your province${theyHold === 1 ? '' : 's'}`);
+      if (weHold) parts.push(`you hold ${weHold} of theirs`);
+      lines.push(`<span class="dl dl-war">Frozen conflict</span> ${parts.join(' · ')}`);
+    }
+  }
   const eff = state.diplomacy!.efforts.find((e) => e.country === c && e.target === t);
   if (eff) lines.push(`<span class="dl">Diplomats</span> working since ${escapeHtml(dateOf(eff.since))}`);
   for (const [who, whom, mine] of [
@@ -269,6 +290,8 @@ export function diploCardHtml(state: GameState, world: WorldData, c: string, t: 
   const terms = relationTerms(state, c, t);
   const nm = escapeHtml(nameOf(world, t));
   const ans = lastAnswer(state, c, t);
+  // Every answer from that day (a pact and a trade deal proposed together both show).
+  const answers = ans ? (state.diplomacy.answers ?? []).filter((a) => a.from === c && a.to === t && a.day === ans.day) : [];
   const acts = diploActions(state, world, c, t);
   const row = (a: DiploAction) => {
     const btn = a.queued
@@ -289,7 +312,7 @@ export function diploCardHtml(state: GameState, world: WorldData, c: string, t: 
       <div class="ws-bar dc-bar"><i style="left:${50 + v / 2}%"></i></div>
     </div>
     <div class="dc-links">${linksHtml(state, world, c, t)}</div>
-    ${ans ? answerHtml(world, ans) : ''}
+    ${answers.map((a) => answerHtml(world, a)).join('')}
     <div class="dc-acts">${acts.map(row).join('')}</div>`;
 }
 

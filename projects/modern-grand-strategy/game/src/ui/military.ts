@@ -7,7 +7,7 @@ import { queueOrder, type GameState, type Order } from '../sim';
 import { activeWars, computeSupply, findPath, friendSet } from '../sim/military/map';
 import { MIL, UNIT_TYPES, UNITS } from '../sim/military/rules';
 import { manpowerCap } from '../sim/military/setup';
-import { aiAccepts, atWarWith, holderSide, militaryAllies, relation, scoreFor } from '../sim/military/war';
+import { aiAccepts, atWarWith, holderSide, militaryAllies, relation, scoreFor, treatyBar } from '../sim/military/war';
 import type { Division, PeaceDeal, UnitType, WarMil, WarReason } from '../sim/military/types';
 import type { UnitChip } from '../map/MapView';
 import { escapeHtml, formatPopulation } from './format';
@@ -338,7 +338,8 @@ export class WarPanel implements SidePanel {
     const near = new Set<string>();
     for (const i of state.countries[c].econ!.provinces) for (const [q] of mil.map.nb[i] ?? []) near.add(state.provinces[q].owner);
     near.delete(c);
-    const all = Object.keys(state.countries).filter((x) => x !== c && state.countries[x].econ);
+    // Allies and fellow EU members cannot be attacked (end the pact first), so they are not offered as targets.
+    const all = Object.keys(state.countries).filter((x) => x !== c && state.countries[x].econ && !treatyBar(state, c, x));
     const by = (a: string, b: string) => nameOf(this.world, a).localeCompare(nameOf(this.world, b));
     return [...all.filter((x) => near.has(x)).sort(by), ...all.filter((x) => !near.has(x)).sort(by)];
   }
@@ -411,6 +412,7 @@ export class WarPanel implements SidePanel {
       <div class="sp-sec">Allies (defence pacts)</div>
       <div class="war-allies">${allies.length ? allies.map(nm).join(', ') : '<span class="muted">No military allies.</span>'}</div>
       <div class="sp-sec">Justify a war</div>
+      <div class="rec-cost muted">Allies and treaty partners are not listed: end the defence pact first.</div>
       <div class="rec-form">
         <label>Target <select data-jtarget>${opts(this.justifyTarget)}</select></label>
         <label>Reason <select data-reason>${REASONS.map((r) => `<option value="${r.id}" ${r.id === this.reason ? 'selected' : ''}>${r.name}</option>`).join('')}</select></label>
@@ -427,7 +429,7 @@ export class WarPanel implements SidePanel {
       <div class="rec-form"><label>Target <select data-dtarget>${opts(dT)}</select></label></div>
       ${dT && atWarWith(state, c, dT) ? '' : `<div class="declare-cost ${justified ? '' : 'bad'}">
         <div>${justified ? 'Justified war' : 'No justification'}: approval ${appr} (all groups, 12 months)${stab ? `, stability ${stab}` : ''}</div>
-        <div>Relations ${MIL.declareRelations.everyone} with every country${targetAllies.length ? `, ${MIL.declareRelations.targetAllies} with their allies` : ''} · now with ${nm(dT)}: ${dT ? relation(state, c, dT).toFixed(0) : '0'}</div>
+        <div>Relations ${justified ? `${MIL.declareRelations.everyoneJustified} with every country (${MIL.declareRelations.everyoneJustified + MIL.declareRelations.targetFriends} with their friends)` : `${MIL.declareRelations.everyone} with every country`}${targetAllies.length ? `, ${MIL.declareRelations.targetAllies} with their allies` : ''} · now with ${nm(dT)}: ${dT ? relation(state, c, dT).toFixed(0) : '0'}</div>
         ${targetAllies.length ? `<div>Their allies will join: ${targetAllies.slice(0, 8).map(nm).join(', ')}${targetAllies.length > 8 ? ` and ${targetAllies.length - 8} more` : ''}</div>` : `<div>No defence pacts will pull others in.</div>`}
       </div>`}
       ${dT && atWarWith(state, c, dT) ? '<span class="muted">Already at war.</span>' : queued('declare_war', dT) ? '<span class="pending">Queued</span>' : `<button class="btn btn-small btn-danger" data-declare>Declare war</button>`}`;
@@ -492,7 +494,10 @@ export function peaceOptions(state: GameState, warId: string, c: string, world: 
     else if (id === 'take_occupied') {
       const n = weWin ? held(mine, theirs) : held(theirs, mine);
       const pl = `${n} province${n === 1 ? '' : 's'}`;
-      if (n === 0) what = 'Nobody holds enemy land, so this ends the war like a white peace.';
+      if (n === 0) {
+        const back = weWin ? held(theirs, mine) : 0;
+        what = back > 0 ? `You hold none of their land, so nothing changes hands for good: the ${back} province${back === 1 ? '' : 's'} they hold go back to you (like a white peace).` : 'Nobody holds enemy land, so this ends the war like a white peace.';
+      }
       else if (weWin) what = `We keep the ${pl} we hold.`;
       else {
         const lost = state.provinces.filter((p) => p.owner === c && theirs.includes(p.controller)).reduce((a, p) => a + (p.econ?.gdp ?? 0), 0);

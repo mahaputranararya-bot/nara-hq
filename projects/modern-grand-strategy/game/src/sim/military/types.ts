@@ -133,7 +133,7 @@ export interface MilitaryState {
   /** Relations changes from the base (alliances, blocs), "A|B" with A < B. Base: see relations.ts. */
   relMod: Record<string, number>;
   /** Military alliances and defence pacts (from blocs.json), and other blocs, as member lists. */
-  alliances: { id: string; military: boolean; members: string[] }[];
+  alliances: { id: string; military: boolean; members: string[]; since?: number }[];
   justifications: Justification[];
   offers: Offer[];
   nextOfferUid: number;

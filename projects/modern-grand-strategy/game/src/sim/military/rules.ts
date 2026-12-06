@@ -83,9 +83,12 @@ export const MIL = {
   casualtyApprovalCap: 3,
   /** War declaration costs (§3.5). */
   justifyDays: 90,
+  /** Stage 5 fix: an AI does not settle a war that started less than this many days ago unless it is losing. */
+  peaceMinDays: 180,
   declareApproval: { justified: -5, unjustified: -20 },
   declareStability: { justified: 0, unjustified: -10 },
-  declareRelations: { everyone: -30, targetAllies: -40 },
+  /** Unjustified war: −30 with everyone; justified: −10 with everyone and −20 more with the target's friends (Stage 5 fix). */
+  declareRelations: { everyone: -30, everyoneJustified: -10, targetFriends: -20, friendLevel: 40, targetAllies: -40 },
   relationsDriftPerMonth: 1,
   /** War score: battle part (max ±), peace threshold for the AI (§3.6, brief). */
   battleScoreMax: 20,

@@ -21,7 +21,14 @@ export const DIPLO = {
     imposeSanctionsHit: -15,
     endAllianceHit: -20,
     endTradeHit: -10,
-    newAllianceBoost: 10,
+    newAllianceBoost: 5,
+    /** Bloc part of a defence pact made in the game, reached over newPactRampDays (start pacts: 60). */
+    newPact: 30,
+    newPactRampDays: 365,
+    /** Lasting part while one holds the other's land outside a war (frozen conflict). */
+    occupiedLand: -30,
+    /** Ending a pact: extra hit with the partner's other allies. */
+    endAllianceAlliesHit: -10,
     /** Border incidents between rivals: monthly chance per rival pair and size (fades 1 point a month). */
     incidentChance: 0.04,
     incidentMin: 10,
@@ -47,14 +54,25 @@ export const DIPLO = {
   },
   /** AI war decisions (§3.8). */
   war: {
-    relationMax: -50,
+    relationMax: -40,
     powerRatio: 1.8,
     /** Share of a defensive ally's power counted (they send part of their army). */
     allyShare: 0.5,
-    partnerDeterMin: 30,
+    partnerDeterMin: 25,
+    /** No AI country starts a war before this day (two years after 1 Jan 2025); justifications start 90 days earlier. */
+    firstWarDay: 730,
+    /** Nuclear-armed great powers rarely start wars of conquest. */
+    greatPowerFactor: 0.25,
+    /** The AI counts a human player's army at this share when the player is the target's ally (they may decline the call). */
+    playerAllyShare: 0.25,
+    /** Bloc partners of an attacked member (EU, military alliances): relations hit and chance to sanction the attacker. */
+    blocReactRelation: -20,
+    blocReactChance: 0.8,
     /** Monthly chance to start a justification = justifyChance × aggression (× democracyFactor). */
-    justifyChance: 0.03,
-    democracyFactor: 0.3,
+    justifyChance: 0.05,
+    /** Cautious leaders hold back: the chance is multiplied by (1 − cautionWeight × caution). */
+    cautionWeight: 0.9,
+    democracyFactor: 0.25,
     worldCooldownDays: 365,
     truceDays: 1825,
     minStability: 25,
@@ -65,6 +83,9 @@ export const DIPLO = {
   },
   /** AI peace decisions. */
   peace: {
+    /** A war where nobody holds land and the score stays near 0: the AI offers white peace after this many days. */
+    stalemateDays: 180,
+    stalemateScore: 5,
     wearyBase: 48,
     wearyPerAggression: 36,
     winDemandScore: 50,
@@ -81,7 +102,7 @@ export const DIPLO = {
     tradeMinRelation: 25,
     allianceChance: 0.03,
     allianceThreat: 1.5,
-    allianceMinRelation: 40,
+    allianceMinRelation: 50,
     sanctionGdpShare: 0.01,
     sanctionRelation: -70,
     sanctionChance: 0.03,
@@ -111,6 +132,8 @@ export const DIPLO = {
     corpStep: 0.5,
     corpMaxAboveStart: 5,
   },
+  /** Defence pacts (Stage 5 fix): relations needed, missing-reason and open-war-case penalties, protection credit. */
+  pact: { minRelation: 50, lowRelation: -30, noReason: -25, warCase: -20, protectionMax: 25 },
   answersMax: 40,
   logMax: 200,
 };

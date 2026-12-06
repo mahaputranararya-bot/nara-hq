@@ -50,9 +50,17 @@ export function evaluateProposal(state: GameState, from: string, to: string, kin
   const rel = relationValue(state, to, from);
   const d = state.diplomacy!;
   if (kind === 'alliance') {
+    const P = DIPLO.pact;
     pushTerm(terms, 'relations', 'Relations with you', rel / 2);
+    if (rel < P.minRelation) pushTerm(terms, 'friendship', `Relations below +${P.minRelation}: not close enough for a pact`, P.lowRelation);
     pushTerm(terms, 'commitment', 'A defence pact is a big commitment', -25);
     if (inMilWar(state, from)) pushTerm(terms, 'their_wars', 'You are at war (we would be pulled in)', -50);
+    const cases = (state.military?.justifications ?? []).filter((j) => j.country === from);
+    if (cases.length) pushTerm(terms, 'war_case', `You are building a case for war on ${nameOf(state, cases[0].target)}`, P.warCase);
+    // Our own main threat: a partner strong enough to stand up to it protects us.
+    const myFoe = d.countries[to]?.threatFrom;
+    const protects =
+      !!myFoe && myFoe !== from && relationValue(state, to, myFoe) < 0 && relationValue(state, from, myFoe) < 0 && powerOf(state, from) >= 0.5 * powerOf(state, myFoe);
     // The worst rival we would have to face for you, or a rival we share.
     let risk = 0;
     let riskWho = '';
@@ -61,7 +69,7 @@ export function evaluateProposal(state: GameState, from: string, to: string, kin
       if (n === to || relationValue(state, from, n) >= 0 || powerOf(state, n) <= 0) continue;
       // Nobody wants to be pulled into a war with a nuclear-armed state, rival or not.
       const nuclear = NUCLEAR.includes(n);
-      if (!nuclear && relationValue(state, to, n) <= -30) {
+      if ((!nuclear && relationValue(state, to, n) <= -30) || n === myFoe) {
         shared = 15;
         continue;
       }
@@ -72,9 +80,14 @@ export function evaluateProposal(state: GameState, from: string, to: string, kin
     const foe = d.countries[from]?.threatFrom;
     if (foe && foe !== to && relationValue(state, from, foe) < 0 && relationValue(state, to, foe) >= 20) pushTerm(terms, 'their_rival_friend', `We are on good terms with ${nameOf(state, foe)}`, -20);
     if (risk > 0) pushTerm(terms, 'risk', `${NUCLEAR.includes(riskWho) ? 'Risk of war with nuclear-armed' : 'We would have to face'} ${nameOf(state, riskWho)}`, -risk);
-    const near = (d.neighbours[to] ?? []).includes(from) || (state.military?.alliances ?? []).some((a) => a.members.includes(to) && a.members.includes(from));
+    const sharedBloc = (state.military?.alliances ?? []).some((a) => !a.id.startsWith('PACT_') && a.members.includes(to) && a.members.includes(from));
+    const near = (d.neighbours[to] ?? []).includes(from) || sharedBloc;
     if (!near) pushTerm(terms, 'distance', 'Far from us (no border, no shared bloc)', -15);
     pushTerm(terms, 'shared_rival', 'We share a rival', shared);
+    if (protects && myFoe) pushTerm(terms, 'protection', `You would protect us from ${nameOf(state, myFoe)}`, Math.min(P.protectionMax, (20 * powerOf(state, from)) / Math.max(POWER_FLOOR, powerOf(state, myFoe))));
+    // A pact needs a reason: a shared threat, a shared bloc or an old partnership.
+    const partner = (d.fixed[pairKey(from, to)] ?? []).some((f) => f.kind === 'partner');
+    if (!shared && !sharedBloc && !partner && !protects) pushTerm(terms, 'no_reason', 'No shared threat, bloc or partnership', P.noReason);
     pushTerm(terms, 'strength', 'Your army adds to our strength', Math.min(15, (10 * powerOf(state, from)) / Math.max(POWER_FLOOR, powerOf(state, to))));
     const dem = freeDemocracy(state, from) === freeDemocracy(state, to);
     pushTerm(terms, 'government', dem ? 'Similar government' : 'Different kind of government', dem ? 5 : -5);
@@ -97,7 +110,8 @@ export function evaluateProposal(state: GameState, from: string, to: string, kin
     pushTerm(terms, 'cost', 'Sanctions cost us trade', 5);
   }
   const score = sumTerms(terms);
-  return { accept: score >= 0, score, terms };
+  // A defence pact needs a clearly positive score (Stage 5 fix); other proposals pass from 0.
+  return { accept: kind === 'alliance' ? score > 0 : score >= 0, score, terms };
 }
 
 /** Makes a proposal: `to` answers at once; an accepted one comes into force. Returns the answer. */
@@ -123,7 +137,7 @@ export function formAlliance(state: GameState, a: string, b: string, ai: boolean
   const mil = state.military!;
   const id = pactId(a, b);
   if (mil.alliances.some((x) => x.id === id)) return;
-  mil.alliances.push({ id, military: true, members: [a, b].sort() });
+  mil.alliances.push({ id, military: true, members: [a, b].sort(), since: state.day });
   changeRelationValue(state, a, b, DIPLO.rel.newAllianceBoost);
   state.diplomacy!.stats.alliances++;
   state.diplomacy!.rev++;
@@ -137,6 +151,8 @@ export function endAlliance(state: GameState, a: string, b: string, ai: boolean)
   if (!mil.alliances.some((x) => x.id === id)) return 'No defence pact to end (alliances from the start, like NATO, cannot be left yet)';
   mil.alliances = mil.alliances.filter((x) => x.id !== id);
   changeRelationValue(state, a, b, DIPLO.rel.endAllianceHit);
+  // Breaking a promise also worries the partner's other allies.
+  for (const x of militaryAllies(state, b)) if (x !== a) changeRelationValue(state, a, x, DIPLO.rel.endAllianceAlliesHit);
   state.diplomacy!.rev++;
   diploLog(state, 'alliance_ended', a, b, `${nameOf(state, a)} ends its defence pact with ${nameOf(state, b)}`, ai);
   return null;

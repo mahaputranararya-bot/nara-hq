@@ -4,6 +4,13 @@
   "as_of": "2025-01-01",
   "rivalries": [
     {
+      "a": "RUS",
+      "b": "UKR",
+      "value": -50,
+      "why": "Russia's annexation of Crimea (2014) and full-scale invasion (since February 2022)",
+      "source": "Stage 5 step 4 (6 Dec 2026), general knowledge of widely reported events (e.g. English Wikipedia, \"Russo-Ukrainian War\"); not yet checked by data-researcher. Lasting: it does not fade after a ceasefire."
+    },
+    {
       "a": "IND",
       "b": "PAK",
       "value": -60,
@@ -328,9 +335,23 @@
       "b": "RUS",
       "value": 15,
       "why": "Long-standing arms partner"
+    },
+    {
+      "a": "RUS",
+      "b": "CUB",
+      "value": 30,
+      "why": "Long-standing Russian (formerly Soviet) political and military partner",
+      "source": "Stage 5 step 4, general knowledge (Soviet-era alliance, Russian naval visits to Havana in 2024); not verified."
+    },
+    {
+      "a": "RUS",
+      "b": "VEN",
+      "value": 25,
+      "why": "Russian arms supplier and political backer",
+      "source": "Stage 5 step 4, general knowledge (Russian arms sales and support since the 2000s); not verified."
     }
   ],
-  "_partnersNote": "Partners add relation points; a nuclear-armed or much stronger partner with relations of 30 or more also deters AI attacks on the smaller partner (they do not join wars automatically).",
+  "_partnersNote": "Partners add relation points; a nuclear-armed or much stronger partner with relations of 25 or more also deters AI attacks on the smaller partner (they do not join wars automatically).",
   "sanctions": [
     {
       "target": "RUS",
@@ -427,5 +448,6 @@
       "why": "2021 election, crackdown"
     }
   ],
-  "_sanctionsNote": "\"EU\" means every EU member (from blocs.json). Counter-sanctions are not listed separately."
+  "_sanctionsNote": "\"EU\" means every EU member (from blocs.json). Counter-sanctions are not listed separately.",
+  "_rivalriesNote": "Rivalries are lasting relation parts: they do not fade after a ceasefire (only \"recent events\" fade). Russia–Ukraine added in Stage 5 step 4 after the playtest (relations went back to neutral a year after the ceasefire)."
 }

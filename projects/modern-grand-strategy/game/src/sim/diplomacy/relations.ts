@@ -10,15 +10,35 @@ import type { DiplomacyState, Sanction, TradeDeal } from './types';
 
 export const pairKey = (a: string, b: string) => (a < b ? `${a}|${b}` : `${b}|${a}`);
 
-/** Bloc part (§3.5): defence pact 60, military alliance 50, any other shared bloc 25 (the highest counts). */
+/** Bloc part (§3.5): defence pact 60, military alliance 50, any other shared bloc 25 (the highest counts).
+ *  A defence pact made in the game (PACT_…) grows to DIPLO.rel.newPact over a year (Stage 5 fix: no +60 at once). */
 export function baseRelation(state: GameState, a: string, b: string): number {
   let base = 0;
   for (const al of state.military?.alliances ?? []) {
     if (!al.members.includes(a) || !al.members.includes(b)) continue;
-    const v = al.military ? (al.members.length === 2 || al.id.includes('_') ? 60 : 50) : 25;
+    const v = al.id.startsWith('PACT_')
+      ? DIPLO.rel.newPact * (al.since === undefined ? 1 : ramp(state, al.since, DIPLO.rel.newPactRampDays))
+      : al.military
+        ? al.members.length === 2 || al.id.includes('_')
+          ? 60
+          : 50
+        : 25;
     base = Math.max(base, v);
   }
   return base;
+}
+
+// Provinces one country holds of another outside a war (a frozen conflict after a ceasefire), cached per day.
+const occCache = new WeakMap<GameState, { day: number; n: number; m: Map<string, number> }>();
+/** How many provinces owned by `owner` are held by `holder`. */
+export function heldProvinces(state: GameState, holder: string, owner: string): number {
+  let c = occCache.get(state);
+  if (!c || c.day !== state.day || c.n !== state.provinces.length) {
+    c = { day: state.day, n: state.provinces.length, m: new Map() };
+    for (const p of state.provinces) if (p.controller && p.controller !== p.owner) c.m.set(`${p.controller}>${p.owner}`, (c.m.get(`${p.controller}>${p.owner}`) ?? 0) + 1);
+    occCache.set(state, c);
+  }
+  return c.m.get(`${holder}>${owner}`) ?? 0;
 }
 
 // ---- fast lookups (rebuilt when deals or sanctions change) ----
@@ -109,7 +129,11 @@ export function structuralTerms(state: GameState, a: string, b: string, opts: { 
   }
   const w = warLinks(state, a, b);
   if (w.enemies) pushTerm(terms, 'war', 'At war with each other', DIPLO.rel.atWar);
-  else if (w.sharedEnemy) pushTerm(terms, 'shared_enemy', 'Fighting on the same side', DIPLO.rel.sharedEnemy);
+  else {
+    if (w.sharedEnemy) pushTerm(terms, 'shared_enemy', 'Fighting on the same side', DIPLO.rel.sharedEnemy);
+    // A frozen conflict: one holds the other's land without a war (e.g. after a ceasefire).
+    if (heldProvinces(state, a, b) + heldProvinces(state, b, a) > 0) pushTerm(terms, 'occupation', 'Occupied land between us (frozen conflict)', DIPLO.rel.occupiedLand);
+  }
   return terms;
 }
 

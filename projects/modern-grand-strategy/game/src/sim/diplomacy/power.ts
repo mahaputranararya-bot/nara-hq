@@ -25,6 +25,8 @@ export function powerOf(state: GameState, c: string): number {
 export const POWER_FLOOR = 10;
 
 export function threatScore(state: GameState, c: string, from: string): number {
+  // Allies (military alliance or defence pact) do not threaten each other (Stage 5 fix).
+  if ((state.military?.alliances ?? []).some((a) => a.military && a.members.includes(c) && a.members.includes(from))) return 0;
   return (powerOf(state, from) / Math.max(POWER_FLOOR, powerOf(state, c))) * (relationValue(state, c, from) < 0 ? 1.5 : 0.5);
 }
 

@@ -5,7 +5,7 @@ import { lineMaxShare } from '../orders';
 import { NUCLEAR } from '../military/rules';
 import { refreshSupply, occupiedTaxLoss } from '../military/setup';
 import { activeWars } from '../military/map';
-import { declareWar, holderSide, militaryAllies, proposePeace, scoreFor, startJustification, atWarWith } from '../military/war';
+import { CLOSE_UNIONS, declareWar, holderSide, militaryAllies, proposePeace, scoreFor, startJustification, atWarWith, treatyBar } from '../military/war';
 import { nextFloat, seedRng, type RngState } from '../rng';
 import type { GameState } from '../state';
 import { hashSeeds, hashString } from '../util';
@@ -70,8 +70,12 @@ export function aiPeace(state: GameState): void {
       if (!L || !isAi(state, L)) continue;
       const s = scoreFor(state, m, L);
       const holder = holderSide(state, m);
-      if (s >= DIPLO.peace.winDemandScore && state.day - m.startDay >= DIPLO.peace.winDemandDays && holder === side) proposePeace(state, id, L, 'take_occupied', side);
+      const days = state.day - m.startDay;
+      if (s >= DIPLO.peace.winDemandScore && days >= DIPLO.peace.winDemandDays && holder === side) proposePeace(state, id, L, 'take_occupied', side);
       else if (wearyOf(state, L, m)) proposePeace(state, id, L, holder === null ? 'white_peace' : 'ceasefire', holder);
+      // A forgotten war (nobody holds land, no real fighting): offer white peace every six months.
+      else if (holder === null && days >= DIPLO.peace.stalemateDays && Math.abs(s) <= DIPLO.peace.stalemateScore && days % DIPLO.peace.stalemateDays < 31)
+        proposePeace(state, id, L, 'white_peace', null);
     }
   }
 }
@@ -110,12 +114,18 @@ export function warCheck(state: GameState, c: string, t: string): WarCheck {
   if (NUCLEAR.includes(t)) return no('Nuclear deterrence');
   if (relationValue(state, c, t) > W.relationMax) return no('Relations not bad enough');
   const myAllies = militaryAllies(state, c);
-  if (myAllies.includes(t)) return no('Ally');
+  if (myAllies.includes(t) || treatyBar(state, c, t)) return no('Ally or fellow union member');
   const d = state.diplomacy!;
   if (d.truces.some((x) => x.until > state.day && ((x.a === c && x.b === t) || (x.a === t && x.b === c)))) return no('Truce after the last war');
   const joiners = militaryAllies(state, t).filter((a) => a !== c && !myAllies.includes(a) && state.countries[a]?.econ);
   const nuc = joiners.find((a) => NUCLEAR.includes(a));
   if (nuc) return no(`Protected by a nuclear-armed ally (${nameOf(state, nuc)})`);
+  // A close union (EU) with a nuclear-armed member protects every member.
+  for (const al of state.military?.alliances ?? []) {
+    if (!CLOSE_UNIONS.includes(al.id) || !al.members.includes(t) || al.members.includes(c)) continue;
+    const n = al.members.find((x) => NUCLEAR.includes(x) && state.countries[x]?.econ);
+    if (n) return no(`Protected by a nuclear-armed ${al.id} member (${nameOf(state, n)})`);
+  }
   // Informal great-power protection (partners in data/diplomacy.json).
   for (const [k, list] of Object.entries(d.fixed)) {
     const [x, y] = k.split('|');
@@ -125,7 +135,8 @@ export function warCheck(state: GameState, c: string, t: string): WarCheck {
     if ((NUCLEAR.includes(other) || powerOf(state, other) >= powerOf(state, c)) && relationValue(state, other, c) < 50) return no(`Protected by ${nameOf(state, other)}`);
   }
   let def = powerOf(state, t);
-  for (const a of joiners) def += W.allyShare * powerOf(state, a);
+  // A human ally may decline the call to arms, so the AI counts less of its army (call to arms can happen naturally).
+  for (const a of joiners) def += (isAi(state, a) ? W.allyShare : W.playerAllyShare) * powerOf(state, a);
   const ratio = powerOf(state, c) / Math.max(POWER_FLOOR, def);
   if (ratio <= W.powerRatio) return no('Not strong enough', ratio);
   return { ok: true, why: 'Weaker hostile neighbour', ratio };
@@ -144,11 +155,11 @@ export function aiWars(state: GameState): void {
   const mil = state.military!;
   const W = DIPLO.war;
   mil.justifications = mil.justifications.filter((j) => state.day <= j.readyDay + W.justificationExpiryDays);
-  if (mil.tension > W.maxTension) return;
+  if (mil.tension > W.maxTension || state.day < W.firstWarDay - 90) return;
   for (const c of aiCountries(state)) {
     const j = mil.justifications.find((x) => x.country === c);
     if (j) {
-      if (state.day < j.readyDay || state.day - d.lastAiWarDay < W.worldCooldownDays) continue;
+      if (state.day < j.readyDay || state.day < W.firstWarDay || state.day - d.lastAiWarDay < W.worldCooldownDays) continue;
       if (!canStartWars(state, c) || atWarWith(state, c, j.target) || !warCheck(state, c, j.target).ok) continue;
       const id = declareWar(state, c, j.target);
       refreshSupply(state);
@@ -160,15 +171,22 @@ export function aiWars(state: GameState): void {
     }
     if (!canStartWars(state, c)) continue;
     const pers = personality(state, c);
-    const p = W.justifyChance * pers.aggression * (freeDemocracy(state, c) ? W.democracyFactor : 1);
-    if (nextFloat(rng(state, c, 51)) >= p) continue;
-    let best: string | null = null;
-    let bestRatio = 0;
+    const p = W.justifyChance * pers.aggression * (freeDemocracy(state, c) ? W.democracyFactor : 1) * (NUCLEAR.includes(c) ? W.greatPowerFactor : 1) * (1 - W.cautionWeight * pers.caution);
+    const r = rng(state, c, 51);
+    if (nextFloat(r) >= p) continue;
+    // Free democracies only go after an old rival; others pick among weaker hostile neighbours at random
+    // (weighted by how hostile they are), so the same war does not come up every game.
+    const dem = freeDemocracy(state, c);
+    const pool: { t: string; w: number }[] = [];
     for (const t of d.neighbours[c] ?? []) {
-      const chk = warCheck(state, c, t);
-      if (chk.ok && chk.ratio > bestRatio) ((best = t), (bestRatio = chk.ratio));
+      if (dem && !(d.fixed[pairKey(c, t)] ?? []).some((f) => f.kind === 'rivalry')) continue;
+      if (!warCheck(state, c, t).ok) continue;
+      pool.push({ t, w: Math.max(1, -relationValue(state, c, t) - 40) });
     }
-    if (!best) continue;
+    if (!pool.length) continue;
+    let roll = nextFloat(r) * pool.reduce((a, x) => a + x.w, 0);
+    let best = pool[pool.length - 1].t;
+    for (const x of pool) if ((roll -= x.w) < 0) ((best = x.t), (roll = Infinity));
     const claim = (d.fixed[pairKey(c, best)] ?? []).some((f) => f.kind === 'rivalry');
     startJustification(state, c, best, claim ? 'claim' : 'threat');
   }
@@ -181,13 +199,23 @@ export function aiReactToWars(state: GameState): void {
   const reacted = (d.reacted ??= []);
   for (const w of state.wars) {
     const m = w.mil;
-    if (!m || m.ended || m.startDay === 0 || reacted.includes(w.id)) continue;
+    if (!m || m.ended || m.scoreOffset !== undefined || reacted.includes(w.id)) continue; // starting wars have a score offset
     reacted.push(w.id);
     const attacker = m.sideA[0];
     const victim = m.sideB[0];
     if (!attacker || !victim) continue;
+    // Bloc partners of the victim (EU, military alliances) react together: relations drop, most sanction.
+    const blocs = (state.military?.alliances ?? []).filter((al) => (al.military || CLOSE_UNIONS.includes(al.id)) && al.members.includes(victim) && !al.members.includes(attacker));
+    const partners = new Set<string>();
+    for (const al of blocs) for (const x of al.members) if (x !== victim) partners.add(x);
+    for (const x of [...partners].sort()) {
+      if (m.sideA.includes(x) || m.sideB.includes(x) || !state.countries[x]?.econ) continue;
+      changeRelationValue(state, x, attacker, DIPLO.war.blocReactRelation);
+      if (!isAi(state, x) || sanction(state, x, attacker) || militaryAllies(state, x).includes(attacker)) continue;
+      if (nextFloat(rng(state, x, hashString(w.id) ^ 7)) < DIPLO.war.blocReactChance) imposeSanctions(state, x, attacker, true);
+    }
     for (const x of aiCountries(state)) {
-      if (m.sideA.includes(x) || m.sideB.includes(x) || sanction(state, x, attacker)) continue;
+      if (partners.has(x) || m.sideA.includes(x) || m.sideB.includes(x) || sanction(state, x, attacker)) continue;
       if ((state.countries[x].econ!.gdp ?? 0) / world < DIPLO.ai.reactGdpShare) continue;
       if (relationValue(state, x, victim) < 40 || relationValue(state, x, attacker) >= 10 || militaryAllies(state, x).includes(attacker)) continue;
       const p = (m.justified ? 0.3 : 0.7) * (freeDemocracy(state, x) ? 1 : 0.4);
@@ -244,6 +272,8 @@ export function aiTrade(state: GameState): void {
     let bestScore = -Infinity;
     for (const x of [...new Set([...(d.neighbours[c] ?? []), ...big])].sort()) {
       if (x === c || !isAi(state, x) || !state.countries[x]?.econ || tradeDeal(state, c, x)) continue;
+      // Members of a single market (EU) already trade freely.
+      if ((state.military?.alliances ?? []).some((al) => CLOSE_UNIONS.includes(al.id) && al.members.includes(c) && al.members.includes(x))) continue;
       if (dealCount(state, x) >= DIPLO.ai.maxDeals || relationValue(state, c, x) < DIPLO.ai.tradeMinRelation) continue;
       const theirs = evaluateProposal(state, c, x, 'trade_deal');
       const ours = evaluateProposal(state, x, c, 'trade_deal');

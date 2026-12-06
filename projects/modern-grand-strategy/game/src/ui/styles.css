@@ -1882,6 +1882,19 @@ kbd {
   color: #1a1408;
   background: var(--gold);
 }
+/* Stage 5 fix (m2): keep the map-mode bar on one line on laptop screens when side panels are open. */
+@media (max-width: 1440px) {
+  .mode-btn {
+    padding: 5px 7px;
+    font-size: 11.5px;
+  }
+}
+@media (max-width: 1100px) {
+  .mode-btn {
+    padding: 4px 5px;
+    font-size: 11px;
+  }
+}
 .mode-legend {
   order: -1;
   display: flex;

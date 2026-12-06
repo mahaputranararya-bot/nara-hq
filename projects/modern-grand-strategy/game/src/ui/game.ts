@@ -507,6 +507,12 @@ export class GameUi {
       if (e.kind === 'war') {
         war = true;
         if (/^Peace:/.test(e.text)) this.toast(e.text);
+        // A call to arms or a peace offer needs an answer: pause and open the War panel (Stage 5 fix).
+        if (e.country === this.playerId && /^(Call to arms|Peace offer):/.test(e.text)) {
+          this.toast(e.text, /^Call/.test(e.text));
+          if (!this.actions.isPaused()) this.actions.onPause();
+          if (this.sidePanel?.id !== 'war') this.toggleSidePanel('war');
+        }
       }
     }
     this.lastEvent = ev[ev.length - 1] ?? null;

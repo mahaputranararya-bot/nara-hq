@@ -97,7 +97,7 @@ describe('war, occupation and peace', () => {
     const war = s.wars.find((w) => w.mil && w.mil.sideA[0] === 'BOL')!;
     expect(war.mil!.justified).toBe(true);
     expect(s.countries.BOL.pol!.mods!.some((m) => m.key === 'war_declared' && m.value === -5)).toBe(true);
-    expect(military.relation(s, 'BOL', 'ARG')).toBe(relBefore - 30);
+    expect(military.relation(s, 'BOL', 'ARG')).toBe(relBefore + military.MIL.declareRelations.everyoneJustified); // Stage 5 fix: −10 for a justified war (ARG is not a close friend of PRY)
     expect(s.countries.PRY.econ!.wars.some((w) => w.id === war.id && w.kind === 'own_soil')).toBe(true);
 
     // Walk a Bolivian division into an empty Paraguayan border province.

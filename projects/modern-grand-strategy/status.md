@@ -1,6 +1,50 @@
 # Daulat (formerly Project Sovereign) — Status
 
-Owner: Games CEO · Own project (not schoolwork) · Last updated: 6 Dec 2026 (Stage 5 step 2: diplomacy screens done)
+Owner: Games CEO · Own project (not schoolwork) · Last updated: 6 Dec 2026 (Stage 5 done: playtest fixes, step 4)
+
+## Stage 5 step 4: fixes (6 Dec 2026) — Stage 5 done
+From `test-report-stage5.md` (5 major, 14 minor). Code: `sim/military/war.ts`, `sim/diplomacy/{ai,proposals,relations,power,rules}.ts`,
+`data/diplomacy.json`, `ui/{diplomacy,military,game}.ts`, `styles.css`. New tests: `tests/stage5-fixes.test.ts` (15).
+- **M1 peace:** the AI weighs land it holds (incl. land held before 2025, like Crimea), war score, weariness and a
+  180-day minimum. Russia now refuses white peace, ceasefire and "take occupied" from Ukraine on day 1; a weary
+  Russia takes a ceasefire but still will not hand back land at an even score. Attackers don't drop a fresh war.
+- **M2 pacts:** need relations +50, a reason (shared rival/bloc/partner, or protection from our own threat), a
+  score above 0; an open case for war counts −20. Signing: +5 now, pact part grows to +30 over a year (not +60).
+- **M3:** no war or justification against a pact partner, military ally or fellow EU member ("end the pact first";
+  ending costs −20 with them, −10 with their allies). War panel no longer lists them; card button disabled with why.
+- **M4 AI wars:** none before 2027; great powers ×0.25, democracies ×0.25 and only against old rivals; cautious
+  leaders hold back; random target among valid ones; EU membership with a nuclear member deters; Russia now a
+  partner of Cuba and Venezuela (deters the USA). Attack on an EU/alliance member: partners −20 relations, non-allies
+  sanction (80%). The AI counts a human ally at 25% (may decline), so a call to arms can happen.
+- **M5:** Russia–Ukraine rivalry −50 (lasting) + "occupied land (frozen conflict)" −30 outside war. After the
+  ceasefire Russia–Ukraine stays at −88…−100. Card shows "Frozen conflict · ceasefire since … · they hold N".
+- **Minors fixed:** m1 (all answers of the day on the card), m2 (map-mode bar fits at 1366/1024), m3 (call to arms
+  / peace offer: toast, pause, War panel opens), m4 (truce blocks a new case), m5 (forgotten war: white peace offer
+  every 6 months), m6 (justified war −10 everyone, −30 their friends), m7 (protection credit), m8 (size in hint),
+  m10 (take-occupied text), m11 (diplomats at max hint), m12 (no AI trade deals inside the EU), m13 (pact reason),
+  m14 (allies no threat). **Left:** m9 (list opens biggest province), m12 India+Kosovo, "threatened" count still ~137
+  (non-allied strong neighbours), Guyana/W. Sahara have no army so those wars end fast (decision 44).
+- **10-year AI runs (seeds 1–5):** VEN→GUY 2030 | MAR→ESH 2031 | none | RUS→GEO 2030 | none. Russia–Ukraine
+  ends 2027–2029 (ceasefire; seed 1 Ukraine cedes occupied land 2027); Israel–Hamas ceasefire 2026–2031.
+  Pacts: CHN+PAK, CUB+RUS, ISR+USA, DZA+EGY/ESH, BTN/NPL+IND, plus odd IND+TWN (2/5), ETH+IND (1/5).
+- Checks: `npx tsc --noEmit` OK, **160 tests pass**, `npm run build` OK, smoke-stage4 and smoke-stage5 (1366x768,
+  1024x640): 0 console errors, 0 problems.
+- **Next:** Nara plays a test game; Stage 6 per design. Open: decisions 52–58.
+
+### Decisions to review (Stage 5 step 4 fixes, made without Nara, 6 Dec 2026)
+52. Peace: an AI never hands back held land in its first 180 days unless losing by 50; later only when losing by
+    max(25, 0.8 × land value) (weary: max(10, 0.5 ×)). Ceasefire accepted by the side holding land only when weary,
+    or after 180 days when its score is below 0.
+53. Pacts: relations ≥ +50 (else −30), a reason (else −25), yes only above 0; pact relation part 30 over 12 months.
+54. EU counts as a "close union": members cannot attack each other, and a nuclear member (France) deters attacks.
+55. AI wars: first possible Jan 2027; justify chance 5% × aggression × (1 − 0.9 × caution) × 0.25 for democracies
+    × 0.25 for nuclear powers; relations needed ≤ −40 (was −50). Result: 0–1 new wars per 10 years, all different.
+56. New partners Russia–Cuba (30) and Russia–Venezuela (25); partner deterrence from 25 (was 30); Russia–Ukraine
+    rivalry −50. General knowledge, `verified: false`, source notes in `data/diplomacy.json`.
+57. Frozen conflict: −30 relations while one holds the other's land outside a war; the player gets the same 5-year
+    truce as the AI (no new case for war).
+58. A justified war costs −10 relations with everyone and −30 with the target's friends (relations ≥ 40); an
+    unjustified one still −30 with everyone.
 
 ## Stage 5 step 2 done (6 Dec 2026): diplomacy SCREENS
 Code: `game/src/ui/diplomacy.ts` (new), small changes in `game.ts`, `military.ts`, `mapModes.ts`, `main.ts`, `styles.css`.
