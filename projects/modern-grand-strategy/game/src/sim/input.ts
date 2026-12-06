@@ -99,4 +99,6 @@ export interface ScenarioOptions {
   historicalEvents?: boolean;
   /** Stage 4 land war (default on when the scenario has the war map). */
   military?: boolean;
+  /** Stage 5 diplomacy + AI nations (needs the war map). Off unless set: new games from the menu switch it on. */
+  diplomacy?: boolean;
 }

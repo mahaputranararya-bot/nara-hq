@@ -19,3 +19,5 @@ export { canChangeLaw, lawEffects } from './politics/laws';
 export { incumbentWinChance } from './politics/elections';
 export type * from './military/types';
 export * as military from './military';
+export type * from './diplomacy/types';
+export * as diplomacy from './diplomacy';

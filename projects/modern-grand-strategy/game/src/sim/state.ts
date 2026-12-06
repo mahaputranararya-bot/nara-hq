@@ -18,6 +18,8 @@ import { setupStage3 } from './politics/stage3';
 import type { WorldPolitics } from './politics/types';
 import type { MilitaryMapInput, MilitaryState, WarMil } from './military/types';
 import { setupMilitary } from './military/setup';
+import { setupDiplomacy } from './diplomacy';
+import type { DiplomacyState } from './diplomacy/types';
 
 export interface CountrySim {
   id: string;
@@ -68,6 +70,8 @@ export interface GameState {
   politics?: WorldPolitics;
   /** Stage 4 land war (missing when the scenario has no war map). */
   military?: MilitaryState;
+  /** Stage 5 diplomacy (relations parts, trade deals, sanctions, AI decisions). Missing = off. */
+  diplomacy?: DiplomacyState;
 }
 
 /** The data needed to start a game. Only ids and owners are required; everything else is optional. */
@@ -108,5 +112,6 @@ export function createInitialState(input: ScenarioInput, seed: number, player: s
   setupEconomy(state, input);
   setupStage3(state, input);
   setupMilitary(state, input);
+  if (input.options?.diplomacy) setupDiplomacy(state);
   return state;
 }

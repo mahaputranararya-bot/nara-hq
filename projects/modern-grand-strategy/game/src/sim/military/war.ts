@@ -10,32 +10,19 @@ import { clamp } from '../util';
 import { capitalOf, findPath, friendSet } from './map';
 import { MIL } from './rules';
 import type { PeaceDeal, WarMil, WarReason } from './types';
+import { baseRelation, changeRelationValue, relationValue } from '../diplomacy/relations';
+import { onJustificationStarted, onWarEnded, wearyOf } from '../diplomacy/hooks';
 
-// ---- relations (simple matrix: base from alliances/blocs + stored changes) ----
+// ---- relations (design §3.5; Stage 5 parts live in diplomacy/relations.ts) ----
 
-const pairKey = (a: string, b: string) => (a < b ? `${a}|${b}` : `${b}|${a}`);
-
-export function baseRelation(state: GameState, a: string, b: string): number {
-  let base = 0;
-  for (const al of state.military?.alliances ?? []) {
-    if (!al.members.includes(a) || !al.members.includes(b)) continue;
-    const v = al.military ? (al.members.length === 2 || al.id.includes('_') ? 60 : 50) : 25;
-    base = Math.max(base, v);
-  }
-  return base;
-}
+export { baseRelation };
 
 export function relation(state: GameState, a: string, b: string): number {
-  if (a === b) return 100;
-  return clamp(baseRelation(state, a, b) + (state.military?.relMod[pairKey(a, b)] ?? 0), -100, 100);
+  return relationValue(state, a, b);
 }
 
 export function changeRelation(state: GameState, a: string, b: string, delta: number): void {
-  if (a === b || !state.military) return;
-  const k = pairKey(a, b);
-  const base = baseRelation(state, a, b);
-  const cur = base + (state.military.relMod[k] ?? 0);
-  state.military.relMod[k] = clamp(cur + delta, -100, 100) - base;
+  changeRelationValue(state, a, b, delta);
 }
 
 export function relationsMonthly(state: GameState): void {
@@ -73,6 +60,7 @@ export function canJustify(state: GameState, c: string, target: string, reason: 
 
 export function startJustification(state: GameState, c: string, target: string, reason: WarReason): void {
   state.military!.justifications.push({ country: c, target, reason, startDay: state.day, readyDay: state.day + MIL.justifyDays });
+  onJustificationStarted(state, c, target);
 }
 
 export function canDeclare(state: GameState, c: string, target: string): string | null {
@@ -180,16 +168,28 @@ export function dealValue(state: GameState, m: WarMil, deal: PeaceDeal, winner: 
   if (deal === 'reparations') return 20;
   const losers = winner === 'A' ? m.sideB : m.sideA;
   const winners = winner === 'A' ? m.sideA : m.sideB;
-  return 100 * occupiedShare(state, losers, winners);
+  // A ceasefire freezes the lines without handing land over for good: it counts half (Stage 5).
+  return (deal === 'ceasefire' ? 0.5 : 1) * 100 * occupiedShare(state, losers, winners);
+}
+
+/** The side that holds more of the other side's economy (null when nobody holds enemy land). */
+export function holderSide(state: GameState, m: WarMil): 'A' | 'B' | null {
+  const a = occupiedShare(state, m.sideB, m.sideA);
+  const b = occupiedShare(state, m.sideA, m.sideB);
+  if (a <= 0 && b <= 0) return null;
+  return a >= b ? 'A' : 'B';
 }
 
 /** Would an AI country accept this deal? (by war score, §3.6). */
 export function aiAccepts(state: GameState, m: WarMil, c: string, deal: PeaceDeal, winner: 'A' | 'B' | null): boolean {
   const s = scoreFor(state, m, c);
   const mySide = m.sideA.includes(c) ? 'A' : 'B';
-  if (deal === 'white_peace' || winner === null) return s <= 25;
+  // Stage 5: a war-weary country settles for less (see diplomacy/ai.ts).
+  const weary = wearyOf(state, c, m);
+  if (deal === 'white_peace' || winner === null) return s <= 25 || (weary && s <= 50);
   if (winner === mySide) return true;
-  return -s >= 0.8 * dealValue(state, m, deal, winner);
+  const v = dealValue(state, m, deal, winner);
+  return -s >= 0.8 * v || (weary && -s >= 0.4 * v - 10);
 }
 
 // ---- peace ----
@@ -227,6 +227,8 @@ export function endWar(state: GameState, warId: string, deal: PeaceDeal, winner:
     const ownerSide = m.sideA.includes(prov.owner) ? 'A' : 'B';
     const ctrlSide = m.sideA.includes(prov.controller) ? 'A' : 'B';
     if (ownerSide === ctrlSide) continue;
+    // A ceasefire freezes the lines: occupied land stays occupied (owner unchanged), like Crimea at the start.
+    if (deal === 'ceasefire') continue;
     if (deal === 'take_occupied' && winner === ctrlSide && !(state.provinces[p].owner === state.provinces[p].controller)) {
       const ownerEcon = state.countries[prov.owner]?.econ;
       // Never take a country's last province.
@@ -244,6 +246,7 @@ export function endWar(state: GameState, warId: string, deal: PeaceDeal, winner:
     mil.countries[payee]?.reparations.push({ other: payer, perMonth: -per, monthsLeft: MIL.reparationsMonths });
   }
   m.ended = { day: state.day, deal, winner };
+  onWarEnded(state, w, deal);
   mil.stats.peaceDeals++;
   mil.offers = mil.offers.filter((o) => o.war !== warId);
   for (const c of all) {
@@ -264,7 +267,7 @@ export function endWar(state: GameState, warId: string, deal: PeaceDeal, winner:
     } else if (path) d.path = path;
     d.prog = 0;
   }
-  const names = { white_peace: 'white peace', take_occupied: 'occupied provinces handed over', reparations: 'reparations' };
+  const names: Record<PeaceDeal, string> = { white_peace: 'white peace', take_occupied: 'occupied provinces handed over', reparations: 'reparations', ceasefire: 'ceasefire on the current lines' };
   pushEvent(state, { day: state.day, country: m.sideA[0], kind: 'war', text: `Peace: ${w.name} ends (${names[deal]})` });
 }
 
@@ -275,11 +278,20 @@ export function offerPeace(state: GameState, warId: string, from: string, deal: 
   if (!m || m.ended) return 'No such war';
   if (!m.sideA.includes(from) && !m.sideB.includes(from)) return 'Not in this war';
   const fromSide = m.sideA.includes(from) ? 'A' : 'B';
-  const to = fromSide === 'A' ? m.sideB[0] : m.sideA[0];
   // White peace: nobody wins. Take/reparations: the offering side gives if it is losing, else demands.
   const s = scoreFor(state, m, from);
   const other = fromSide === 'A' ? 'B' : 'A';
-  const winner: 'A' | 'B' | null = deal === 'white_peace' ? null : s < 0 ? other : fromSide;
+  const winner: 'A' | 'B' | null = deal === 'white_peace' ? null : deal === 'ceasefire' ? holderSide(state, m) : s < 0 ? other : fromSide;
+  return proposePeace(state, warId, from, deal, winner);
+}
+
+/** Sends a peace deal with a given winner to the other side's leader (AI answers at once; the player gets an offer). */
+export function proposePeace(state: GameState, warId: string, from: string, deal: PeaceDeal, winner: 'A' | 'B' | null): string | null {
+  const w = state.wars.find((x) => x.id === warId);
+  const m = w?.mil;
+  if (!m || m.ended) return 'No such war';
+  const fromSide = m.sideA.includes(from) ? 'A' : 'B';
+  const to = fromSide === 'A' ? m.sideB[0] : m.sideA[0];
   if (to === state.player && !state.countries[to]?.autopilot) {
     const mil = state.military!;
     if (mil.offers.some((o) => o.war === warId && o.kind === 'peace' && o.to === to)) return 'An offer is already waiting';

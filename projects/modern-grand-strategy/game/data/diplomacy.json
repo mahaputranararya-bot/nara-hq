@@ -1,0 +1,431 @@
+{
+  "_about": "Stage 5 diplomacy start data (1 January 2025): rivalries, informal security partners and sanctions regimes in force on the start date. Compiled by the Games CEO from general knowledge of widely reported situations; NOT yet checked by data-researcher (verified: false). Values are game numbers (relation points), not judgements about who is right. Alliances and blocs come from blocs.json; ongoing wars from wars.json.",
+  "verified": false,
+  "as_of": "2025-01-01",
+  "rivalries": [
+    {
+      "a": "IND",
+      "b": "PAK",
+      "value": -60,
+      "why": "Kashmir dispute, several wars"
+    },
+    {
+      "a": "IND",
+      "b": "CHN",
+      "value": -30,
+      "why": "Himalayan border dispute (2020 clashes)"
+    },
+    {
+      "a": "ISR",
+      "b": "IRN",
+      "value": -80,
+      "why": "Open hostility; direct strikes in 2024"
+    },
+    {
+      "a": "ISR",
+      "b": "LBN",
+      "value": -50,
+      "why": "Israel–Hezbollah fighting in 2024; ceasefire Nov 2024"
+    },
+    {
+      "a": "ISR",
+      "b": "SYR",
+      "value": -50,
+      "why": "No peace treaty; Golan Heights"
+    },
+    {
+      "a": "KOR",
+      "b": "PRK",
+      "value": -70,
+      "why": "Korean War never formally ended"
+    },
+    {
+      "a": "USA",
+      "b": "PRK",
+      "value": -60,
+      "why": "Nuclear programme, sanctions"
+    },
+    {
+      "a": "JPN",
+      "b": "PRK",
+      "value": -50,
+      "why": "Missile tests over Japan, abductions"
+    },
+    {
+      "a": "USA",
+      "b": "IRN",
+      "value": -60,
+      "why": "No diplomatic relations since 1980"
+    },
+    {
+      "a": "USA",
+      "b": "RUS",
+      "value": -40,
+      "why": "Russia–Ukraine war, sanctions"
+    },
+    {
+      "a": "GBR",
+      "b": "RUS",
+      "value": -40,
+      "why": "Russia–Ukraine war, sanctions"
+    },
+    {
+      "a": "POL",
+      "b": "RUS",
+      "value": -40,
+      "why": "Russia–Ukraine war, frontline NATO state"
+    },
+    {
+      "a": "EST",
+      "b": "RUS",
+      "value": -40,
+      "why": "Russia–Ukraine war, frontline NATO state"
+    },
+    {
+      "a": "LVA",
+      "b": "RUS",
+      "value": -40,
+      "why": "Russia–Ukraine war, frontline NATO state"
+    },
+    {
+      "a": "LTU",
+      "b": "RUS",
+      "value": -40,
+      "why": "Russia–Ukraine war, frontline NATO state"
+    },
+    {
+      "a": "GEO",
+      "b": "RUS",
+      "value": -35,
+      "why": "2008 war; Abkhazia and South Ossetia"
+    },
+    {
+      "a": "UKR",
+      "b": "BLR",
+      "value": -40,
+      "why": "Belarus let Russian forces attack from its land in 2022"
+    },
+    {
+      "a": "USA",
+      "b": "CHN",
+      "value": -25,
+      "why": "Trade and technology rivalry, Taiwan"
+    },
+    {
+      "a": "CHN",
+      "b": "TWN",
+      "value": -50,
+      "why": "China claims Taiwan"
+    },
+    {
+      "a": "CHN",
+      "b": "JPN",
+      "value": -20,
+      "why": "East China Sea islands"
+    },
+    {
+      "a": "CHN",
+      "b": "PHL",
+      "value": -30,
+      "why": "South China Sea clashes"
+    },
+    {
+      "a": "ARM",
+      "b": "AZE",
+      "value": -60,
+      "why": "Nagorno-Karabakh wars (2020, 2023)"
+    },
+    {
+      "a": "SAU",
+      "b": "IRN",
+      "value": -30,
+      "why": "Regional rivalry (2023 détente)"
+    },
+    {
+      "a": "MAR",
+      "b": "DZA",
+      "value": -50,
+      "why": "Western Sahara; relations cut in 2021"
+    },
+    {
+      "a": "MAR",
+      "b": "ESH",
+      "value": -60,
+      "why": "Western Sahara dispute"
+    },
+    {
+      "a": "ETH",
+      "b": "ERI",
+      "value": -45,
+      "why": "1998–2000 war; tension after the Tigray war"
+    },
+    {
+      "a": "ETH",
+      "b": "EGY",
+      "value": -30,
+      "why": "Grand Ethiopian Renaissance Dam"
+    },
+    {
+      "a": "ETH",
+      "b": "SOM",
+      "value": -25,
+      "why": "2024 Ethiopia–Somaliland port deal"
+    },
+    {
+      "a": "SOM",
+      "b": "SOL",
+      "value": -50,
+      "why": "Somalia claims Somaliland"
+    },
+    {
+      "a": "COD",
+      "b": "RWA",
+      "value": -60,
+      "why": "M23 conflict in eastern DR Congo"
+    },
+    {
+      "a": "VEN",
+      "b": "GUY",
+      "value": -50,
+      "why": "Essequibo claim (2023 referendum)"
+    },
+    {
+      "a": "SRB",
+      "b": "KOS",
+      "value": -60,
+      "why": "Serbia does not recognise Kosovo"
+    },
+    {
+      "a": "CYP",
+      "b": "CYN",
+      "value": -50,
+      "why": "Divided island since 1974"
+    },
+    {
+      "a": "CYP",
+      "b": "TUR",
+      "value": -40,
+      "why": "Türkiye's troops in Northern Cyprus"
+    },
+    {
+      "a": "GRC",
+      "b": "TUR",
+      "value": -15,
+      "why": "Aegean disputes (both NATO)"
+    },
+    {
+      "a": "AFG",
+      "b": "PAK",
+      "value": -40,
+      "why": "Border clashes, militant attacks"
+    },
+    {
+      "a": "USA",
+      "b": "CUB",
+      "value": -40,
+      "why": "Embargo since 1962"
+    },
+    {
+      "a": "USA",
+      "b": "VEN",
+      "value": -40,
+      "why": "Sanctions, disputed 2024 election"
+    },
+    {
+      "a": "SDN",
+      "b": "SSD",
+      "value": -20,
+      "why": "Abyei border dispute"
+    },
+    {
+      "a": "KHM",
+      "b": "THA",
+      "value": -15,
+      "why": "Border temple dispute"
+    }
+  ],
+  "partners": [
+    {
+      "a": "USA",
+      "b": "TWN",
+      "value": 30,
+      "why": "Taiwan Relations Act (arms, no formal pact)"
+    },
+    {
+      "a": "USA",
+      "b": "ISR",
+      "value": 40,
+      "why": "Close security partner (no formal pact)"
+    },
+    {
+      "a": "USA",
+      "b": "UKR",
+      "value": 30,
+      "why": "Military aid since 2022"
+    },
+    {
+      "a": "GBR",
+      "b": "UKR",
+      "value": 30,
+      "why": "Military aid since 2022"
+    },
+    {
+      "a": "USA",
+      "b": "SAU",
+      "value": 20,
+      "why": "Security partner"
+    },
+    {
+      "a": "USA",
+      "b": "KOS",
+      "value": 30,
+      "why": "NATO-led KFOR mission in Kosovo"
+    },
+    {
+      "a": "USA",
+      "b": "GUY",
+      "value": 20,
+      "why": "Security cooperation since the Essequibo crisis"
+    },
+    {
+      "a": "CHN",
+      "b": "PAK",
+      "value": 40,
+      "why": "'All-weather' partnership"
+    },
+    {
+      "a": "CHN",
+      "b": "RUS",
+      "value": 30,
+      "why": "'No limits' partnership (2022)"
+    },
+    {
+      "a": "RUS",
+      "b": "IRN",
+      "value": 25,
+      "why": "Military cooperation (drones)"
+    },
+    {
+      "a": "RUS",
+      "b": "SRB",
+      "value": 25,
+      "why": "Traditional partners"
+    },
+    {
+      "a": "TUR",
+      "b": "CYN",
+      "value": 50,
+      "why": "Only state recognising Northern Cyprus; troops there"
+    },
+    {
+      "a": "TUR",
+      "b": "AZE",
+      "value": 40,
+      "why": "'One nation, two states'"
+    },
+    {
+      "a": "IND",
+      "b": "RUS",
+      "value": 15,
+      "why": "Long-standing arms partner"
+    }
+  ],
+  "_partnersNote": "Partners add relation points; a nuclear-armed or much stronger partner with relations of 30 or more also deters AI attacks on the smaller partner (they do not join wars automatically).",
+  "sanctions": [
+    {
+      "target": "RUS",
+      "by": [
+        "USA",
+        "CAN",
+        "GBR",
+        "EU",
+        "JPN",
+        "AUS",
+        "NZL",
+        "CHE",
+        "NOR",
+        "ISL",
+        "KOR"
+      ],
+      "why": "Russia–Ukraine war (2014, widened 2022)"
+    },
+    {
+      "target": "BLR",
+      "by": [
+        "USA",
+        "CAN",
+        "GBR",
+        "EU",
+        "CHE",
+        "NOR"
+      ],
+      "why": "2020 election crackdown, support for Russia's war"
+    },
+    {
+      "target": "IRN",
+      "by": [
+        "USA",
+        "CAN",
+        "GBR",
+        "EU"
+      ],
+      "why": "Nuclear programme, human rights"
+    },
+    {
+      "target": "PRK",
+      "by": [
+        "USA",
+        "KOR",
+        "JPN",
+        "EU",
+        "GBR",
+        "CAN",
+        "AUS"
+      ],
+      "why": "Nuclear and missile programmes (UN and national sanctions)"
+    },
+    {
+      "target": "SYR",
+      "by": [
+        "USA",
+        "EU",
+        "GBR",
+        "CAN"
+      ],
+      "why": "Civil war (still in force on 1 Jan 2025)"
+    },
+    {
+      "target": "VEN",
+      "by": [
+        "USA",
+        "CAN"
+      ],
+      "why": "Disputed elections, human rights"
+    },
+    {
+      "target": "CUB",
+      "by": [
+        "USA"
+      ],
+      "why": "US embargo since 1962"
+    },
+    {
+      "target": "MMR",
+      "by": [
+        "USA",
+        "GBR",
+        "CAN",
+        "EU"
+      ],
+      "why": "2021 coup"
+    },
+    {
+      "target": "NIC",
+      "by": [
+        "USA"
+      ],
+      "why": "2021 election, crackdown"
+    }
+  ],
+  "_sanctionsNote": "\"EU\" means every EU member (from blocs.json). Counter-sanctions are not listed separately."
+}

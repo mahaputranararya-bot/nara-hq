@@ -1,6 +1,105 @@
 # Daulat (formerly Project Sovereign) — Status
 
-Owner: Games CEO · Own project (not schoolwork) · Last updated: 6 Dec 2026 (Stage 4 DONE: playtest bugs fixed)
+Owner: Games CEO · Own project (not schoolwork) · Last updated: 6 Dec 2026 (Stage 5 step 1: diplomacy + AI engine done)
+
+## Stage 5 step 1 done (6 Dec 2026): diplomacy + AI ENGINE (simulation + tests, no screens yet)
+Design: design.md §3.5, §3.8. Code: `game/src/sim/diplomacy/` (types, rules, relations, power, economy,
+proposals, ai, hooks, orders, index). Start data: `game/data/diplomacy.json` (40 rivalries, 14 informal
+partners, 9 sanctions regimes in force on 1 Jan 2025 = 196 country pairs; general knowledge, `verified: false`).
+- **Relations** −100…100 with a "why" list that adds up: blocs (design), rivalry/partner, government type,
+  trade deal, sanctions, at war / same side, plus a fading part (recent events, 1 point a month). Rivals
+  have random **border incidents** (relations dip, then fade back).
+- **Alliances:** NATO etc. from blocs.json as before; new **defence pacts** can be made in the game and pull
+  the ally into a defensive war (AI joins, the player gets a call to arms; Stage 4 code).
+- **Trade deals** (+0.2 growth scaled by partner size, max +1, −3% tariff revenue each) and **sanctions**
+  (target −4 × sanctioning share of world GDP, sanctioner ≈ −0.1, tariff revenue down) in the economy as a
+  new growth term "Trade deals and sanctions", measured against 1 Jan 2025 (neutral start).
+- **War justification** as in Stage 4 (90 days); now also −10 relations with the target; unjustified wars cost
+  as the design says. New peace deal **ceasefire** (lines frozen, occupied land stays occupied).
+- **AI nations:** personality from `aiSeed`; threat score (§3.8); quarterly defence/tax steering after the
+  autopilot; alliance seeking; relation efforts; sanctions (also on attackers of their friends); trade deals;
+  answers to proposals with a "why"; **rare wars** (bad relations, power > 1.8×, justification first, no
+  nuclear target, no nuclear-armed or great-power protector, max one AI war a year worldwide, truce after
+  peace); **peace** by war weariness (ceasefire) or by a clear win.
+- **Player orders:** `improve_relations`, `propose` (alliance / trade_deal / lift_sanctions; answer +
+  terms in `state.diplomacy.answers`), `end_treaty`, `impose_sanctions`, `lift_sanctions`; `justify_war`,
+  `declare_war`, `offer_peace` (now also `ceasefire`) from Stage 4.
+- **Saves:** `state.diplomacy` is part of the saved game; Continue on an older save switches diplomacy on.
+  New games from the menu have it on (`options.diplomacy`); the engine default is off so the old Stage 2–4
+  test worlds stay unchanged.
+- **10-year AI-only runs** (`npx tsx scripts/diplo-report.ts <seed> <years>`, ~8 s):
+  - seed 1: 3 new wars — Venezuela→Guyana (Feb 2031), Türkiye→Cyprus (Feb 2032), Russia→Georgia (Mar 2033);
+    each ended within 2–4 months with the attacker keeping the provinces it held.
+  - seed 2: no new wars. seed 3: USA→Cuba (Aug 2025), Israel→Syria (Jul 2029, ceasefire 2031),
+    Russia→Georgia (Oct 2033).
+  - Starting wars: Russia–Ukraine ends in a **ceasefire** Dec 2026–Feb 2027 (Russia keeps holding Crimea,
+    Sevastopol, Luhansk and what it took; Ukraine still owns them on paper); Israel–Hamas ceasefire in 2026
+    (Gaza stays Israeli-held). Kyiv never falls.
+  - 50–70 trade deals, 3–7 game-made defence pacts (e.g. USA+Israel, USA+Guyana, Algeria+Western Sahara),
+    1–13 new sanctions; diplomacy growth effects between −1.1 and +0.8 points.
+- Checks: `npx tsc --noEmit` OK, **140 tests pass** (new tests/diplomacy.test.ts: 12 — relations + parts add
+  up, start sanctions + neutral start, deterrence, good/bad proposals with why, relation efforts + slots,
+  pact call-to-arms (AI and player), sanctions cut growth/tariffs, justification cost + weary ceasefire, AI
+  defence steering at war, determinism, save/load + old saves, 10-year AI-only world), `npm run build` OK,
+  smoke-stage4 still 0 console errors / 0 problems.
+- **Next:** Stage 5 step 2 = screens (Diplomacy panel: relations with why, proposals with the answer's why,
+  sanctions, trade deals, map mode for relations; ceasefire in the peace dialog), then game-tester and
+  game-designer balance review. **Open questions for Nara:** see decisions 37 (starting wars end in a
+  ceasefire ~2027) and 35 (how often the AI should start wars).
+
+### Decisions to review (Stage 5, made without Nara, 6 Dec 2026)
+28. Diplomacy is a game option (`options.diplomacy`): on for new games and for loaded older saves; off by
+    default in the engine so the existing Stage 2–4 tests keep their pure baselines (same pattern as before).
+29. Start data `data/diplomacy.json` is from general knowledge (not verified): rivalries (e.g. India–Pakistan
+    −60, Venezuela–Guyana −50), informal partners (e.g. USA–Taiwan 30, Türkiye–Northern Cyprus 50) and
+    sanctions regimes (Russia, Belarus, Iran, North Korea, Syria, Venezuela, Cuba, Myanmar, Nicaragua);
+    "EU" = every EU member. data-researcher should check it.
+30. Relation parts: government both free democracies +10, both not +5, mixed −5 (the 24 "not competitive"
+    countries count as not democracies); trade deal +15 (over 12 months); sanctions −25 each way (over
+    3 months); at war −60; same side +15. Shared political blocs (SCO, AU, Arab League) give +25 as the
+    design says, which softens India–Pakistan to −25 and Morocco–Algeria: worth a design look.
+31. Border incidents: each rival pair has a 4% chance a month of a −10…−25 dip (fades 1 point a month).
+32. Trade deal growth scales with the partner's size: 0.2 × min(1, 4 × partner GDP / own GDP), max +1 in
+    total, phased in over 12 months; each deal costs 3% of tariff revenue.
+33. Sanctions: design formula measured against the start, phased in over 6 months; sanctioner cost
+    0.1 × min(1, 3 × target GDP / own GDP), max 0.5 points; target loses 50% × (change in sanctioning
+    share of world GDP) of its tariff revenue; sanctions end a trade deal; an AI target at least 30% of the
+    sanctioner's size answers with its own sanctions.
+34. Building a justification costs −10 relations with the target; an unused justification expires one year
+    after it is ready.
+35. AI war rule (design §3.8 plus my numbers): relations ≤ −50; power ratio > 1.8 counting half the power of
+    the target's defensive allies; no nuclear target; no nuclear-armed defensive ally; no protector partner
+    (nuclear or stronger, partner value ≥ 30); attacker not already at war, stability ≥ 25, main score ≥ 30,
+    deficit ≤ 8%; monthly chance 3% × aggression (× 0.3 for free democracies); at most one AI war a year
+    worldwide; none while world tension > 40; 5-year truce after a peace; targets only land/sea neighbours.
+    Result: 0–3 new wars per 10 years.
+36. Personality from `aiSeed`: aggression = product of two random numbers (most countries low); caution is
+    stored but not used yet.
+37. **Peace by exhaustion:** new deal "ceasefire" (lines frozen, owners unchanged, like Crimea at the start).
+    Weariness per war: +1 a month, + casualties (max 3), + 3 × share of own GDP occupied, + 1 if the main score
+    is below 30; tired at 48 + 36 × aggression. A tired AI leader offers a ceasefire (white peace if nobody
+    holds land); a tired AI accepts more (white peace up to score 50; losing deals if −score ≥ 0.4 × value − 10).
+    A winner (score ≥ 50, war ≥ 6 months) demands the land it holds. So Russia–Ukraine and Israel–Hamas end
+    in ceasefires around late 2026–early 2027.
+38. AI defence pacts: only threatened countries without allies (threat ≥ 1.5 from a hostile neighbour), 3% a
+    month; the partner judges with terms (relations/2, −25 commitment, −50 if at war, risk of facing the rival,
+    −40 if the rival is nuclear-armed, −15 far away, −20 if friendly with the rival, + strength, ±5 government,
+    −5 per pact). Otherwise the AI sends diplomats to the strongest friendly power. Some results look odd
+    (Ethiopia+India); game-designer to review.
+39. AI sanctions: economies ≥ 1% of world GDP on countries at relations ≤ −70 (without sanctions), 3% a
+    month; friends of an attacked country sanction the attacker (70% unjustified / 30% justified, × 0.4 for
+    non-democracies). Lifting: game-made after 2 years once relations ≥ −40; start regimes only at ≥ +20.
+40. AI trade deals: 0.4% chance a month per country, max 4 per AI country, partners among neighbours and
+    the top-25 economies, relations ≥ 25, both sides must accept.
+41. AI budget steering (quarterly, after the autopilot): army and procurement lines +10% a quarter up to 1.5×
+    start at war, 1.25× when threatened; back down 5% a quarter when calm; VAT −0.5 pt if unpopular with room
+    in the budget (down to start − 2); corporate tax +0.5 pt in a debt crisis (> 120% GDP, up to start + 5).
+42. Improve relations: 2 + diplomacy indicator / 25 diplomats (usually 4); +3 points a month at indicator 50;
+    the fading part stops at +40; no money cost yet.
+43. AI countries do not send proposals to the player yet (screens first). Game-made pacts can be ended;
+    start blocs (NATO etc.) cannot be left yet. Guarantees are not in the design and were not built.
+44. Taiwan, Kosovo, Guyana, Somaliland, Western Sahara and Northern Cyprus have no divisions (armed forces
+    missing or under 5,000 in the data), so their military power is 0; Taiwan's missing forces are a data gap.
 
 ## ✅ Stage 4 done (6 Dec 2026): land war
 **Playtest fixes (test-report-stage4.md): 2 major + 7 minor, all fixed.**
@@ -344,7 +443,7 @@ deficits at half speed, bad news counts double.
 - Tests/build re-run 3 Dec 2026 after the engine was finished: all pass.
 
 ## Where we are
-**Stages 1–3 done. Stage 4 (land war): engine done, screens next.**
+**Stages 1–4 done. Stage 5 (diplomacy + AI): engine done (6 Dec 2026), screens next.**
 
 ## What works now (Stage 1)
 - Main menu → "Choose your nation" (search box + click on the map, sort by economy/population/A–Z)

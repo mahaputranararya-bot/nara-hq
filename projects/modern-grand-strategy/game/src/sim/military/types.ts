@@ -2,7 +2,8 @@
 
 export type Terrain = 'plains' | 'hills' | 'mountains' | 'forest' | 'jungle' | 'desert' | 'marsh' | 'urban';
 export type UnitType = 'infantry' | 'mechanised' | 'armour' | 'artillery' | 'special_forces';
-export type PeaceDeal = 'white_peace' | 'take_occupied' | 'reparations';
+/** 'ceasefire' (Stage 5): the war ends on the current lines; occupied land stays occupied, owners unchanged. */
+export type PeaceDeal = 'white_peace' | 'take_occupied' | 'reparations' | 'ceasefire';
 export type WarReason = 'claim' | 'threat' | 'ally_request';
 
 /** The static map (scripts/build-military-map.ts → public/data/military-map.json). */

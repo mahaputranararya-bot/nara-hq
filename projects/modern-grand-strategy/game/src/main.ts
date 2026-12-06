@@ -4,7 +4,7 @@ import './ui/styles.css';
 import { loadWorld, type WorldData } from './data/world';
 import { buildProvinceShapes } from './map/geometry';
 import { MapView } from './map/MapView';
-import { buildScenario, clockStep, createClock, createInitialState, dayToDate, formatDate, tick, type ClockState, type GameState, type Speed } from './sim';
+import { buildScenario, diplomacy, clockStep, createClock, createInitialState, dayToDate, formatDate, tick, type ClockState, type GameState, type Speed } from './sim';
 import { CountryPicker } from './ui/picker';
 import { GameUi } from './ui/game';
 import { showError, showLoading, showMenu } from './ui/menu';
@@ -93,6 +93,8 @@ async function continueGame() {
     goMenu();
     return;
   }
+  // Saves from before Stage 5 switch diplomacy on from the saved date.
+  diplomacy.ensureDiplomacy(save.state);
   startGame(save.player, save.state, savedSpeed(save));
 }
 
@@ -115,7 +117,7 @@ function startGame(countryId: string, loaded?: GameState, speed: Speed = 1, opti
   app.game =
     loaded ??
     createInitialState(
-      { ...buildScenario({ countries: world.countries, provinces: world.provinces, wars: world.wars, world: world.start, military: world.military, blocs: world.blocs }), options: { historicalEvents: !!options.historicalEvents } },
+      { ...buildScenario({ countries: world.countries, provinces: world.provinces, wars: world.wars, world: world.start, military: world.military, blocs: world.blocs }), options: { historicalEvents: !!options.historicalEvents, diplomacy: true } },
       Date.now() >>> 0,
       countryId,
     );

@@ -136,7 +136,9 @@ function countryMonth(state: GameState, id: string, c: CountrySim, mi: number, h
   gr.stability = clamp(G.stabilityCoef * (pol.stability - pol.stability0), G.stabilityMin, G.stabilityMax);
   gr.war = warGrowth(econ);
   gr.laws = lawFx?.growth ?? 0;
-  gr.g = clamp(gr.trend + gr.cycle + gr.demand + gr.corp + gr.services + gr.stability + gr.war + gr.laws, G.clampMin, G.clampMax);
+  const diplo = econ.diplo?.growth ?? 0;
+  if (econ.diplo) gr.diplo = diplo;
+  gr.g = clamp(gr.trend + gr.cycle + gr.demand + gr.corp + gr.services + gr.stability + gr.war + gr.laws + diplo, G.clampMin, G.clampMax);
   econ.deficitHistory.push(econ.deficitPct);
   if (econ.deficitHistory.length > 12) econ.deficitHistory.shift();
 
@@ -154,6 +156,7 @@ function countryMonth(state: GameState, id: string, c: CountrySim, mi: number, h
   pushTerm(terms, 'stability', 'Stability', gr.stability);
   pushTerm(terms, 'war', 'Active war', gr.war);
   pushTerm(terms, 'laws', 'Laws in force', gr.laws);
+  pushTerm(terms, 'diplo', 'Trade deals and sanctions', diplo);
   pushTerm(terms, 'provinces', 'Provinces and projects', actual - gr.g);
   gr.terms = terms;
 

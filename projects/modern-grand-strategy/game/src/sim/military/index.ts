@@ -13,7 +13,7 @@ import { relationsMonthly } from './war';
 export { setupMilitary, manpowerCap, costUnits, occupiedTaxLoss, refreshSupply } from './setup';
 export { computeSupply, findPath, buildMilMap, enemyMap, capitalOf } from './map';
 export { battleDay, simulateBattle, attackPower, defencePower } from './combat';
-export { warScore, scoreFor, relation, declareWar, endWar, offerPeace, aiAccepts, militaryAllies, atWarWith } from './war';
+export { warScore, scoreFor, relation, declareWar, endWar, offerPeace, proposePeace, holderSide, aiAccepts, militaryAllies, atWarWith } from './war';
 export { applyMilitaryOrder, recruit, type MilitaryOrder } from './orders';
 export { UNITS, TERRAIN, MIL, NUCLEAR } from './rules';
 

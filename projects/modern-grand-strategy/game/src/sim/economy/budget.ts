@@ -43,7 +43,7 @@ export function computeBudget(state: GameState, countryId: string, econ: Economy
   for (const t of TAX_IDS) r[t] = taxRevenueYear(econ, t, econ.taxes[t].rate) / 12;
   const gdpRatio = Y / econ.gdp0;
   const jobs = (100 - econ.unemployment.value) / (100 - econ.unemployment.start);
-  r.tariffs = (econ.rev0.tariffs * gdpRatio) / 12;
+  r.tariffs = (econ.rev0.tariffs * gdpRatio * (econ.diplo?.tariffFactor ?? 1)) / 12;
   r.social = (econ.rev0.social * gdpRatio * jobs) / 12;
   r.resource = (econ.rev0.resource * (0.4 + (0.6 * state.world.oil) / state.world.oil0)) / 12;
   r.other = (econ.rev0.other * gdpRatio) / 12;

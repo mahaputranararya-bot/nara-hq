@@ -452,6 +452,11 @@ unstable places) are checked as "stays within 15 points of its start" instead.
   relations −30 with everyone and −40 with the target's allies. World tension rises.
 - **UN-style votes** (Stage 6): yearly resolutions; voting against your friends costs relations.
 - The **diplomacy** indicator (§3.9) built up in Stage 2 will speed up relation gains here.
+- **Engine done (Stage 5 step 1, Dec 2026)** in `game/src/sim/diplomacy/`, start data `game/data/diplomacy.json`
+  (rivalries, informal partners, sanctions in force on 1 Jan 2025). Added: relation "why" parts, rival border
+  incidents, game-made defence pacts, trade deals/sanctions in growth and tariffs (vs the start), relation
+  efforts, proposals answered with terms, and a **ceasefire** peace deal (lines frozen). Numbers and
+  choices: status.md "Decisions to review" 28–44.
 
 ### 3.6 Military (Stage 4; navy and air Stage 6)
 
@@ -551,6 +556,10 @@ unstable places) are checked as "stays within 15 points of its start" instead.
 - War only when: a justification exists, power ratio > 1.8, aggression check passes, and the target is
   not protected by a stronger alliance or nuclear deterrence.
 - At war: assign divisions to fronts by threat; ask for peace when war score < −40.
+- **Engine done (Stage 5 step 1):** personality (aggression from `aiSeed`), threat, quarterly defence/tax
+  steering, alliance seeking, sanctions, trade deals, rare justified wars (plus: no nuclear-armed ally or
+  protector partner, one AI war a year worldwide, truces), peace by war weariness (ceasefire) or a clear win.
+  Dev report: `npx tsx scripts/diplo-report.ts <seed> <years>`.
 
 ### 3.9 Ministries and sub-budgets (Stage 2)
 
