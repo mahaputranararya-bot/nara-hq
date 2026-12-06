@@ -44,7 +44,12 @@ Code: `game/src/sim/military/` (types, rules, map, combat, war, setup, ai, order
 - Checks: tsc, 121 tests, build OK. New `scripts/smoke-stage4.cjs` (Ukraine 6 months: chip click
   select, right-click move, recruit, War panel shows Russia; Indonesia: justify Timor-Leste, declare,
   occupy Bobonaro, peace "take occupied" accepted as predicted; Save + Continue). Screenshots
-  `21-military-map.png`, `22-war-panel.png`, `23-peace.png`. SMOKE_RESULTS
+  `21-military-map.png`, `22-war-panel.png`, `23-peace.png`.
+  Results (1366x768 and 1024x640): 0 console errors, no NaN/undefined, no overlaps (rail is compact on
+  short screens), the moved division arrived, peace answer matched the dialog's prediction, military state
+  identical after Continue. Old smoke-stage2 and smoke-stage3 still pass. Frame time with unit chips on
+  the test machine (software graphics, no GPU): ~83 ms vs ~79 ms without chips, so the chips cost little;
+  the slowness itself is the GPU-less test machine. Still to check on a real school laptop.
 - **Next:** game-tester playtest of the war screens; then step 3 (balance with game-designer).
 
 ### Decisions to review (Stage 4, made without Nara, 5 Dec 2026)
