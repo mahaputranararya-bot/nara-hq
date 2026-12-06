@@ -1,8 +1,39 @@
 # Daulat (formerly Project Sovereign) — Status
 
-Owner: Games CEO · Own project (not schoolwork) · Last updated: 5 Dec 2026 (Stage 4 step 1: war engine done)
+Owner: Games CEO · Own project (not schoolwork) · Last updated: 6 Dec 2026 (Stage 4 DONE: playtest bugs fixed)
 
-## 🚧 Stage 4 in progress: land war
+## ✅ Stage 4 done (6 Dec 2026): land war
+**Playtest fixes (test-report-stage4.md): 2 major + 7 minor, all fixed.**
+- **Sea links (major):** new rule in `scripts/build-military-map.ts`: coasts on different land masses
+  ≤ 250 km apart are linked (nearest first, max 6 per province and 2 per province and other country;
+  ≤ 60 km always), plus curated straits on the same land mass (Gibraltar, Bab-el-Mandeb, Hormuz, Tiran,
+  Otranto), islands of one country ≤ 350 km, and countries with no foreign link get their nearest one
+  ≤ 600 km. 458 sea links (was 186). Florida–Havana/Matanzas, Dover strait, Japan–Korea, Taiwan–China,
+  Malacca strait all exist. Only Marshall Islands and Nauru have no foreign link (too remote).
+- **Player auto-defend (major), on by default**, checkbox in the Military panel (order `set_auto_defend`):
+  idle divisions away from the front move to own provinces next to the enemy (same logic as the AI's
+  defence, max 85% of the army, keeps 15% in the capital, sends no more than needed), and win back the
+  player's own occupied land when strong enough. Red toast + red badge "Under attack: X" / "Province
+  lost: X" (click opens the War panel).
+- **Balance:** home-soil defence +20%, forts only help the owner's side (not an occupier), supply over a
+  sea hop 0.6 (was 0.8), the AI does not advance where its supply is below 25% (no deep raids), ships
+  move divisions 3x faster between friendly ports (a landing on enemy coast stays slow).
+  Indonesia vs Malaysia (the playtest): with auto-defend Indonesia never loses a Java province in a year
+  and only a few provinces at a time (was 12).
+- **Ukraine front alive:** offensive windows (each side, 25 days every 120, seeded): the AI attacks at a
+  1.2 power ratio and concentrates divisions from all neighbouring fronts on one target. A side holding
+  all its war goals may push into ONE province beyond them. AI-vs-AI over 3 years: battles every
+  quarter, Ukraine loses 0–8 of 27 provinces at a time, Kyiv never falls.
+- Crimea: no Ukrainian division starts in Russian-held provinces. Military panel cards fixed (177k /
+  445k). "No route" now says why (war starts tomorrow / not at war / justification ready in N days /
+  no land or short sea route). Peace terms costing the player ≥ 10% of GDP are red, say "You give up 12
+  provinces ($708B GDP, 48% of your economy)" and need a second click. Unit chips sit centred below the
+  province name. Declare-war costs hidden when already at war.
+- Checks: tsc, **128 tests** (new tests/stage4-fixes.test.ts: 7), build OK, smoke-stage2, -3, -4: 0
+  console errors, 0 NaN, 0 problems. Fixed a badge bug found by smoke-stage2 (the new war badge was
+  picked up as the report badge).
+- **Next: Stage 5 (diplomacy + AI).** Still open: a real school-laptop frame-rate check.
+
 **Step 1 done (5 Dec 2026): the war ENGINE** (simulation + tests, no screens yet). Design: design.md §3.6.
 Code: `game/src/sim/military/` (types, rules, map, combat, war, setup, ai, orders, index).
 - **Province graph** `public/data/military-map.json` (115 KB, `npx tsx scripts/build-military-map.ts`):
@@ -52,7 +83,7 @@ Code: `game/src/sim/military/` (types, rules, map, combat, war, setup, ai, order
   the slowness itself is the GPU-less test machine. Still to check on a real school laptop.
 - **Next:** game-tester playtest of the war screens; then step 3 (balance with game-designer).
 
-### Decisions to review (Stage 4, made without Nara, 5 Dec 2026)
+### Decisions to review (Stage 4, made without Nara, 5–6 Dec 2026)
 1. **Donetsk is contested** (Ukraine holds it, 6 Russian divisions fight inside); Luhansk, Crimea and
    Sevastopol are Russian-held; Zaporizhzhia and Kherson stay Ukrainian-held (their regional capitals
    were Ukrainian on 1 Jan 2025). Kursk stays Russian-held (Ukraine's incursion is not modelled).
@@ -88,6 +119,20 @@ Code: `game/src/sim/military/` (types, rules, map, combat, war, setup, ai, order
     unless the war changes before the next day. The answer arrives the next game day as a toast.
 21. A small battle log was added to the engine state (`military.log`, last 60 battles) only for the
     toasts and news; the simulation does not read it.
+22. (fixes) Sea-link numbers: 250 km between land masses, cap 6 per province / 2 per other country,
+    600 km for isolated countries; straits list is mine. Marshall Islands and Nauru stay unreachable.
+23. Auto-defend is ON by default for the player; it moves idle divisions even if the player parked them
+    on purpose (switch it off to stop that). It never attacks foreign land and never launches the big
+    concentrated offensives (the player decides those); it does retake the player's own land.
+24. Balance numbers (all estimates): home defence +20%, sea supply hop 0.6, AI min supply 25% to advance,
+    sea transport 3x speed, offensive windows 25 of every 120 days at ratio 1.2, one province beyond war
+    goals. Forts now only help the owner's side.
+25. A passive player Ukraine (no recruiting) still slowly loses divisions to Russia (about 0–6 in 6
+    months); the AI Ukraine recruits. The Russian side stops once it holds its goals + 1 province, so
+    with a passive player the front can go quiet; AI-vs-AI it stays active.
+26. Peace warning threshold: ≥ 10% of the player's GDP. Losing reparations (2% GDP x 5 years = 10%)
+    therefore always shows the red warning.
+27. smoke-stage4's "recruited division" check now looks for a new division id (divisions can die now).
 
 ## ✅ Stage 3 done (5 Dec 2026): politics
 Elections (172 democracies), 12 laws, 60 events with popups, Politics (G) and Laws (L) panels, election

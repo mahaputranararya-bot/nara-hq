@@ -18,6 +18,8 @@ const hexNum = (hex: string | undefined) => parseInt((hex ?? '#777777').replace(
 const nameOf = (world: WorldData, id: string) => world.countryById.get(id)?.name ?? id;
 const int = (n: number) => Math.round(n).toLocaleString('en-US');
 const pctTxt = (v: number) => `${Math.round(v * 100)}%`;
+/** Short numbers for the stat cards: 177k, 1.2M. */
+const compact = (n: number) => (n >= 1e6 ? `${(n / 1e6).toFixed(n >= 1e7 ? 0 : 1)}M` : n >= 1e3 ? `${Math.round(n / 1e3)}k` : String(Math.round(n)));
 
 export const REASONS: { id: WarReason; name: string }[] = [
   { id: 'claim', name: 'Claim on their land' },
@@ -204,8 +206,8 @@ export class MilitaryPanel implements SidePanel {
       <div class="sp-head"><div class="panel-title">Military</div>
         <div class="panel-sub">Select units on the map (click, or Shift + drag), then right-click a province to move.</div></div>
       <div class="totals totals-3">
-        ${tot('Manpower', formatPopulation(cm?.manpower ?? 0), `of ${formatPopulation(cap)}`)}
-        ${tot('Divisions', String(divs.length), `${formatPopulation(soldiers)} soldiers`)}
+        ${tot('Manpower', compact(cm?.manpower ?? 0), `of ${compact(cap)}`)}
+        ${tot('Divisions', String(divs.length), `${compact(soldiers)} soldiers`)}
         ${tot('Readiness', readiness.toFixed(0), `funded ${pctTxt(Math.min(9.99, cm?.funding ?? 0))}`)}
       </div>
       <div class="mil-budget"><span>Defence budget (army + procurement): <b>${defShare.toFixed(2)}% of GDP</b>. Readiness sets the equipment level.</span>

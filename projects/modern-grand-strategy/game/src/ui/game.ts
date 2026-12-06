@@ -207,7 +207,7 @@ export class GameUi {
     this.statsEl = q('[data-stats]');
     this.toastEl = q('.toast');
     this.reportEl = q('.report-wrap');
-    this.badgeEl = q('.report-badge:not(.event-badge)');
+    this.badgeEl = q('.report-badge:not(.event-badge):not(.war-badge)');
     this.eventBadgeEl = q('.event-badge');
     this.warBadgeEl = q('.war-badge');
     q('[data-open-war]').addEventListener('click', () => {

@@ -169,6 +169,8 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
   await page.keyboard.press('m');
   await page.waitForSelector('.side-panel[data-panel="military"]');
   const div0 = await game(() => window.__daulat.game.military.divisions.filter((d) => d.country === 'UKR').length);
+  // Highest division id now: a recruited division gets a higher one (divisions may also be lost in battle).
+  const maxId0 = await game(() => Math.max(...window.__daulat.game.military.divisions.map((d) => d.id)));
   await page.click('[data-recruit]');
   const rec = await game(() => window.__daulat.game.orders.some((o) => o.kind === 'recruit'));
   if (!rec) problems.push('recruit did not queue an order');
@@ -176,17 +178,17 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
   await checkText('military panel');
   await page.keyboard.press('m');
   await runTo(182);
-  const a = await game(() => {
+  const a = await game((maxId0) => {
     const g = window.__daulat.game;
     return {
       moved: g.military.divisions.filter((d) => d.country === 'UKR').length,
       recruiting: g.military.recruiting.filter((r) => r.country === 'UKR').length,
-      built: g.military.divisions.filter((d) => d.country === 'UKR').length,
+      built: g.military.divisions.filter((d) => d.country === 'UKR' && d.id > maxId0).length,
       wars: g.wars.filter((w) => w.mil && !w.mil.ended).map((w) => w.name),
     };
-  });
+  }, maxId0);
   console.log('Ukraine after 6 months:', JSON.stringify(a), 'divisions at start', div0);
-  if (a.recruiting === 0 && a.built <= div0) problems.push('recruited division missing');
+  if (a.recruiting === 0 && a.built === 0) problems.push('recruited division missing');
   if (movedId) {
     const where = await game((id) => window.__daulat.game.military.divisions.find((d) => d.id === id)?.prov ?? null, movedId.id);
     console.log('moved division', JSON.stringify(movedId), 'now in', where);

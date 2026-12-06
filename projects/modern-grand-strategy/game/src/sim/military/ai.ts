@@ -212,7 +212,7 @@ function aiCountry(state: GameState, c: string, enemies: Set<string>, friends: S
 
   // 3. Offensive windows: one concentrated attack a day from ALL neighbouring fronts on the weakest target
   //    (each front province keeps one division back).
-  if (!offensive) return;
+  if (!offensive || autoDefend) return; // the player decides on big offensives
   const ready = (p: number) =>
     (byProv.get(p) ?? []).filter((d) => d.country === c && d.path.length === 0 && d.fighting === 0 && d.org > 0.7 * UNITS[d.type].org * 0.5);
   const targets = new Set<number>();
