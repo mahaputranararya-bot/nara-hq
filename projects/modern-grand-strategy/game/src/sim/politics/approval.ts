@@ -5,6 +5,7 @@ import type { EconomyState, GroupState, PoliticsState } from '../economy/types';
 import type { GameState } from '../state';
 import { clamp, pushTerm, smoothLn, sumTerms, type Term } from '../util';
 import { extraTerms } from './mods';
+import { techMoodTerms } from '../research';
 
 const A = RULES.approvalRules;
 const GS = RULES.groupSizes;
@@ -149,6 +150,7 @@ export function politicsMonthly(state: GameState, countryId: string, econ: Econo
     pushTerm(terms, 'projects', 'New projects opened', pa);
     // Stage 3: events, law changes, election honeymoon (fading) and laws in force.
     terms.push(...extraTerms(pol, gid));
+    terms.push(...techMoodTerms(econ, gid));
     const target = clamp(A.start + sumTerms(terms), A.targetMin, A.targetMax);
     gs.target = target;
     gs.approval = clamp(gs.approval + (target - gs.approval) * A.monthlyMove, 0, 100);
@@ -196,6 +198,7 @@ export function politicsMonthly(state: GameState, countryId: string, econ: Econo
     pushTerm(st, 'rentier', 'Oil and gas income cushion', -share * loss);
   }
   st.push(...extraTerms(pol, 'stability'));
+  st.push(...techMoodTerms(econ, 'stability'));
   pol.stabilityTarget = clamp(sumTerms(st), 0, 100);
   pol.stabilityTerms = st;
   pol.stability = clamp(pol.stability + (pol.stabilityTarget - pol.stability) * S.monthlyMove, 0, 100);

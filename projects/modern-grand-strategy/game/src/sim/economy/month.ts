@@ -2,7 +2,7 @@
 // Fixed order per country: efficiency -> budget -> deficit and debt -> interest -> indicators ->
 // growth -> provinces -> inflation -> unemployment -> ageing -> politics -> history.
 
-import { GROUP_IDS, INDICATOR_BY_ID, INDICATOR_IDS, LINE_BY_ID, RULES, TAX_NAMES } from '../defs';
+import { GROUP_IDS, INDICATOR_BY_ID, INDICATOR_IDS, RULES, TAX_NAMES } from '../defs';
 import { updateGroupSizes, politicsMonthly } from '../politics/approval';
 import { nextFloat, seedRng } from '../rng';
 import type { CountrySim, GameState } from '../state';
@@ -12,6 +12,7 @@ import { runAutopilot } from './autopilot';
 import { projectsMonthly } from './projects';
 import { warGrowth } from './setup';
 import type { EconomyState } from './types';
+import { baseResearchPoints } from '../research';
 
 const E = RULES.economy;
 
@@ -69,7 +70,8 @@ function countryMonth(state: GameState, id: string, c: CountrySim, mi: number, h
   const ind = econ.indicators;
 
   // Efficiency and tax collection (§3.9.3, §3.3.1).
-  econ.efficiency = clamp(0.5 + (0.25 * (ind.clean_government.value + econ.govEffectivenessIndex)) / 100, 0.5, 1);
+  const tech = econ.tech;
+  econ.efficiency = clamp(0.5 + (0.25 * (ind.clean_government.value + econ.govEffectivenessIndex)) / 100 + (tech?.efficiency ?? 0), 0.5, 1);
   econ.collection = 1 + 0.5 * (econ.efficiency - econ.efficiency0) + 0.002 * (pol.stability - pol.stability0);
 
   // Budget, deficit, debt (§3.3.3).
@@ -100,18 +102,19 @@ function countryMonth(state: GameState, id: string, c: CountrySim, mi: number, h
     s.x = effectiveSpending(econ, k);
     const spend = rule.c * smoothLn(s.x, s.x0);
     const law = lawFx?.indicators[k] ?? 0;
-    s.target = clamp(s.start + spend + s.bonus + law, 0, 100);
+    const techK = tech?.indicators[k] ?? 0;
+    s.target = clamp(s.start + spend + s.bonus + law + techK, 0, 100);
     s.terms = [{ key: 'start', label: 'Start', value: s.start }];
     pushTerm(s.terms, 'spending', 'Spending vs start', spend);
     pushTerm(s.terms, 'projects', 'Projects', s.bonus);
     pushTerm(s.terms, 'laws', 'Laws in force', law);
+    pushTerm(s.terms, 'tech', 'New technologies', techK);
     if (k !== 'infrastructure') s.value = clamp(s.value + (s.target - s.value) / rule.delayMonths, 0, 100);
   }
   econ.intelX = effectiveSpending(econ, 'intel');
   econ.vocX = effectiveSpending(econ, 'vocational');
-  let researchMonthly = 0;
-  for (const l of Object.values(econ.lines)) researchMonthly += (LINE_BY_ID[l.id].feeds.research ?? 0) * l.general;
-  econ.research.perMonth = 30 * Math.pow(Math.max(0, (econ.efficiency * researchMonthly) / 1e9), 0.4);
+  // Research points (§3.7): from the budget, plus the research bonus of techs gained in the game (Stage 6).
+  econ.research.perMonth = baseResearchPoints(econ) * (1 + (tech?.research ?? 0));
   econ.research.points += econ.research.perMonth;
 
   // Growth (§3.3.4).
@@ -138,7 +141,9 @@ function countryMonth(state: GameState, id: string, c: CountrySim, mi: number, h
   gr.laws = lawFx?.growth ?? 0;
   const diplo = econ.diplo?.growth ?? 0;
   if (econ.diplo) gr.diplo = diplo;
-  gr.g = clamp(gr.trend + gr.cycle + gr.demand + gr.corp + gr.services + gr.stability + gr.war + gr.laws + diplo, G.clampMin, G.clampMax);
+  const techG = tech?.growth ?? 0;
+  if (tech) gr.tech = techG;
+  gr.g = clamp(gr.trend + gr.cycle + gr.demand + gr.corp + gr.services + gr.stability + gr.war + gr.laws + diplo + techG, G.clampMin, G.clampMax);
   econ.deficitHistory.push(econ.deficitPct);
   if (econ.deficitHistory.length > 12) econ.deficitHistory.shift();
 
@@ -157,6 +162,7 @@ function countryMonth(state: GameState, id: string, c: CountrySim, mi: number, h
   pushTerm(terms, 'war', 'Active war', gr.war);
   pushTerm(terms, 'laws', 'Laws in force', gr.laws);
   pushTerm(terms, 'diplo', 'Trade deals and sanctions', diplo);
+  pushTerm(terms, 'tech', 'New technologies', techG);
   pushTerm(terms, 'provinces', 'Provinces and projects', actual - gr.g);
   gr.terms = terms;
 
@@ -165,7 +171,7 @@ function countryMonth(state: GameState, id: string, c: CountrySim, mi: number, h
   const inf = econ.inflation;
   inf.anchor += I.anchorMove * (inf.goal - inf.anchor);
   const gap = gr.g - gr.trend - gr.war;
-  const target = inf.anchor + I.gapCoef * gap + I.deficitCoef * (econ.deficitPct - econ.deficitPct0) + (lawFx?.inflation ?? 0);
+  const target = inf.anchor + I.gapCoef * gap + I.deficitCoef * (econ.deficitPct - econ.deficitPct0) + (lawFx?.inflation ?? 0) + (tech?.inflation ?? 0);
   inf.core += (target - inf.core) / I.coreMoveMonths;
   const vat = econ.taxes.vat;
   const vatShock = (E.taxes.vat.inflationShockPerPt ?? 0.6) * (vat.rate - vat.rateAtLastUpdate);
@@ -188,7 +194,7 @@ function countryMonth(state: GameState, id: string, c: CountrySim, mi: number, h
   const U = E.unemployment;
   const un = econ.unemployment;
   const voc = -U.vocationalLogCoef * smoothLn(econ.vocX, econ.vocX0);
-  un.natural += (un.start + voc + econ.zonesUnemployment + (lawFx?.unemployment ?? 0) - un.natural) / U.naturalMoveMonths;
+  un.natural += (un.start + voc + econ.zonesUnemployment + (lawFx?.unemployment ?? 0) + (tech?.unemployment ?? 0) - un.natural) / U.naturalMoveMonths;
   const uTarget = un.natural - U.gapCoef * gap;
   un.value = clamp(un.value + (uTarget - un.value) / U.moveMonths, U.min, U.max);
   un.terms = [];

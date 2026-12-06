@@ -24,7 +24,7 @@ import { decimalsFor, lineChartSvg, type Series } from './charts';
 import { escapeHtml, formatUsdShort } from './format';
 import { money } from './report';
 
-export type PanelId = 'budget' | 'taxes' | 'economy' | 'projects' | 'laws' | 'politics' | 'military' | 'war' | 'diplomacy';
+export type PanelId = 'budget' | 'taxes' | 'economy' | 'projects' | 'laws' | 'politics' | 'military' | 'war' | 'diplomacy' | 'research';
 
 export interface SidePanel {
   readonly id: PanelId;

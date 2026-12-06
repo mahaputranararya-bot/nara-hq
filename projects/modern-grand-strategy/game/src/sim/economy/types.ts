@@ -5,6 +5,7 @@ import type { GroupId, IncomeGroup, IndicatorId, TaxId } from '../defs';
 import type { WarKind } from '../input';
 import type { Term } from '../util';
 import type { PoliticsExtra } from '../politics/types';
+import type { TechFx } from '../research';
 
 export interface TaxState {
   /** Headline rate now, %. */
@@ -81,6 +82,8 @@ export interface GrowthState {
   laws?: number;
   /** Trade deals and sanctions vs the start (Stage 5). */
   diplo?: number;
+  /** Technologies gained in the game (Stage 6). */
+  tech?: number;
   /** National growth before provinces and projects (annual %). */
   g: number;
   /** Real result from the province sum, annual %. */
@@ -202,6 +205,8 @@ export interface EconomyState {
   mil?: { pay: number; taxLost: number; taxGain: number };
   /** Stage 5: trade deals and sanctions (growth points vs the start, tariff revenue factor, why). */
   diplo?: { growth: number; tariffFactor: number; terms: Term[] };
+  /** Stage 6: summed effects of the techs gained in the game (research/index.ts). */
+  tech?: TechFx;
   /** Event costs waiting to be booked at the next monthly update, US$ (Stage 3). */
   eventCost?: number;
   /** Retirement-age law: pension cost change, % (Stage 3). */
@@ -312,7 +317,7 @@ export interface ProjectSim {
 export interface SimEvent {
   day: number;
   country: string;
-  kind: 'order_rejected' | 'project_started' | 'project_opened' | 'project_cancelled' | 'capital_moved' | 'autopilot' | 'election' | 'leader_change' | 'event' | 'event_pending' | 'law_changed' | 'war' | 'diplomacy';
+  kind: 'order_rejected' | 'project_started' | 'project_opened' | 'project_cancelled' | 'capital_moved' | 'autopilot' | 'election' | 'leader_change' | 'event' | 'event_pending' | 'law_changed' | 'war' | 'diplomacy' | 'research';
   text: string;
   projectId?: number;
 }

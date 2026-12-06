@@ -13,6 +13,7 @@ import { dayToDate } from './calendar';
 import { LAW_BY_ID } from './politics/data';
 import { applyMilitaryOrder, type MilitaryOrder } from './military/orders';
 import { applyDiplomacyOrder, type DiplomacyOrder } from './diplomacy/orders';
+import { applyResearchOrder, type ResearchOrder } from './research';
 
 export type Order =
   | { kind: 'set_tax'; country: string; tax: TaxId; rate: number }
@@ -30,7 +31,9 @@ export type Order =
   /** Stage 4: recruit, move, justify/declare war, peace (military/orders.ts). */
   | MilitaryOrder
   /** Stage 5: relations, proposals, treaties, sanctions (diplomacy/orders.ts). */
-  | DiplomacyOrder;
+  | DiplomacyOrder
+  /** Stage 6: start, queue or remove a technology (research/index.ts). */
+  | ResearchOrder;
 
 export function queueOrder(state: GameState, order: Order): void {
   state.orders.push(order);
@@ -118,6 +121,8 @@ export function applyOrder(state: GameState, o: Order): string | null {
     case 'impose_sanctions':
     case 'lift_sanctions':
       return applyDiplomacyOrder(state, o);
+    case 'research':
+      return applyResearchOrder(state, o);
     default:
       return applyMilitaryOrder(state, o);
   }

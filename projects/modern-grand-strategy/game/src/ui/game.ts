@@ -17,6 +17,7 @@ import { friendSet } from '../sim/military/map';
 import type { UnitChip } from '../map/MapView';
 import { DiplomacyPanel, declareWarnHtml, diploCardHtml, diplomacyColours, diplomacyLegendHtml, signed, tickerDiploNews, wireDiploCard } from './diplomacy';
 import { relationValue } from '../sim/diplomacy/relations';
+import { ResearchPanel } from './research';
 import { LawsPanel, PoliticsPanel, chooseEvent, electionPopupHtml, electionResult, eventPopupHtml, lastNewsSeq, newsSince, playerPendingEvent } from './politics';
 
 export interface GameUiActions {
@@ -64,6 +65,7 @@ const PANELS: { id: PanelId; name: string; key: string }[] = [
   { id: 'military', name: 'Military', key: 'M' },
   { id: 'war', name: 'War', key: 'W' },
   { id: 'diplomacy', name: 'Diplomacy', key: 'R' },
+  { id: 'research', name: 'Research', key: 'N' },
 ];
 
 function readAutoPause(): boolean {
@@ -309,7 +311,7 @@ export class GameUi {
       const card = this.panel.querySelector('[data-country-card]');
       if (card && this.province >= 0) card.innerHTML = this.countryCard(this.province);
     }
-    const lawOrdered = this.sidePanel?.id === 'laws' && !!this.side.querySelector('.law .pending');
+    const lawOrdered = (this.sidePanel?.id === 'laws' && !!this.side.querySelector('.law .pending')) || (this.sidePanel?.id === 'research' && !!this.side.querySelector('[data-rs-pending]'));
     const live = this.sidePanel?.id === 'military' || this.sidePanel?.id === 'war';
     if (this.sidePanel && (newMonth || this.sidePanel.id === 'projects' || lawOrdered || (live && this.state.day % 3 === 0))) this.sidePanel.update();
     if (this.province >= 0) {
@@ -368,6 +370,7 @@ export class GameUi {
       });
     else if (id === 'war')
       this.sidePanel = new WarPanel(body, state, c, this.world, { openPeace: (w) => this.openPeace(w), toast: (t, bad) => this.toast(t, bad), confirmDeclare: (t) => this.openDeclare(t) });
+    else if (id === 'research') this.sidePanel = new ResearchPanel(body, state, c, { toast: (t, bad) => this.toast(t, bad), openBudget: () => this.toggleSidePanel('budget') });
     else if (id === 'diplomacy') this.sidePanel = new DiplomacyPanel(body, state, c, this.world, { openCountry: (x) => this.openCountry(x), toast: (t, bad) => this.toast(t, bad) });
     else this.sidePanel = new ProjectsPanel(body, state, c);
     this.root.querySelectorAll<HTMLElement>('[data-panel]').forEach((b) => b.classList.toggle('on', b.dataset.panel === id));
@@ -500,6 +503,10 @@ export class GameUi {
     let war = false;
     for (const e of ev.slice(i + 1)) {
       if (e.kind === 'order_rejected' && e.country === this.playerId) this.toast(e.text, true);
+      if (e.kind === 'research' && e.country === this.playerId) {
+        this.toast(e.text);
+        if (this.sidePanel?.id === 'research') this.sidePanel.update();
+      }
       if (e.kind === 'diplomacy' && e.country === this.playerId) {
         const me = this.world.countryById.get(this.playerId)?.name ?? this.playerId;
         this.toast(e.text, / refuses /.test(e.text) || (/ imposes sanctions on /.test(e.text) && e.text.endsWith(me)));

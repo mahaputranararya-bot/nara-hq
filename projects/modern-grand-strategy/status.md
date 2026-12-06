@@ -1,6 +1,49 @@
 # Daulat (formerly Project Sovereign) — Status
 
-Owner: Games CEO · Own project (not schoolwork) · Last updated: 6 Dec 2026 (Stage 5 done: playtest fixes, step 4)
+Owner: Games CEO · Own project (not schoolwork) · Last updated: 6 Dec 2026 (Stage 6 step 1: research)
+
+## Stage 6 step 1: research (6 Dec 2026)
+Stage 6 = research, navy and air, trade routes/resources, tutorial, hosting. This step: research only.
+Code: `game/data/research.json` (new), `game/src/sim/research/` (new), `game/src/ui/research.ts` (new), small hooks in
+`sim/economy/month.ts`, `sim/politics/approval.ts`, `sim/military/combat.ts`, `sim/tick.ts`, `sim/orders.ts`, `ui/game.ts`, `main.ts`, `styles.css`.
+- **Tech tree:** 62 techs in 6 branches (Economy 10, Energy 10, Health & society 10, Digital & AI 11, Land 9, Navy & air 12),
+  tiers 1–4 (120 / 300 / 650 / 1,300 RP). Each has prerequisites, a plain text, start rule and effects (growth, indicators,
+  budget efficiency, stability, group approval, unemployment, RP bonus, division attack/defence, sea-crossing penalty).
+  Navy & air techs say what they will unlock in the next step. Start on 1 Jan 2025 by GDP per person, research points or
+  a country list (general knowledge, `verified: false`): USA 47, China 45, Germany/Japan 35, India 25, Indonesia 12, Nigeria 2.
+- **Engine:** RP a month = design formula (30 × effective research spending^0.4) × (1 + tech bonus); one research slot +
+  a queue (max 8); picking a tech with missing prerequisites queues them first; switching keeps progress; unused RP saved
+  up to 6 months; catch-up discount up to −50% (full when countries with half of world GDP have it). AI picks by need
+  (war → land techs, low energy/health → those branches) and cost, with a fixed per-country taste. Effects count only
+  for techs gained in the game, with caps (growth +0.8, attack/defence +15%). Saved with the game; older saves get the
+  2025 start techs. New games from the menu have research on; the engine default is off (old test worlds unchanged).
+- **10-year AI run** (`npx tsx scripts/research-report.ts <seed> <years>`): USA/China finish the tree around 2034,
+  Indonesia 12 → 27 techs, Nigeria 2 → 12; tech growth effect median +0.1, max +0.6 points; no NaN.
+- **Research panel** (rail button "Research", key **N**): RP a month with a "why" (budget lines × weights, efficiency,
+  formula, bonus, a Budget link), technologies count, current research with progress bar and ready date, Stop, queue
+  with dates and remove; 6 branch tabs with counts; techs by tier with status (Had in 2025 / Researched / Researching /
+  Queued), cost and catch-up %, months, missing prerequisites, short effects, a full tooltip, Research / Queue buttons.
+  Toast when research finishes. Rail buttons are a bit smaller on laptop screens so ten fit above the zoom buttons.
+- Checks: `npx tsc --noEmit` OK, **173 tests pass** (new tests/research.test.ts: 13), `npm run build` OK; smoke-stage5 and
+  new `scripts/smoke-stage6.cjs` at 1366x768 and 1024x640: 0 console errors, 0 NaN/undefined, 0 overlaps (Indonesia:
+  Cheap solar power done in ~5 months, Disease surveillance next; 156 techs finished worldwide in the year).
+- Screenshots: `screenshots/53-research-panel.png`, `54-research-picked-tooltip.png`, `55-research-after-year.png`,
+  `56-research-navy-air.png` (+ `-1024x640` versions).
+- **Next:** Stage 6 step 2 = navy and air (uses the Navy & air techs), then trade routes/resources, tutorial, hosting.
+
+### Decisions to review (Stage 6 step 1, made without Nara, 6 Dec 2026)
+59. One research slot plus a queue (not two slots): simpler to read; RP is not split.
+60. Tech costs 120 / 300 / 650 / 1,300 RP (design said 600 / 1,500 / 3,000, which with the real RP numbers would take
+    Indonesia ~4 years per tier-1 tech). Pace now: Indonesia ~2 techs a year at the start budget (more with more research
+    money); the USA finishes the tree in about 10 years. **Nara: faster or slower?**
+61. Catch-up discount grows smoothly: −50% × (share of world GDP that has it ÷ 50%), not all-or-nothing.
+62. Neutral start: techs a country had in 2025 give no effect (the real 2025 numbers already include them); only new
+    techs help. Start lists are general knowledge (e.g. Indonesia has digital payments, geothermal, 4th-gen jets).
+63. Effects are small and capped: each tech ≤ +0.15 growth points, ≤ +6 on an indicator, ≤ +6% attack/defence; totals
+    capped (growth +0.8, research +40%, attack/defence +15%, efficiency +0.06). Some techs cost jobs (automation, AI:
+    unemployment +0.2, workers' approval −1).
+64. Unused RP is saved for up to 6 months when nothing is being researched (so forgetting to pick is not a big loss).
+65. Research panel key **N** (R is Diplomacy). AI countries do not send news about their techs; only yours get a toast.
 
 ## Stage 5 step 4: fixes (6 Dec 2026) — Stage 5 done
 From `test-report-stage5.md` (5 major, 14 minor). Code: `sim/military/war.ts`, `sim/diplomacy/{ai,proposals,relations,power,rules}.ts`,

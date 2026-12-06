@@ -21,3 +21,5 @@ export type * from './military/types';
 export * as military from './military';
 export type * from './diplomacy/types';
 export * as diplomacy from './diplomacy';
+export type { ResearchState, CountryResearch, TechFx, ResearchOrder, TechDef, TechEffects, BranchId } from './research';
+export * as research from './research';

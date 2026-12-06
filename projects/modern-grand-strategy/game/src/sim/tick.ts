@@ -14,6 +14,7 @@ import { stage3Daily, stage3Monthly } from './politics/stage3';
 import { monthIndex } from './economy/month';
 import { militaryDaily, militaryMonthly } from './military';
 import { diplomacyMonthly } from './diplomacy';
+import { researchMonthly } from './research';
 
 export interface TickResult {
   date: GameDate;
@@ -32,6 +33,7 @@ export function tick(state: GameState, hooks?: MonthHooks): TickResult {
   const newMonth = date.day === 1;
   if (newMonth) {
     stepMonth(state, date.year, date.month, hooks);
+    researchMonthly(state);
     diplomacyMonthly(state, date.month);
     militaryMonthly(state);
     stage3Monthly(state, date.year, monthIndex(date.year, date.month));

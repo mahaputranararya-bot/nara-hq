@@ -2966,3 +2966,268 @@ kbd {
 .lg-group .lg-ramp {
   width: 100px;
 }
+
+/* ---------------------------------------------------------------- Stage 6 research */
+.rail-research {
+  width: 16px;
+  height: 18px;
+  border-width: 0 2px 2px 2px;
+  border-radius: 0 0 8px 8px;
+  background: linear-gradient(0deg, currentColor 0 38%, transparent 38%);
+}
+/* Ten rail buttons: tighter on laptop screens so they stay clear of the zoom buttons. */
+@media (max-height: 820px) {
+  .rail {
+    gap: 4px;
+  }
+  .rail-btn {
+    padding: 4px 4px 4px;
+    gap: 2px;
+  }
+  .rail-ico {
+    height: 14px;
+  }
+}
+@media (max-height: 700px) {
+  .rail {
+    gap: 3px;
+  }
+  .rail-btn {
+    padding: 3px 4px 3px;
+    gap: 1px;
+    font-size: 11px;
+  }
+  .rail-ico {
+    height: 12px;
+  }
+  .rail-budget,
+  .rail-diplomacy {
+    width: 13px;
+  }
+  .rail-research {
+    width: 12px;
+  }
+}
+.rs-rp .why-tip {
+  left: 0;
+  right: auto;
+  width: 320px;
+  white-space: normal;
+}
+.rs-rp .why-tip .tip-row b {
+  white-space: nowrap;
+}
+.rs-rp .why-tip sup {
+  font-size: 9px;
+}
+.rs-budget {
+  color: var(--gold);
+  font-size: 10.5px;
+}
+.rs-current {
+  border: 1px solid rgba(231, 194, 109, 0.45);
+  background: var(--gold-soft);
+  border-radius: 9px;
+  padding: 9px 11px 8px;
+  position: relative;
+}
+.rs-current.rs-idle {
+  border-color: var(--line-strong);
+  background: rgba(255, 255, 255, 0.035);
+}
+.rs-cur-head {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+}
+.rs-cur-name {
+  font-size: 15px;
+  font-weight: 650;
+  margin-top: 2px;
+}
+.rs-cur-sub {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+  font-size: 11.5px;
+  color: var(--muted);
+  margin: 4px 0 2px;
+}
+.rs-hint {
+  font-size: 11.5px;
+  margin-top: 3px;
+}
+.rs-queue {
+  display: grid;
+  gap: 3px;
+}
+.rs-q {
+  display: grid;
+  grid-template-columns: 18px 1fr auto 22px;
+  align-items: center;
+  gap: 6px;
+  font-size: 12.5px;
+  padding: 3px 6px;
+  border: 1px solid var(--line);
+  border-radius: 7px;
+}
+.rs-q-n {
+  color: var(--gold);
+  font-weight: 700;
+  text-align: center;
+}
+.rs-q-name {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.rs-q-eta {
+  font-size: 11px;
+  white-space: nowrap;
+}
+.rs-x {
+  font: inherit;
+  color: var(--muted);
+  background: none;
+  border: 1px solid var(--line-strong);
+  border-radius: 5px;
+  width: 20px;
+  height: 20px;
+  line-height: 16px;
+  padding: 0;
+  cursor: pointer;
+}
+.rs-x:hover {
+  color: var(--danger);
+  border-color: var(--danger);
+}
+.rs-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px;
+  border: 1px solid var(--line-strong);
+  border-radius: 9px;
+  padding: 3px;
+  margin-bottom: 6px;
+}
+.rs-tabs .mode-btn {
+  flex: 1 1 auto;
+  padding: 5px 6px;
+  font-size: 11.5px;
+}
+.rs-tab-n {
+  font-weight: 500;
+  opacity: 0.75;
+  font-size: 10.5px;
+}
+.rs-tier {
+  margin: 10px 0 4px;
+  font-size: 11px;
+  color: var(--muted);
+  font-weight: 650;
+  letter-spacing: 0.04em;
+  border-bottom: 1px solid var(--line);
+  padding-bottom: 3px;
+}
+.rs-tech {
+  position: relative;
+  display: grid;
+  grid-template-columns: 1fr auto auto;
+  gap: 8px;
+  align-items: center;
+  padding: 6px 8px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  margin-bottom: 4px;
+  background: rgba(255, 255, 255, 0.025);
+}
+.rs-tech.rs-done,
+.rs-tech.rs-start {
+  opacity: 0.62;
+}
+.rs-tech.rs-current {
+  border-color: rgba(231, 194, 109, 0.7);
+  background: var(--gold-soft);
+  padding: 6px 8px;
+}
+.rs-tech.rs-queued {
+  border-color: rgba(231, 194, 109, 0.35);
+}
+.rs-tech.rs-locked .rs-name {
+  color: #c3ccd6;
+}
+.rs-main {
+  min-width: 0;
+}
+.rs-name {
+  font-weight: 650;
+  font-size: 13px;
+  line-height: 1.3;
+}
+.rs-name .dl {
+  margin-left: 2px;
+  vertical-align: 1px;
+}
+.rs-fx {
+  font-size: 11.5px;
+  color: #a9d9b4;
+  margin-top: 1px;
+  overflow-wrap: anywhere;
+}
+.rs-needs {
+  font-size: 11px;
+  color: #d9b38a;
+  margin-top: 1px;
+}
+.rs-bar {
+  margin-top: 4px;
+}
+.rs-cost {
+  display: grid;
+  justify-items: end;
+  font-size: 12px;
+  line-height: 1.25;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+.rs-cost .good {
+  font-size: 10.5px;
+}
+.rs-cost .muted {
+  font-size: 11px;
+}
+.rs-acts {
+  display: grid;
+  gap: 3px;
+}
+.rs-acts .btn-small {
+  padding: 3px 8px;
+  font-size: 11.5px;
+  text-align: center;
+}
+.rs-why {
+  position: static;
+}
+.rs-tech .why-tip,
+.rs-current .why-tip {
+  top: calc(100% + 2px);
+  left: 0;
+  right: 0;
+  z-index: 8;
+}
+.rs-tip-h {
+  margin-top: 5px;
+}
+.dl.rs-st-done {
+  color: #a9d9b4;
+  border-color: rgba(63, 174, 98, 0.6);
+}
+.dl.rs-st-cur {
+  color: var(--gold);
+  border-color: rgba(231, 194, 109, 0.7);
+}
+.dl.rs-st-q {
+  color: #e8d6a6;
+}

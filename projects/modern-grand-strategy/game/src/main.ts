@@ -4,7 +4,7 @@ import './ui/styles.css';
 import { loadWorld, type WorldData } from './data/world';
 import { buildProvinceShapes } from './map/geometry';
 import { MapView } from './map/MapView';
-import { buildScenario, diplomacy, clockStep, createClock, createInitialState, dayToDate, formatDate, tick, type ClockState, type GameState, type Speed } from './sim';
+import { buildScenario, diplomacy, research, clockStep, createClock, createInitialState, dayToDate, formatDate, tick, type ClockState, type GameState, type Speed } from './sim';
 import { CountryPicker } from './ui/picker';
 import { GameUi } from './ui/game';
 import { showError, showLoading, showMenu } from './ui/menu';
@@ -95,6 +95,8 @@ async function continueGame() {
   }
   // Saves from before Stage 5 switch diplomacy on from the saved date.
   diplomacy.ensureDiplomacy(save.state);
+  // Saves from before Stage 6 switch research on (start techs as in 2025, no progress yet).
+  research.ensureResearch(save.state);
   startGame(save.player, save.state, savedSpeed(save));
 }
 
@@ -117,7 +119,7 @@ function startGame(countryId: string, loaded?: GameState, speed: Speed = 1, opti
   app.game =
     loaded ??
     createInitialState(
-      { ...buildScenario({ countries: world.countries, provinces: world.provinces, wars: world.wars, world: world.start, military: world.military, blocs: world.blocs }), options: { historicalEvents: !!options.historicalEvents, diplomacy: true } },
+      { ...buildScenario({ countries: world.countries, provinces: world.provinces, wars: world.wars, world: world.start, military: world.military, blocs: world.blocs }), options: { historicalEvents: !!options.historicalEvents, diplomacy: true, research: true } },
       Date.now() >>> 0,
       countryId,
     );
@@ -244,7 +246,7 @@ window.addEventListener('keydown', (e) => {
       else if (app.gameUi?.isPanelOpen()) closePanel();
       else app.gameUi?.closeSidePanel();
     } else if (!e.ctrlKey && !e.metaKey && !e.altKey) {
-      const panel = ({ b: 'budget', t: 'taxes', e: 'economy', p: 'projects', l: 'laws', g: 'politics', m: 'military', w: 'war', r: 'diplomacy' } as const)[e.key.toLowerCase() as 'b'];
+      const panel = ({ b: 'budget', t: 'taxes', e: 'economy', p: 'projects', l: 'laws', g: 'politics', m: 'military', w: 'war', r: 'diplomacy', n: 'research' } as const)[e.key.toLowerCase() as 'b'];
       if (panel) app.gameUi?.toggleSidePanel(panel);
     }
   }

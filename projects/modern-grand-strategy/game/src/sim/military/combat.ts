@@ -21,6 +21,10 @@ export interface Fighter {
   naval?: boolean;
   /** Defending its own country's soil. */
   home?: boolean;
+  /** Stage 6 tech multipliers (1 = none) and the share of the sea-crossing penalty removed. */
+  atk?: number;
+  dfn?: number;
+  navalCut?: number;
 }
 
 export interface BattleMods {
@@ -31,12 +35,12 @@ export interface BattleMods {
 
 export function attackPower(f: Fighter, terrain: Terrain): number {
   const u = UNITS[f.type];
-  return u.attack * f.str * f.eq * f.sup * (f.org / u.org) * f.q * (1 + TERRAIN[terrain].attack) * (f.naval ? 1 + MIL.navalCrossing : 1);
+  return u.attack * f.str * f.eq * f.sup * (f.org / u.org) * f.q * (f.atk ?? 1) * (1 + TERRAIN[terrain].attack) * (f.naval ? 1 + MIL.navalCrossing * (1 - (f.navalCut ?? 0)) : 1);
 }
 
 export function defencePower(f: Fighter, fort: number): number {
   const u = UNITS[f.type];
-  return u.defence * f.str * f.eq * f.sup * (f.org / u.org) * f.q * (f.dig >= MIL.digInDays ? 1 + MIL.digInBonus : 1) * (1 + MIL.fortPerLevel * fort) * (f.home ? 1 + MIL.homeDefence : 1);
+  return u.defence * f.str * f.eq * f.sup * (f.org / u.org) * f.q * (f.dfn ?? 1) * (f.dig >= MIL.digInDays ? 1 + MIL.digInBonus : 1) * (1 + MIL.fortPerLevel * fort) * (f.home ? 1 + MIL.homeDefence : 1);
 }
 
 /**
@@ -95,7 +99,14 @@ export function fighterOf(state: GameState, d: Division, stack: number, naval = 
   const infra = state.provinces[d.prov].econ?.infra ?? 5;
   const cap = MIL.supplyCapBase + MIL.supplyCapPerInfra * infra;
   const sup = Math.max(MIL.supplyFloor, supplyAt(state, d.country, d.prov)) * Math.min(1, cap / Math.max(1, stack));
-  return { type: d.type, str: d.str, org: d.org, eq: d.eq, sup, q: mil.countries[d.country]?.quality ?? 1, dig: d.dig, naval, home: state.provinces[d.prov].owner === d.country };
+  const f: Fighter = { type: d.type, str: d.str, org: d.org, eq: d.eq, sup, q: mil.countries[d.country]?.quality ?? 1, dig: d.dig, naval, home: state.provinces[d.prov].owner === d.country };
+  const fx = state.countries[d.country]?.econ?.tech;
+  if (fx) {
+    if (fx.attack) f.atk = 1 + fx.attack;
+    if (fx.defence) f.dfn = 1 + fx.defence;
+    if (fx.naval) f.navalCut = fx.naval;
+  }
+  return f;
 }
 
 /** Changes who holds a province (occupation or liberation), with the bookkeeping. */

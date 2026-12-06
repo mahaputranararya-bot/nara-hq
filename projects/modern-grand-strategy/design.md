@@ -549,6 +549,9 @@ unstable places) are checked as "stays within 15 points of its start" instead.
   world GDP already have the tech.
 - Branches: economy (automation, AI, renewables, biotech), military (drones, cyber, missile defence,
   hypersonics, electronic warfare), society (healthcare, education tech, e-government).
+- **Built (Stage 6 step 1):** 62 techs in 6 branches in `game/data/research.json`; costs lowered to 120 / 300 / 650 /
+  1,300 RP to fit the real RP numbers, smooth catch-up discount, one slot + queue, effects only for techs gained in the
+  game (see status.md decisions 59–65).
 
 ### 3.8 AI nations (Stage 5)
 
