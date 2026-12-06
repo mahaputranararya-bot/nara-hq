@@ -195,18 +195,23 @@ export class MilitaryPanel implements SidePanel {
     const training = mil.recruiting.filter((r) => r.country === c && !r.built);
     const sel = this.hooks.selected();
     const pn = (p: number) => state.provinces[p]?.econ?.name ?? world.provinces[p]?.name ?? `#${p}`;
+    const autoQ = [...state.orders].reverse().find((o) => o.kind === 'set_auto_defend' && o.country === c) as { on: boolean } | undefined;
+    const autoOn = autoQ ? autoQ.on : cm?.autoDefend !== false;
     const soldiers = divs.reduce((s, d) => s + d.str * UNITS[d.type].soldiers, 0);
-    const tot = (label: string, v: string, sub = '') => `<div class="tot"><span>${escapeHtml(label)}</span><b>${escapeHtml(v)}</b>${sub ? `<i>${escapeHtml(sub)}</i>` : ''}</div>`;
+    const tot = (label: string, v: string, sub = '') =>
+      `<div class="tot"><div class="stat-label" title="${escapeHtml(label)}">${escapeHtml(label)}</div><div class="tot-v">${escapeHtml(v)}</div>${sub ? `<div class="stat-sub">${escapeHtml(sub)}</div>` : ''}</div>`;
     this.host.innerHTML = `
       <div class="sp-head"><div class="panel-title">Military</div>
         <div class="panel-sub">Select units on the map (click, or Shift + drag), then right-click a province to move.</div></div>
       <div class="totals totals-3">
         ${tot('Manpower', formatPopulation(cm?.manpower ?? 0), `of ${formatPopulation(cap)}`)}
         ${tot('Divisions', String(divs.length), `${formatPopulation(soldiers)} soldiers`)}
-        ${tot('Readiness', readiness.toFixed(0), `funding ${pctTxt(Math.min(9.99, cm?.funding ?? 0))}`)}
+        ${tot('Readiness', readiness.toFixed(0), `funded ${pctTxt(Math.min(9.99, cm?.funding ?? 0))}`)}
       </div>
       <div class="mil-budget"><span>Defence budget (army + procurement): <b>${defShare.toFixed(2)}% of GDP</b>. Readiness sets the equipment level.</span>
         <button class="btn btn-small" data-open-budget>Open budget</button></div>
+      <label class="mil-auto" title="Idle divisions away from the front move to provinces next to the enemy, and win back your own occupied land when they are strong enough. Your own move orders always come first.">
+        <input type="checkbox" data-auto-defend ${autoOn ? 'checked' : ''}> <span><b>Auto-defend</b> · idle divisions guard threatened provinces and win back lost land</span></label>
       <div class="sp-sec">Recruit a division</div>
       <div class="rec-form">
         <label>Type <select data-unit>${UNIT_TYPES.map((t) => `<option value="${t}" ${t === this.unit ? 'selected' : ''}>${UNITS[t].name}</option>`).join('')}</select></label>
@@ -235,6 +240,12 @@ export class MilitaryPanel implements SidePanel {
     if (list) list.scrollTop = scroll;
     const q = <T extends Element>(s: string) => this.host.querySelector<T>(s);
     q('[data-open-budget]')?.addEventListener('click', () => this.hooks.openBudget());
+    q<HTMLInputElement>('[data-auto-defend]')?.addEventListener('change', (e) => {
+      const on = (e.target as HTMLInputElement).checked;
+      state.orders = state.orders.filter((o) => !(o.kind === 'set_auto_defend' && o.country === c));
+      queueOrder(state, { kind: 'set_auto_defend', country: c, on });
+      this.hooks.toast(on ? 'Auto-defend on: idle divisions will guard threatened provinces.' : 'Auto-defend off: your divisions only move when you order them.');
+    });
     q<HTMLSelectElement>('[data-unit]')?.addEventListener('change', (e) => ((this.unit = (e.target as HTMLSelectElement).value as UnitType), this.update()));
     q<HTMLSelectElement>('[data-loc]')?.addEventListener('change', (e) => (this.loc = Number((e.target as HTMLSelectElement).value)));
     q('[data-recruit]')?.addEventListener('click', () => {
@@ -257,7 +268,7 @@ export class MilitaryPanel implements SidePanel {
 }
 
 /** Queues move orders for the selected divisions. Returns a message for the toast. */
-export function orderMove(state: GameState, c: string, ids: number[], target: number): { text: string; bad: boolean; paths: number[][] } {
+export function orderMove(state: GameState, c: string, ids: number[], target: number, world?: WorldData): { text: string; bad: boolean; paths: number[][] } {
   const mil = state.military;
   if (!mil) return { text: 'War is not enabled in this game', bad: true, paths: [] };
   let ok = 0;
@@ -274,8 +285,23 @@ export function orderMove(state: GameState, c: string, ids: number[], target: nu
     ok++;
   }
   const name = state.provinces[target]?.econ?.name ?? 'there';
-  if (ok === 0) return { text: `No route to ${name} (only through your own or allied land, or into an enemy province next to it)`, bad: true, paths };
+  if (ok === 0) return { text: noRouteReason(state, c, target, name, world), bad: true, paths };
   return { text: `${ok} division${ok === 1 ? '' : 's'} ordered to ${name}`, bad: false, paths };
+}
+
+/** Why a move has no route, in words (the war may not have started yet, no war at all, or no way there). */
+export function noRouteReason(state: GameState, c: string, target: number, name: string, world?: WorldData): string {
+  const ctrl = state.provinces[target]?.controller ?? '';
+  const who = world ? nameOf(world, ctrl) : ctrl;
+  const friends = friendSet(state, c);
+  if (!friends.has(ctrl) && !atWarWith(state, c, ctrl)) {
+    if (state.orders.some((o) => o.kind === 'declare_war' && o.country === c))
+      return `No route to ${name} yet: the war starts when the game runs (the next day). Unpause, then give the order again.`;
+    const j = state.military?.justifications.find((x) => x.country === c && x.target === ctrl);
+    if (j) return `No route to ${name}: you are not at war with ${who}. Your justification is ready ${j.readyDay > state.day ? `in ${j.readyDay - state.day} days` : 'now'}; then declare war in the War panel (W).`;
+    return `No route to ${name}: you are not at war with ${who}. Declare war first (War panel, W).`;
+  }
+  return `No route to ${name}: units move only through land you or your allies hold, by short sea crossings, or into an enemy province next to it.`;
 }
 
 // ---------------------------------------------------------------- War panel (W)
@@ -394,11 +420,11 @@ export class WarPanel implements SidePanel {
         .join('')}
       <div class="sp-sec">Declare war</div>
       <div class="rec-form"><label>Target <select data-dtarget>${opts(dT)}</select></label></div>
-      <div class="declare-cost ${justified ? '' : 'bad'}">
+      ${dT && atWarWith(state, c, dT) ? '' : `<div class="declare-cost ${justified ? '' : 'bad'}">
         <div>${justified ? 'Justified war' : 'No justification'}: approval ${appr} (all groups, 12 months)${stab ? `, stability ${stab}` : ''}</div>
         <div>Relations ${MIL.declareRelations.everyone} with every country${targetAllies.length ? `, ${MIL.declareRelations.targetAllies} with their allies` : ''} · now with ${nm(dT)}: ${dT ? relation(state, c, dT).toFixed(0) : '0'}</div>
         ${targetAllies.length ? `<div>Their allies will join: ${targetAllies.slice(0, 8).map(nm).join(', ')}${targetAllies.length > 8 ? ` and ${targetAllies.length - 8} more` : ''}</div>` : `<div>No defence pacts will pull others in.</div>`}
-      </div>
+      </div>`}
       ${dT && atWarWith(state, c, dT) ? '<span class="muted">Already at war.</span>' : queued('declare_war', dT) ? '<span class="pending">Queued</span>' : `<button class="btn btn-small btn-danger" data-declare>Declare war</button>`}`;
 
     const q = <T extends Element>(s: string) => this.host.querySelector<T>(s);
@@ -429,7 +455,10 @@ export class WarPanel implements SidePanel {
 // ---------------------------------------------------------------- peace dialog
 
 /** What each deal means and whether the other side would likely say yes (same rules as the AI). */
-export function peaceOptions(state: GameState, warId: string, c: string, world: WorldData): { id: PeaceDeal; name: string; what: string; likely: boolean }[] {
+/** Peace options cost above this share of the player's GDP get a red warning and need a second click. */
+export const PEACE_WARN_SHARE = 0.1;
+
+export function peaceOptions(state: GameState, warId: string, c: string, world: WorldData): { id: PeaceDeal; name: string; what: string; likely: boolean; cost: number }[] {
   const w = state.wars.find((x) => x.id === warId);
   const m = w?.mil;
   if (!m) return [];
@@ -445,18 +474,29 @@ export function peaceOptions(state: GameState, warId: string, c: string, world: 
     const winner = id === 'white_peace' ? null : s < 0 ? other : fromSide;
     const weWin = winner === fromSide;
     let what = '';
+    let cost = 0;
+    const myGdp = Math.max(1, gdp(c));
+    const pctOf = (v: number) => `${Math.round((v / myGdp) * 100)}% of your economy`;
     if (id === 'white_peace') what = 'Everyone goes home; occupied land goes back to its owner.';
     else if (id === 'take_occupied') {
       const n = weWin ? held(mine, theirs) : held(theirs, mine);
       const pl = `${n} province${n === 1 ? '' : 's'}`;
-      what = n === 0 ? 'Nobody holds enemy land, so this ends the war like a white peace.' : weWin ? `We keep the ${pl} we hold.` : `They keep the ${pl} they hold (we are losing).`;
-    }
-    else {
+      if (n === 0) what = 'Nobody holds enemy land, so this ends the war like a white peace.';
+      else if (weWin) what = `We keep the ${pl} we hold.`;
+      else {
+        const lost = state.provinces.filter((p) => p.owner === c && theirs.includes(p.controller)).reduce((a, p) => a + (p.econ?.gdp ?? 0), 0);
+        cost = lost / myGdp;
+        what = `You give up ${pl} (${money(lost)} GDP, ${pctOf(lost)}) for good.`;
+      }
+    } else {
       const payer = weWin ? to : c;
       const per = (MIL.reparationsShareGdp * gdp(payer)) / 12;
-      what = `${nameOf(world, payer)} pays ${money(per)} a month for ${MIL.reparationsMonths} months${weWin ? '' : ' (we are losing)'}.`;
+      if (!weWin) cost = (per * MIL.reparationsMonths) / myGdp;
+      what = weWin
+        ? `${nameOf(world, payer)} pays ${money(per)} a month for ${MIL.reparationsMonths} months.`
+        : `You pay ${money(per)} a month for ${MIL.reparationsMonths} months (${money(per * MIL.reparationsMonths)} in total, ${pctOf(per * MIL.reparationsMonths)}).`;
     }
-    return { id, name, what, likely: aiAccepts(state, m, to, id, winner) };
+    return { id, name, what, likely: aiAccepts(state, m, to, id, winner), cost };
   });
 }
 
@@ -471,7 +511,12 @@ export function peaceDialogHtml(state: GameState, warId: string, c: string, worl
     <div class="ev-title">${escapeHtml(w.name)}</div>
     <p class="ev-text">Choose the terms to offer ${escapeHtml(nameOf(world, to))}. They decide by the war score: the better the war goes for you, the more they accept.</p>
     <div class="ev-opts">${peaceOptions(state, warId, c, world)
-      .map((o) => `<button class="ev-opt" data-deal="${o.id}"><b>${escapeHtml(o.name)}</b><span>${escapeHtml(o.what)} <i class="${o.likely ? 'good' : 'bad'}">${o.likely ? 'Likely accepted' : 'Likely refused'}</i></span></button>`)
+      .map((o) => {
+        const danger = o.cost >= PEACE_WARN_SHARE - 1e-9;
+        return `<button class="ev-opt${danger ? ' danger' : ''}" data-deal="${o.id}" ${danger ? 'data-danger' : ''}><b>${escapeHtml(o.name)}</b><span>${escapeHtml(o.what)} <i class="${o.likely ? 'good' : 'bad'}">${o.likely ? 'Likely accepted' : 'Likely refused'}</i></span>${
+          danger ? `<span class="danger-note">Warning: this costs you about ${Math.round(o.cost * 100)}% of your GDP. Click again to confirm.</span>` : ''
+        }</button>`;
+      })
       .join('')}</div>
     <div class="ev-foot"><span class="muted">The answer comes when the game runs (the next day).</span><button class="btn btn-ghost btn-small" data-cancel-peace>Cancel</button></div>
   </div>`;

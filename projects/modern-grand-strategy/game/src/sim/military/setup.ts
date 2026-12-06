@@ -1,6 +1,6 @@
 // Stage 4 setup: map, armies, manpower, relations, and the fronts of the starting wars (design §3.6, §3.11).
 import type { GameState, ScenarioInput } from '../state';
-import { buildMilMap, capitalOf, computeSupply } from './map';
+import { buildMilMap, capitalOf, computeSupply, enemyMap } from './map';
 import { warScore } from './war';
 import { MIL, START_MIX, UNITS } from './rules';
 import type { CountryMil, Division, MilitaryState, UnitType, WarMil } from './types';
@@ -210,6 +210,16 @@ export function setupMilitary(state: GameState, input: ScenarioInput): void {
     }
   }
 
+  // Safety: no division starts inside a province held by an enemy unless it was placed there on purpose
+  // (the contested province of a starting front).
+  const contested = new Set(Object.values(START_FRONTS).map((f) => (f.contested ? provByName(state, f.contested.owner, f.contested.name) : -1)));
+  const enemyOf = enemyMap(state);
+  for (const d of mil.divisions) {
+    const ctrl = state.provinces[d.prov].controller;
+    if (contested.has(d.prov) || !enemyOf.get(d.country)?.has(ctrl)) continue;
+    const cap = capitalOf(state, d.country);
+    if (cap !== null) d.prov = cap;
+  }
   for (const w of state.wars) if (w.mil) w.mil.scoreOffset = warScore(state, w.mil);
   // Occupation tax baseline (neutral start) and the first supply maps.
   for (const id of ids) if (mil.countries[id]) mil.countries[id].occLoss0 = occupiedTaxLoss(state, id);
@@ -222,7 +232,9 @@ function placeArmy(state: GameState, c: string, types: UnitType[]): void {
   const mil = state.military!;
   const econ = state.countries[c].econ!;
   const cap = capitalOf(state, c) ?? econ.provinces[0];
+  // Only provinces the country actually holds (not e.g. Russian-held Crimea for Ukraine).
   const border = econ.provinces
+    .filter((i) => state.provinces[i].controller === c)
     .filter((i) => mil.map.nb[i].some(([q, , sea]) => !sea && state.provinces[q].owner !== c))
     .sort((a, b) => (state.provinces[b].econ?.gdp ?? 0) - (state.provinces[a].econ?.gdp ?? 0) || a - b);
   const nCap = border.length === 0 ? types.length : Math.ceil(types.length / 3);

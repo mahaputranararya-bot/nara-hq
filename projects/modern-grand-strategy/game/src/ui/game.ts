@@ -13,6 +13,7 @@ import { MAP_MODES, PROJECT_COLOURS, RAMP_CSS, formatModeValue, legendFor, modeC
 import { BudgetPanel, EconomyPanel, ProjectsPanel, TaxesPanel, projectRowsHtml, wireCancelButtons, type PanelId, type SidePanel } from './panels';
 import { buildReport, money, takeSnapshot, type MonthlyReport, type Snapshot } from './report';
 import { MilitaryPanel, WarPanel, battleProvinces, isFriend, militaryColours, orderMove, peaceDialogHtml, provinceMilitaryHtml, unitChips } from './military';
+import { friendSet } from '../sim/military/map';
 import type { UnitChip } from '../map/MapView';
 import { LawsPanel, PoliticsPanel, chooseEvent, electionPopupHtml, electionResult, eventPopupHtml, lastNewsSeq, newsSince, playerPendingEvent } from './politics';
 
@@ -102,6 +103,10 @@ export class GameUi {
   private selected = new Set<number>();
   private pendingPaths = new Map<number, number[]>();
   private battleSeen = 0;
+  /** The player's provinces held by others / under attack at the last check (for warnings). */
+  private lostSeen = new Set<number>();
+  private attackedSeen = new Set<number>();
+  private warBadgeEl!: HTMLElement;
   private lastEvent: GameState['events'][number] | null = null;
   private controlKey = '';
   /** The game was running when the popup opened (it resumes when the popup closes). */
@@ -126,6 +131,8 @@ export class GameUi {
     this.updateTicker();
     this.checkPolitics();
     this.battleSeen = state.military?.logSeq ?? 0;
+    this.lostSeen = this.lostNow();
+    this.attackedSeen = this.attackedNow();
     this.lastEvent = state.events[state.events.length - 1] ?? null;
     this.syncMilitary(true);
   }
@@ -181,6 +188,7 @@ export class GameUi {
         <div class="attribution">Map: Natural Earth · Data: World Bank (CC BY 4.0), IMF, GHSL, Kummu et al.</div>
         <div class="toast hidden" role="status"></div>
         <div class="badges">
+          <div class="report-badge war-badge hidden"><button class="rb-open" data-open-war title="Open the War panel"></button><button class="rb-x" data-dismiss-war aria-label="Dismiss" title="Dismiss">×</button></div>
           <div class="report-badge event-badge hidden"><button class="rb-open" data-open-event title="Open the event and decide"></button></div>
           <div class="report-badge hidden"><button class="rb-open" data-open-report title="Open the monthly report"></button><button class="rb-x" data-dismiss-report aria-label="Dismiss" title="Dismiss">×</button></div>
         </div>
@@ -201,6 +209,12 @@ export class GameUi {
     this.reportEl = q('.report-wrap');
     this.badgeEl = q('.report-badge:not(.event-badge)');
     this.eventBadgeEl = q('.event-badge');
+    this.warBadgeEl = q('.war-badge');
+    q('[data-open-war]').addEventListener('click', () => {
+      this.warBadgeEl.classList.add('hidden');
+      if (this.sidePanel?.id !== 'war') this.toggleSidePanel('war');
+    });
+    q('[data-dismiss-war]').addEventListener('click', () => this.warBadgeEl.classList.add('hidden'));
     this.modalEl = q('.modal-wrap');
     this.tickerEl = q('[data-ticker]');
     q('[data-open-event]').addEventListener('click', () => this.openEvent(true));
@@ -310,7 +324,7 @@ export class GameUi {
   toast(text: string, bad = false) {
     this.toastEl.textContent = text;
     this.toastEl.classList.toggle('bad', bad);
-    this.toastEl.classList.toggle('below-badge', !this.badgeEl.classList.contains('hidden') || !this.eventBadgeEl.classList.contains('hidden'));
+    this.toastEl.classList.toggle('below-badge', !this.badgeEl.classList.contains('hidden') || !this.eventBadgeEl.classList.contains('hidden') || !this.warBadgeEl.classList.contains('hidden'));
     this.toastEl.classList.remove('hidden');
     clearTimeout(this.toastTimer);
     this.toastTimer = window.setTimeout(() => this.toastEl.classList.add('hidden'), 2600);
@@ -440,7 +454,7 @@ export class GameUi {
   /** Right-click: move the selected divisions there. */
   moveSelectedTo(prov: number) {
     if (!this.selected.size || prov < 0) return;
-    const r = orderMove(this.state, this.playerId, [...this.selected], prov);
+    const r = orderMove(this.state, this.playerId, [...this.selected], prov, this.world);
     for (const p of r.paths) {
       const d = this.state.military!.divisions.find((x) => x.prov === p[0] && this.selected.has(x.id) && !this.pendingPaths.has(x.id));
       if (d) this.pendingPaths.set(d.id, p);
@@ -464,6 +478,7 @@ export class GameUi {
         this.toast(`${won ? 'Battle won' : 'Battle lost'} at ${where} against ${foe}${mine.length > 1 ? ` (+${mine.length - 1} more)` : ''}`, !won);
       }
     }
+    this.checkFrontWarnings();
     const ev = this.state.events;
     let i = this.lastEvent ? ev.lastIndexOf(this.lastEvent) : -1;
     if (this.lastEvent && i < 0) i = ev.length - 1; // capped list rolled over: skip
@@ -482,6 +497,58 @@ export class GameUi {
     }
   }
 
+  /** The player's own provinces held by an enemy now. */
+  private lostNow(): Set<number> {
+    const out = new Set<number>();
+    if (!this.state.military) return out;
+    const friends = friendSet(this.state, this.playerId);
+    this.state.provinces.forEach((p, i) => {
+      if (p.owner === this.playerId && !friends.has(p.controller)) out.add(i);
+    });
+    return out;
+  }
+
+  /** Provinces the player holds where enemy divisions are attacking now. */
+  private attackedNow(): Set<number> {
+    const out = new Set<number>();
+    const mil = this.state.military;
+    if (!mil) return out;
+    const friends = friendSet(this.state, this.playerId);
+    for (const d of mil.divisions) {
+      if (d.fighting <= 0 || friends.has(d.country)) continue;
+      const site = d.path.length > 0 ? d.path[0] : d.prov;
+      if (this.state.provinces[site]?.controller === this.playerId) out.add(site);
+    }
+    return out;
+  }
+
+  /** Red toast + badge when one of our provinces is attacked or lost (they win over battle toasts). */
+  private checkFrontWarnings() {
+    if (!this.state.military) return;
+    const lost = this.lostNow();
+    const attacked = this.attackedNow();
+    const newLost = [...lost].filter((p) => !this.lostSeen.has(p));
+    const newAtt = [...attacked].filter((p) => !this.attackedSeen.has(p));
+    this.lostSeen = lost;
+    this.attackedSeen = attacked;
+    const pn = (p: number) => this.state.provinces[p]?.econ?.name ?? this.world.provinces[p]?.name ?? 'a province';
+    const cn = (c: string) => this.world.countryById.get(c)?.name ?? c;
+    const more = (n: number) => (n > 1 ? ` (+${n - 1} more)` : '');
+    let text = '';
+    if (newLost.length) {
+      const p = newLost[0];
+      text = `${cn(this.state.provinces[p].controller)} took ${pn(p)}${more(newLost.length)}! ${lost.size} of your province${lost.size === 1 ? ' is' : 's are'} occupied.`;
+    } else if (newAtt.length) {
+      const p = newAtt[0];
+      const foe = this.state.military.divisions.find((d) => d.fighting > 0 && (d.path[0] === p || d.prov === p) && d.country !== this.playerId)?.country ?? '';
+      text = `${foe ? cn(foe) : 'The enemy'} is attacking ${pn(p)}${more(newAtt.length)}!`;
+    }
+    if (!text) return;
+    this.toast(text, true);
+    this.warBadgeEl.querySelector('[data-open-war]')!.textContent = newLost.length ? `Province lost: ${pn(newLost[0])}${more(newLost.length)}` : `Under attack: ${pn(newAtt[0])}${more(newAtt.length)}`;
+    this.warBadgeEl.classList.remove('hidden');
+  }
+
   openPeace(warId: string) {
     if (this.modal) return;
     const html = peaceDialogHtml(this.state, warId, this.playerId, this.world);
@@ -490,6 +557,14 @@ export class GameUi {
     this.showModal(html);
     this.modalEl.querySelectorAll<HTMLButtonElement>('[data-deal]').forEach((b) =>
       b.addEventListener('click', () => {
+        // Costly terms (more than ~10% of our GDP): the first click only arms the button.
+        if (b.hasAttribute('data-danger') && !b.classList.contains('armed')) {
+          this.modalEl.querySelectorAll('.ev-opt.armed').forEach((x) => x.classList.remove('armed'));
+          b.classList.add('armed');
+          const note = b.querySelector('.danger-note');
+          if (note) note.textContent = 'Are you sure? Click once more to send this offer.';
+          return;
+        }
         queueOrder(this.state, { kind: 'offer_peace', country: this.playerId, war: warId, deal: b.dataset.deal as PeaceDeal });
         this.toast(`Peace offer sent: ${b.querySelector('b')?.textContent ?? ''}. The answer comes tomorrow.`);
         this.closeModal();

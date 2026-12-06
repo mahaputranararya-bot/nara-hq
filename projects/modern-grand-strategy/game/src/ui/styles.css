@@ -2598,3 +2598,43 @@ kbd {
     height: 14px;
   }
 }
+
+/* Stage 4 fixes: war warning badge, auto-defend toggle, costly peace terms. */
+.war-badge {
+  border-color: rgba(229, 90, 70, 0.95);
+}
+.war-badge .rb-open {
+  color: #ffd5cb;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 340px;
+}
+.war-badge .rb-open::before {
+  background: #e5503c;
+}
+.mil-auto {
+  display: flex;
+  gap: 8px;
+  align-items: flex-start;
+  font-size: 12.5px;
+  margin: 0 0 10px;
+  cursor: pointer;
+}
+.mil-auto input {
+  margin-top: 2px;
+}
+.ev-opt.danger {
+  border-color: rgba(229, 90, 70, 0.8);
+  background: rgba(229, 90, 70, 0.1);
+}
+.ev-opt.danger.armed {
+  border-color: #ff6a55;
+  box-shadow: 0 0 0 2px rgba(255, 106, 85, 0.45);
+}
+.ev-opt .danger-note {
+  display: block;
+  color: #ff9b8a;
+  font-weight: 650;
+  margin-top: 4px;
+}

@@ -476,13 +476,17 @@ export class MapView {
     const small = zoom < 2;
     const cw = small ? 22 : 28;
     const ch = small ? 13 : 16;
+    const nPer = new Map<number, number>();
+    for (const chip of this.chips) if (chip.always || showAll) nPer.set(chip.prov, (nPer.get(chip.prov) ?? 0) + 1);
+    // Province names (from zoom 3) sit on the label point: chips go just below them, centred.
+    const dy = zoom >= 3 ? ch / 2 + 9 : 0;
     for (const chip of this.chips) {
       if (!chip.always && !showAll) continue;
       const k = perProv.get(chip.prov) ?? 0;
       perProv.set(chip.prov, k + 1);
       const [px, py] = this.provPoint(chip.prov);
-      const sx = px + k * (cw + 2) - (k ? 0 : 0);
-      const sy = py;
+      const sx = px + (k - ((nPer.get(chip.prov) ?? 1) - 1) / 2) * (cw + 2);
+      const sy = py + dy;
       if (sx < -30 || sy < -20 || sx > w + 30 || sy > h + 20) continue;
       let o = this.chipPool[used];
       if (!o) {

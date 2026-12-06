@@ -47,8 +47,13 @@ export const MIL = {
   manpowerStart: 0.25,
   manpowerRefill: 1 / 60,
   navalCrossing: -0.5,
+  /** Movement speed factor on sea links: transport between friendly ports, landing on enemy-held coast (est.). */
+  seaTransportSpeed: 3,
+  seaLandingSpeed: 0.5,
   digInDays: 5,
   digInBonus: 0.25,
+  /** Defender on its own country's soil (est.). */
+  homeDefence: 0.2,
   fortPerLevel: 0.15,
   randomSpread: 0.1,
   /** Organisation lost per point of enemy damage per division, and strength lost (share). */
@@ -59,7 +64,7 @@ export const MIL = {
   frontAttrition: 0.001,
   /** Supply: each step of `km` away from the capital multiplies supply by 1 − this × km/100 × (11 − infra)/10. */
   supplyLossPer100Km: 0.02,
-  seaHopFactor: 0.8,
+  seaHopFactor: 0.6,
   enemyProvinceSupply: 0.7,
   supplyFloor: 0.2,
   /** Divisions a province can feed: base + per infrastructure point. */
@@ -87,8 +92,16 @@ export const MIL = {
   aiPeaceBelow: -40,
   /** AI: attack when local power ≥ ratio × defence; share of divisions sent to an abroad war (est.). */
   aiAttackRatio: 1.5,
+  /** Offensive windows (est.): one window of offensiveDays every offensiveCycleDays per side, attacking at this ratio. */
+  offensiveCycleDays: 120,
+  offensiveDays: 25,
+  aiOffensiveRatio: 1.2,
+  /** AI only advances into provinces where its supply is at least this (no deep raids; est.). */
+  aiMinSupplyToAdvance: 0.25,
   aiCommitAbroad: 0.5,
   aiCommitDefending: 0.9,
+  /** Player auto-defend: share of the army it may send to threatened provinces (est.). */
+  autoDefendShare: 0.85,
   /** AI recruits at war while funding stays above this. */
   aiRecruitMinFunding: 0.8,
   offerExpiryDays: 30,

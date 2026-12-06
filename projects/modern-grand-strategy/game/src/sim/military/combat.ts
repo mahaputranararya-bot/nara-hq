@@ -19,6 +19,8 @@ export interface Fighter {
   dig: number;
   /** Attacking across a sea link. */
   naval?: boolean;
+  /** Defending its own country's soil. */
+  home?: boolean;
 }
 
 export interface BattleMods {
@@ -34,7 +36,7 @@ export function attackPower(f: Fighter, terrain: Terrain): number {
 
 export function defencePower(f: Fighter, fort: number): number {
   const u = UNITS[f.type];
-  return u.defence * f.str * f.eq * f.sup * (f.org / u.org) * f.q * (f.dig >= MIL.digInDays ? 1 + MIL.digInBonus : 1) * (1 + MIL.fortPerLevel * fort);
+  return u.defence * f.str * f.eq * f.sup * (f.org / u.org) * f.q * (f.dig >= MIL.digInDays ? 1 + MIL.digInBonus : 1) * (1 + MIL.fortPerLevel * fort) * (f.home ? 1 + MIL.homeDefence : 1);
 }
 
 /**
@@ -93,7 +95,7 @@ export function fighterOf(state: GameState, d: Division, stack: number, naval = 
   const infra = state.provinces[d.prov].econ?.infra ?? 5;
   const cap = MIL.supplyCapBase + MIL.supplyCapPerInfra * infra;
   const sup = Math.max(MIL.supplyFloor, supplyAt(state, d.country, d.prov)) * Math.min(1, cap / Math.max(1, stack));
-  return { type: d.type, str: d.str, org: d.org, eq: d.eq, sup, q: mil.countries[d.country]?.quality ?? 1, dig: d.dig, naval };
+  return { type: d.type, str: d.str, org: d.org, eq: d.eq, sup, q: mil.countries[d.country]?.quality ?? 1, dig: d.dig, naval, home: state.provinces[d.prov].owner === d.country };
 }
 
 /** Changes who holds a province (occupation or liberation), with the bookkeeping. */
@@ -220,7 +222,9 @@ export function combatDaily(state: GameState): void {
     }
     d.dig = 0;
     if (d.prog < e[1]) {
-      d.prog += UNITS[d.type].speed * TERRAIN[mil.map.terrain[next]].speed * (e[2] ? 0.5 : 1);
+      // Sea: ships carry divisions fast between friendly ports; a landing on enemy-held coast is slow.
+      const seaF = e[2] ? (en.has(ctrl) ? MIL.seaLandingSpeed : MIL.seaTransportSpeed) : 1;
+      d.prog += UNITS[d.type].speed * TERRAIN[mil.map.terrain[next]].speed * seaF;
       if (d.prog < e[1]) continue;
     }
     if (hostileIn(d.country, next)) continue; // waits at the border: battle below
@@ -267,7 +271,8 @@ export function combatDaily(state: GameState): void {
       continue;
     }
     const terrain = mil.map.terrain[p];
-    const fort = mil.forts[p] ?? 0;
+    // Forts serve the province's owner and its allies, not an occupier.
+    const fort = friendSet(state, state.provinces[p].owner).has(defenders[0].country) ? (mil.forts[p] ?? 0) : 0;
     const attF = attackers.map((d) => {
       const e = d.prov === p ? undefined : edge(mil.map, d.prov, p);
       return fighterOf(state, d, (byProv.get(d.prov) ?? []).filter((x) => x.country === d.country).length, !!e?.[2]);

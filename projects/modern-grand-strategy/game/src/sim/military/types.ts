@@ -75,6 +75,8 @@ export interface CountryMil {
   /** Tax share lost / gained through occupation at the start (neutral start). */
   occLoss0: number;
   occGain0?: number;
+  /** Player only: idle divisions defend threatened provinces on their own (undefined = on). */
+  autoDefend?: boolean;
 }
 
 export interface Justification {

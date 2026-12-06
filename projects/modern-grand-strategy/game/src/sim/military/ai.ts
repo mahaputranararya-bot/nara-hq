@@ -9,6 +9,21 @@ import { costUnits } from './setup';
 import type { Division, WarMil } from './types';
 import { offerPeace, scoreFor } from './war';
 import { recruit } from './orders';
+import { hashSeeds } from '../util';
+
+/**
+ * Offensive windows: every MIL.offensiveCycleDays each side of a war gets one window of
+ * MIL.offensiveDays (seeded start) in which its AI attacks at a lower power ratio (still only its war goals
+ * and its own or allies' land). Keeps long fronts slowly moving instead of freezing.
+ */
+export function inOffensive(state: GameState, m: WarMil, c: string): boolean {
+  const side = m.sideA.includes(c) ? 1 : 2;
+  const cyc = MIL.offensiveCycleDays;
+  const n = Math.floor((state.day - m.startDay) / cyc);
+  const off = hashSeeds(state.seed, m.startDay, side, n, 77) % (cyc - MIL.offensiveDays);
+  const t = (state.day - m.startDay) % cyc;
+  return t >= off && t < off + MIL.offensiveDays;
+}
 
 function isAi(state: GameState, c: string): boolean {
   return c !== state.player || !!state.countries[c]?.autopilot;
@@ -42,13 +57,20 @@ export function aiDaily(state: GameState): void {
     else byProv.set(d.prov, [d]);
   }
   for (const c of [...enemyOf.keys()].sort()) {
-    if (!isAi(state, c)) continue;
+    const ai = isAi(state, c);
+    // The player's divisions defend on their own unless auto-defend is switched off (Military panel).
+    if (!ai && mil.countries[c]?.autoDefend === false) continue;
     const myWars = wars.filter((w) => w.mil.sideA.includes(c) || w.mil.sideB.includes(c)).map((w) => w.mil);
-    aiCountry(state, c, enemyOf.get(c)!, friendSet(state, c), myWars, byProv);
+    aiCountry(state, c, enemyOf.get(c)!, friendSet(state, c), myWars, byProv, !ai);
   }
 }
 
-function aiCountry(state: GameState, c: string, enemies: Set<string>, friends: Set<string>, wars: WarMil[], byProv: Map<number, Division[]>): void {
+/**
+ * One country's war AI. `autoDefend` = the player's auto-defend stance: only idle divisions away from the
+ * fronts move, only to THREATENED provinces (enemy divisions in or next to them), and attacks only win
+ * back the player's (or allies') own occupied land.
+ */
+function aiCountry(state: GameState, c: string, enemies: Set<string>, friends: Set<string>, wars: WarMil[], byProv: Map<number, Division[]>, autoDefend = false): void {
   const mil = state.military!;
   const map = mil.map;
   const mine = mil.divisions.filter((d) => d.country === c);
@@ -67,8 +89,20 @@ function aiCountry(state: GameState, c: string, enemies: Set<string>, friends: S
     if (g === 'all') anyAll = true;
     else for (const p of g) goals.add(p);
   }
+  // Offensive windows also apply to the player's auto-defend (it then only retakes its own land).
+  const offensive = wars.some((m) => inOffensive(state, m, c));
+  const ratioNeeded = offensive ? MIL.aiOffensiveRatio : MIL.aiAttackRatio;
+  // A side that already holds all its war goals may, in an offensive window, push into ONE province
+  // next to them (never more than one beyond its goals), so a won-out front does not freeze.
+  if (offensive && !autoDefend && !anyAll && goals.size > 0) {
+    const ownedByEnemy = (p: number) => enemies.has(state.provinces[p].owner);
+    const allHeld = [...goals].every((p) => friends.has(ctrl(p)) || !ownedByEnemy(p));
+    const extra = state.provinces.filter((p, i) => friends.has(p.controller) && enemies.has(p.owner) && !goals.has(i)).length;
+    if (allHeld && extra === 0) for (const p of [...goals]) for (const [q, , sea] of map.nb[p]) if (!sea && ownedByEnemy(q)) goals.add(q);
+  }
   const mayAttack = (q: number) => {
     if (!enemies.has(ctrl(q)) || isProtectedCapital(state, q)) return false;
+    if (autoDefend) return friends.has(state.provinces[q].owner);
     return anyAll || goals.has(q) || friends.has(state.provinces[q].owner);
   };
 
@@ -84,18 +118,25 @@ function aiCountry(state: GameState, c: string, enemies: Set<string>, friends: S
   }
   for (let p = 0; p < state.provinces.length; p++) {
     if (seen.has(p) || !friends.has(ctrl(p))) continue;
-    if (map.nb[p].some(([q]) => mayAttack(q))) seen.add(p);
+    // Auto-defend also guards every own province next to enemy-held land (coasts across the sea too).
+    if (map.nb[p].some(([q]) => mayAttack(q) || (autoDefend && enemies.has(ctrl(q))))) seen.add(p);
   }
+  const enemyDivs = (p: number) => {
+    let n = 0;
+    for (const q of [p, ...map.nb[p].map((e) => e[0])]) for (const d of byProv.get(q) ?? []) if (enemies.has(d.country)) n++;
+    return n;
+  };
   for (const p of [...seen].sort((a, b) => a - b)) {
     let t = enemyPower(p) * 2;
     for (const [q] of map.nb[p]) t += enemyPower(q);
+    if (autoDefend && ctrl(p) !== c) continue;
     const ownOrAlly = ctrl(p) === c || state.provinces[p].owner === c;
     fronts.push({ p, w: (ownOrAlly ? 1 : 0.3) + t / 20 });
   }
   if (fronts.length === 0) return;
 
   // 1. Defend: send committed divisions to fronts in proportion to threat.
-  const n = Math.ceil(mine.length * commitShare(wars, c, state));
+  const n = Math.ceil(mine.length * (autoDefend ? MIL.autoDefendShare : commitShare(wars, c, state)));
   const frontSet = new Set(fronts.map((f) => f.p));
   const atFront = mine.filter((d) => frontSet.has(d.prov) || (d.path.length > 0 && frontSet.has(d.path[d.path.length - 1])));
   let toSend = n - atFront.length;
@@ -104,7 +145,9 @@ function aiCountry(state: GameState, c: string, enemies: Set<string>, friends: S
     const deficit = new Map<number, number>();
     for (const f of fronts) {
       const have = atFront.filter((d) => d.prov === f.p || d.path[d.path.length - 1] === f.p).length;
-      const want = Math.round((n * f.w) / totalW);
+      let want = Math.round((n * f.w) / totalW);
+      // Auto-defend: no more than needed against the enemy divisions there (keeps a reserve).
+      if (autoDefend) want = Math.min(want, 1 + Math.ceil(enemyDivs(f.p) * 1.5));
       if (want > have) deficit.set(f.p, want - have);
     }
     // Multi-source BFS from fronts with a deficit through friendly land.
@@ -122,9 +165,11 @@ function aiCountry(state: GameState, c: string, enemies: Set<string>, friends: S
       }
     }
     const cap = capitalOf(state, c);
+    // The player's auto-defend keeps a capital garrison (15% of the army, at least 2).
+    const capKeep = autoDefend ? Math.max(2, Math.ceil(mine.length * 0.15)) : 1;
     const idle = mine
       .filter((d) => d.path.length === 0 && !frontSet.has(d.prov) && root.has(d.prov) && d.fighting === 0)
-      .filter((d) => !(d.prov === cap && mine.filter((x) => x.prov === cap).length <= 1))
+      .filter((d) => !(d.prov === cap && mine.filter((x) => x.prov === cap).length <= capKeep))
       .filter((d) => !(mil.occupation[d.prov] && (byProv.get(d.prov) ?? []).filter((x) => x.country === c).length <= 1));
     const order = new Map<number, number>(queue.map((p, i) => [p, i]));
     idle.sort((a, b) => order.get(a.prov)! - order.get(b.prov)! || a.id - b.id);
@@ -152,16 +197,45 @@ function aiCountry(state: GameState, c: string, enemies: Set<string>, friends: S
     let bestAtt: Division[] = [];
     for (const [q, , sea] of map.nb[f.p]) {
       if (!mayAttack(q)) continue;
+      // No deep raids: the AI does not advance where its supply would be too thin (long sea routes).
+      if ((mil.supply[c]?.[q] ?? 0) < MIL.aiMinSupplyToAdvance) continue;
       const defs = (byProv.get(q) ?? []).filter((d) => enemies.has(d.country));
       const att = threatened > 1 || (threatened === 1 && enemyPower(q) === 0) ? here.slice(0, Math.max(1, here.length - 1)) : here;
       const nAtt = att.length;
       const A = att.reduce((s, d) => s + attackPower(fighterOf(state, d, nAtt, !!sea), map.terrain[q]), 0);
-      const D = defs.reduce((s, d) => s + defencePower({ ...fighterOf(state, d, defs.length), dig: MIL.digInDays }, mil.forts[q] ?? 0), 0);
+      const D = defs.reduce((s, d) => s + defencePower({ ...fighterOf(state, d, defs.length), dig: MIL.digInDays }, defs.length && friendSet(state, state.provinces[q].owner).has(defs[0].country) ? (mil.forts[q] ?? 0) : 0), 0);
       const ratio = D <= 0 ? 99 : A / D;
       if (ratio > bestRatio) ((bestRatio = ratio), (best = q), (bestAtt = D <= 0 ? att.slice(0, 1) : att));
     }
-    if (best >= 0 && bestRatio >= MIL.aiAttackRatio) for (const d of bestAtt) ((d.path = [best]), (d.prog = 0));
+    if (best >= 0 && bestRatio >= ratioNeeded) for (const d of bestAtt) ((d.path = [best]), (d.prog = 0));
   }
+
+  // 3. Offensive windows: one concentrated attack a day from ALL neighbouring fronts on the weakest target
+  //    (each front province keeps one division back).
+  if (!offensive) return;
+  const ready = (p: number) =>
+    (byProv.get(p) ?? []).filter((d) => d.country === c && d.path.length === 0 && d.fighting === 0 && d.org > 0.7 * UNITS[d.type].org * 0.5);
+  const targets = new Set<number>();
+  for (const f of fronts) for (const [q] of map.nb[f.p]) if (mayAttack(q) && (mil.supply[c]?.[q] ?? 0) >= MIL.aiMinSupplyToAdvance) targets.add(q);
+  let best = -1;
+  let bestRatio = 0;
+  let bestAtt: Division[] = [];
+  for (const q of [...targets].sort((a, b) => a - b)) {
+    const defs = (byProv.get(q) ?? []).filter((d) => enemies.has(d.country));
+    if (defs.length === 0) continue; // empty provinces are handled above
+    const att: Division[] = [];
+    for (const [p, , sea] of map.nb[q]) {
+      if (!frontSet.has(p) || sea) continue;
+      const here = ready(p);
+      att.push(...here.slice(0, Math.max(0, here.length - 1)));
+    }
+    if (att.length === 0) continue;
+    const A = att.reduce((s, d) => s + attackPower(fighterOf(state, d, Math.max(1, att.length / 2)), map.terrain[q]), 0);
+    const D = defs.reduce((s, d) => s + defencePower({ ...fighterOf(state, d, defs.length), dig: MIL.digInDays }, friendSet(state, state.provinces[q].owner).has(defs[0].country) ? (mil.forts[q] ?? 0) : 0), 0);
+    const ratio = A / Math.max(1e-9, D);
+    if (ratio > bestRatio) ((bestRatio = ratio), (best = q), (bestAtt = att));
+  }
+  if (best >= 0 && bestRatio >= ratioNeeded) for (const d of bestAtt) ((d.path = [best]), (d.prog = 0));
 }
 
 /** Monthly: recruit while manpower and money allow; ask for peace when losing badly. */
