@@ -454,3 +454,6 @@ Earlier questions (1–9 answered; see "Nara's decisions" at the top):
     opens. OK, or more/fewer?
 11. **Historical events** (real 2025 leader changes) are off by default and, if on, your own country
     gets a choice "Follow history" or "no change". OK?
+
+## ⏸ Paused 6 Dec 2026, 21:00 WIB (Nara's schedule)
+Stage 4 done and published (play page v5). Next at 22:00 WIB: Stage 5 (diplomacy + AI, design §3.5 and §3.8).
