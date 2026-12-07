@@ -18,7 +18,9 @@ export interface TutorialHooks {
 type Side = 'right' | 'left' | 'below' | 'above' | 'corner';
 
 /** Panels and bars the card should not cover (it may, if there is no other room). */
-const AVOID = ['.side-panel:not(.hidden)', '.info-panel:not(.hidden)', '.report-wrap:not(.hidden) .report', '.topbar', '.rail', '.modes', '.map-controls', '.badges .report-badge:not(.hidden)'];
+const AVOID = ['.side-panel:not(.hidden)', '.info-panel:not(.hidden)', '.report-wrap:not(.hidden) .report', '.modes', '.badges .report-badge:not(.hidden)'];
+/** Buttons the card must never cover (the player needs them during the tour). */
+const NEVER = ['.topbar', '.rail', '.map-controls'];
 
 function visibleRect(el: Element | null): DOMRect | null {
   if (!el || el.closest('.hidden')) return null;
@@ -177,6 +179,8 @@ export class Tutorial {
     if (t) {
       const cy = t.top + t.height / 2 - ch / 2;
       const cx = t.left + t.width / 2 - cw / 2;
+      // Targets in the top bar: the card hangs below them first.
+      if (t.bottom < 70 && t.bottom + gap + ch <= H - m) cands.push({ x: clampX(cx), y: t.bottom + gap, side: 'below' });
       if (t.right + gap + cw <= W - m) cands.push({ x: t.right + gap, y: clampY(cy), side: 'right' });
       if (t.left - gap - cw >= m) cands.push({ x: t.left - gap - cw, y: clampY(cy), side: 'left' });
       if (t.bottom + gap + ch <= H - m) cands.push({ x: clampX(cx), y: t.bottom + gap, side: 'below' });
@@ -184,13 +188,16 @@ export class Tutorial {
     }
     // Corners of the map area (always possible).
     cands.push({ x: W - cw - 16, y: 70, side: 'corner' }, { x: W - cw - 16, y: H - ch - 90, side: 'corner' }, { x: 100, y: H - ch - 90, side: 'corner' }, { x: 100, y: 70, side: 'corner' });
-    const avoid = AVOID.map((s) => visibleRect(this.root.querySelector(s))).filter((r): r is DOMRect => !!r);
+    const rects = (list: string[]) => list.map((s) => visibleRect(this.root.querySelector(s))).filter((r): r is DOMRect => !!r);
+    const avoid = rects(AVOID);
+    const never = rects(NEVER);
     let best = cands[0];
     let bestScore = Infinity;
     for (const c of cands) {
       const box = { left: c.x, top: c.y, right: c.x + cw, bottom: c.y + ch };
       let score = t ? overlap(box, t) * 50 : 0;
       for (const a of avoid) score += overlap(box, a);
+      for (const a of never) score += overlap(box, a) * 40;
       if (c.side === 'corner' && t) score += 4000; // an arrow next to the target is clearer
       if (score < bestScore - 0.5) ((best = c), (bestScore = score));
     }

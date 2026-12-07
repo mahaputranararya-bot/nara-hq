@@ -374,7 +374,7 @@ export const TUTORIAL_STEPS: TutorialStep[] = [
     topic: 'diplomacy',
     title: 'Talk to a country',
     text: [
-      'From this card you can improve relations, offer a trade deal or an alliance, or put sanctions on them.',
+      'From this card you can improve relations, offer a trade deal or a defence pact, or put sanctions on them.',
       'They say yes more often when they like you. Answers come after a few days.',
     ],
     target: ['.info-panel:not(.hidden) [data-diplo-card]', '.info-panel:not(.hidden)'],

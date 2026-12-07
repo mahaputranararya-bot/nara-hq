@@ -206,6 +206,10 @@ const SHOTS = {
     const id = await step();
     if (!id) break;
     seen.push(id);
+    if (seen.filter((x) => x === id).length > 2) {
+      problems.push(`step ${id} came back more than twice: stopping`);
+      break;
+    }
     await sleep(350); // the card's layout runs every 200 ms
     if (!runSteps.has(id) && !(await game(() => window.__daulat.clock.paused))) problems.push(`${id}: the game runs while reading`);
     await overlaps(`step ${id}`);

@@ -131,6 +131,7 @@ function startGame(countryId: string, loaded?: GameState, speed: Speed = 1, opti
   stopTutorial();
   const world = app.world;
   app.saves = 0;
+  app.map.setInteractive(true); // also when the game starts straight from the menu (tutorial)
   app.screen = 'game';
   document.body.dataset.screen = 'game';
   app.picker = null;
