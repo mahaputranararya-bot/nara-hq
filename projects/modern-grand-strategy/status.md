@@ -1,6 +1,61 @@
 # Daulat (formerly Project Sovereign) — Status
 
-Owner: Games CEO · Own project (not schoolwork) · Last updated: 6 Dec 2026 (Stage 6 step 1: research)
+Owner: Games CEO · Own project (not schoolwork) · Last updated: 7 Dec 2026 (Stage 6 step 2: navy and air)
+
+## Stage 6 step 2: navy and air (7 Dec 2026)
+Code: `game/src/sim/navair/` (new: types, zones, rules, index, ai), `game/src/ui/navair.ts` (new), hooks in `sim/military/{combat,map,ai}.ts`,
+`sim/economy/{month,budget,types}.ts`, `sim/{state,tick,orders,index,input}.ts`, `map/MapView.ts`, `ui/{game,military,mapModes}.ts`, `main.ts`,
+`styles.css`; `data/research.json` (navy & air techs now say what they do). Option `navy` (new games from the menu; old saves get it on Continue).
+- **Sea zones:** 51 named seas (Java Sea, Strait of Malacca, Gulf of Mexico, Black Sea, Caspian (closed) ...). Each of the 458 sea links
+  and every coastal province joins the nearest zone centre (estimated, hand-made centre list).
+- **Starting forces:** 1 ship / aircraft point = US$1 billion a year of the Navy / Air force budget line (capped at 0.6% / 0.8% of GDP), split
+  into 1–7 fleets and 1–8 air wings. USA 162 ship points in 7 fleets (3 forward: Philippine Sea, Persian Gulf, Mediterranean), China 53,
+  Russia 13, UK 15, Indonesia 2 (2 fleets, 2 air wings), Cuba 0.5. All sizes are estimates from the budget, not real ship counts.
+- **Navy:** fleets sail between zones (600 km/day x 1.4 detour), can stay in port (safe, but do not count). Naval supremacy = our side's
+  share of the power in a zone (>= 60% ours, <= 40% enemy). **A land unit may cross a sea link only if the enemy does NOT have supremacy
+  there** (landings, transport and sea supply); with our supremacy a landing loses 25% less to the sea-crossing penalty. Fleets at war in
+  the same zone fight daily; at organisation 0.2 a fleet breaks off and sails home (counts as a won battle). **Blockade:** enemy supremacy
+  off your coast cuts growth (up to -3 points a year) and tariffs (up to -80%), measured against the start (Ukraine's 2025 blockade is neutral).
+- **Air:** wings defend home, fight for air superiority or strike over an enemy country (range 1,500 km, 2,400 with aerial refuelling; carriers
+  let wings reach coasts where your fleets are) or patrol a sea zone (half power at sea). Air share over a country gives land combat
+  up to +15% / -15% for both sides. Ground air defence (army + procurement money) and missile defence / EW techs shoot down 30% / 10%.
+  Strikes cost enemy front divisions organisation and slow the bombed economy (up to -1.5 growth points).
+- **Money and techs:** upkeep from the Navy / Air force lines; spare money slowly builds points (18 / 12 months of upkeep per point), too
+  little money retires them; new fleets / wings can be ordered (paid from Procurement over 12 / 6 months). Navy techs +5–20% each,
+  air techs +10–25%; no patrol boats = 70%, no modern jets = 60%.
+- **AI:** in peace fleets go home and wings defend. At war: home waters first, then landing routes, then blockading enemy coasts, only
+  where it can bring 1.5x the enemy's power; outmatched fleets stay in port. Wings: some defend when the enemy flies over home, the rest
+  fight for the sky over the main enemy and switch to strikes at 65% share.
+- **Screens:** fleet markers (ship icon) at sea zone centres and air wing markers (plane icon) above their bases, like unit chips (yours and
+  countries at war always; others from a closer zoom). Click to select; right-click the sea to sail; with a wing selected right-click own land
+  = move base, enemy land = air superiority, sea = naval patrol. Military panel has Army / Navy / Air force tabs (fleets with Port/Sail,
+  seas with supremacy, commission a fleet; wings with mission and target selects, skies, build a wing). New "Sea & air" map mode (coasts by
+  naval status, land by your air share, zone discs with names). Province panel: sea zone status and air share. Toasts for naval battles
+  and blocked landings.
+- Checks: tsc OK, **188 tests pass** (new tests/navair.test.ts: 15: zones, starting forces, supremacy, landing blocked without it, sea supply,
+  naval battle, air bonus + air defence, missions, budget/building, blockade, AI, 10-year AI-only world, determinism + save/load + old saves,
+  UI helpers), build OK. New `scripts/smoke-stage6-navy.cjs` (1366x768 and 1024x640): Indonesia Navy tab, click fleet, Sea & air mode,
+  sail to the Arafura Sea, naval patrol mission; USA declares on Cuba, 6 divisions cross from Florida (US supremacy in the Gulf) and
+  fight at Havana around day 80 with 3 air wings over Cuba; 0 console errors, 0 NaN/undefined, 0 overlaps. smoke-stage4/5/6 re-run: SMOKE_RESULT.
+- 10-year AI check: Russia-Ukraine front stays in the same range as without navy/air (0–9 Ukrainian provinces held, seeds 1–2).
+  Dev report: `npx tsx scripts/navy-report.ts <seed> <years>`.
+- Screenshots: `screenshots/57-navy-panel.png`, `58-naval-map-fleet-selected.png`, `59-fleet-sailing.png`, `60-air-panel.png`,
+  `61-usa-landing-cuba.png`, `62-usa-navy-tab.png` (+ `-1024x640` versions).
+- **Next:** Stage 6 step 3 = trade routes/resources, then tutorial and hosting. A game-tester pass on navy/air would help.
+
+### Decisions to review (Stage 6 step 2, made without Nara, 7 Dec 2026)
+66. Sea zones are 51 hand-placed sea centres; links and coasts join the nearest one. Rough at the edges (a few coasts sit in a
+    neighbouring sea). Fleets sail straight between zone centres (x1.4 for going around land), no sea-lane map.
+67. Strength comes from the budget (US$1 billion a year = 1 point), not real ship / aircraft counts (no such data in the game yet).
+    Start sizes are capped at 0.6% (navy) and 0.8% (air) of GDP so war budgets (Ukraine 34% of GDP) do not give huge fleets.
+68. Rule for landings: allowed unless the ENEMY has naval supremacy on that sea link (nobody's ships there = allowed). The landing itself
+    stays slow (the Stage 4 rule): Florida to Havana takes about 80 days. **Nara: faster landings with your own supremacy?**
+69. Air superiority is per country (its whole airspace), max +/-15% in land battles. Ukraine gets "Missile defence" as a 2025 start
+    tech (Patriot systems delivered in 2023), so Russia does not rule Ukraine's sky (real situation: contested).
+70. Blockade and bombing effects are measured against the start (neutral 1 Jan 2025), like occupation.
+71. Outmatched AI fleets stay in port ("fleet in being") instead of fighting; the player's fleets only move when ordered.
+72. The US keeps three forward fleets (Philippine Sea, Persian Gulf, Mediterranean) as their home ports.
+73. Other countries' fleet and air markers show from a closer zoom than land units (many small navies would clutter the map).
 
 ## Stage 6 step 1: research (6 Dec 2026)
 Stage 6 = research, navy and air, trade routes/resources, tutorial, hosting. This step: research only.

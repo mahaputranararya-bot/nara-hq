@@ -3231,3 +3231,130 @@ kbd {
 .dl.rs-st-q {
   color: #e8d6a6;
 }
+
+/* ---------------------------------------------------------------- Stage 6: navy and air */
+.mil-tabs {
+  margin: 0 0 8px;
+}
+.nv-row {
+  grid-template-columns: 1.1fr 1.9fr 0.5fr 0.6fr 0.5fr;
+  cursor: pointer;
+  align-items: center;
+}
+.nv-row .link-btn {
+  font-size: 11px;
+  padding: 0;
+}
+.nv-empty {
+  padding: 6px 8px;
+  font-size: 12px;
+}
+.nv-zones {
+  display: grid;
+  gap: 3px;
+}
+.nv-zone {
+  display: grid;
+  grid-template-columns: 1.4fr 1.2fr 0.8fr;
+  gap: 6px;
+  align-items: center;
+  width: 100%;
+  padding: 4px 8px;
+  font: inherit;
+  font-size: 12px;
+  text-align: left;
+  color: var(--text);
+  background: none;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  cursor: pointer;
+}
+.nv-zone span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.nv-sky {
+  grid-template-columns: 1.4fr 1fr;
+  cursor: default;
+}
+.nv-zone:hover {
+  background: var(--gold-soft);
+}
+.nv-sky:hover {
+  background: none;
+}
+.nv-st {
+  font-size: 11px;
+  font-weight: 650;
+}
+.nv-ours {
+  color: #4fbf7a;
+}
+.nv-free {
+  color: #5fa8c8;
+}
+.nv-contested {
+  color: #e0b44a;
+}
+.nv-enemy {
+  color: #e2584d;
+}
+.nv-none {
+  color: var(--muted);
+}
+.nv-warn {
+  margin: 6px 0;
+  padding: 5px 8px;
+  border: 1px solid var(--danger);
+  border-radius: 6px;
+  color: var(--danger);
+  font-size: 12px;
+}
+.nv-wings {
+  display: grid;
+  gap: 4px;
+}
+.nv-wing {
+  border: 1px solid var(--line);
+  border-radius: 7px;
+  padding: 5px 8px;
+  font-size: 12px;
+}
+.nv-wing.on {
+  background: var(--gold-soft);
+  border-color: var(--gold);
+}
+.nv-wing-top {
+  display: flex;
+  gap: 8px;
+  align-items: baseline;
+  flex-wrap: wrap;
+}
+.nv-wing-top .nv-wname {
+  float: none;
+  color: var(--text);
+  font-weight: 650;
+  padding: 0;
+}
+.nv-wing-ctl {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 6px;
+  margin-top: 4px;
+  align-items: center;
+}
+.nv-wing-ctl select {
+  font: inherit;
+  font-size: 12px;
+  color: var(--text);
+  background: #0f1c29;
+  border: 1px solid var(--line-strong);
+  border-radius: 6px;
+  padding: 3px 5px;
+  min-width: 0;
+}
+.nv-wing i.fight {
+  color: var(--danger);
+  font-style: normal;
+}

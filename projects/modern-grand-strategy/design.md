@@ -461,7 +461,7 @@ unstable places) are checked as "stays within 15 points of its start" instead.
   Diplomacy map mode, warning before a war without justification, ceasefire in the peace dialog
   (`game/src/ui/diplomacy.ts`; decisions 45–51).
 
-### 3.6 Military (Stage 4; navy and air Stage 6)
+### 3.6 Military (Stage 4; navy and air Stage 6 step 2)
 
 **Engine done (Stage 4 step 1, Dec 2026)** in `game/src/sim/military/`; numbers in `military/rules.ts`.
 "(est.)" = Games CEO estimate, to be reviewed by game-designer.
@@ -539,6 +539,12 @@ unstable places) are checked as "stays within 15 points of its start" instead.
   resistance, not divisions. Sudan and Myanmar stay economic only. Over 10 years (seeds 1–3) the
   Russia–Ukraine front moves inside the eastern and southern oblasts, about 15–25k casualties a month
   for Russia and 10–17k for Ukraine, and no war ends.
+
+- **Navy and air (built in Stage 6 step 2, `game/src/sim/navair/`, numbers in `navair/rules.ts`, all est.):** 51 sea zones from the sea
+  links and coasts; fleets (ship points from the Navy line) and air wings (aircraft points from the Air force line). Naval supremacy per zone
+  (our side >= 60%); sea crossings, landings and sea supply are closed where the enemy has supremacy; blockades slow growth and tariffs;
+  air share over a country gives land combat +/-15%; strikes cost enemy organisation; ground air defence and techs counter. See status.md
+  decisions 66–73.
 
 ### 3.7 Research (Stage 6)
 

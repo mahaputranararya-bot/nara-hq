@@ -532,7 +532,8 @@ export class MapView {
     const small = zoom < 2;
     const cw = small ? 30 : 36;
     const ch = small ? 14 : 17;
-    const showAll = zoom >= CHIP_ZOOM;
+    // Other countries' fleets and wings from a closer zoom than land units (many small navies).
+    const showAll = zoom >= CHIP_ZOOM + 1;
     const nAt = new Map<string, number>();
     const at = (m: NavalMarker) => `${m.kind}|${Math.round(m.x * 100)}|${Math.round(m.y * 100)}`;
     for (const m of this.naval) if (m.always || showAll) nAt.set(at(m), (nAt.get(at(m)) ?? 0) + 1);

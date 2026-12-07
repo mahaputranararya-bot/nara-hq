@@ -351,3 +351,32 @@ describe('determinism and save/load', () => {
     expect(badNumbers(back.navair)).toEqual([]);
   }, 120000);
 });
+
+describe('Navy and Air screens (helpers)', () => {
+  it('markers, nearest zone, tabs and map colours render without NaN or undefined', async () => {
+    const ui = await import('../src/ui/navair');
+    const s = fresh(1, 'IDN');
+    const world = {
+      provinces: s.provinces.map((_, i) => ({ lx: s.navair!.plon[i], ly: -s.navair!.plat[i], name: `P${i}` })),
+      countryById: new Map(Object.keys(s.countries).map((c) => [c, { name: c, colour: '#336699' }])),
+    } as never;
+    const m = ui.navalMarkers(s, world, 'IDN', new Set(), new Set());
+    expect(m.some((x) => x.kind === 'fleet' && x.own)).toBe(true);
+    expect(m.some((x) => x.kind === 'air' && x.own)).toBe(true);
+    expect(s.navair!.zones[ui.nearestZone(s, 128, -10)].id).toBe('arafura');
+    const java = zoneId(s, 'java_sea');
+    const navy = ui.navyTabHtml(s, world, 'IDN', new Set(), java);
+    const air = ui.airTabHtml(s, world, 'IDN', new Set(), -1);
+    for (const h of [navy, air]) expect(h).not.toMatch(/NaN|undefined/);
+    expect(navy).toMatch(/Java Sea/);
+    expect(air).toMatch(/Defend home/);
+    expect(ui.navalColours(s, 'IDN').length).toBe(s.provinces.length);
+    // Right-click orders: a fleet to the Arafura Sea, a closed sea refused.
+    const f = s.navair!.fleets.find((x) => x.country === 'IDN')!;
+    expect(ui.orderFleets(s, 'IDN', [f.id], zoneId(s, 'arafura')).bad).toBe(false);
+    expect(ui.orderFleets(s, 'IDN', [f.id], zoneId(s, 'caspian')).text).toMatch(/closed sea/);
+    const w = s.navair!.wings.find((x) => x.country === 'IDN')!;
+    expect(ui.orderMission(s, 'IDN', w.id, 'strike', 'MYS', -1)).toMatch(/at war/);
+    expect(ui.orderMission(s, 'IDN', w.id, 'naval', null, java)).toBeNull();
+  });
+});

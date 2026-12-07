@@ -14,7 +14,8 @@ import { BudgetPanel, EconomyPanel, ProjectsPanel, TaxesPanel, projectRowsHtml, 
 import { buildReport, money, takeSnapshot, type MonthlyReport, type Snapshot } from './report';
 import { MilitaryPanel, WarPanel, battleProvinces, isFriend, militaryColours, orderMove, peaceDialogHtml, provinceMilitaryHtml, unitChips } from './military';
 import { friendSet } from '../sim/military/map';
-import type { UnitChip } from '../map/MapView';
+import type { NavalMarker, UnitChip, ZoneMarker } from '../map/MapView';
+import { fleetRoutes, navalColours, navalLegendHtml, navalMarkers, nearestZone, orderFleets, orderMission, provinceNavalHtml, zoneMarkers } from './navair';
 import { DiplomacyPanel, declareWarnHtml, diploCardHtml, diplomacyColours, diplomacyLegendHtml, signed, tickerDiploNews, wireDiploCard } from './diplomacy';
 import { relationValue } from '../sim/diplomacy/relations';
 import { ResearchPanel } from './research';
@@ -32,6 +33,10 @@ export interface GameUiActions {
   onMapMode(colours: (number | null)[] | null, stripes?: (number | null)[]): void;
   /** Stage 4: unit chips, battle markers and planned paths for the map. */
   onUnits(chips: UnitChip[], battles: number[], paths: number[][]): void;
+  /** Stage 6: fleet and air wing markers, sea zone discs, fleet routes. */
+  onNaval(markers: NavalMarker[], zones: ZoneMarker[], lines: [number, number, number, number][]): void;
+  /** Stage 6: look at a sea zone (lon/lat). */
+  onFocusPoint(lon: number, lat: number): void;
   /** Stage 4: live owners/controllers (occupation stripes on the political map). */
   onOwnership(owner: string[], controller: string[]): void;
   onFocusProvince(province: number): void;
@@ -111,6 +116,10 @@ export class GameUi {
   private tickerDiplo = false;
   /** Stage 4: selected divisions (ids) and the paths of move orders not applied yet. */
   private selected = new Set<number>();
+  /** Stage 6: selected fleets and air wings (ids). */
+  private selFleets = new Set<number>();
+  private selWings = new Set<number>();
+  private navSeen = 0;
   private pendingPaths = new Map<number, number[]>();
   private battleSeen = 0;
   /** The player's provinces held by others / under attack at the last check (for warnings). */
@@ -141,6 +150,7 @@ export class GameUi {
     this.updateTicker();
     this.checkPolitics();
     this.battleSeen = state.military?.logSeq ?? 0;
+    this.navSeen = state.navair?.logSeq ?? 0;
     this.lostSeen = this.lostNow();
     this.attackedSeen = this.attackedNow();
     this.lastEvent = state.events[state.events.length - 1] ?? null;
@@ -303,6 +313,7 @@ export class GameUi {
     if (newMonth) {
       this.updateStats();
       if (this.mode !== 'political' && this.mode !== 'military') this.applyMode();
+      else this.syncNaval();
       this.checkPolitics();
       this.showReport();
       this.updateTicker();
@@ -320,7 +331,7 @@ export class GameUi {
         if (st) st.innerHTML = this.provinceStatsHtml(this.world.provinces[this.province], this.province);
       }
       const pm = this.panel.querySelector('[data-prov-mil]');
-      if (pm && (newMonth || this.state.day % 3 === 0)) pm.innerHTML = provinceMilitaryHtml(this.state, this.world, this.playerId, this.province);
+      if (pm && (newMonth || this.state.day % 3 === 0)) pm.innerHTML = provinceMilitaryHtml(this.state, this.world, this.playerId, this.province) + provinceNavalHtml(this.state, this.world, this.playerId, this.province);
       this.updateProvinceProjects();
     }
   }
@@ -367,6 +378,20 @@ export class GameUi {
         openBudget: () => this.toggleSidePanel('budget'),
         toast: (t, bad) => this.toast(t, bad),
         province: () => this.province,
+        nav: {
+          selFleets: () => this.selFleets,
+          selWings: () => this.selWings,
+          selectFleets: (ids) => this.selectFleets(ids),
+          selectWings: (ids) => this.selectWings(ids),
+          focusZone: (z) => {
+            const zz = this.state.navair?.zones[z];
+            if (zz) this.actions.onFocusPoint(zz.lon, zz.lat);
+          },
+          focus: (p) => this.actions.onFocusProvince(p),
+          openBudget: () => this.toggleSidePanel('budget'),
+          toast: (t, bad) => this.toast(t, bad),
+          refresh: () => this.syncNaval(),
+        },
       });
     else if (id === 'war')
       this.sidePanel = new WarPanel(body, state, c, this.world, { openPeace: (w) => this.openPeace(w), toast: (t, bad) => this.toast(t, bad), confirmDeclare: (t) => this.openDeclare(t) });
@@ -401,6 +426,7 @@ export class GameUi {
     else if (mode === 'projects')
       this.legendEl.innerHTML = `<span class="lg-key"><i style="background:${hex(PROJECT_COLOURS.building)}"></i>Building</span><span class="lg-key"><i style="background:${hex(PROJECT_COLOURS.open)}"></i>Open</span><span class="lg-key"><i style="background:${hex(PROJECT_COLOURS.own)}"></i>Your provinces</span>`;
     else if (mode === 'diplomacy') this.legendEl.innerHTML = diplomacyLegendHtml();
+    else if (mode === 'naval') this.legendEl.innerHTML = navalLegendHtml();
     else if (mode === 'military')
       this.legendEl.innerHTML = `<span class="lg-key"><i class="lg-stripe"></i>Occupied</span><span class="lg-key"><i style="background:#c0503c"></i>Front</span><span class="lg-key"><i style="background:#2c3540"></i>Not at war</span><span class="lg-key"><i class="lg-battle"></i>Battle</span>`;
     this.legendEl.classList.toggle('hidden', mode === 'political');
@@ -413,7 +439,9 @@ export class GameUi {
     } else if (this.mode === 'diplomacy' && this.state.diplomacy) {
       const { fill, stripes } = diplomacyColours(this.state, this.playerId);
       this.actions.onMapMode(fill, stripes);
-    } else this.actions.onMapMode(modeColours(this.state, this.mode, this.playerId));
+    } else if (this.mode === 'naval') this.actions.onMapMode(navalColours(this.state, this.playerId));
+    else this.actions.onMapMode(modeColours(this.state, this.mode, this.playerId));
+    this.syncNaval();
   }
 
   // ---------------------------------------------------------------- Stage 4: units on the map
@@ -443,17 +471,130 @@ export class GameUi {
       else if (d.path.length) paths.push([d.prov, ...d.path]);
     }
     this.actions.onUnits(unitChips(this.state, this.world, this.playerId, this.selected), battleProvinces(this.state), paths);
+    this.syncNaval();
+  }
+
+  /** Stage 6: fleets, air wings, zone discs (naval map mode or a fleet selected) and fleet routes. */
+  syncNaval() {
+    const nav = this.state.navair;
+    if (!nav) return;
+    const alive = new Set(nav.fleets.map((f) => f.id));
+    for (const id of [...this.selFleets]) if (!alive.has(id)) this.selFleets.delete(id);
+    const wings = new Set(nav.wings.map((w) => w.id));
+    for (const id of [...this.selWings]) if (!wings.has(id)) this.selWings.delete(id);
+    const zones = this.mode === 'naval' || this.selFleets.size ? zoneMarkers(this.state, this.playerId) : [];
+    this.actions.onNaval(navalMarkers(this.state, this.world, this.playerId, this.selFleets, this.selWings), zones, fleetRoutes(this.state, this.playerId, this.selFleets));
+  }
+
+  selectFleets(ids: number[]) {
+    this.selected = new Set();
+    this.selWings = new Set();
+    this.selFleets = new Set(ids);
+    this.syncMilitary(false);
+    if (this.sidePanel?.id === 'military') this.sidePanel.update();
+    if (ids.length) this.toast(`${ids.length} fleet${ids.length === 1 ? '' : 's'} selected: right-click the sea to sail there`);
+  }
+
+  selectWings(ids: number[]) {
+    this.selected = new Set();
+    this.selFleets = new Set();
+    this.selWings = new Set(ids);
+    this.syncMilitary(false);
+    if (this.sidePanel?.id === 'military') this.sidePanel.update();
+    if (ids.length) this.toast(`${ids.length} air wing${ids.length === 1 ? '' : 's'} selected: right-click your land (move base), enemy land (air superiority) or the sea (naval patrol)`);
+  }
+
+  clearSelection() {
+    this.selFleets = new Set();
+    this.selWings = new Set();
+    this.selectDivisions([]);
+  }
+
+  /** Click on a fleet / air wing marker: selects yours there; others show the province or sea. */
+  navalClicked(key: string, add: boolean): boolean {
+    const nav = this.state.navair;
+    if (!nav) return false;
+    const [kind, where, country] = key.split(':');
+    if (country !== this.playerId) {
+      if (kind === 'a') {
+        this.showProvince(Number(where));
+        return true;
+      }
+      const s = nav.zones[Number(where)];
+      const n = nav.fleets.filter((f) => f.zone === Number(where) && f.country === country).length;
+      this.toast(`${this.world.countryById.get(country)?.name ?? country}: ${n} fleet${n === 1 ? '' : 's'} in ${s?.name ?? 'the sea'}`);
+      return true;
+    }
+    if (kind === 'f') {
+      const ids = nav.fleets.filter((f) => f.zone === Number(where) && f.country === country).map((f) => f.id);
+      this.selectFleets(add ? [...this.selFleets, ...ids] : ids);
+      if (this.sidePanel?.id === 'military') this.openMilTab('navy');
+    } else {
+      const ids = nav.wings.filter((w) => w.base === Number(where) && w.country === country).map((w) => w.id);
+      this.selectWings(add ? [...this.selWings, ...ids] : ids);
+      if (this.sidePanel?.id === 'military') this.openMilTab('air');
+    }
+    return true;
+  }
+
+  /** Opens the Military panel on a tab (Army / Navy / Air force). */
+  openMilTab(tab: 'army' | 'navy' | 'air') {
+    if (this.sidePanel?.id !== 'military') this.toggleSidePanel('military');
+    const p = this.sidePanel as MilitaryPanel | null;
+    if (p && p.tab !== tab) {
+      p.tab = tab;
+      p.update();
+    }
+  }
+
+  /** Right-click with fleets / air wings selected (returns false when nothing naval is selected). */
+  navalRightClick(prov: number, lon: number, lat: number): boolean {
+    const nav = this.state.navair;
+    if (!nav) return false;
+    if (this.selFleets.size) {
+      const r = orderFleets(this.state, this.playerId, [...this.selFleets], nearestZone(this.state, lon, lat));
+      this.toast(r.text, r.bad);
+      this.syncNaval();
+      return true;
+    }
+    if (!this.selWings.size) return false;
+    const fr = friendSet(this.state, this.playerId);
+    const ids = [...this.selWings];
+    let msg = '';
+    let bad = false;
+    for (const id of ids) {
+      let why: string | null;
+      const p = prov >= 0 ? this.state.provinces[prov] : null;
+      if (p && fr.has(p.controller) && fr.has(p.owner)) {
+        this.state.orders = this.state.orders.filter((o) => !(o.kind === 'rebase_wing' && o.wing === id));
+        queueOrder(this.state, { kind: 'rebase_wing', country: this.playerId, wing: id, province: prov });
+        why = null;
+        msg = `Air wing${ids.length > 1 ? 's' : ''} moving to the base at ${p.econ?.name ?? 'there'}`;
+      } else if (p) {
+        why = orderMission(this.state, this.playerId, id, 'superiority', p.controller !== p.owner && !fr.has(p.controller) ? p.controller : p.owner, -1);
+        if (!why) msg = `Air superiority over ${this.world.countryById.get(p.owner)?.name ?? p.owner} (from tomorrow)`;
+      } else {
+        const z = nearestZone(this.state, lon, lat);
+        why = orderMission(this.state, this.playerId, id, 'naval', null, z);
+        if (!why) msg = `Naval patrol over ${nav.zones[z]?.name ?? 'the sea'} (from tomorrow)`;
+      }
+      if (why) ((msg = why), (bad = true));
+    }
+    this.toast(msg, bad);
+    if (this.sidePanel?.id === 'military') this.sidePanel.update();
+    return true;
   }
 
   selectDivisions(ids: number[]) {
     this.selected = new Set(ids);
+    if (ids.length) ((this.selFleets = new Set()), (this.selWings = new Set()));
     this.syncMilitary(false);
     if (this.sidePanel?.id === 'military') this.sidePanel.update();
     if (ids.length) this.toast(`${ids.length} division${ids.length === 1 ? '' : 's'} selected: right-click a province to move`);
   }
 
   hasSelection() {
-    return this.selected.size > 0;
+    return this.selected.size > 0 || this.selFleets.size > 0 || this.selWings.size > 0;
   }
 
   /** Click on a chip: selects your divisions there (Shift adds); other countries' chips open the province. */
@@ -494,6 +635,20 @@ export class GameUi {
         const where = this.state.provinces[b.prov]?.econ?.name ?? this.world.provinces[b.prov]?.name ?? 'the front';
         const foe = this.world.countryById.get(won ? b.loser : b.winner)?.name ?? '';
         this.toast(`${won ? 'Battle won' : 'Battle lost'} at ${where} against ${foe}${mine.length > 1 ? ` (+${mine.length - 1} more)` : ''}`, !won);
+      }
+    }
+    const nav = this.state.navair;
+    if (nav) {
+      const fresh = nav.log.filter((e) => e.seq > this.navSeen && (isFriend(this.state, this.playerId, e.winner) || isFriend(this.state, this.playerId, e.loser)));
+      this.navSeen = nav.logSeq;
+      const e = fresh[fresh.length - 1];
+      if (e) {
+        const won = isFriend(this.state, this.playerId, e.winner);
+        const foe = this.world.countryById.get(won ? e.loser : e.winner)?.name ?? '';
+        if (e.kind === 'landing_blocked') {
+          const where = this.state.provinces[e.where]?.econ?.name ?? 'the coast';
+          this.toast(won ? `${foe}'s landing at ${where} stopped: you rule the sea there` : `Landing at ${where} stopped: ${foe} has naval supremacy on that route`, !won);
+        } else if (e.kind === 'naval_battle') this.toast(`${won ? 'Naval battle won' : 'Naval battle lost'} in ${nav.zones[e.where]?.name ?? 'the sea'} against ${foe}`, !won);
       }
     }
     this.checkFrontWarnings();
@@ -736,7 +891,7 @@ export class GameUi {
         ${diplo ? `<div class="dcard" data-diplo-card="${liveOwner}"></div>` : ''}
         <div data-prov-stats>${this.provinceStatsHtml(p, province)}</div>
         ${p.city ? `<div class="stat-sub">Largest city: ${escapeHtml(p.city)} (${formatPopulation(p.cityPop ?? null)}, metro est.)</div>` : ''}
-        ${this.state.military ? `<div data-prov-mil>${provinceMilitaryHtml(this.state, this.world, this.playerId, province)}</div>` : ''}
+        ${this.state.military ? `<div data-prov-mil>${provinceMilitaryHtml(this.state, this.world, this.playerId, province)}${provinceNavalHtml(this.state, this.world, this.playerId, province)}</div>` : ''}
       </section>
       ${mine ? '<div class="divider"></div><section data-prov-projects></section>' : ''}
       <div class="divider"></div>

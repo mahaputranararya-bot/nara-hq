@@ -4,7 +4,7 @@ import './ui/styles.css';
 import { loadWorld, type WorldData } from './data/world';
 import { buildProvinceShapes } from './map/geometry';
 import { MapView } from './map/MapView';
-import { buildScenario, diplomacy, research, clockStep, createClock, createInitialState, dayToDate, formatDate, tick, type ClockState, type GameState, type Speed } from './sim';
+import { buildScenario, diplomacy, navair, research, clockStep, createClock, createInitialState, dayToDate, formatDate, tick, type ClockState, type GameState, type Speed } from './sim';
 import { CountryPicker } from './ui/picker';
 import { GameUi } from './ui/game';
 import { showError, showLoading, showMenu } from './ui/menu';
@@ -49,8 +49,12 @@ async function boot() {
       if (app.screen !== 'game') return;
       if (!app.gameUi?.chipClicked(province, add)) onMapClick(province);
     },
-    onRightClick: (province) => {
-      if (app.screen === 'game') app.gameUi?.moveSelectedTo(province);
+    onRightClick: (province, lon, lat) => {
+      if (app.screen !== 'game') return;
+      if (!app.gameUi?.navalRightClick(province, lon, lat)) app.gameUi?.moveSelectedTo(province);
+    },
+    onNavalClick: (key, add) => {
+      if (app.screen === 'game') app.gameUi?.navalClicked(key, add);
     },
     onBoxSelect: (provinces) => {
       if (app.screen === 'game') app.gameUi?.boxSelect(provinces);
@@ -97,6 +101,8 @@ async function continueGame() {
   diplomacy.ensureDiplomacy(save.state);
   // Saves from before Stage 6 switch research on (start techs as in 2025, no progress yet).
   research.ensureResearch(save.state);
+  // Saves from before Stage 6 step 2 get fleets and air wings from the loaded date.
+  navair.ensureNavAir(save.state, app.world.military);
   startGame(save.player, save.state, savedSpeed(save));
 }
 
@@ -119,7 +125,7 @@ function startGame(countryId: string, loaded?: GameState, speed: Speed = 1, opti
   app.game =
     loaded ??
     createInitialState(
-      { ...buildScenario({ countries: world.countries, provinces: world.provinces, wars: world.wars, world: world.start, military: world.military, blocs: world.blocs }), options: { historicalEvents: !!options.historicalEvents, diplomacy: true, research: true } },
+      { ...buildScenario({ countries: world.countries, provinces: world.provinces, wars: world.wars, world: world.start, military: world.military, blocs: world.blocs }), options: { historicalEvents: !!options.historicalEvents, diplomacy: true, research: true, navy: true } },
       Date.now() >>> 0,
       countryId,
     );
@@ -140,6 +146,8 @@ function startGame(countryId: string, loaded?: GameState, speed: Speed = 1, opti
     onSave: saveNow,
     onMapMode: (colours, stripes) => app.map.setProvinceColours(colours, stripes),
     onUnits: (chips, battles, paths) => app.map.setUnits(chips, battles, paths),
+    onNaval: (markers, zones, lines) => app.map.setNaval(markers, zones, lines),
+    onFocusPoint: (lon, lat) => app.map.lookAt(lon, lat, Math.max(3, Math.min(6, app.map.getZoomFactor()))),
     onOwnership: (owner, controller) => app.map.setOwnership(owner, controller),
     onFocusProvince: (p) => {
       const d = app.world.provinces[p];
@@ -241,7 +249,7 @@ window.addEventListener('keydown', (e) => {
       togglePause();
     } else if (/^Digit[1-5]$/.test(e.code)) setSpeed(Number(e.code.slice(5)) as Speed);
     else if (e.key === 'Escape') {
-      if (app.gameUi?.hasSelection()) app.gameUi.selectDivisions([]);
+      if (app.gameUi?.hasSelection()) app.gameUi.clearSelection();
       else if (app.gameUi?.isReportOpen()) app.gameUi.closeReport();
       else if (app.gameUi?.isPanelOpen()) closePanel();
       else app.gameUi?.closeSidePanel();

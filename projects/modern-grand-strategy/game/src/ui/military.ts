@@ -429,7 +429,7 @@ export function noRouteReason(state: GameState, c: string, target: number, name:
     if (j) return `No route to ${name}: you are not at war with ${who}. Your justification is ready ${j.readyDay > state.day ? `in ${j.readyDay - state.day} days` : 'now'}; then declare war in the War panel (W).`;
     return `No route to ${name}: you are not at war with ${who}. Declare war first (War panel, W).`;
   }
-  return `No route to ${name}: units move only through land you or your allies hold, by short sea crossings, or into an enemy province next to it.`;
+  return `No route to ${name}: units move only through land you or your allies hold, by short sea crossings, or into an enemy province next to it.${state.navair ? ' Sea crossings are closed where the enemy has naval supremacy: send your fleets there first (Military panel, Navy tab).' : ''}`;
 }
 
 // ---------------------------------------------------------------- War panel (W)
