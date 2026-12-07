@@ -3,7 +3,7 @@
 
 import type { GameState } from '../sim';
 
-export type MapMode = 'political' | 'gdp' | 'density' | 'infra' | 'projects' | 'military' | 'diplomacy' | 'naval';
+export type MapMode = 'political' | 'gdp' | 'density' | 'infra' | 'projects' | 'military' | 'diplomacy' | 'naval' | 'resources';
 
 export const MAP_MODES: { id: MapMode; name: string; short: string }[] = [
   { id: 'political', name: 'Political', short: 'Political' },
@@ -14,6 +14,7 @@ export const MAP_MODES: { id: MapMode; name: string; short: string }[] = [
   { id: 'military', name: 'Military: who holds what, fronts and battles', short: 'Military' },
   { id: 'diplomacy', name: 'Diplomacy: relations with you, allies, sanctions and trade deals', short: 'Diplomacy' },
   { id: 'naval', name: 'Sea & air: naval supremacy in each sea zone (coasts) and your air share over countries at war', short: 'Sea & air' },
+  { id: 'resources', name: 'Resources: deposits by province (strong colours), each country\'s main export (faint) and your biggest trade routes', short: 'Resources' },
 ];
 
 /** Navy -> teal -> green -> gold ramp (fits the game's navy and gold look). */
@@ -41,7 +42,7 @@ interface Scale {
   fmt: (v: number) => string;
 }
 
-const SCALES: Record<Exclude<MapMode, 'political' | 'projects' | 'military' | 'diplomacy' | 'naval'>, Scale> = {
+const SCALES: Record<Exclude<MapMode, 'political' | 'projects' | 'military' | 'diplomacy' | 'naval' | 'resources'>, Scale> = {
   gdp: { min: 500, max: 80000, log: true, fmt: (v) => (v >= 1000 ? `$${Math.round(v / 1000)}k` : `$${Math.round(v)}`) },
   density: { min: 2, max: 2000, log: true, fmt: (v) => `${Math.round(v).toLocaleString('en-US')}` },
   infra: { min: 1, max: 10, log: false, fmt: (v) => v.toFixed(0) },
@@ -65,7 +66,7 @@ export function formatModeValue(mode: MapMode, v: number): string {
 
 /** Legend for the mode: gradient end labels, or the categories for the projects mode. */
 export function legendFor(mode: MapMode): { lo: string; hi: string } | null {
-  if (mode === 'political' || mode === 'projects' || mode === 'military' || mode === 'diplomacy' || mode === 'naval') return null;
+  if (mode === 'political' || mode === 'projects' || mode === 'military' || mode === 'diplomacy' || mode === 'naval' || mode === 'resources') return null;
   const s = SCALES[mode];
   return { lo: s.fmt(s.min), hi: s.fmt(s.max) + '+' };
 }
@@ -74,7 +75,7 @@ export const PROJECT_COLOURS = { building: 0xe7c26d, open: 0x5fbf8a, own: 0x3b55
 
 /** Colours for every province (null = no data, neutral grey). Null overall = political map. */
 export function modeColours(state: GameState, mode: MapMode, player: string): (number | null)[] | null {
-  if (mode === 'political' || mode === 'military' || mode === 'diplomacy' || mode === 'naval') return null; // see ui/military.ts, ui/diplomacy.ts
+  if (mode === 'political' || mode === 'military' || mode === 'diplomacy' || mode === 'naval' || mode === 'resources') return null; // see ui/military.ts, ui/diplomacy.ts, ui/trade.ts
   const n = state.provinces.length;
   const out: (number | null)[] = new Array(n).fill(null);
   if (mode === 'projects') {

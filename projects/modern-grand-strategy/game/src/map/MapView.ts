@@ -80,6 +80,16 @@ export interface ZoneMarker {
   name: string;
 }
 
+/** Stage 6 step 3: a trade route (exporter -> buyer) in map units, coloured by resource. */
+export interface TradeLine {
+  x0: number;
+  y0: number;
+  x1: number;
+  y1: number;
+  colour: number;
+  width: number;
+}
+
 const CHIP_FONT = 'DaulatChip';
 /** Unit chips of other countries show from this zoom (relative to the whole-world view). */
 export const CHIP_ZOOM = 3;
@@ -225,6 +235,7 @@ export class MapView {
   private naval: NavalMarker[] = [];
   private zones: ZoneMarker[] = [];
   private navLines: [number, number, number, number][] = [];
+  private tradeLines: TradeLine[] = [];
   private navPool: { c: Container; bg: Graphics; txt: BitmapText; key: string }[] = [];
   private zoneLabels: BitmapText[] = [];
   private navRects: { key: string; x0: number; y0: number; x1: number; y1: number }[] = [];
@@ -489,7 +500,23 @@ export class MapView {
     this.dirty = true;
   }
 
+  /** Stage 6 step 3: trade routes (Resources map mode). */
+  setTradeLines(lines: TradeLine[]) {
+    this.tradeLines = lines;
+    this.updateUnits();
+    this.dirty = true;
+  }
+
   private drawNaval(w: number, h: number, zoom: number, g: Graphics) {
+    // Trade routes: gently curved lines from seller to buyer with a dot at the buyer.
+    for (const t of this.tradeLines) {
+      const [ax, ay] = this.toScreen(t.x0, t.y0);
+      const [bx, by] = this.toScreen(t.x1, t.y1);
+      const mx = (ax + bx) / 2 - (by - ay) * 0.15;
+      const my = (ay + by) / 2 + (bx - ax) * 0.15;
+      g.moveTo(ax, ay).quadraticCurveTo(mx, my, bx, by).stroke({ width: t.width, color: t.colour, alpha: 0.8 });
+      g.circle(bx, by, 2 + t.width * 0.6).fill({ color: t.colour }).stroke({ width: 1, color: 0x0b1622 });
+    }
     // Sea zones: a disc with the zone's status colour and its name (from zoom 2).
     const zg = this.zoneLayer.clear();
     const showNames = zoom >= 1.6;

@@ -19,6 +19,8 @@ import { fleetRoutes, navalColours, navalLegendHtml, navalMarkers, nearestZone, 
 import { DiplomacyPanel, declareWarnHtml, diploCardHtml, diplomacyColours, diplomacyLegendHtml, signed, tickerDiploNews, wireDiploCard } from './diplomacy';
 import { relationValue } from '../sim/diplomacy/relations';
 import { ResearchPanel } from './research';
+import { TradePanel, provinceResourcesHtml, resourceColours, resourceLegendHtml, tradeLines } from './trade';
+import type { TradeLine } from '../map/MapView';
 import { LawsPanel, PoliticsPanel, chooseEvent, electionPopupHtml, electionResult, eventPopupHtml, lastNewsSeq, newsSince, playerPendingEvent } from './politics';
 
 export interface GameUiActions {
@@ -35,6 +37,8 @@ export interface GameUiActions {
   onUnits(chips: UnitChip[], battles: number[], paths: number[][]): void;
   /** Stage 6: fleet and air wing markers, sea zone discs, fleet routes. */
   onNaval(markers: NavalMarker[], zones: ZoneMarker[], lines: [number, number, number, number][]): void;
+  /** Stage 6 step 3: trade routes (Resources map mode). */
+  onTradeLines(lines: TradeLine[]): void;
   /** Stage 6: look at a sea zone (lon/lat). */
   onFocusPoint(lon: number, lat: number): void;
   /** Stage 4: live owners/controllers (occupation stripes on the political map). */
@@ -71,6 +75,7 @@ const PANELS: { id: PanelId; name: string; key: string }[] = [
   { id: 'war', name: 'War', key: 'W' },
   { id: 'diplomacy', name: 'Diplomacy', key: 'R' },
   { id: 'research', name: 'Research', key: 'N' },
+  { id: 'trade', name: 'Trade', key: 'K' },
 ];
 
 function readAutoPause(): boolean {
@@ -322,7 +327,7 @@ export class GameUi {
       const card = this.panel.querySelector('[data-country-card]');
       if (card && this.province >= 0) card.innerHTML = this.countryCard(this.province);
     }
-    const lawOrdered = (this.sidePanel?.id === 'laws' && !!this.side.querySelector('.law .pending')) || (this.sidePanel?.id === 'research' && !!this.side.querySelector('[data-rs-pending]'));
+    const lawOrdered = (this.sidePanel?.id === 'laws' && !!this.side.querySelector('.law .pending')) || (this.sidePanel?.id === 'research' && !!this.side.querySelector('[data-rs-pending]')) || (this.sidePanel?.id === 'trade' && !!this.side.querySelector('.tr-pol .pending'));
     const live = this.sidePanel?.id === 'military' || this.sidePanel?.id === 'war';
     if (this.sidePanel && (newMonth || this.sidePanel.id === 'projects' || lawOrdered || (live && this.state.day % 3 === 0))) this.sidePanel.update();
     if (this.province >= 0) {
@@ -395,6 +400,7 @@ export class GameUi {
       });
     else if (id === 'war')
       this.sidePanel = new WarPanel(body, state, c, this.world, { openPeace: (w) => this.openPeace(w), toast: (t, bad) => this.toast(t, bad), confirmDeclare: (t) => this.openDeclare(t) });
+    else if (id === 'trade') this.sidePanel = new TradePanel(body, state, c, this.world, { toast: (t, bad) => this.toast(t, bad), openCountry: (x) => this.openCountry(x) });
     else if (id === 'research') this.sidePanel = new ResearchPanel(body, state, c, { toast: (t, bad) => this.toast(t, bad), openBudget: () => this.toggleSidePanel('budget') });
     else if (id === 'diplomacy') this.sidePanel = new DiplomacyPanel(body, state, c, this.world, { openCountry: (x) => this.openCountry(x), toast: (t, bad) => this.toast(t, bad) });
     else this.sidePanel = new ProjectsPanel(body, state, c);
@@ -427,6 +433,7 @@ export class GameUi {
       this.legendEl.innerHTML = `<span class="lg-key"><i style="background:${hex(PROJECT_COLOURS.building)}"></i>Building</span><span class="lg-key"><i style="background:${hex(PROJECT_COLOURS.open)}"></i>Open</span><span class="lg-key"><i style="background:${hex(PROJECT_COLOURS.own)}"></i>Your provinces</span>`;
     else if (mode === 'diplomacy') this.legendEl.innerHTML = diplomacyLegendHtml();
     else if (mode === 'naval') this.legendEl.innerHTML = navalLegendHtml();
+    else if (mode === 'resources') this.legendEl.innerHTML = resourceLegendHtml();
     else if (mode === 'military')
       this.legendEl.innerHTML = `<span class="lg-key"><i class="lg-stripe"></i>Occupied</span><span class="lg-key"><i style="background:#c0503c"></i>Front</span><span class="lg-key"><i style="background:#2c3540"></i>Not at war</span><span class="lg-key"><i class="lg-battle"></i>Battle</span>`;
     this.legendEl.classList.toggle('hidden', mode === 'political');
@@ -440,7 +447,9 @@ export class GameUi {
       const { fill, stripes } = diplomacyColours(this.state, this.playerId);
       this.actions.onMapMode(fill, stripes);
     } else if (this.mode === 'naval') this.actions.onMapMode(navalColours(this.state, this.playerId));
+    else if (this.mode === 'resources') this.actions.onMapMode(resourceColours(this.state));
     else this.actions.onMapMode(modeColours(this.state, this.mode, this.playerId));
+    this.actions.onTradeLines(this.mode === 'resources' ? tradeLines(this.state, this.world, this.playerId) : []);
     this.syncNaval();
   }
 
@@ -658,6 +667,7 @@ export class GameUi {
     let war = false;
     for (const e of ev.slice(i + 1)) {
       if (e.kind === 'order_rejected' && e.country === this.playerId) this.toast(e.text, true);
+      if (e.kind === 'trade' && e.country === this.playerId) this.toast(e.text, true);
       if (e.kind === 'research' && e.country === this.playerId) {
         this.toast(e.text);
         if (this.sidePanel?.id === 'research') this.sidePanel.update();
@@ -892,6 +902,7 @@ export class GameUi {
         <div data-prov-stats>${this.provinceStatsHtml(p, province)}</div>
         ${p.city ? `<div class="stat-sub">Largest city: ${escapeHtml(p.city)} (${formatPopulation(p.cityPop ?? null)}, metro est.)</div>` : ''}
         ${this.state.military ? `<div data-prov-mil>${provinceMilitaryHtml(this.state, this.world, this.playerId, province)}${provinceNavalHtml(this.state, this.world, this.playerId, province)}</div>` : ''}
+        ${provinceResourcesHtml(this.state, province)}
       </section>
       ${mine ? '<div class="divider"></div><section data-prov-projects></section>' : ''}
       <div class="divider"></div>

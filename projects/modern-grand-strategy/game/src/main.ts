@@ -4,7 +4,7 @@ import './ui/styles.css';
 import { loadWorld, type WorldData } from './data/world';
 import { buildProvinceShapes } from './map/geometry';
 import { MapView } from './map/MapView';
-import { buildScenario, diplomacy, navair, research, clockStep, createClock, createInitialState, dayToDate, formatDate, tick, type ClockState, type GameState, type Speed } from './sim';
+import { buildScenario, diplomacy, navair, research, resources, rentsFromInput, clockStep, createClock, createInitialState, dayToDate, formatDate, tick, type ClockState, type GameState, type Speed } from './sim';
 import { CountryPicker } from './ui/picker';
 import { GameUi } from './ui/game';
 import { showError, showLoading, showMenu } from './ui/menu';
@@ -103,6 +103,8 @@ async function continueGame() {
   research.ensureResearch(save.state);
   // Saves from before Stage 6 step 2 get fleets and air wings from the loaded date.
   navair.ensureNavAir(save.state, app.world.military);
+  // Saves from before Stage 6 step 3 get resources and trade from the loaded date (that day is neutral).
+  resources.ensureResources(save.state, rentsFromInput(buildScenario({ countries: app.world.countries, provinces: app.world.provinces })));
   startGame(save.player, save.state, savedSpeed(save));
 }
 
@@ -125,7 +127,7 @@ function startGame(countryId: string, loaded?: GameState, speed: Speed = 1, opti
   app.game =
     loaded ??
     createInitialState(
-      { ...buildScenario({ countries: world.countries, provinces: world.provinces, wars: world.wars, world: world.start, military: world.military, blocs: world.blocs }), options: { historicalEvents: !!options.historicalEvents, diplomacy: true, research: true, navy: true } },
+      { ...buildScenario({ countries: world.countries, provinces: world.provinces, wars: world.wars, world: world.start, military: world.military, blocs: world.blocs }), options: { historicalEvents: !!options.historicalEvents, diplomacy: true, research: true, navy: true, resources: true } },
       Date.now() >>> 0,
       countryId,
     );
@@ -147,6 +149,7 @@ function startGame(countryId: string, loaded?: GameState, speed: Speed = 1, opti
     onMapMode: (colours, stripes) => app.map.setProvinceColours(colours, stripes),
     onUnits: (chips, battles, paths) => app.map.setUnits(chips, battles, paths),
     onNaval: (markers, zones, lines) => app.map.setNaval(markers, zones, lines),
+    onTradeLines: (lines) => app.map.setTradeLines(lines),
     onFocusPoint: (lon, lat) => app.map.lookAt(lon, lat, Math.max(3, Math.min(6, app.map.getZoomFactor()))),
     onOwnership: (owner, controller) => app.map.setOwnership(owner, controller),
     onFocusProvince: (p) => {
@@ -254,7 +257,7 @@ window.addEventListener('keydown', (e) => {
       else if (app.gameUi?.isPanelOpen()) closePanel();
       else app.gameUi?.closeSidePanel();
     } else if (!e.ctrlKey && !e.metaKey && !e.altKey) {
-      const panel = ({ b: 'budget', t: 'taxes', e: 'economy', p: 'projects', l: 'laws', g: 'politics', m: 'military', w: 'war', r: 'diplomacy', n: 'research' } as const)[e.key.toLowerCase() as 'b'];
+      const panel = ({ b: 'budget', t: 'taxes', e: 'economy', p: 'projects', l: 'laws', g: 'politics', m: 'military', w: 'war', r: 'diplomacy', n: 'research', k: 'trade' } as const)[e.key.toLowerCase() as 'b'];
       if (panel) app.gameUi?.toggleSidePanel(panel);
     }
   }
