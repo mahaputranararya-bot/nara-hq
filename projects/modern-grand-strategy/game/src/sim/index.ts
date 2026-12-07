@@ -23,3 +23,6 @@ export type * from './diplomacy/types';
 export * as diplomacy from './diplomacy';
 export type { ResearchState, CountryResearch, TechFx, ResearchOrder, TechDef, TechEffects, BranchId } from './research';
 export * as research from './research';
+export type * from './navair/types';
+export type { NavAirOrder, ZoneStatus } from './navair';
+export * as navair from './navair';

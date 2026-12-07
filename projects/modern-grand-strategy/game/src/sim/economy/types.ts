@@ -84,6 +84,8 @@ export interface GrowthState {
   diplo?: number;
   /** Technologies gained in the game (Stage 6). */
   tech?: number;
+  /** Naval blockade and bombing (Stage 6 navy and air). */
+  navair?: number;
   /** National growth before provinces and projects (annual %). */
   g: number;
   /** Real result from the province sum, annual %. */
@@ -207,6 +209,8 @@ export interface EconomyState {
   diplo?: { growth: number; tariffFactor: number; terms: Term[] };
   /** Stage 6: summed effects of the techs gained in the game (research/index.ts). */
   tech?: TechFx;
+  /** Stage 6 navy and air: blockade (share of the coastal economy) and bombing (0–1), growth points and tariff factor. */
+  navair?: { growth: number; tariffFactor: number; blockade: number; bombed: number };
   /** Event costs waiting to be booked at the next monthly update, US$ (Stage 3). */
   eventCost?: number;
   /** Retirement-age law: pension cost change, % (Stage 3). */

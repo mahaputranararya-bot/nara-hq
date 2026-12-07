@@ -103,4 +103,6 @@ export interface ScenarioOptions {
   diplomacy?: boolean;
   /** Stage 6 research (tech tree). Off unless set: new games from the menu switch it on. */
   research?: boolean;
+  /** Stage 6 navy and air force (needs the war map). Off unless set: new games from the menu switch it on. */
+  navy?: boolean;
 }

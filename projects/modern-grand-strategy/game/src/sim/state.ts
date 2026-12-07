@@ -21,6 +21,8 @@ import { setupMilitary } from './military/setup';
 import { setupDiplomacy } from './diplomacy';
 import type { DiplomacyState } from './diplomacy/types';
 import { setupResearch, type ResearchState } from './research';
+import { setupNavAir } from './navair';
+import type { NavAirState } from './navair/types';
 
 export interface CountrySim {
   id: string;
@@ -75,6 +77,8 @@ export interface GameState {
   diplomacy?: DiplomacyState;
   /** Stage 6 research (tech tree, research points). Missing = off. */
   research?: ResearchState;
+  /** Stage 6 navy and air force (fleets, air wings, sea zones). Missing = off. */
+  navair?: NavAirState;
 }
 
 /** The data needed to start a game. Only ids and owners are required; everything else is optional. */
@@ -117,5 +121,6 @@ export function createInitialState(input: ScenarioInput, seed: number, player: s
   setupMilitary(state, input);
   if (input.options?.diplomacy) setupDiplomacy(state);
   if (input.options?.research) setupResearch(state);
+  if (input.options?.navy && input.military) setupNavAir(state, input.military);
   return state;
 }

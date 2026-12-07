@@ -38,8 +38,10 @@ export interface MapCallbacks {
   onClick?(province: number): void;
   /** A unit chip was clicked (its province); `add` = Shift held (add to the selection). */
   onChipClick?(province: number, add: boolean): void;
-  /** Right-click on a province (move order). */
-  onRightClick?(province: number): void;
+  /** Right-click on a province (move order); lon/lat of the click (sea clicks give province −1). */
+  onRightClick?(province: number, lon: number, lat: number): void;
+  /** A fleet or air wing marker was clicked (its key); `add` = Shift held. */
+  onNavalClick?(key: string, add: boolean): void;
   /** Shift + drag box: provinces whose chips are inside the box. */
   onBoxSelect?(provinces: number[], add: boolean): void;
 }
@@ -53,6 +55,29 @@ export interface UnitChip {
   selected: boolean;
   /** Shown at every zoom (player's units, countries at war); others only when zoomed in. */
   always: boolean;
+}
+
+/** Stage 6: a fleet (at a sea zone's centre) or an air wing (at its base) on the map. x, y in map units. */
+export interface NavalMarker {
+  key: string;
+  kind: 'fleet' | 'air';
+  x: number;
+  y: number;
+  colour: number;
+  count: number;
+  own: boolean;
+  selected: boolean;
+  always: boolean;
+  /** Fleets sailing / wings flying a mission away from home (drawn with a dashed edge). */
+  active?: boolean;
+}
+
+/** Stage 6: a sea zone disc (naval map mode, or while a fleet is selected). */
+export interface ZoneMarker {
+  x: number;
+  y: number;
+  colour: number;
+  name: string;
 }
 
 const CHIP_FONT = 'DaulatChip';
@@ -194,6 +219,15 @@ export class MapView {
   private chipRects: { prov: number; x0: number; y0: number; x1: number; y1: number }[] = [];
   private battles: number[] = [];
   private paths: number[][] = [];
+  private readonly navalLayer = new Container();
+  private readonly zoneLayer = new Graphics();
+  private readonly zoneLabelLayer = new Container();
+  private naval: NavalMarker[] = [];
+  private zones: ZoneMarker[] = [];
+  private navLines: [number, number, number, number][] = [];
+  private navPool: { c: Container; bg: Graphics; txt: BitmapText; key: string }[] = [];
+  private zoneLabels: BitmapText[] = [];
+  private navRects: { key: string; x0: number; y0: number; x1: number; y1: number }[] = [];
 
   private constructor(app: Application, data: WorldData, shapes: ProvinceShape[]) {
     this.app = app;
@@ -295,7 +329,7 @@ export class MapView {
       this.hoverOutline.mesh,
       this.selectOutline.mesh,
     );
-    this.overlay.addChild(this.provinceLabelLayer, this.capitalLayer, this.labelLayer, this.pathLayer, this.unitLayer, this.boxLayer);
+    this.overlay.addChild(this.provinceLabelLayer, this.capitalLayer, this.labelLayer, this.zoneLayer, this.zoneLabelLayer, this.pathLayer, this.unitLayer, this.navalLayer, this.boxLayer);
     BitmapFont.install({
       name: CHIP_FONT,
       style: { fontFamily: 'Segoe UI, Helvetica Neue, Arial, sans-serif', fontSize: 24, fontWeight: '700', fill: 0xffffff, stroke: { color: 0x0b1622, width: 4, join: 'round' } },
@@ -446,6 +480,127 @@ export class MapView {
     this.dirty = true;
   }
 
+  /** Stage 6: fleet and air wing markers, sea zone discs and fleet routes (map units). */
+  setNaval(markers: NavalMarker[], zones: ZoneMarker[], lines: [number, number, number, number][]) {
+    this.naval = markers;
+    this.zones = zones;
+    this.navLines = lines;
+    this.updateUnits();
+    this.dirty = true;
+  }
+
+  private drawNaval(w: number, h: number, zoom: number, g: Graphics) {
+    // Sea zones: a disc with the zone's status colour and its name (from zoom 2).
+    const zg = this.zoneLayer.clear();
+    const showNames = zoom >= 1.6;
+    let li = 0;
+    for (const z of this.zones) {
+      const [sx, sy] = this.toScreen(z.x, z.y);
+      if (sx < -60 || sy < -60 || sx > w + 60 || sy > h + 60) continue;
+      const r = Math.max(10, Math.min(26, 7 * Math.sqrt(zoom)));
+      zg.circle(sx, sy, r).fill({ color: z.colour, alpha: 0.28 }).stroke({ width: 1.5, color: z.colour, alpha: 0.9 });
+      if (!showNames) continue;
+      let t = this.zoneLabels[li];
+      if (!t) {
+        t = this.zoneLabels[li] = new BitmapText({ text: '', style: { fontFamily: PROVINCE_FONT, fontSize: PROVINCE_FONT_SIZE } });
+        t.anchor.set(0.5, 0);
+        t.alpha = 0.9;
+        this.zoneLabelLayer.addChild(t);
+      }
+      li++;
+      if (t.text !== z.name) t.text = z.name;
+      t.scale.set(11 / PROVINCE_FONT_SIZE);
+      t.position.set(sx, sy + r + 2);
+      t.visible = true;
+    }
+    for (let k = li; k < this.zoneLabels.length; k++) this.zoneLabels[k].visible = false;
+    // Fleet routes: dashed gold lines.
+    for (const [x0, y0, x1, y1] of this.navLines) {
+      const [ax, ay] = this.toScreen(x0, y0);
+      const [bx, by] = this.toScreen(x1, y1);
+      const len = Math.hypot(bx - ax, by - ay);
+      const n = Math.max(1, Math.floor(len / 10));
+      for (let k = 0; k < n; k += 2) {
+        const t0 = k / n;
+        const t1 = Math.min(1, (k + 1) / n);
+        g.moveTo(ax + (bx - ax) * t0, ay + (by - ay) * t0).lineTo(ax + (bx - ax) * t1, ay + (by - ay) * t1);
+      }
+      g.stroke({ width: 2, color: 0x7fd3e8, alpha: 0.95 });
+      g.circle(bx, by, 4).fill({ color: 0x7fd3e8 }).stroke({ width: 1.5, color: 0x0b1622 });
+    }
+    // Markers: several countries in one place sit side by side.
+    const small = zoom < 2;
+    const cw = small ? 30 : 36;
+    const ch = small ? 14 : 17;
+    const showAll = zoom >= CHIP_ZOOM;
+    const nAt = new Map<string, number>();
+    const at = (m: NavalMarker) => `${m.kind}|${Math.round(m.x * 100)}|${Math.round(m.y * 100)}`;
+    for (const m of this.naval) if (m.always || showAll) nAt.set(at(m), (nAt.get(at(m)) ?? 0) + 1);
+    const kAt = new Map<string, number>();
+    const rects: typeof this.navRects = [];
+    let used = 0;
+    for (const m of this.naval) {
+      if (!m.always && !showAll) continue;
+      const pos = at(m);
+      const k = kAt.get(pos) ?? 0;
+      kAt.set(pos, k + 1);
+      const [px, py] = this.toScreen(m.x, m.y);
+      const sx = px + (k - ((nAt.get(pos) ?? 1) - 1) / 2) * (cw + 2);
+      // Air wings sit above the province name; fleets on the zone centre.
+      const sy = m.kind === 'air' ? py - ch - (zoom >= 3 ? 6 : 2) : py;
+      if (sx < -40 || sy < -20 || sx > w + 40 || sy > h + 20) continue;
+      let o = this.navPool[used];
+      if (!o) {
+        const c = new Container();
+        const bg = new Graphics();
+        const txt = new BitmapText({ text: '', style: { fontFamily: CHIP_FONT, fontSize: 24 } });
+        txt.anchor.set(0.5);
+        c.addChild(bg, txt);
+        this.navalLayer.addChild(c);
+        o = this.navPool[used] = { c, bg, txt, key: '' };
+      }
+      used++;
+      const key = `${m.kind}|${m.colour}|${m.own}|${m.selected}|${m.active}|${cw}`;
+      if (o.key !== key) {
+        o.key = key;
+        const bg = o.bg.clear();
+        if (m.kind === 'fleet') bg.roundRect(-cw / 2, -ch / 2, cw, ch, ch / 2);
+        else bg.roundRect(-cw / 2, -ch / 2, cw, ch, 3);
+        bg.fill({ color: m.colour }).stroke({ width: m.selected ? 2.5 : 1.5, color: m.selected ? 0xffffff : m.own ? 0xffe08a : 0x0b1622 });
+        // Glyph on the left: a ship hull with a mast, or a plane (swept wings).
+        const gx = -cw / 2 + 9;
+        const s = ch / 16;
+        if (m.kind === 'fleet') {
+          bg.poly([gx - 6 * s, -0.5 * s, gx + 6 * s, -0.5 * s, gx + 4 * s, 4 * s, gx - 4 * s, 4 * s]).fill({ color: 0xffffff });
+          bg.rect(gx - 0.8 * s, -5.5 * s, 1.6 * s, 5 * s).fill({ color: 0xffffff });
+          bg.poly([gx + 0.8 * s, -5.5 * s, gx + 4 * s, -2 * s, gx + 0.8 * s, -2 * s]).fill({ color: 0xffffff });
+        } else {
+          bg.poly([gx, -6 * s, gx + 1.4 * s, -1 * s, gx + 6 * s, 2 * s, gx + 1.4 * s, 1.5 * s, gx + 1 * s, 5 * s, gx + 2.6 * s, 6 * s, gx - 2.6 * s, 6 * s, gx - 1 * s, 5 * s, gx - 1.4 * s, 1.5 * s, gx - 6 * s, 2 * s, gx - 1.4 * s, -1 * s]).fill({
+            color: 0xffffff,
+          });
+        }
+        if (m.active) bg.rect(-cw / 2 + 2, ch / 2 - 3, cw - 4, 1.5).fill({ color: 0x7fd3e8 });
+      }
+      const t = String(m.count);
+      if (o.txt.text !== t) o.txt.text = t;
+      o.txt.scale.set((ch - 2) / 24);
+      o.txt.position.set(6, 0);
+      o.c.position.set(sx, sy);
+      o.c.visible = true;
+      rects.push({ key: m.key, x0: sx - cw / 2, y0: sy - ch / 2, x1: sx + cw / 2, y1: sy + ch / 2 });
+    }
+    for (let k = used; k < this.navPool.length; k++) this.navPool[k].c.visible = false;
+    this.navRects = rects;
+  }
+
+  private navalAt(sx: number, sy: number): string | null {
+    for (let k = this.navRects.length - 1; k >= 0; k--) {
+      const r = this.navRects[k];
+      if (sx >= r.x0 && sx <= r.x1 && sy >= r.y0 && sy <= r.y1) return r.key;
+    }
+    return null;
+  }
+
   private provPoint(p: number): [number, number] {
     const d = this.data.provinces[p];
     return this.toScreen(d.lx, d.ly);
@@ -519,6 +674,7 @@ export class MapView {
     }
     for (let k = used; k < this.chipPool.length; k++) this.chipPool[k].c.visible = false;
     this.chipRects = rects;
+    this.drawNaval(w, h, zoom, g);
     // Battle markers: crossed swords in a red disc, above the first chip.
     for (const p of this.battles) {
       const [px, py] = this.provPoint(p);
@@ -879,6 +1035,11 @@ export class MapView {
       }
       if (wasClick && e.type === 'pointerup' && this.interactive) {
         const [x, y] = rel(e);
+        const nk = this.navalAt(x, y);
+        if (nk && this.callbacks.onNavalClick) {
+          this.callbacks.onNavalClick(nk, e.shiftKey);
+          return;
+        }
         const chip = this.chipAt(x, y);
         if (chip >= 0 && this.callbacks.onChipClick) {
           this.callbacks.onChipClick(chip, e.shiftKey);
@@ -895,7 +1056,8 @@ export class MapView {
       if (!this.interactive || !this.callbacks.onRightClick) return;
       const [x, y] = rel(e);
       const [mx, my] = this.toMap(x, y);
-      this.callbacks.onRightClick(this.picker.pick(mx, my));
+      const [lon, lat] = unproject(mx, my);
+      this.callbacks.onRightClick(this.picker.pick(mx, my), lon, lat);
     });
     canvas.addEventListener('pointerleave', () => {
       if (!down) {

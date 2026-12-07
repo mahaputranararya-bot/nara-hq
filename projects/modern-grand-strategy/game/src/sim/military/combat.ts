@@ -5,6 +5,7 @@ import { hashSeeds } from '../util';
 import { capitalOf, edge, enemyMap, friendSet } from './map';
 import { MIL, NUCLEAR, TERRAIN, UNITS } from './rules';
 import type { Division, Terrain, UnitType } from './types';
+import { airCombatMod, landingSupport, logLandingBlocked, seaBlocked } from '../navair';
 
 /** One side's unit in a battle (a division seen by the combat maths). */
 export interface Fighter {
@@ -231,6 +232,13 @@ export function combatDaily(state: GameState): void {
       d.prog = 0;
       continue;
     }
+    // Stage 6: a sea crossing needs the enemy NOT to have naval supremacy on that route.
+    if (e[2] && state.navair && seaBlocked(state, d.country, d.prov, next)) {
+      if (en.has(ctrl)) logLandingBlocked(state, d.country, next);
+      d.path = [];
+      d.prog = 0;
+      continue;
+    }
     d.dig = 0;
     if (d.prog < e[1]) {
       // Sea: ships carry divisions fast between friendly ports; a landing on enemy-held coast is slow.
@@ -284,11 +292,21 @@ export function combatDaily(state: GameState): void {
     const terrain = mil.map.terrain[p];
     // Forts serve the province's owner and its allies, not an occupier.
     const fort = friendSet(state, state.provinces[p].owner).has(defenders[0].country) ? (mil.forts[p] ?? 0) : 0;
+    // Stage 6: air superiority over the province's country (both sides), naval support for landings.
+    const attAir = state.navair ? airCombatMod(state, attackers[0].country, p) : 1;
+    const defAir = state.navair ? airCombatMod(state, defenders[0].country, p) : 1;
     const attF = attackers.map((d) => {
       const e = d.prov === p ? undefined : edge(mil.map, d.prov, p);
-      return fighterOf(state, d, (byProv.get(d.prov) ?? []).filter((x) => x.country === d.country).length, !!e?.[2]);
+      const f = fighterOf(state, d, (byProv.get(d.prov) ?? []).filter((x) => x.country === d.country).length, !!e?.[2]);
+      if (attAir !== 1) f.atk = (f.atk ?? 1) * attAir;
+      if (e?.[2] && state.navair) f.navalCut = Math.min(1, (f.navalCut ?? 0) + landingSupport(state, d.country, d.prov, p));
+      return f;
     });
-    const defF = defenders.map((d) => fighterOf(state, d, defenders.length));
+    const defF = defenders.map((d) => {
+      const f = fighterOf(state, d, defenders.length);
+      if (defAir !== 1) f.dfn = (f.dfn ?? 1) * defAir;
+      return f;
+    });
     const rng = seedRng(hashSeeds(state.seed, state.day, p, 41));
     const { attLoss, defLoss } = battleDay(attF, defF, { terrain, fort }, rng);
     attackers.forEach((d, i) => ((d.org = attF[i].org), (d.str = attF[i].str), (d.fighting += 1), inBattle.add(d.id)));

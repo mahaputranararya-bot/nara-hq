@@ -1,6 +1,7 @@
 // The province graph, sides at war, supply and paths (design §3.6).
 import type { GameState } from '../state';
 import { MIL } from './rules';
+import { seaBlocked } from '../navair';
 import type { MilitaryMapInput, MilMap, Terrain, WarMil } from './types';
 
 const TERRAINS: Terrain[] = ['plains', 'hills', 'mountains', 'forest', 'jungle', 'desert', 'marsh', 'urban'];
@@ -99,6 +100,8 @@ export function computeSupply(state: GameState, c: string): Map<number, number> 
     if (v < (best.get(p) ?? 0)) continue;
     out.set(p, v);
     for (const [q, km, sea] of mil.map.nb[p]) {
+      // Stage 6: no supply across a sea where the enemy has naval supremacy.
+      if (sea && state.navair && seaBlocked(state, c, p, q)) continue;
       const ctrl = state.provinces[q].controller;
       if (!friends.has(ctrl)) {
         if (enemies.has(ctrl)) {
@@ -129,8 +132,9 @@ export function findPath(state: GameState, c: string, a: number, b: number): num
   const queue = [a];
   for (let qi = 0; qi < queue.length; qi++) {
     const p = queue[qi];
-    for (const [q] of mil.map.nb[p]) {
+    for (const [q, , sea] of mil.map.nb[p]) {
       if (prev.has(q)) continue;
+      if (sea && state.navair && seaBlocked(state, c, p, q)) continue;
       const ctrl = state.provinces[q].controller;
       const isEnemy = enemies.has(ctrl);
       if (!friends.has(ctrl) && !(isEnemy && q === b)) continue;

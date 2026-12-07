@@ -10,6 +10,7 @@ import type { Division, WarMil } from './types';
 import { offerPeace, scoreFor } from './war';
 import { recruit } from './orders';
 import { hashSeeds } from '../util';
+import { seaBlocked } from '../navair';
 
 /**
  * Offensive windows: every MIL.offensiveCycleDays each side of a war gets one window of
@@ -197,6 +198,7 @@ function aiCountry(state: GameState, c: string, enemies: Set<string>, friends: S
     let bestAtt: Division[] = [];
     for (const [q, , sea] of map.nb[f.p]) {
       if (!mayAttack(q)) continue;
+      if (sea && state.navair && seaBlocked(state, c, f.p, q)) continue;
       // No deep raids: the AI does not advance where its supply would be too thin (long sea routes).
       if ((mil.supply[c]?.[q] ?? 0) < MIL.aiMinSupplyToAdvance) continue;
       const defs = (byProv.get(q) ?? []).filter((d) => enemies.has(d.country));

@@ -143,7 +143,9 @@ function countryMonth(state: GameState, id: string, c: CountrySim, mi: number, h
   if (econ.diplo) gr.diplo = diplo;
   const techG = tech?.growth ?? 0;
   if (tech) gr.tech = techG;
-  gr.g = clamp(gr.trend + gr.cycle + gr.demand + gr.corp + gr.services + gr.stability + gr.war + gr.laws + diplo + techG, G.clampMin, G.clampMax);
+  const navG = econ.navair?.growth ?? 0;
+  if (econ.navair) gr.navair = navG;
+  gr.g = clamp(gr.trend + gr.cycle + gr.demand + gr.corp + gr.services + gr.stability + gr.war + gr.laws + diplo + techG + navG, G.clampMin, G.clampMax);
   econ.deficitHistory.push(econ.deficitPct);
   if (econ.deficitHistory.length > 12) econ.deficitHistory.shift();
 
@@ -163,6 +165,7 @@ function countryMonth(state: GameState, id: string, c: CountrySim, mi: number, h
   pushTerm(terms, 'laws', 'Laws in force', gr.laws);
   pushTerm(terms, 'diplo', 'Trade deals and sanctions', diplo);
   pushTerm(terms, 'tech', 'New technologies', techG);
+  pushTerm(terms, 'navair', 'Naval blockade and bombing', navG);
   pushTerm(terms, 'provinces', 'Provinces and projects', actual - gr.g);
   gr.terms = terms;
 
