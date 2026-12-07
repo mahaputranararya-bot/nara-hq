@@ -402,6 +402,8 @@ function computeTrade(state: GameState, start = false): void {
       const yr = econ.gdp / Math.max(1, econ.gdp0);
       const grow = def.id === 'food' ? (econ.pop / Math.max(1, econ.pop0)) * Math.pow(econ.gdp / econ.pop / (econ.gdp0 / econ.pop0), def.incomeElasticity) : Math.pow(yr, def.incomeElasticity);
       dem[a] = cr.dem0[r] * (Number.isFinite(grow) ? grow : 1) * pd;
+      // Under an export ban nobody opens new mines for ore that cannot be sold: output stays at most at the start level.
+      if (cr.ban[r]) prod[a] = Math.min(prod[a], Math.max(dem[a], cr.prod0[r]));
       const surplus = Math.max(0, prod[a] - dem[a]);
       if (cr.ban[r]) banned[a] = surplus;
       else avail[a] = surplus;
