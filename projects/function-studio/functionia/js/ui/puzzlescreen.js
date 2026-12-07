@@ -87,6 +87,7 @@
     },
     startPuzzle: function (p, demo) {
       var self = this;
+      this.showcase = null;
       this.panel.classList.remove('demo');
       this.view = new F.PuzzleView({
         puzzle: p, mode: this.mode, panel: this.panel, progress: this.progressText(),
@@ -196,8 +197,7 @@
       F.Art.kingdom(ctx, this.k, G.W, G.H, t, { rest: this.rest, parallax: { x: (G.mouse.x / G.W - 0.5), y: (G.mouse.y / G.H - 0.5) } });
       if (this.rect) G.glMask = [this.rect];
       if (this.view) this.view.render(ctx);
-      if (this.mode === 'boss') this.renderBoss(ctx, t); // on top of the graph, so The Glitch is really there in the fight
-      else if (this.showcase) {
+      else if (this.showcase) { // the Learn intro: the real puzzle's graph, faint, behind Delta's explanation
         var gr = new F.Graph(); gr.theme = this.k === 'rat' ? 'dark' : 'light';
         gr.setRect(this.rect.x, this.rect.y, this.rect.w, this.rect.h); gr.setView(this.showcase.view, false);
         ctx.save(); ctx.globalAlpha = 0.6; gr.drawBase(ctx); ctx.restore();
@@ -205,6 +205,7 @@
         G.ori.draw(ctx);
         G.delta.moveTo(this.rect.x + this.rect.w / 2 - 70, this.rect.y + this.rect.h / 2 - 60); G.delta.draw(ctx);
       }
+      if (this.mode === 'boss') this.renderBoss(ctx, t); // on top of the graph, so The Glitch is really there in the fight
     },
     renderBoss: function (ctx, t) {
       var r = this.rect, phase = G.data.boss.phase, total = this.list.length;
