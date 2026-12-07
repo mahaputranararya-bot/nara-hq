@@ -154,7 +154,7 @@ revenue falls because people avoid the tax."
 |---|---|---|
 | **Tariffs** (trade taxes) | `R_tar₀ × Y / Y₀` | GDP (trade policy comes in Stage 5–6) |
 | **Social contributions** | `R_soc₀ × Y / Y₀ × (100 − u) / (100 − u₀)` | GDP and jobs |
-| **Resource revenue** (oil, gas, minerals) | `R_res₀ × (0.4 + 0.6 × oil / oil₀)` | the oil price (§3.3.8); volume is fixed until Stage 6 |
+| **Resource revenue** (oil, gas, minerals) | `R_res₀ × (0.4 + 0.6 × oil / oil₀)`; with resources on (Stage 6 step 3): `R_res₀ × Σ w_r × (sold_r / sold_r0) × (0.4 + 0.6 × p_r / p_r0)` over oil, gas, coal, iron ore and minerals (`w_r` = start value share) | real volumes sold and each resource's world price (§3.17) |
 | **State companies and other** (dividends, fees) | `R_soe₀ × Y / Y₀` | GDP |
 
 **Starting split of revenue** (`R₀` = total starting revenue from the data):
@@ -269,6 +269,9 @@ limited to −5…+300.
   month (step 2), so games stay repeatable.
 - Oil moves: resource revenue (§3.3.2), fuel subsidy cost (§3.9.5) and inflation (§3.3.5).
 - Stage 3 events can add oil shocks (e.g. a supply crisis).
+- **Stage 6 step 3:** with resources on, the walk above is kept as the oil price's own random part and the oil
+  price = walk × the oil index from world supply and demand (§3.17), so wars, sanctions, blockades and export bans
+  that remove oil from the market raise it for everyone.
 
 ### 3.4 Domestic politics: approval by groups and stability (Stage 2; elections etc. Stage 3)
 
@@ -1395,4 +1398,35 @@ For code constants (or a `game/data/rules.json` if the coder prefers data). Valu
   }
 }
 ```
+
+### 3.17 Resources and trade routes (built in Stage 6 step 3)
+
+Code `game/src/sim/resources/`, data `game/data/resources.json` (sources: data-notes.md §9), screens `game/src/ui/trade.ts`.
+Seven resources: oil, natural gas, coal, iron ore, nickel & critical minerals, grain, chips.
+
+- **Production** comes from provinces: named deposits (share of national output) and the rest spread by rural
+  population (chips by GDP). Occupied provinces give 60% to the occupier, war zones 50%; mines add 20% each. A
+  constant per country makes 1 January 2025 equal the data. Capacity grows by a trend plus investment when prices
+  are high (+12% a year per +100% price). **Use** = start use × (GDP / GDP₀)^income elasticity (grain: people ×
+  income per person^0.15), × price^−demand elasticity.
+- **World price index** per resource (1 = start): target = (world demand ÷ supply that can reach a buyer ÷ the start
+  ratio)^(1 / (supply + demand elasticity)), moving 35% of the way each month, limited to 0.4–4. Supply that cannot
+  reach anyone (banned, stranded by sanctions or blockades) does not count.
+- **Trade:** surplus countries export to deficit ones. Preference weight = 1 + 1.0 trade deal + 0.6 land neighbour +
+  0.5 EU + 0.5 × relations/100 (min 0.15) × (1 − export tax)². Sanctions (either way) and war block a pair; a naval
+  blockade (extra since the start) cuts sea trade of either side; land neighbours still trade. First 10 rounds of
+  "market pressure" (sellers wanted by many look dearer, so buyers with choices go elsewhere), then 6 rounds of
+  proportional fitting. Shortage = unmet share of use.
+- **Effects (all vs the start):** growth term "Resources and trade" = the change of a smoothed GDP level
+  (0.35 × change in (sold − use) × price ÷ GDP, over 4 months) + processing at home (45% of the banned ore and iron
+  surplus value, over 36 months) − shortages (points per 100% shortage × dependence: oil 6, chips 4, gas 3, grain 3,
+  coal 2, iron 1.5, minerals 1; total max −5); approval −30 × extra grain shortage −15 × extra energy shortage,
+  stability −15 / −8; land attack × (1 − 0.5 × extra oil shortage) (defence half of that); grain price changes feed
+  inflation (share of the basket H 12%, UM 20%, LM 30%, L 35%, half passed on); export taxes add to tariff revenue.
+- **Player levers:** per resource: open, export tax 10 / 25 / 50%, or ban. A new ban costs relations with the buyers
+  (2 + 20 × their lost share, max 10, fading). **AI:** poorer grain exporters may ban grain exports when grain is 40%
+  above the start price (lifted below +15% after 6 months); a country with a new vital shortage looks for a trade deal
+  with a seller and may lift its own sanctions on a seller of oil, gas or grain (not on a war enemy).
+- **Mines or oil/gas wells** (regional project, Energy grid line, US$1.5 bn base, 30 months): only on a named deposit,
+  +20% output there (halved for each repeat).
 

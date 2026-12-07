@@ -1,6 +1,65 @@
 # Daulat (formerly Project Sovereign) — Status
 
-Owner: Games CEO · Own project (not schoolwork) · Last updated: 7 Dec 2026 (Stage 6 step 2: navy and air)
+Owner: Games CEO · Own project (not schoolwork) · Last updated: 7 Dec 2026 (Stage 6 step 3: resources and trade)
+
+## Stage 6 step 3: resources and trade (7 Dec 2026)
+Code: `game/src/sim/resources/` (new: data, types, index), `game/data/resources.json` (new), `game/src/ui/trade.ts` (new), hooks in
+`sim/economy/{month,budget,projects,types}.ts`, `sim/politics/approval.ts`, `sim/military/combat.ts`, `sim/{state,orders,input,scenario,defs,index}.ts`,
+`data/projects.json` (new "Mine or oil/gas wells"), `map/MapView.ts` (trade lines), `ui/{game,mapModes,panels}.ts`, `main.ts`, `styles.css`.
+Option `resources` (new games from the menu; old saves get it on Continue, neutral from the loaded day). Design: design.md §3.17.
+- **7 resources:** oil, natural gas, coal, iron ore, nickel & critical minerals, grain, chips. Production and use per country from rounded
+  2023/24 figures (Energy Institute, USGS, FAO/USDA, WSTS/SIA), **all marked estimated** (no download possible this session; see data-notes.md §9).
+  Start (checked in tests): Indonesia exports ~28 $bn of nickel (mainly to China) and ~555 Mt of coal; Saudi ~7.8 mb/d oil; Taiwan ~110 $bn of
+  chips (China the top buyer); Russia and Ukraine export grain; Australia ~925 Mt iron ore; China imports ~1.2 bn t of iron ore; Russian oil
+  goes to China/India, not to the EU or USA (sanctions in force). World use = world production on 1 Jan 2025; nobody is short at the start.
+- **Provinces:** named deposits for the main producers (Central Sulawesi 45% / North Maluku 35% of Indonesia's nickel, East Kalimantan coal, Saudi
+  Eastern Province oil, Western Australia iron...); the rest spread by rural population. Occupied land and war zones produce less.
+- **World prices** per resource from world demand against the supply that can actually reach buyers, so wars, sanctions that strand exports,
+  blockades and export bans raise prices for everyone. **Oil stays consistent:** oil price = the old random walk × the oil index.
+- **Trade flows:** surplus countries sell to deficit ones, preferring trade-deal partners, land neighbours, EU members and friends; sanctions
+  (either way) and war block trade; a naval blockade cuts sea trade (land neighbours still trade). Shortage = what does not arrive.
+- **Effects (vs the start):** growth term "Resources and trade" (export earnings: prices and volumes; processing at home after a ban;
+  shortages); approval and stability hit by grain and fuel shortages; fuel shortages weaken land units; grain prices feed inflation; resource
+  revenue now uses real volumes sold and each resource's price; export taxes add to tariff income.
+- **Player levers:** per resource: open, export tax 10/25/50%, or ban (buyers' relations drop). **Mines / wells** project on a named deposit (+20%).
+- **AI:** poorer grain exporters may ban grain exports in a grain price spike and lift the ban later; countries with a new vital shortage seek a
+  trade deal with a seller and may lift their own sanctions on an oil/gas/grain seller (not on a war enemy).
+- **Screens:** Trade panel (rail button "Trade", key **K**): exports, imports, state take, growth effect with why; shortages with plain reasons;
+  one row per resource (exports/imports badge, world price with a 3-year chart and % change, export rule select, top partners; click for
+  produce/use/export/import, a bigger chart, provinces with deposits, sources); trade news. "Resources" map mode: deposits in strong colours,
+  each country's main export faint, curved trade lines from your capital to your 10 biggest partners. Province panel: "Deposits" line.
+- **Indonesia bans nickel ore exports (smoke run, one year):** exports 28 $bn -> 0; world nickel/minerals price +79%; China buys from Australia,
+  DR Congo and Russia; China's relations with Indonesia drop (fading); state resource income ~-16%; growth: first months about -0.7 points,
+  then "processing at home" +0.2 points a year as smelters build up.
+- **Checks:** tsc OK, **204 tests pass** (new tests/resources.test.ts: 16: world balance, real-looking start, deposits, neutral start, option off,
+  sanctions raise the oil price, Taiwan blockade raises chip prices, war blocks trade, Egypt grain shortage hurts growth/approval, fuel shortage
+  weakens units, nickel ban, mines, AI grain bans, AI-only 10 years (growth −5…9 outside wars, prices 0.6–2, no NaN, wars rare), determinism +
+  save/load + old saves, screen helpers), build OK. New `scripts/smoke-stage6-trade.cjs` at 1366x768 and 1024x640: 0 console errors, 0 NaN/undefined,
+  0 problems. All older smoke scripts re-run at both sizes (results below). Dev report: `npx tsx scripts/trade-report.ts <seed> <years> [IDN:minerals]`.
+- **Smoke-stage4 flaky check fixed:** "the moved division did not leave its province" was checked after 6 months, when the division could already
+  have come back after fighting; it is now checked at day 45 (left, or walking with progress), so the random seed cannot fail it.
+- 10-year AI runs (seeds 1–3): price indices stay 0.95–1.16 (no big wars), world shortages under 0.3%, no NaN.
+- Screenshots: `screenshots/63-trade-panel.png`, `64-trade-nickel-detail.png`, `65-resources-map.png`, `66-trade-routes-world.png`,
+  `67-trade-after-year.png`, `68-trade-growth-why.png` (+ `-1024x640` versions).
+- **Next:** Stage 6 step 4 = tutorial, then hosting. data-researcher should check the resource tables (data-notes.md §9) before publishing.
+  A game-tester pass on trade would help.
+
+### Decisions to review (Stage 6 step 3, made without Nara, 7 Dec 2026)
+74. Seven resources; nickel, lithium, cobalt, rare earths and graphite are one "Nickel & critical minerals" resource in US$ (copper left out
+    so nickel stays the story). Indonesia's "ban nickel ore exports" bans this whole resource.
+75. All resource figures are rounded estimates from known sources (no download this session); countries not in the tables use proxies
+    (World Bank oil/gas rents for output, GDP for use). **Nara: OK to publish with an "estimated" label, or have data-researcher check first?**
+76. One world price per resource; prices move 35% of the way to the new balance each month; Indonesia's nickel ban raises the world
+    price by about 80% in a year (supply 0.3 + demand 0.35 elasticity), then investment slowly brings it back.
+77. A ban keeps the surplus at home: the ore is still mined and 45% of its value comes back as "processing at home" over 3 years
+    (Indonesia's downstreaming policy). Short-term loss, small long-term gain. **Nara: stronger or weaker?**
+78. Effects are measured against 1 January 2025 (neutral start), like sanctions and blockades. Shortages: up to −5 growth points; grain
+    shortage −30 approval at 100%; fuel shortage lowers land attack (−50% at a full oil shortage).
+79. Land neighbours keep trading during a naval blockade; sea neighbours (e.g. China–Taiwan) do not.
+80. The AI only bans grain exports (in a price spike, poorer exporters), never other resources; it lifts sanctions that starve it of oil,
+    gas or grain (not on a war enemy). Countries with a new shortage seek a trade deal with a seller.
+81. Mines / wells: a regional project only on a named deposit (+20% output there); countries without province data cannot build them yet.
+82. Trade panel key **K**; the Resources map mode shows trade lines only for your country (top 10 partners by value).
 
 ## Stage 6 step 2: navy and air (7 Dec 2026)
 Code: `game/src/sim/navair/` (new: types, zones, rules, index, ai), `game/src/ui/navair.ts` (new), hooks in `sim/military/{combat,map,ai}.ts`,
@@ -42,7 +101,7 @@ Code: `game/src/sim/navair/` (new: types, zones, rules, index, ai), `game/src/ui
   Dev report: `npx tsx scripts/navy-report.ts <seed> <years>`.
 - Screenshots: `screenshots/57-navy-panel.png`, `58-naval-map-fleet-selected.png`, `59-fleet-sailing.png`, `60-air-panel.png`,
   `61-usa-landing-cuba.png`, `62-usa-navy-tab.png` (+ `-1024x640` versions).
-- **Next:** Stage 6 step 3 = trade routes/resources, then tutorial and hosting. A game-tester pass on navy/air would help.
+- **Next (done 7 Dec 2026):** Stage 6 step 3 = trade routes/resources (see above).
 
 ### Decisions to review (Stage 6 step 2, made without Nara, 7 Dec 2026)
 66. Sea zones are 51 hand-placed sea centres; links and coasts join the nearest one. Rough at the edges (a few coasts sit in a

@@ -280,3 +280,35 @@ territory).
 | Corporate tax | 5 (income-group medians) |
 | Fuel subsidies | 0 (32 null) |
 | Country indicators | 0 (all real or null with a reason) |
+
+## 9. Resources and trade (`game/data/resources.json`, Stage 6 step 3, 7 Dec 2026)
+
+**Everything in this file is marked estimated.** No data could be downloaded in this session, so the
+production and use tables are rounded figures written from the team's knowledge of the sources below
+(latest years before the start: 2023, or 2024 where noted). They should be checked by data-researcher
+before anything is published. Seven resources:
+
+| Resource | Unit | Start price | Production / use source (rounded) |
+|---|---|---|---|
+| Oil | million barrels a day | $75 / barrel (the game's Brent start, $74.58) | Energy Institute Statistical Review of World Energy 2024 (2023, incl. NGLs) |
+| Natural gas | bcm a year | $11 / MMBtu (est. LNG / Europe–Asia average) | Energy Institute Statistical Review 2024 (2023) |
+| Coal | Mt a year | $110 / t (thermal, est.) | Energy Institute Statistical Review 2024 (2023); IEA Coal 2024 for trade |
+| Iron ore | Mt a year | $103 / t (62% Fe fines) | USGS Mineral Commodity Summaries 2025 (2024 usable ore); worldsteel 2024 steel output as a guide to use; China imports ~1.2 bn t |
+| Nickel & critical minerals | US$ bn a year at 2024 prices (nickel, lithium, cobalt, rare earths, graphite; copper not included) | index 100 (nickel ~$15,500 / t) | USGS MCS 2025 mine output valued at rough 2024 prices; use by refining, battery and steel industries (IEA Global Critical Minerals Outlook 2024) |
+| Grain (food) | Mt of cereals a year (incl. rice paddy) | $220 / t (est.) | FAOSTAT 2023 crop production; USDA PSD 2023/24 for use and trade |
+| Semiconductors (chips) | US$ bn a year | index 100 | WSTS / SIA 2024 world sales (~US$630 bn), split by where chips are made and packaged (SIA/BCG 2024, company reports) |
+
+- **Countries in the tables:** 25–70 per resource (all big producers and users). **Countries not in the tables:**
+  oil and gas output = 2 × World Bank oil / gas rents (% GDP) × GDP ÷ value of a unit (rents are about half of the
+  value of the output, game estimate); grain output = their grain use × (0.3 + farm job share ÷ 0.6), limited to
+  0.2–1.05; other output 0. Use = GDP^0.85 × the listed users' average ratio × a factor (oil 1, gas 0.4, coal,
+  iron and minerals 0.05, chips 0.3); grain use = people × (0.2 + 0.35 × min(1, GDP per person ÷ 40,000)) tonnes.
+  Then all use is scaled so world use = world production on 1 January 2025.
+- **Provinces:** shares of national output for the main producers (e.g. Indonesia nickel: Central Sulawesi 45%,
+  North Maluku 35%, Southeast Sulawesi 17%; coal: East Kalimantan 50%, South Kalimantan 30%; Saudi oil: Eastern
+  95%; Australia iron: Western Australia 97%; Taiwan chips: Tainan, Taichung, Miaoli, Taoyuan, Kaohsiung). Province
+  names follow the game map (Natural Earth), so some shares are attached to the nearest map province (e.g. Taiwan's
+  Hsinchu fabs, offshore fields to the coastal province). The rest of a country's output is spread over its
+  provinces by rural population (chips: by GDP). All shares are game estimates.
+- **Known simplifications:** one world price per resource (no regional gas or coal prices); New Caledonia's nickel
+  counts for France (dependencies belong to their country); the World Bank rents series ends in 2021.

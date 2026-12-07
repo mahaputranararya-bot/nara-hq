@@ -289,3 +289,32 @@ describe('determinism and save/load', () => {
     expect(back.resources!.countries.IDN.exp[R('coal')]).toBeGreaterThan(300);
   }, 120000);
 });
+
+describe('Trade screens (helpers)', () => {
+  it('rows, shortage reasons, map colours, province line and charts render without NaN or undefined', async () => {
+    const T = await import('../src/ui/trade');
+    const s = fresh(13, 'IDN');
+    const rows = T.resourceRows(s, 'IDN');
+    expect(rows).toHaveLength(7);
+    expect(rows.find((r) => r.id === 'minerals')!.status).toBe('exporter');
+    expect(rows.find((r) => r.id === 'food')!.status).toBe('importer');
+    expect(rows.find((r) => r.id === 'chips')!.partners.length).toBeGreaterThan(0);
+    const html = JSON.stringify(rows) + T.sparkSvg([1, 1.1, 1.3, 1.2]) + T.provinceResourcesHtml(s, provIdx(s, 'IDN', 'Central Sulawesi')) + T.resourceLegendHtml() + T.priceText(s, 0) + T.amount(4, 12.345);
+    expect(html).not.toMatch(/NaN|undefined|Infinity/);
+    expect(T.provinceResourcesHtml(s, provIdx(s, 'IDN', 'Central Sulawesi'))).toMatch(/Deposits:.*Nickel/);
+    expect(T.provinceResourcesHtml(s, provIdx(s, 'IDN', 'Jakarta'))).toBe('');
+    const col = T.resourceColours(s);
+    expect(col[provIdx(s, 'IDN', 'Central Sulawesi')]).toBe(RS.RES_COLOURS.minerals);
+    expect(col.every((c) => c === null || Number.isFinite(c))).toBe(true);
+    expect(T.provincesWith(s, 'IDN', R('minerals'))).toMatch(/Central Sulawesi 45%/);
+    // A shortage explains itself.
+    const d = s.diplomacy!;
+    for (const c of Object.keys(s.countries)) if (c !== 'IDN' && (s.resources!.countries[c]?.exp[R('oil')] ?? 0) > 0) d.sanctions.push({ by: c, target: 'IDN', since: 0 });
+    d.rev++;
+    months(s, 1);
+    expect(T.shortageWhy(s, 'IDN', R('oil')).join(' ')).toMatch(/sanctions/);
+    // Ordering a ban queues the order with the right fields.
+    expect(T.orderPolicy(s, 'IDN', 'minerals', 'ban')).toMatch(/banned/);
+    expect(s.orders.at(-1)).toEqual({ kind: 'set_trade_policy', country: 'IDN', resource: 'minerals', ban: true, tariff: 0 });
+  });
+});
