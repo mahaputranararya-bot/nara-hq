@@ -13,6 +13,13 @@ import type { UnitChip } from '../map/MapView';
 import { escapeHtml, formatPopulation } from './format';
 import { money } from './report';
 import type { SidePanel } from './panels';
+import { airTabHtml, navyTabHtml, orderMission, type NavAirHooks } from './navair';
+import { navair as navairSim } from '../sim';
+const navairEnemies = (state: GameState, c: string) => navairSim.enemiesOf(state, c);
+const navairInRange = (state: GameState, w: Parameters<typeof navairSim.wingInRange>[1], t: string) => navairSim.wingInRange(state, w, 'superiority', t, -1);
+const navairZoneInRange = (state: GameState, w: Parameters<typeof navairSim.wingInRange>[1], z: number) => navairSim.wingInRange(state, w, 'naval', null, z);
+const navairZonesFor = (state: GameState, c: string) => [...new Set([...navairSim.landingZones(state, c).keys(), ...navairSim.homeZones(state, c)])];
+import type { AirMission } from '../sim';
 
 const hexNum = (hex: string | undefined) => parseInt((hex ?? '#777777').replace('#', ''), 16);
 const nameOf = (world: WorldData, id: string) => world.countryById.get(id)?.name ?? id;
@@ -153,12 +160,19 @@ export interface MilitaryHooks {
   toast: (text: string, bad?: boolean) => void;
   /** Province chosen on the map (default recruit location). */
   province: () => number;
+  /** Stage 6: fleets and air wings (Navy and Air tabs). */
+  nav?: NavAirHooks;
 }
+
+export type MilTab = 'army' | 'navy' | 'air';
 
 export class MilitaryPanel implements SidePanel {
   readonly id = 'military';
   private unit: UnitType = 'infantry';
   private loc = -1;
+  tab: MilTab = 'army';
+  private buildZone = -1;
+  private buildBase = -1;
   constructor(
     private readonly host: HTMLElement,
     private readonly state: GameState,
@@ -182,6 +196,7 @@ export class MilitaryPanel implements SidePanel {
       return;
     }
     const scroll = this.host.querySelector('.div-list')?.scrollTop ?? 0;
+    if (this.tab !== 'army' && state.navair && this.hooks.nav) return this.updateNavAir(scroll);
     const econ = state.countries[c].econ!;
     const cm = mil.countries[c];
     const divs = mil.divisions.filter((d) => d.country === c);
@@ -206,6 +221,7 @@ export class MilitaryPanel implements SidePanel {
     this.host.innerHTML = `
       <div class="sp-head"><div class="panel-title">Military</div>
         <div class="panel-sub">Select units on the map (click, or Shift + drag), then right-click a province to move.</div></div>
+      ${this.tabsHtml()}
       <div class="totals totals-3">
         ${tot('Manpower', compact(cm?.manpower ?? 0), `of ${compact(cap)}`)}
         ${tot('Divisions', String(divs.length), `${compact(soldiers)} soldiers`)}
@@ -259,6 +275,7 @@ export class MilitaryPanel implements SidePanel {
       this.update();
     });
     q('[data-sel-all]')?.addEventListener('click', () => this.hooks.select(divs.map((d) => d.id)));
+    this.wireTabs();
     this.host.querySelectorAll<HTMLElement>('[data-div]').forEach((b) =>
       b.addEventListener('click', () => {
         const d = divs.find((x) => x.id === Number(b.dataset.div));
@@ -267,6 +284,114 @@ export class MilitaryPanel implements SidePanel {
         this.hooks.focus(d.prov);
       }),
     );
+  }
+
+  private tabsHtml(): string {
+    if (!this.state.navair || !this.hooks.nav) return '';
+    const t = (id: MilTab, name: string) => `<button class="mode-btn${this.tab === id ? ' on' : ''}" data-mil-tab="${id}" role="tab">${name}</button>`;
+    return `<div class="rs-tabs mil-tabs" role="tablist">${t('army', 'Army')}${t('navy', 'Navy')}${t('air', 'Air force')}</div>`;
+  }
+
+  private wireTabs() {
+    this.host.querySelectorAll<HTMLElement>('[data-mil-tab]').forEach((b) =>
+      b.addEventListener('click', () => {
+        this.tab = b.dataset.milTab as MilTab;
+        this.host.scrollTop = 0;
+        this.update();
+      }),
+    );
+  }
+
+  /** Navy and Air tabs. */
+  private updateNavAir(scroll: number) {
+    const { state, country: c, world } = this;
+    const nav = this.hooks.nav!;
+    if (this.tab === 'navy') {
+      this.host.innerHTML = `<div class="sp-head"><div class="panel-title">Military</div><div class="panel-sub">Fleets fight in sea zones; the side with naval supremacy can land troops, supply islands and blockade the enemy coast.</div></div>${this.tabsHtml()}${navyTabHtml(state, world, c, nav.selFleets(), this.buildZone)}`;
+    } else {
+      this.host.innerHTML = `<div class="sp-head"><div class="panel-title">Military</div><div class="panel-sub">Air wings defend your sky or fight over an enemy country; missile defence shoots down part of the enemy's air power.</div></div>${this.tabsHtml()}${airTabHtml(state, world, c, nav.selWings(), this.buildBase)}`;
+    }
+    const list = this.host.querySelector('.div-list');
+    if (list) list.scrollTop = scroll;
+    this.wireTabs();
+    const q = <T extends Element>(s: string) => this.host.querySelector<T>(s);
+    q('[data-open-budget]')?.addEventListener('click', () => this.hooks.openBudget());
+    // Navy.
+    q('[data-sel-all-fleets]')?.addEventListener('click', () => nav.selectFleets(state.navair!.fleets.filter((f) => f.country === c).map((f) => f.id)));
+    this.host.querySelectorAll<HTMLElement>('[data-fleet]').forEach((row) =>
+      row.addEventListener('click', (e) => {
+        if ((e.target as HTMLElement).closest('[data-port]')) return;
+        const f = state.navair!.fleets.find((x) => x.id === Number(row.dataset.fleet));
+        if (!f) return;
+        nav.selectFleets([f.id]);
+        nav.focusZone(f.days > 0 ? f.to : f.zone);
+      }),
+    );
+    this.host.querySelectorAll<HTMLElement>('[data-port]').forEach((b) =>
+      b.addEventListener('click', () => {
+        const on = b.dataset.on === '1';
+        queueOrder(state, { kind: 'fleet_port', country: c, fleet: Number(b.dataset.port), port: on });
+        nav.toast(on ? 'The fleet stays in port: safe, but it does not count for supremacy.' : 'The fleet puts to sea.');
+        b.textContent = on ? 'Sail' : 'Port';
+        b.dataset.on = on ? '0' : '1';
+      }),
+    );
+    this.host.querySelectorAll<HTMLElement>('[data-zone]').forEach((b) => b.addEventListener('click', () => nav.focusZone(Number(b.dataset.zone))));
+    q<HTMLSelectElement>('[data-build-zone]')?.addEventListener('change', (e) => (this.buildZone = Number((e.target as HTMLSelectElement).value)));
+    q('[data-build-fleet]')?.addEventListener('click', () => {
+      const z = Number(q<HTMLSelectElement>('[data-build-zone]')!.value);
+      queueOrder(state, { kind: 'build_fleet', country: c, zone: z });
+      nav.toast(`New fleet ordered in ${state.navair!.zones[z].name}: paid from Procurement, ready in a year.`);
+      this.update();
+    });
+    // Air.
+    this.host.querySelectorAll<HTMLElement>('[data-sel-wing]').forEach((b) =>
+      b.addEventListener('click', () => {
+        const w = state.navair!.wings.find((x) => x.id === Number(b.dataset.selWing));
+        if (!w) return;
+        nav.selectWings([w.id]);
+        nav.focus(w.base);
+      }),
+    );
+    const apply = (id: number, mission: AirMission, target: string | null, zone: number) => {
+      const why = orderMission(state, c, id, mission, target, zone);
+      const w = state.navair!.wings.find((x) => x.id === id);
+      if (why) nav.toast(why, true);
+      else nav.toast(`${w?.name ?? 'Air wing'}: ${mission === 'defend' ? 'defends home' : mission === 'naval' ? `naval patrol over ${state.navair!.zones[zone].name}` : `${mission === 'strike' ? 'strikes' : 'fights for the sky over'} ${world.countryById.get(target ?? '')?.name ?? target}`} (from tomorrow)`);
+    };
+    this.host.querySelectorAll<HTMLSelectElement>('[data-mission]').forEach((sel) =>
+      sel.addEventListener('change', () => {
+        const id = Number(sel.dataset.mission);
+        const m = sel.value as AirMission;
+        const en = [...navairEnemies(state, c)].sort();
+        const w = state.navair!.wings.find((x) => x.id === id)!;
+        if (m === 'superiority' || m === 'strike') {
+          const t = en.find((x) => x === w.target) ?? en.find((x) => navairInRange(state, w, x)) ?? en[0] ?? null;
+          apply(id, m, t, -1);
+        } else if (m === 'naval') {
+          const zs = navairZonesFor(state, c);
+          const z = zs.find((x) => navairZoneInRange(state, w, x)) ?? zs[0] ?? -1;
+          apply(id, m, null, z);
+        } else apply(id, 'defend', null, -1);
+      }),
+    );
+    this.host.querySelectorAll<HTMLSelectElement>('[data-target]').forEach((sel) =>
+      sel.addEventListener('change', () => {
+        const id = Number(sel.dataset.target);
+        const w = state.navair!.wings.find((x) => x.id === id)!;
+        const mSel = this.host.querySelector<HTMLSelectElement>(`[data-mission="${id}"]`);
+        const m = (mSel?.value ?? w.mission) as AirMission;
+        if (sel.value.startsWith('z')) apply(id, 'naval', null, Number(sel.value.slice(1)));
+        else apply(id, m, sel.value, -1);
+      }),
+    );
+    q<HTMLSelectElement>('[data-build-base]')?.addEventListener('change', (e) => (this.buildBase = Number((e.target as HTMLSelectElement).value)));
+    q('[data-build-wing]')?.addEventListener('click', () => {
+      const p = Number(q<HTMLSelectElement>('[data-build-base]')!.value);
+      queueOrder(state, { kind: 'build_wing', country: c, province: p });
+      nav.toast(`New air wing ordered at ${state.provinces[p]?.econ?.name ?? 'the base'}: paid from Procurement, ready in 6 months.`);
+      this.update();
+    });
   }
 }
 
