@@ -199,6 +199,7 @@ export class Tutorial {
       for (const a of avoid) score += overlap(box, a);
       for (const a of never) score += overlap(box, a) * 40;
       if (c.side === 'corner' && t) score += 4000; // an arrow next to the target is clearer
+      if (t && t.bottom < 70 && (c.side === 'left' || c.side === 'right')) score += 200000; // top bar: hang below, arrow up
       if (score < bestScore - 0.5) ((best = c), (bestScore = score));
     }
     this.card.style.left = `${Math.round(best.x)}px`;

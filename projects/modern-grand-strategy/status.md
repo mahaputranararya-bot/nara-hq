@@ -1,6 +1,50 @@
 # Daulat (formerly Project Sovereign) — Status
 
-Owner: Games CEO · Own project (not schoolwork) · Last updated: 7 Dec 2026 (Stage 6 step 3: resources and trade)
+Owner: Games CEO · Own project (not schoolwork) · Last updated: 7 Dec 2026 (Stage 6 step 4: tutorial)
+
+## Stage 6 step 4: tutorial (7 Dec 2026)
+Code: `game/src/ui/tutorialSteps.ts` (new: the 35 steps as data + saved progress), `game/src/ui/tutorial.ts` (new: card, highlight
+ring, arrow, help overlay), `game/src/ui/keys.ts` (new: one list of keyboard shortcuts used by main.ts, the rail and the help),
+hooks in `ui/game.ts` ("?" button, help overlay, "Tutorial" in the game menu, small getters), `ui/menu.ts` (Tutorial button), `main.ts`, `styles.css`.
+- **Guided tutorial, playing as Indonesia.** Main menu: new "Tutorial" button (says "New here? Start here" until the player has
+  started it once). It starts a new Indonesia game with a card that walks through 35 short steps: play/speed/pause, zoom, map modes,
+  click a province, province panel, Budget, Taxes, Projects (Nusantara), wait for the 1 February monthly report and read it, Laws,
+  Politics/approval, Military (select divisions), Navy tab + Sea & air map mode, War (justify, peace, calls to arms), Diplomacy
+  (click Malaysia/Australia, the country card), Research (pick a tech), Trade (the nickel row), Save, and "press ? for help".
+- Each step moves on when the player really does it (clicks the button, presses the key, the report opens...); reading steps have a
+  Next button; every action step also has a quiet "Skip this step", plus Back and "Skip tutorial". If the player closes the panel
+  a reading step talks about, the tutorial goes back one step. The game stays paused on reading steps (only the play/speed/pause
+  and "wait for the report" steps let time run). Event popups and the help overlay hide the card until they close.
+- The card places itself next to the highlighted button (gold pulsing ring + arrow) where it covers the least, and never on the
+  top bar, the panel rail or the zoom buttons. Texts: short sentences (a test keeps every sentence at 24 words or fewer).
+- **Help overlay ("?")**: round "?" button in the top bar, keys **?** or **H**, Esc closes. Lists all panel keys (B T E P L G M W R N K)
+  with what each panel is for, time/map/unit controls, and a "Start / Restart the tutorial" button. Playing another country, the
+  button offers "Tutorial (new game as Indonesia)" (asks first, because unsaved progress is lost). Game menu: "Tutorial" too.
+- **First-time hint (light):** in a first normal game (tutorial never started) the "?" button has a small pulsing gold dot until opened.
+- **Saved progress:** `localStorage` key `daulat.tutorial` = started / done / skipped, wrapped in try/catch; with storage blocked
+  everything still works (the tutorial is just offered again next time).
+- Fix found on the way: a game started straight from the menu (no country picker) had a non-clickable map; `startGame` now turns
+  map input on itself.
+- **Checks:** tsc OK, **212 tests pass** (new tests/tutorial.test.ts: 8: unique ids and every topic covered; every highlighted
+  element / panel / map mode / tab / nickel row exists in the code; short sentences; a scripted walk where each action step is NOT
+  done before its action and IS done after; reading steps go back when their panel closes; localStorage missing / throwing /
+  round-trip; panel keys unique and shared by main.ts and the rail; help lists every key). Build OK.
+  New `scripts/smoke-tutorial.cjs` (1366x768 and 1024x640): walks all 35 steps with real clicks and keys (incl. running to the
+  February report), checks at every step that the card is on screen and does not cover the ring, time controls, rail or zoom
+  buttons, and that the game is paused while reading; help overlay fits without scrolling, ? / H / Esc, restart and skip; menu
+  no longer says "New here"; storage blocked: tutorial still runs; Brazil game shows the help dot and the tutorial button switches
+  to a new Indonesia game. 0 console errors, 0 NaN/undefined, 0 problems. All older smoke scripts (stage2, 3, 4, 5, 6, 6-navy, 6-trade) re-run at both sizes: all pass, 0 console errors.
+- Screenshots: `screenshots/70-menu-tutorial.png`, `71-tutorial-welcome.png`, `72-tutorial-speed.png`, `73-tutorial-budget.png`,
+  `74-tutorial-report.png`, `75-tutorial-navy.png`, `76-tutorial-diplomacy.png`, `77-tutorial-trade.png`, `78-tutorial-finish.png`,
+  `79-help.png` (+ `-1024x640` versions).
+- **Next:** Stage 6 step 5 = hosting (play on the web). A game-tester pass with a "first-time player" eye on the tutorial would help;
+  Nara (or a friend his age) trying it once is the real test.
+
+### Decisions to review (Stage 6 step 4, made without Nara, 7 Dec 2026)
+83. The tutorial is one fixed tour as Indonesia (35 short steps, about 10 minutes), offered from the main menu, not forced. **Nara: OK, or shorter?**
+84. It starts a fresh Indonesia game (not your saved one); restarting it while playing another country starts a new Indonesia game (after a confirm).
+85. Reading steps keep the game paused; the tour runs real time only to reach the first monthly report (1 February).
+86. Help key is **?** or **H** (H was free); the first-time hint is only a small dot on the "?" button, no popups.
 
 ## Stage 6 step 3: resources and trade (7 Dec 2026)
 Code: `game/src/sim/resources/` (new: data, types, index), `game/data/resources.json` (new), `game/src/ui/trade.ts` (new), hooks in
@@ -41,7 +85,7 @@ Option `resources` (new games from the menu; old saves get it on Continue, neutr
 - 10-year AI runs (seeds 1–3): price indices stay 0.95–1.16 (no big wars), world shortages under 0.3%, no NaN.
 - Screenshots: `screenshots/63-trade-panel.png`, `64-trade-nickel-detail.png`, `65-resources-map.png`, `66-trade-routes-world.png`,
   `67-trade-after-year.png`, `68-trade-growth-why.png` (+ `-1024x640` versions).
-- **Next:** Stage 6 step 4 = tutorial, then hosting. data-researcher should check the resource tables (data-notes.md §9) before publishing.
+- **Next (done 7 Dec 2026):** Stage 6 step 4 = tutorial (see above), then hosting. data-researcher should check the resource tables (data-notes.md §9) before publishing.
   A game-tester pass on trade would help.
 
 ### Decisions to review (Stage 6 step 3, made without Nara, 7 Dec 2026)
