@@ -28,14 +28,14 @@ Option `resources` (new games from the menu; old saves get it on Continue, neutr
   one row per resource (exports/imports badge, world price with a 3-year chart and % change, export rule select, top partners; click for
   produce/use/export/import, a bigger chart, provinces with deposits, sources); trade news. "Resources" map mode: deposits in strong colours,
   each country's main export faint, curved trade lines from your capital to your 10 biggest partners. Province panel: "Deposits" line.
-- **Indonesia bans nickel ore exports (smoke run, one year):** exports 28 $bn -> 0; world nickel/minerals price +79%; China buys from Australia,
+- **Indonesia bans nickel ore exports (smoke run, one year):** exports 28 $bn -> 0; world nickel/minerals price +72%; China buys from Australia,
   DR Congo and Russia; China's relations with Indonesia drop (fading); state resource income ~-16%; growth: first months about -0.7 points,
   then "processing at home" +0.2 points a year as smelters build up.
 - **Checks:** tsc OK, **204 tests pass** (new tests/resources.test.ts: 16: world balance, real-looking start, deposits, neutral start, option off,
   sanctions raise the oil price, Taiwan blockade raises chip prices, war blocks trade, Egypt grain shortage hurts growth/approval, fuel shortage
   weakens units, nickel ban, mines, AI grain bans, AI-only 10 years (growth −5…9 outside wars, prices 0.6–2, no NaN, wars rare), determinism +
   save/load + old saves, screen helpers), build OK. New `scripts/smoke-stage6-trade.cjs` at 1366x768 and 1024x640: 0 console errors, 0 NaN/undefined,
-  0 problems. All older smoke scripts re-run at both sizes (results below). Dev report: `npx tsx scripts/trade-report.ts <seed> <years> [IDN:minerals]`.
+  0 problems. All older smoke scripts (stage2, 3, 4, 5, 6, 6-navy) re-run at both sizes: all pass, 0 console errors. Dev report: `npx tsx scripts/trade-report.ts <seed> <years> [IDN:minerals]`.
 - **Smoke-stage4 flaky check fixed:** "the moved division did not leave its province" was checked after 6 months, when the division could already
   have come back after fighting; it is now checked at day 45 (left, or walking with progress), so the random seed cannot fail it.
 - 10-year AI runs (seeds 1–3): price indices stay 0.95–1.16 (no big wars), world shortages under 0.3%, no NaN.
@@ -50,7 +50,7 @@ Option `resources` (new games from the menu; old saves get it on Continue, neutr
 75. All resource figures are rounded estimates from known sources (no download this session); countries not in the tables use proxies
     (World Bank oil/gas rents for output, GDP for use). **Nara: OK to publish with an "estimated" label, or have data-researcher check first?**
 76. One world price per resource; prices move 35% of the way to the new balance each month; Indonesia's nickel ban raises the world
-    price by about 80% in a year (supply 0.3 + demand 0.35 elasticity), then investment slowly brings it back.
+    price by about 70-80% in a year (supply 0.3 + demand 0.35 elasticity), then investment slowly brings it back.
 77. A ban keeps the surplus at home: the ore is still mined and 45% of its value comes back as "processing at home" over 3 years
     (Indonesia's downstreaming policy). Short-term loss, small long-term gain. **Nara: stronger or weaker?**
 78. Effects are measured against 1 January 2025 (neutral start), like sanctions and blockades. Shortages: up to −5 growth points; grain
