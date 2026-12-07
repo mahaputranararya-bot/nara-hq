@@ -36,7 +36,8 @@ Code: `game/src/sim/navair/` (new: types, zones, rules, index, ai), `game/src/ui
   naval battle, air bonus + air defence, missions, budget/building, blockade, AI, 10-year AI-only world, determinism + save/load + old saves,
   UI helpers), build OK. New `scripts/smoke-stage6-navy.cjs` (1366x768 and 1024x640): Indonesia Navy tab, click fleet, Sea & air mode,
   sail to the Arafura Sea, naval patrol mission; USA declares on Cuba, 6 divisions cross from Florida (US supremacy in the Gulf) and
-  fight at Havana around day 80 with 3 air wings over Cuba; 0 console errors, 0 NaN/undefined, 0 overlaps. smoke-stage4/5/6 re-run: SMOKE_RESULT.
+  fight at Havana around day 80 with 3 air wings over Cuba; 0 console errors, 0 NaN/undefined, 0 overlaps. smoke-stage4/5/6 re-run at both sizes: all pass, 0 console errors (smoke-stage4 at 1366x768 once reported "the moved
+  division did not leave its province": random seed, the division had come back after 6 months of fighting; passed on the re-run).
 - 10-year AI check: Russia-Ukraine front stays in the same range as without navy/air (0–9 Ukrainian provinces held, seeds 1–2).
   Dev report: `npx tsx scripts/navy-report.ts <seed> <years>`.
 - Screenshots: `screenshots/57-navy-panel.png`, `58-naval-map-fleet-selected.png`, `59-fleet-sailing.png`, `60-air-panel.png`,
