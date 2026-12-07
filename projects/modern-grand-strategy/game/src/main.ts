@@ -9,6 +9,9 @@ import { CountryPicker } from './ui/picker';
 import { GameUi } from './ui/game';
 import { showError, showLoading, showMenu } from './ui/menu';
 import { loadGame, savedSpeed, saveInfo, storeGame } from './ui/save';
+import { HELP_KEYS, panelForKey } from './ui/keys';
+import { Tutorial } from './ui/tutorial';
+import { TUTORIAL_COUNTRY, readTutorialStatus, type TutorialCtx } from './ui/tutorialSteps';
 
 const ui = document.getElementById('ui')!;
 const mapHost = document.getElementById('map')!;
@@ -23,6 +26,10 @@ interface App {
   gameUi: GameUi | null;
   game: GameState | null;
   clock: ClockState;
+  /** Stage 6 step 4: the guided tutorial (null when it is not running). */
+  tutorial: Tutorial | null;
+  /** Save button clicks in this game (the tutorial's "Save" step watches it). */
+  saves: number;
 }
 
 let app: App;
@@ -36,7 +43,7 @@ async function boot() {
   await nextFrame();
   const shapes = buildProvinceShapes(world.topology);
   const map = await MapView.create(mapHost, world, shapes);
-  app = { world, map, screen: 'loading', picker: null, gameUi: null, game: null, clock: createClock() };
+  app = { world, map, screen: 'loading', picker: null, gameUi: null, game: null, clock: createClock(), tutorial: null, saves: 0 };
   // Small hook for automated tests and debugging in the browser console.
   // (`__sovereign` is the old name, still used by scripts/screenshots.cjs.)
   (window as any).__daulat = (window as any).__sovereign = app;
@@ -65,6 +72,7 @@ async function boot() {
 }
 
 function goMenu() {
+  stopTutorial();
   app.screen = 'menu';
   app.game = null;
   app.picker = null;
@@ -80,7 +88,7 @@ function goMenu() {
     app.world.provinces.map((p) => p.owner),
     app.world.provinces.map((p) => p.controller ?? p.owner),
   );
-  const menu = showMenu(ui, app.world, { onNewGame: goPicker, onContinue: continueGame }, app.map);
+  const menu = showMenu(ui, app.world, { onNewGame: goPicker, onContinue: continueGame, onTutorial: () => startGame(TUTORIAL_COUNTRY, undefined, 1, { tutorial: true }), tutorialNew: readTutorialStatus() === 'new' }, app.map);
   // Enable "Continue" when a saved game exists (storage errors just leave it disabled).
   saveInfo().then((info) => {
     if (!info || app.screen !== 'menu') return;
@@ -119,8 +127,10 @@ function goPicker() {
   });
 }
 
-function startGame(countryId: string, loaded?: GameState, speed: Speed = 1, options: { historicalEvents?: boolean } = {}) {
+function startGame(countryId: string, loaded?: GameState, speed: Speed = 1, options: { historicalEvents?: boolean; tutorial?: boolean } = {}) {
+  stopTutorial();
   const world = app.world;
+  app.saves = 0;
   app.screen = 'game';
   document.body.dataset.screen = 'game';
   app.picker = null;
@@ -166,10 +176,60 @@ function startGame(countryId: string, loaded?: GameState, speed: Speed = 1, opti
       if (app.clock.paused) togglePause();
     },
     isPaused: () => app.clock.paused,
+    onTutorial: tutorialFromGame,
+    tutorialLabel: () => (countryId === TUTORIAL_COUNTRY ? (app.tutorial ? 'Restart the tutorial' : 'Start the tutorial') : 'Tutorial (new game as Indonesia)'),
+    helpHint: !loaded && !options.tutorial && readTutorialStatus() === 'new',
   });
   if (loaded) app.gameUi.toast(`Loaded: ${formatDate(dayToDate(game.day))}`);
   updateHud();
   app.map.flyToCountry(countryId, { padTop: 60, maxZoom: 14 });
+  if (options.tutorial) startTutorial();
+}
+
+// ---------------------------------------------------------------- tutorial (Stage 6 step 4)
+
+function startTutorial() {
+  stopTutorial();
+  const gameUi = app.gameUi;
+  const game = app.game;
+  const host = ui.querySelector<HTMLElement>('.game-screen');
+  if (!gameUi || !game || !host) return;
+  const ctx: TutorialCtx = {
+    state: game,
+    player: game.player ?? TUTORIAL_COUNTRY,
+    paused: () => app.clock.paused,
+    speed: () => app.clock.speed,
+    zoom: () => app.map.getZoomFactor(),
+    mapMode: () => gameUi.getMapMode(),
+    sidePanel: () => gameUi.sidePanelId(),
+    milTab: () => gameUi.milTab(),
+    provinceOwner: () => gameUi.provinceOwner(),
+    reportOpen: () => gameUi.isReportOpen(),
+    divisionsSelected: () => gameUi.divisionsSelected(),
+    saves: () => app.saves,
+  };
+  app.tutorial = new Tutorial(host, ctx, {
+    pause: () => {
+      if (!app.clock.paused) togglePause();
+    },
+    blocked: () => gameUi.isModalOpen() || gameUi.isHelpOpen(),
+    onEnd: (finished) => {
+      app.tutorial = null;
+      gameUi.toast(finished ? 'Tutorial finished. Press ? any time for help.' : 'Tutorial closed. Restart it any time from the ? button.');
+    },
+  });
+}
+
+function stopTutorial() {
+  app.tutorial?.stop();
+  app.tutorial = null;
+}
+
+/** "Tutorial" in the help overlay or the game menu: restart it here (Indonesia) or start a new Indonesia game. */
+function tutorialFromGame() {
+  if (!app.game) return;
+  if (app.game.player === TUTORIAL_COUNTRY) return startTutorial();
+  if (window.confirm('The tutorial plays as Indonesia in a new game. Start it now? Anything you have not saved in this game is lost.')) startGame(TUTORIAL_COUNTRY, undefined, 1, { tutorial: true });
 }
 
 function onMapClick(province: number) {
@@ -190,6 +250,7 @@ function onMapClick(province: number) {
 async function saveNow() {
   if (!app.game || !app.gameUi) return;
   const ui = app.gameUi;
+  app.saves++;
   const why = await storeGame(app.game, app.clock.speed);
   if (why) ui.toast(`Could not save: ${why}`, true);
   else ui.toast(`Game saved (${formatDate(dayToDate(app.game.day))})`);
@@ -241,6 +302,12 @@ function gameLoop(now: number) {
 window.addEventListener('keydown', (e) => {
   if (!app || (e.target as HTMLElement)?.tagName === 'INPUT') return;
   if (app.screen === 'game') {
+    if (app.gameUi?.isHelpOpen()) {
+      // The help overlay is open: Esc or ? / H closes it; other keys wait.
+      if (e.key === 'Escape' || HELP_KEYS.includes(e.key.toLowerCase())) app.gameUi.closeHelp();
+      if (e.code === 'Space') e.preventDefault();
+      return;
+    }
     if (app.gameUi?.isModalOpen()) {
       // A popup is open: only Esc (close it) works; the game stays paused until it is answered.
       if (e.key === 'Escape') app.gameUi.dismissModal();
@@ -257,7 +324,8 @@ window.addEventListener('keydown', (e) => {
       else if (app.gameUi?.isPanelOpen()) closePanel();
       else app.gameUi?.closeSidePanel();
     } else if (!e.ctrlKey && !e.metaKey && !e.altKey) {
-      const panel = ({ b: 'budget', t: 'taxes', e: 'economy', p: 'projects', l: 'laws', g: 'politics', m: 'military', w: 'war', r: 'diplomacy', n: 'research', k: 'trade' } as const)[e.key.toLowerCase() as 'b'];
+      if (HELP_KEYS.includes(e.key.toLowerCase())) app.gameUi?.toggleHelp();
+      const panel = panelForKey(e.key);
       if (panel) app.gameUi?.toggleSidePanel(panel);
     }
   }

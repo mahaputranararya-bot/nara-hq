@@ -26,6 +26,10 @@ export function showError(root: HTMLElement, message: string) {
 export interface MenuActions {
   onNewGame(): void;
   onContinue(): void;
+  /** Stage 6 step 4: start a new game as Indonesia with the guided tutorial. */
+  onTutorial?(): void;
+  /** The player has never started the tutorial: the button says "New here? Start here". */
+  tutorialNew?: boolean;
 }
 
 export interface MenuHandle {
@@ -53,6 +57,7 @@ export function showMenu(root: HTMLElement, world: WorldData, actions: MenuActio
           <button class="btn menu-btn" data-action="continue" disabled title="No saved game yet">
             <span>Continue</span><small class="menu-soon">No save</small>
           </button>
+          ${actions.onTutorial ? `<button class="btn menu-btn${actions.tutorialNew ? ' menu-btn-new' : ''}" data-action="tutorial" title="A guided tour of the game, playing as Indonesia (about 10 minutes)"><span>Tutorial</span>${actions.tutorialNew ? '<small class="menu-new">New here? Start here</small>' : '<i class="menu-chev"></i>'}</button>` : ''}
           <button class="btn menu-btn" data-action="credits"><span>Data &amp; credits</span><i class="menu-chev"></i></button>
           <button class="btn menu-btn" data-action="about"><span>About</span><i class="menu-chev"></i></button>
         </nav>
@@ -63,6 +68,7 @@ export function showMenu(root: HTMLElement, world: WorldData, actions: MenuActio
   const fx = root.querySelector<HTMLElement>('.menu-fx')!;
   if (map) mountMenuFx(fx, world, map);
   root.querySelector('[data-action="new"]')!.addEventListener('click', actions.onNewGame);
+  root.querySelector('[data-action="tutorial"]')?.addEventListener('click', () => actions.onTutorial?.());
   root.querySelector('[data-action="credits"]')!.addEventListener('click', () => showCredits(root, world));
   root.querySelector('[data-action="about"]')!.addEventListener('click', () => showAbout(root, world));
   const cont = root.querySelector<HTMLButtonElement>('[data-action="continue"]')!;
@@ -163,6 +169,7 @@ export function showAbout(root: HTMLElement, world: WorldData) {
         <span><kbd>1</kbd>–<kbd>5</kbd> game speed</span>
         <span><kbd>Home</kbd> whole world</span>
         <span><kbd>Esc</kbd> close panel</span>
+        <span><kbd>?</kbd> help and all keys (in a game)</span>
       </div>
       <p class="muted">An original game: its own name, logo, art and code. ${GAME_VERSION}.</p>
       <button class="btn btn-primary" data-close>Close</button>`,

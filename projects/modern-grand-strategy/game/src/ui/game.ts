@@ -21,6 +21,8 @@ import { relationValue } from '../sim/diplomacy/relations';
 import { ResearchPanel } from './research';
 import { TradePanel, provinceResourcesHtml, resourceColours, resourceLegendHtml, tradeLines } from './trade';
 import type { TradeLine } from '../map/MapView';
+import { PANEL_KEYS } from './keys';
+import { helpHtml } from './tutorial';
 import { LawsPanel, PoliticsPanel, chooseEvent, electionPopupHtml, electionResult, eventPopupHtml, lastNewsSeq, newsSince, playerPendingEvent } from './politics';
 
 export interface GameUiActions {
@@ -49,6 +51,12 @@ export interface GameUiActions {
   /** Resume the game (after a popup that paused it closes). */
   onResume(): void;
   isPaused(): boolean;
+  /** Stage 6 step 4: (re)start the guided tutorial (from the help overlay or the game menu). */
+  onTutorial?(): void;
+  /** Label of the tutorial button (e.g. "Restart the tutorial"). */
+  tutorialLabel?(): string;
+  /** Show a gold dot on the "?" button (first game, tutorial not seen). */
+  helpHint?: boolean;
 }
 
 const POP_BASIS: Record<string, string> = {
@@ -64,19 +72,7 @@ const GDP_BASIS: Record<string, string> = {
   national: 'national GDP (World Bank 2024)',
 };
 
-const PANELS: { id: PanelId; name: string; key: string }[] = [
-  { id: 'budget', name: 'Budget', key: 'B' },
-  { id: 'taxes', name: 'Taxes', key: 'T' },
-  { id: 'economy', name: 'Economy', key: 'E' },
-  { id: 'projects', name: 'Projects', key: 'P' },
-  { id: 'laws', name: 'Laws', key: 'L' },
-  { id: 'politics', name: 'Politics', key: 'G' },
-  { id: 'military', name: 'Military', key: 'M' },
-  { id: 'war', name: 'War', key: 'W' },
-  { id: 'diplomacy', name: 'Diplomacy', key: 'R' },
-  { id: 'research', name: 'Research', key: 'N' },
-  { id: 'trade', name: 'Trade', key: 'K' },
-];
+const PANELS: { id: PanelId; name: string; key: string }[] = PANEL_KEYS.map((p) => ({ id: p.panel, name: p.name, key: p.key.toUpperCase() }));
 
 function readAutoPause(): boolean {
   try {
@@ -183,6 +179,7 @@ export class GameUi {
           </div>
           <div class="tb-right">
             <div class="tb-stats" data-stats></div>
+            <button class="tb-help${this.actions.helpHint ? ' tb-help-new' : ''}" data-help title="Help and keyboard shortcuts (?)" aria-label="Help and keyboard shortcuts">?</button>
             <button class="btn btn-ghost btn-small" data-save title="Save the game">Save</button>
             <button class="btn btn-ghost btn-small" data-menu>Menu</button>
           </div>
@@ -190,6 +187,7 @@ export class GameUi {
         <div class="game-menu hidden">
           <button class="btn" data-resume>Resume</button>
           <button class="btn" data-menu-save>Save game</button>
+          ${this.actions.onTutorial ? '<button class="btn" data-menu-tutorial>Tutorial</button>' : ''}
           <label class="check"><input type="checkbox" data-autopause ${this.autoPause ? 'checked' : ''}/> Pause when the monthly report opens</label>
           <button class="btn" data-exit>Exit to main menu</button>
         </div>
@@ -218,6 +216,7 @@ export class GameUi {
           <div class="report-badge hidden"><button class="rb-open" data-open-report title="Open the monthly report"></button><button class="rb-x" data-dismiss-report aria-label="Dismiss" title="Dismiss">×</button></div>
         </div>
         <div class="modal-wrap hidden"></div>
+        <div class="help-wrap hidden"></div>
         <div class="report-wrap hidden"></div>
         <div class="tooltip hidden"></div>
       </div>`;
@@ -263,6 +262,15 @@ export class GameUi {
     q('[data-resume]').addEventListener('click', () => this.menu.classList.add('hidden'));
     q('[data-exit]').addEventListener('click', () => this.actions.onExitToMenu());
     q('[data-save]').addEventListener('click', () => this.actions.onSave());
+    q('[data-help]').addEventListener('click', () => this.toggleHelp());
+    const helpWrap = q('.help-wrap');
+    helpWrap.addEventListener('click', (e) => {
+      if (e.target === helpWrap) this.closeHelp();
+    });
+    this.root.querySelector('[data-menu-tutorial]')?.addEventListener('click', () => {
+      this.menu.classList.add('hidden');
+      this.actions.onTutorial?.();
+    });
     q('[data-menu-save]').addEventListener('click', () => {
       this.menu.classList.add('hidden');
       this.actions.onSave();
@@ -271,6 +279,55 @@ export class GameUi {
     q('[data-close-side]').addEventListener('click', () => this.closeSidePanel());
     this.root.querySelectorAll<HTMLButtonElement>('[data-panel]').forEach((b) => b.addEventListener('click', () => this.toggleSidePanel(b.dataset.panel as PanelId)));
     this.root.querySelectorAll<HTMLButtonElement>('[data-mode]').forEach((b) => b.addEventListener('click', () => this.setMapMode(b.dataset.mode as MapMode)));
+  }
+
+  // ---------------------------------------------------------------- help overlay and tutorial hooks (Stage 6 step 4)
+
+  isHelpOpen() {
+    return !this.root.querySelector('.help-wrap')!.classList.contains('hidden');
+  }
+
+  toggleHelp() {
+    if (this.isHelpOpen()) return this.closeHelp();
+    const wrap = this.root.querySelector<HTMLElement>('.help-wrap')!;
+    wrap.innerHTML = helpHtml(this.actions.tutorialLabel?.() ?? 'Start the tutorial');
+    wrap.classList.remove('hidden');
+    this.root.querySelector('[data-help]')!.classList.remove('tb-help-new');
+    wrap.querySelectorAll('[data-close-help]').forEach((b) => b.addEventListener('click', () => this.closeHelp()));
+    const tut = wrap.querySelector<HTMLButtonElement>('[data-help-tutorial]')!;
+    if (!this.actions.onTutorial) tut.remove();
+    else
+      tut.addEventListener('click', () => {
+        this.closeHelp();
+        this.actions.onTutorial?.();
+      });
+  }
+
+  closeHelp() {
+    const wrap = this.root.querySelector<HTMLElement>('.help-wrap');
+    if (!wrap) return;
+    wrap.classList.add('hidden');
+    wrap.innerHTML = '';
+  }
+
+  /** The side panel open now (null = none). */
+  sidePanelId(): PanelId | null {
+    return this.sidePanel?.id ?? null;
+  }
+
+  /** The Military panel's tab (null when it is not open). */
+  milTab(): string | null {
+    return this.sidePanel?.id === 'military' ? (this.sidePanel as MilitaryPanel).tab : null;
+  }
+
+  /** Owner of the province in the province panel (null when closed). */
+  provinceOwner(): string | null {
+    if (this.province < 0) return null;
+    return this.state.provinces[this.province]?.owner ?? this.world.provinces[this.province]?.owner ?? null;
+  }
+
+  divisionsSelected() {
+    return this.selected.size;
   }
 
   // ---------------------------------------------------------------- top bar
