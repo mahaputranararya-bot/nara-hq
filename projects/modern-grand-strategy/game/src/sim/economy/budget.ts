@@ -4,6 +4,7 @@
 import { LINE_BY_ID, PROJECT_BY_ID, RULES, TAX_IDS, type IndicatorId, type TaxId } from '../defs';
 import type { GameState } from '../state';
 import type { EconomyState, ProjectSim } from './types';
+import { resourceRevenueYear } from '../resources';
 
 const E = RULES.economy;
 
@@ -43,9 +44,10 @@ export function computeBudget(state: GameState, countryId: string, econ: Economy
   for (const t of TAX_IDS) r[t] = taxRevenueYear(econ, t, econ.taxes[t].rate) / 12;
   const gdpRatio = Y / econ.gdp0;
   const jobs = (100 - econ.unemployment.value) / (100 - econ.unemployment.start);
-  r.tariffs = (econ.rev0.tariffs * gdpRatio * (econ.diplo?.tariffFactor ?? 1) * (econ.navair?.tariffFactor ?? 1)) / 12;
+  r.tariffs = (econ.rev0.tariffs * gdpRatio * (econ.diplo?.tariffFactor ?? 1) * (econ.navair?.tariffFactor ?? 1) + (econ.res?.duties ?? 0)) / 12;
   r.social = (econ.rev0.social * gdpRatio * jobs) / 12;
-  r.resource = (econ.rev0.resource * (0.4 + (0.6 * state.world.oil) / state.world.oil0)) / 12;
+  // Stage 6 step 3: real volumes sold and each resource's price; before that (or with no extractive output) the oil price only.
+  r.resource = (resourceRevenueYear(state, countryId) ?? econ.rev0.resource * (0.4 + (0.6 * state.world.oil) / state.world.oil0)) / 12;
   r.other = (econ.rev0.other * gdpRatio) / 12;
   // Stage 4: occupied provinces pay little tax (relative to the start, so the start stays neutral).
   const mt = econ.mil;

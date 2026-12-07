@@ -151,6 +151,7 @@ export function politicsMonthly(state: GameState, countryId: string, econ: Econo
     // Stage 3: events, law changes, election honeymoon (fading) and laws in force.
     terms.push(...extraTerms(pol, gid));
     terms.push(...techMoodTerms(econ, gid));
+    if (econ.res) pushTerm(terms, 'shortages', 'Shortages of food and fuel', econ.res.mood);
     const target = clamp(A.start + sumTerms(terms), A.targetMin, A.targetMax);
     gs.target = target;
     gs.approval = clamp(gs.approval + (target - gs.approval) * A.monthlyMove, 0, 100);
@@ -199,6 +200,7 @@ export function politicsMonthly(state: GameState, countryId: string, econ: Econo
   }
   st.push(...extraTerms(pol, 'stability'));
   st.push(...techMoodTerms(econ, 'stability'));
+  if (econ.res) pushTerm(st, 'shortages', 'Shortages of food and fuel', econ.res.stab);
   pol.stabilityTarget = clamp(sumTerms(st), 0, 100);
   pol.stabilityTerms = st;
   pol.stability = clamp(pol.stability + (pol.stabilityTarget - pol.stability) * S.monthlyMove, 0, 100);

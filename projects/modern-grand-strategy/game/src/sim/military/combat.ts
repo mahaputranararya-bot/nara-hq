@@ -107,6 +107,12 @@ export function fighterOf(state: GameState, d: Division, stack: number, naval = 
     if (fx.defence) f.dfn = 1 + fx.defence;
     if (fx.naval) f.navalCut = fx.naval;
   }
+  // Stage 6 step 3: a fuel shortage slows tanks, trucks and aircraft.
+  const fuel = state.countries[d.country]?.econ?.res?.mil ?? 1;
+  if (fuel < 1) {
+    f.atk = (f.atk ?? 1) * fuel;
+    f.dfn = (f.dfn ?? 1) * (0.5 + 0.5 * fuel);
+  }
   return f;
 }
 

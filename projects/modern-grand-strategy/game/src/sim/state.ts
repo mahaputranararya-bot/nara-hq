@@ -23,6 +23,8 @@ import type { DiplomacyState } from './diplomacy/types';
 import { setupResearch, type ResearchState } from './research';
 import { setupNavAir } from './navair';
 import type { NavAirState } from './navair/types';
+import { setupResources } from './resources';
+import type { ResourcesState } from './resources/types';
 
 export interface CountrySim {
   id: string;
@@ -79,6 +81,8 @@ export interface GameState {
   research?: ResearchState;
   /** Stage 6 navy and air force (fleets, air wings, sea zones). Missing = off. */
   navair?: NavAirState;
+  /** Stage 6 resources and trade (production, prices, flows, export policy). Missing = off. */
+  resources?: ResourcesState;
 }
 
 /** The data needed to start a game. Only ids and owners are required; everything else is optional. */
@@ -122,5 +126,17 @@ export function createInitialState(input: ScenarioInput, seed: number, player: s
   if (input.options?.diplomacy) setupDiplomacy(state);
   if (input.options?.research) setupResearch(state);
   if (input.options?.navy && input.military) setupNavAir(state, input.military);
+  if (input.options?.resources) setupResources(state, rentsFromInput(input));
   return state;
+}
+
+/** Oil and gas rents (% GDP) from the scenario, for producers not named in data/resources.json. */
+export function rentsFromInput(input: ScenarioInput): Record<string, [number, number]> {
+  const out: Record<string, [number, number]> = {};
+  for (const c of input.countries) {
+    const o = c.econ?.oilRentsPctGdp ?? 0;
+    const g = c.econ?.gasRentsPctGdp ?? 0;
+    if (o > 0 || g > 0) out[c.id] = [o, g];
+  }
+  return out;
 }

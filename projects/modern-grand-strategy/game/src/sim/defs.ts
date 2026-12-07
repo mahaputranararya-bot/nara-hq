@@ -61,6 +61,8 @@ export interface ProjectRequirements {
   countries?: string[];
   provinceNames?: string[];
   oncePerGame?: boolean;
+  /** Stage 6 step 3: needs a named oil, gas, coal, iron or mineral deposit in the province. */
+  deposit?: boolean;
 }
 
 export interface ProjectDef {
@@ -80,6 +82,8 @@ export interface ProjectDef {
     naturalUnemploymentPts?: number;
     naturalUnemploymentCapAllZones?: number;
     movesCapital?: boolean;
+    /** Stage 6 step 3: extra output share for the province's deposits (mines and wells). */
+    depositOutput?: number;
     startsInProgress?: { country: string; progress: number; progressNote?: string };
   };
   approval: Partial<Record<GroupId, number>>;

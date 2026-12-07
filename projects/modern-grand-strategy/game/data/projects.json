@@ -295,6 +295,30 @@
       }
     },
     {
+      "id": "mine",
+      "name": "Mine or oil/gas wells",
+      "category": "economy",
+      "paidFrom": "en_grid",
+      "baseCostBn": 1.5,
+      "buildMonths": 30,
+      "upkeepPctPerYear": 3,
+      "yield": 0.35,
+      "infraPoints": 0.2,
+      "indicatorBonus": {
+        "energy_security": 0.5
+      },
+      "special": {
+        "depositOutput": 0.2
+      },
+      "approval": {
+        "workers": 1,
+        "business": 0.5
+      },
+      "requirements": {
+        "deposit": true
+      }
+    },
+    {
       "id": "irrigation_dam",
       "name": "Dam and irrigation",
       "category": "economy",

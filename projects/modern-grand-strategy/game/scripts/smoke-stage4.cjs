@@ -177,6 +177,17 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
   await overlaps('military panel');
   await checkText('military panel');
   await page.keyboard.press('m');
+  // The moved division must set off soon after the order (checked early: after months of fighting it may
+  // have come back to where it started, which made the old 6-month check fail now and then).
+  let leftEarly = null;
+  if (movedId) {
+    await runTo(45);
+    leftEarly = await game((m) => {
+      const d = window.__daulat.game.military.divisions.find((x) => x.id === m.id);
+      return d ? d.prov !== m.from || (d.path.length > 0 && d.prog > 0) : null;
+    }, movedId);
+    console.log('moved division left or walking by day 45:', leftEarly);
+  }
   await runTo(182);
   const a = await game((maxId0) => {
     const g = window.__daulat.game;
@@ -192,7 +203,7 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
   if (movedId) {
     const where = await game((id) => window.__daulat.game.military.divisions.find((d) => d.id === id)?.prov ?? null, movedId.id);
     console.log('moved division', JSON.stringify(movedId), 'now in', where);
-    if (where === movedId.from) problems.push('the moved division did not leave its province');
+    if (leftEarly === false) problems.push('the moved division did not leave its province');
   }
   await page.keyboard.press('w');
   await page.waitForSelector('.side-panel[data-panel="war"]');

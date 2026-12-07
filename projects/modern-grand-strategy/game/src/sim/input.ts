@@ -31,6 +31,9 @@ export interface EconomyScenarioInput {
   /** Personal share of income taxes, 0–1 (rest is corporate). */
   personalIncomeTaxShare?: number | null;
   resourceRentsPctGdp?: number | null;
+  /** Oil and gas rents, % GDP (World Bank), for resource output estimates (Stage 6 step 3). */
+  oilRentsPctGdp?: number | null;
+  gasRentsPctGdp?: number | null;
   /** Real headline rates in %. */
   taxRates?: Partial<Record<TaxId, number | null>>;
 
@@ -105,4 +108,6 @@ export interface ScenarioOptions {
   research?: boolean;
   /** Stage 6 navy and air force (needs the war map). Off unless set: new games from the menu switch it on. */
   navy?: boolean;
+  /** Stage 6 resources and trade. Off unless set: new games from the menu switch it on. */
+  resources?: boolean;
 }

@@ -7,6 +7,7 @@ import type { GameState } from '../state';
 import { clamp, hashSeeds, hashString } from '../util';
 import { projectPayment } from './budget';
 import type { EconomyState, ProjectSim } from './types';
+import { addMine, hasDeposit } from '../resources';
 
 const DAYS_PER_MONTH = 365.25 / 12;
 
@@ -58,6 +59,8 @@ export function canStartProject(state: GameState, country: string, type: string,
   if (r.minUrbanShare !== undefined && pe.urban < r.minUrbanShare) return `Needs an urban share of at least ${Math.round(r.minUrbanShare * 100)}%`;
   if (r.maxUrbanShare !== undefined && pe.urban >= r.maxUrbanShare) return `Needs an urban share below ${Math.round(r.maxUrbanShare * 100)}%`;
   if (r.minProvinceInfra && pe.infra < r.minProvinceInfra) return `Needs province infrastructure of at least ${r.minProvinceInfra}`;
+  if (r.deposit && !state.resources) return 'Resources and trade are off in this game';
+  if (r.deposit && !hasDeposit(state, province)) return 'No known oil, gas, coal, iron or mineral deposit here (province data only for the main producers)';
   return null;
 }
 
@@ -155,6 +158,7 @@ function openProject(state: GameState, p: ProjectSim): void {
   // Specials.
   const sp = def.special;
   if (sp?.naturalUnemploymentPts) econ.zonesUnemployment = Math.max(sp.naturalUnemploymentCapAllZones ?? -0.5, econ.zonesUnemployment + sp.naturalUnemploymentPts * repeat);
+  if (sp?.depositOutput) addMine(state, p.province, sp.depositOutput * repeat);
   if (sp?.movesCapital) {
     econ.capitalProvince = p.province;
     pushEvent(state, { day: state.day, country: p.country, kind: 'capital_moved', text: `The capital moves to ${pe.name}`, projectId: p.id });
@@ -172,6 +176,7 @@ function removeOpenEffects(state: GameState, p: ProjectSim): void {
   pe.projectInfra -= def.infraPoints * p.repeat;
   pe.ramps = pe.ramps.filter((r) => r.projectId !== p.id);
   p.approvalMonthsLeft = 0;
+  if (def.special?.depositOutput) addMine(state, p.province, -def.special.depositOutput * p.repeat);
 }
 
 /** Monthly: book the payments computed by the budget, count down approval fades. */

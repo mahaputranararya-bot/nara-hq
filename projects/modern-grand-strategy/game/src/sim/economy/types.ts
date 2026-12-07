@@ -86,6 +86,8 @@ export interface GrowthState {
   tech?: number;
   /** Naval blockade and bombing (Stage 6 navy and air). */
   navair?: number;
+  /** Resources and trade: export earnings, processing at home, shortages (Stage 6 step 3). */
+  res?: number;
   /** National growth before provinces and projects (annual %). */
   g: number;
   /** Real result from the province sum, annual %. */
@@ -105,6 +107,8 @@ export interface InflationState {
   shockFuel: number;
   /** Price shocks from events (Stage 3). */
   shockEvent?: number;
+  /** World grain price changes (Stage 6 step 3). */
+  shockFood?: number;
   anchor: number;
   goal: number;
   terms: Term[];
@@ -211,6 +215,8 @@ export interface EconomyState {
   tech?: TechFx;
   /** Stage 6 navy and air: blockade (share of the coastal economy) and bombing (0–1), growth points and tariff factor. */
   navair?: { growth: number; tariffFactor: number; blockade: number; bombed: number };
+  /** Stage 6 step 3: resources and trade (growth points vs the start, approval/stability from shortages, land combat factor, export duties US$ a year, food price shock). */
+  res?: { growth: number; terms: Term[]; mood: number; stab: number; mil: number; duties: number; foodShock: number };
   /** Event costs waiting to be booked at the next monthly update, US$ (Stage 3). */
   eventCost?: number;
   /** Retirement-age law: pension cost change, % (Stage 3). */
@@ -321,7 +327,7 @@ export interface ProjectSim {
 export interface SimEvent {
   day: number;
   country: string;
-  kind: 'order_rejected' | 'project_started' | 'project_opened' | 'project_cancelled' | 'capital_moved' | 'autopilot' | 'election' | 'leader_change' | 'event' | 'event_pending' | 'law_changed' | 'war' | 'diplomacy' | 'research';
+  kind: 'order_rejected' | 'project_started' | 'project_opened' | 'project_cancelled' | 'capital_moved' | 'autopilot' | 'election' | 'leader_change' | 'event' | 'event_pending' | 'law_changed' | 'war' | 'diplomacy' | 'research' | 'trade';
   text: string;
   projectId?: number;
 }

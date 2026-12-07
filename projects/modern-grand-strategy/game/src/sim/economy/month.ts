@@ -13,6 +13,7 @@ import { projectsMonthly } from './projects';
 import { warGrowth } from './setup';
 import type { EconomyState } from './types';
 import { baseResearchPoints } from '../research';
+import { resourcesMonthly } from '../resources';
 
 const E = RULES.economy;
 
@@ -32,7 +33,14 @@ export function stepMonth(state: GameState, year: number, month: number, hooks?:
   // World oil price (§3.3.8): its own random stream per month (step 2).
   const w = state.world;
   w.oilPrev = w.oil;
-  if (hooks?.oil !== undefined) w.oil = hooks.oil;
+  if (state.resources) {
+    // Stage 6 step 3: the same random walk, times the oil index from world supply and demand.
+    const r = seedRng(hashSeeds(state.seed, mi, 2));
+    const o = E.oil;
+    const walk = state.resources.walk;
+    const ln = Math.log(walk) + o.pull * (Math.log(o.longRun) - Math.log(walk)) + (nextFloat(r) * 2 - 1) * o.shock;
+    resourcesMonthly(state, mi, clamp(Math.exp(ln), o.min, o.max), hooks?.oil);
+  } else if (hooks?.oil !== undefined) w.oil = hooks.oil;
   else {
     const r = seedRng(hashSeeds(state.seed, mi, 2));
     const o = E.oil;
@@ -145,7 +153,9 @@ function countryMonth(state: GameState, id: string, c: CountrySim, mi: number, h
   if (tech) gr.tech = techG;
   const navG = econ.navair?.growth ?? 0;
   if (econ.navair) gr.navair = navG;
-  gr.g = clamp(gr.trend + gr.cycle + gr.demand + gr.corp + gr.services + gr.stability + gr.war + gr.laws + diplo + techG + navG, G.clampMin, G.clampMax);
+  const resG = econ.res?.growth ?? 0;
+  if (econ.res) gr.res = resG;
+  gr.g = clamp(gr.trend + gr.cycle + gr.demand + gr.corp + gr.services + gr.stability + gr.war + gr.laws + diplo + techG + navG + resG, G.clampMin, G.clampMax);
   econ.deficitHistory.push(econ.deficitPct);
   if (econ.deficitHistory.length > 12) econ.deficitHistory.shift();
 
@@ -166,6 +176,7 @@ function countryMonth(state: GameState, id: string, c: CountrySim, mi: number, h
   pushTerm(terms, 'diplo', 'Trade deals and sanctions', diplo);
   pushTerm(terms, 'tech', 'New technologies', techG);
   pushTerm(terms, 'navair', 'Naval blockade and bombing', navG);
+  pushTerm(terms, 'res', 'Resources and trade', resG);
   pushTerm(terms, 'provinces', 'Provinces and projects', actual - gr.g);
   gr.terms = terms;
 
@@ -185,13 +196,15 @@ function countryMonth(state: GameState, id: string, c: CountrySim, mi: number, h
   inf.shockVat = I.shockDecay * inf.shockVat + vatShock;
   inf.shockFuel = I.shockDecay * inf.shockFuel + fuelShock;
   inf.shockEvent = I.shockDecay * (inf.shockEvent ?? 0);
-  inf.shock = inf.shockVat + inf.shockFuel + inf.shockEvent;
+  if (econ.res || inf.shockFood !== undefined) inf.shockFood = I.shockDecay * (inf.shockFood ?? 0) + (econ.res?.foodShock ?? 0);
+  inf.shock = inf.shockVat + inf.shockFuel + inf.shockEvent + (inf.shockFood ?? 0);
   inf.value = clamp(inf.core + inf.shock, I.min, I.max);
   inf.terms = [];
   pushTerm(inf.terms, 'core', 'Core inflation', inf.core);
   pushTerm(inf.terms, 'vat', `${TAX_NAMES.vat} changes`, inf.shockVat);
   pushTerm(inf.terms, 'fuel', 'Fuel price changes', inf.shockFuel);
   pushTerm(inf.terms, 'events', 'Events', inf.shockEvent);
+  pushTerm(inf.terms, 'food', 'World grain prices', inf.shockFood ?? 0);
 
   // Unemployment (§3.3.6).
   const U = E.unemployment;

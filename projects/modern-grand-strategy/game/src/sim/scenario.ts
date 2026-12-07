@@ -46,6 +46,8 @@ export function countryEconomyInput(c: CountryData): EconomyScenarioInput {
     taxTradePctRevenue: e.taxTradePctRevenue,
     socialContribPctRevenue: e.socialContribPctRevenue,
     resourceRentsPctGdp: e.resourceRentsPctGdp,
+    oilRentsPctGdp: e.oilRentsPctGdp,
+    gasRentsPctGdp: e.gasRentsPctGdp,
     taxRates: tr ? { vat: tr.vat.rate, income: tr.incomeTop.rate, corporate: tr.corporate.rate } : undefined,
     militarySpendPctGdp: e.militarySpendPctGdp,
     healthSpendPctGdp: e.healthSpendPctGdp,

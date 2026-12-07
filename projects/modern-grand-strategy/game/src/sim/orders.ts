@@ -15,6 +15,7 @@ import { applyMilitaryOrder, type MilitaryOrder } from './military/orders';
 import { applyDiplomacyOrder, type DiplomacyOrder } from './diplomacy/orders';
 import { applyResearchOrder, type ResearchOrder } from './research';
 import { applyNavAirOrder, type NavAirOrder } from './navair';
+import { applyResourceOrder, type ResourceOrder } from './resources';
 
 export type Order =
   | { kind: 'set_tax'; country: string; tax: TaxId; rate: number }
@@ -36,7 +37,9 @@ export type Order =
   /** Stage 6: start, queue or remove a technology (research/index.ts). */
   | ResearchOrder
   /** Stage 6: fleets and air wings (navair/index.ts). */
-  | NavAirOrder;
+  | NavAirOrder
+  /** Stage 6: export ban / export tax per resource (resources/index.ts). */
+  | ResourceOrder;
 
 export function queueOrder(state: GameState, order: Order): void {
   state.orders.push(order);
@@ -133,6 +136,8 @@ export function applyOrder(state: GameState, o: Order): string | null {
     case 'build_fleet':
     case 'build_wing':
       return applyNavAirOrder(state, o);
+    case 'set_trade_policy':
+      return applyResourceOrder(state, o);
     default:
       return applyMilitaryOrder(state, o);
   }
