@@ -380,3 +380,79 @@ describe('Navy and Air screens (helpers)', () => {
     expect(ui.orderMission(s, 'IDN', w.id, 'naval', null, java)).toBeNull();
   });
 });
+
+describe('Stage 6 step 6 (B10): a superpower can win an overseas war against a small island; wars can end', () => {
+  /** USA declares war on Cuba; 10 US divisions wait in Florida (teleported there to save time); the first 4 US wings fly air superiority over Cuba. */
+  function usaVsCuba(seed: number, waitDays: number) {
+    const s = fresh(seed, 'USA', { resources: true });
+    const fl = provIdx(s, 'USA', 'Florida');
+    const hav = provIdx(s, 'CUB', 'Havana');
+    queueOrder(s, { kind: 'declare_war', country: 'USA', target: 'CUB' });
+    runDays(s, 1);
+    const mil = s.military!;
+    const us = mil.divisions.filter((d) => d.country === 'USA').slice(0, 10);
+    for (const d of us) Object.assign(d, { prov: fl, path: [], prog: 0 });
+    for (const w of s.navair!.wings.filter((x) => x.country === 'USA').slice(0, 4))
+      queueOrder(s, { kind: 'air_mission', country: 'USA', wing: w.id, mission: 'superiority', target: 'CUB' });
+    runDays(s, waitDays);
+    const war = s.wars.find((w) => w.mil && w.mil.sideA[0] === 'USA' && w.mil.sideB[0] === 'CUB')!;
+    return { s, fl, hav, us, war, mil };
+  }
+
+  it('with naval supremacy and air superiority, 10 US divisions land together and take Havana within 60 days', () => {
+    for (const seed of [1, 2]) {
+      const { s, hav, us, mil } = usaVsCuba(seed, 100);
+      expect(navair.landingSupport(s, 'USA', us[0].prov, hav)).toBeGreaterThan(0);
+      for (const d of us) queueOrder(s, { kind: 'move_division', country: 'USA', division: d.id, province: hav });
+      let fought = -1;
+      let taken = -1;
+      for (let day = 1; day <= 60 && taken < 0; day++) {
+        runDays(s, 1);
+        const alive = mil.divisions.filter((d) => us.some((u) => u.id === d.id));
+        // The convoy lands as one: when the first division fights, all the others are at the beach too.
+        if (fought < 0 && alive.some((d) => d.fighting > 0)) {
+          fought = day;
+          expect(alive.filter((d) => d.fighting > 0).length).toBeGreaterThanOrEqual(alive.length - 1);
+        }
+        if (s.provinces[hav].controller === 'USA') taken = day;
+      }
+      expect(taken).toBeGreaterThan(0);
+      // The crossing is quick with the sea held (not the 70+ days of an unsupported landing).
+      expect(fought).toBeLessThan(35);
+    }
+  }, 120000);
+
+  it("Cuba's army grows only a little at war (economy and people), and it asks for peace when it loses its capital", () => {
+    const { s, hav, us, war, mil } = usaVsCuba(1, 365);
+    const div0 = mil.countries.CUB.div0!;
+    expect(div0).toBe(5);
+    expect(mil.divisions.filter((d) => d.country === 'CUB').length).toBeLessThanOrEqual(Math.max(div0 + 2, Math.round(div0 * 1.5)));
+    for (const d of us) queueOrder(s, { kind: 'move_division', country: 'USA', division: d.id, province: hav });
+    let offer = null;
+    for (let day = 0; day < 150 && !offer; day++) {
+      runDays(s, 1);
+      // The player turns down a white peace (Cuba is tired already); it waits for Cuba to give in.
+      for (const o of mil.offers.filter((x) => x.to === 'USA' && x.war === war.id && x.winner !== 'A')) queueOrder(s, { kind: 'answer_offer', country: 'USA', uid: o.uid, accept: false });
+      offer = mil.offers.find((o) => o.kind === 'peace' && o.to === 'USA' && o.war === war.id && o.winner === 'A') ?? null;
+    }
+    expect(s.provinces[hav].controller).toBe('USA');
+    expect(offer).not.toBeNull();
+    expect(offer!.winner).toBe('A');
+    // The player accepts: the war ends.
+    queueOrder(s, { kind: 'answer_offer', country: 'USA', uid: offer!.uid, accept: true });
+    runDays(s, 1);
+    expect(war.mil!.ended).toBeTruthy();
+  }, 120000);
+
+  it('a war the superpower does not fight still ends: blockaded, outmatched Cuba offers peace within a year', () => {
+    const { s, war, mil } = usaVsCuba(2, 1);
+    let offer = null;
+    for (let day = 0; day < 365 && !offer; day++) {
+      runDays(s, 1);
+      offer = mil.offers.find((o) => o.kind === 'peace' && o.to === 'USA' && o.war === war.id) ?? null;
+    }
+    expect(offer).not.toBeNull();
+    // Weariness grows faster than time alone for a small country fighting a far stronger one.
+    expect(s.diplomacy!.countries.CUB.weariness[war.id] ?? 0).toBeGreaterThan(s.day / 30);
+  }, 120000);
+});

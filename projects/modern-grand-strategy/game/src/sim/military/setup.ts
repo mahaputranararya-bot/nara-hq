@@ -155,6 +155,7 @@ export function setupMilitary(state: GameState, input: ScenarioInput): void {
     mil.countries[id] = cm;
     cm.manpower = manpowerCap(state, id) * MIL.manpowerStart;
     placeArmy(state, id, types);
+    cm.div0 = types.length;
   }
 
   // Starting wars with fronts (internal wars stay economic only).

@@ -264,7 +264,12 @@ export function aiMonthly(state: GameState): void {
     const cm = mil.countries[c];
     const cap = capitalOf(state, c);
     if (!cm || cap === null || state.provinces[cap].controller !== c) continue;
+    // Stage 6 step 6 (B10): the army grows only so far beyond its start size (economy and people).
+    const div0 = (cm.div0 ??= mil.divisions.filter((d) => d.country === c).length);
+    const maxDivs = Math.max(div0 + MIL.aiArmyGrowthMin, Math.round(div0 * MIL.aiArmyGrowthMax));
     for (let k = 0; k < 2; k++) {
+      const have = mil.divisions.filter((d) => d.country === c).length + mil.recruiting.filter((r) => r.country === c && !r.built).length;
+      if (have >= maxDivs) break;
       const units = costUnits(state, c);
       const fundAfter = (cm.funding * units) / (units + UNITS.infantry.cost);
       if (fundAfter < MIL.aiRecruitMinFunding || cm.manpower < UNITS.infantry.soldiers * 2) break;

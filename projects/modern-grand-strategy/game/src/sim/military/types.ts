@@ -66,6 +66,8 @@ export interface CountryMil {
   quality: number;
   /** Defence money / army upkeep (last month). */
   funding: number;
+  /** Divisions at the start (Stage 6 step 6: caps how far a computer-run country grows its army at war). */
+  div0?: number;
   /** Casualties this month and in total (soldiers). */
   lossesMonth: number;
   lossesTotal: number;

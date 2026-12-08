@@ -51,11 +51,20 @@ export function wearinessMonthly(state: GameState): void {
       const econ = state.countries[c]?.econ;
       if (!cd || !econ) continue;
       const losses = state.military?.countries[c]?.lossesMonth ?? 0;
+      // Stage 6 step 6 (B10): a collapsing economy (blockade, war damage) and a hopeless fight against a far
+      // stronger side also wear a country down, so a small island at war with a superpower asks for peace.
+      const mine = m.sideA.includes(c) ? m.sideA : m.sideB;
+      const theirs = m.sideA.includes(c) ? m.sideB : m.sideA;
+      const pw = (l: string[]) => l.reduce((s, x) => s + powerOf(state, x), 0);
+      const outmatched = pw(theirs) >= P.outmatchedRatio * Math.max(POWER_FLOOR, pw(mine));
+      const slump = Math.min(P.economyWearinessMax, Math.max(0, -(econ.growth?.g ?? 0) - P.economyWearinessFrom) * P.economyWeariness);
       const add =
         1 +
         Math.min(P.casualtyWeariness * (losses / Math.max(1, econ.pop)), P.casualtyWearinessMax) +
         P.occupiedWeariness * occupiedTaxLoss(state, c) +
-        (mainScore(state, c) < 30 ? P.lowScoreWeariness : 0);
+        (mainScore(state, c) < 30 ? P.lowScoreWeariness : 0) +
+        slump +
+        (outmatched ? P.outmatchedWeariness : 0);
       cd.weariness[id] = (cd.weariness[id] ?? 0) + add;
     }
   }

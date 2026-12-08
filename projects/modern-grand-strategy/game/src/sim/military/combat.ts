@@ -209,6 +209,10 @@ function creditBattle(state: GameState, winner: string, loser: string, prov: num
   state.military!.stats.battles++;
 }
 
+function convoySpeed(convoys: Map<string, number>, d: Division): number {
+  return Math.min(UNITS[d.type].speed, convoys.get(`${d.country}|${d.prov}|${d.path[0]}`) ?? Infinity);
+}
+
 /** One day: movement, battles, captures, organisation recovery. */
 export function combatDaily(state: GameState): void {
   const mil = state.military!;
@@ -224,6 +228,15 @@ export function combatDaily(state: GameState): void {
     return !!en && (byProv.get(p) ?? []).some((x) => en.has(x.country) && x.str > 0);
   };
   const inBattle = new Set<number>();
+  // Landing convoys: slowest speed per (country, from, to) among divisions still at sea on that link.
+  const convoys = new Map<string, number>();
+  for (const d of mil.divisions) {
+    if (d.path.length === 0) continue;
+    const e = edge(mil.map, d.prov, d.path[0]);
+    if (!e?.[2] || d.prog >= e[1]) continue;
+    const k = `${d.country}|${d.prov}|${d.path[0]}`;
+    convoys.set(k, Math.min(convoys.get(k) ?? Infinity, UNITS[d.type].speed));
+  }
 
   // 1. Movement.
   for (const d of mil.divisions) {
@@ -247,9 +260,14 @@ export function combatDaily(state: GameState): void {
     }
     d.dig = 0;
     if (d.prog < e[1]) {
-      // Sea: ships carry divisions fast between friendly ports; a landing on enemy-held coast is slow.
-      const seaF = e[2] ? (en.has(ctrl) ? MIL.seaLandingSpeed : MIL.seaTransportSpeed) : 1;
-      d.prog += UNITS[d.type].speed * TERRAIN[mil.map.terrain[next]].speed * seaF;
+      // Sea: ships carry divisions fast between friendly ports; a landing on enemy-held coast is slow, unless our
+      // navy rules the route (Stage 6 step 6, B10).
+      const landing = !!e[2] && en.has(ctrl);
+      const seaF = e[2] ? (landing ? (state.navair && landingSupport(state, d.country, d.prov, next) > 0 ? MIL.seaLandingSupportedSpeed : MIL.seaLandingSpeed) : MIL.seaTransportSpeed) : 1;
+      // A landing force sails as one convoy at the pace of its slowest division, so it lands together
+      // instead of one division at a time (B10).
+      const speed = landing ? convoySpeed(convoys, d) : UNITS[d.type].speed;
+      d.prog += speed * TERRAIN[mil.map.terrain[next]].speed * seaF;
       if (d.prog < e[1]) continue;
     }
     if (hostileIn(d.country, next)) continue; // waits at the border: battle below

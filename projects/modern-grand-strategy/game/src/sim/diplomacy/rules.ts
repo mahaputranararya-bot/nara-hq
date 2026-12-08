@@ -94,6 +94,13 @@ export const DIPLO = {
     casualtyWearinessMax: 3,
     occupiedWeariness: 3,
     lowScoreWeariness: 1,
+    /** Stage 6 step 6 (B10): weariness a month per growth point below −economyWearinessFrom (capped), and when the
+     *  other side's army is at least outmatchedRatio × ours (est.). */
+    economyWearinessFrom: 3,
+    economyWeariness: 0.25,
+    economyWearinessMax: 2,
+    outmatchedRatio: 4,
+    outmatchedWeariness: 2,
   },
   /** Other AI diplomacy. */
   ai: {

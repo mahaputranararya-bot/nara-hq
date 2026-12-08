@@ -15,8 +15,8 @@ export const NAV = {
   /** Supremacy: our share of the naval power in a zone (us and co-belligerents vs enemies). */
   supremacyShare: 0.6,
   enemySupremacyShare: 0.4,
-  /** A landing with our naval supremacy removes this share of the sea-crossing penalty (gunfire support). */
-  landingSupport: 0.25,
+  /** A landing with our naval supremacy removes this share of the sea-crossing penalty (gunfire support; 0.25 → 0.5 in Stage 6 step 6). */
+  landingSupport: 0.5,
   /** Naval battle per day: organisation and strength lost × enemy share of the zone's power. */
   navalOrgLoss: 0.12,
   navalStrLoss: 0.02,
@@ -28,7 +28,7 @@ export const NAV = {
   blockadeGrowth: 3,
   blockadeTariff: 0.8,
   /** Air: the land-combat bonus at full air superiority (attack and defence, ±). */
-  airBonus: 0.15,
+  airBonus: 0.25,
   /** Air combat per day: strength lost × enemy share of the airspace's power. */
   airStrLoss: 0.004,
   /** Extra loss a day for wings attacking an airspace with modern air defence. */

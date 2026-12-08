@@ -50,6 +50,8 @@ export const MIL = {
   /** Movement speed factor on sea links: transport between friendly ports, landing on enemy-held coast (est.). */
   seaTransportSpeed: 3,
   seaLandingSpeed: 0.5,
+  /** Stage 6 step 6 (B10): a landing with our naval supremacy on the route (ships carry and cover it) is this fast. */
+  seaLandingSupportedSpeed: 2,
   digInDays: 5,
   digInBonus: 0.25,
   /** Defender on its own country's soil (est.). */
@@ -107,6 +109,10 @@ export const MIL = {
   autoDefendShare: 0.85,
   /** AI recruits at war while funding stays above this. */
   aiRecruitMinFunding: 0.8,
+  /** Stage 6 step 6 (B10): at war a computer-run army grows to at most max(start + aiArmyGrowthMin, start × aiArmyGrowthMax)
+   *  divisions (a small economy cannot field a huge army; est.). */
+  aiArmyGrowthMin: 2,
+  aiArmyGrowthMax: 1.5,
   offerExpiryDays: 30,
   reparationsShareGdp: 0.02,
   reparationsMonths: 60,
