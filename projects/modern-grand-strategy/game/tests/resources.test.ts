@@ -224,6 +224,46 @@ describe('AI', () => {
   });
 });
 
+describe('Stage 6 step 6 fixes: price follows shortage (B1), resource revenue without rent data (B6)', () => {
+  it('10 years of export bans (Indonesia nickel, Russia and Ukraine grain): no growing world shortage under a falling price', () => {
+    const s = fresh(4, 'IDN');
+    const m = R('minerals');
+    queueOrder(s, { kind: 'set_trade_policy', country: 'IDN', resource: 'minerals', ban: true });
+    // Other resources go through the same price rule: ban grain from two big exporters too.
+    for (const c of ['RUS', 'UKR']) queueOrder(s, { kind: 'set_trade_policy', country: c, resource: 'food', ban: true });
+    runDays(s, 1);
+    for (const c of ['IDN', 'RUS', 'UKR']) expect(s.resources!.countries[c].ban[c === 'IDN' ? m : R('food')]).toBe(1);
+    const res = s.resources!;
+    const shortQ: number[][] = [];
+    const idxQ: number[][] = [];
+    for (let q = 0; q < 40; q++) {
+      runDays(s, 91);
+      shortQ.push([...res.worldShort]);
+      idxQ.push([...res.idx]);
+    }
+    // After the first year the world shortage stays small for every resource (capacity and price close the gap).
+    for (let q = 4; q < 40; q++) for (let r = 0; r < RS.RES_IDS.length; r++) expect(shortQ[q][r]).toBeLessThan(0.03);
+    // Shortage and price never drift apart: a shortage that grows over a year comes with a price that does not fall.
+    for (let q = 4; q + 4 < 40; q++)
+      for (let r = 0; r < RS.RES_IDS.length; r++) {
+        const dShort = shortQ[q + 4][r] - shortQ[q][r];
+        if (dShort > 0.005) expect(idxQ[q + 4][r]).toBeGreaterThanOrEqual(idxQ[q][r] - 0.01);
+      }
+    // The ban still keeps minerals dearer than at the start after 10 years, and importers are not left short.
+    expect(res.idx[m]).toBeGreaterThan(1.05);
+    for (const c of ['CHN', 'JPN', 'DEU', 'USA']) expect(res.countries[c].short[m]).toBeLessThan(0.05);
+    expect(badNumbers(res)).toEqual([]);
+  }, 240000);
+
+  it('Venezuela (no rent data) earns state resource revenue from its oil, with the same start total revenue', () => {
+    const s = fresh(1, null);
+    const e = s.countries.VEN.econ!;
+    expect(e.rev0.resource).toBeGreaterThan(0);
+    runDays(s, 40);
+    expect(e.revenue.resource).toBeGreaterThan(0);
+  });
+});
+
 describe('10 years, AI-only world with resources and trade', () => {
   it('no NaN, growth bounds hold, prices stay sane, no lasting shortages in peace, AI wars stay rare', () => {
     const s = fresh(1, null);

@@ -276,6 +276,16 @@ export function setupResources(state: GameState, rents: Record<string, [number, 
     cr.short0 = [...cr.short];
     cr.sold0 = [...cr.sold];
     cr.net0 = cr.net = netValue(state, cr);
+    // B6: countries with no resource-rent data (e.g. Venezuela) showed $0 state resource revenue while exporting
+    // oil. Move an estimate (state share of rents ≈ half the export value) out of "other" revenue, so the total
+    // and the start budget stay the same.
+    const econ = state.countries[c].econ!;
+    if (econ.rev0.resource <= 0) {
+      let xv = 0;
+      for (let r = 0; r < NR; r++) if (RESOURCES[r].extractive) xv += cr.exp[r] * unitValue(r);
+      const est = Math.min(0.6 * econ.rev0.other, RULES.economy.resourceRentStateShare * 0.5 * xv);
+      if (est > 0) ((econ.rev0.resource = est), (econ.rev0.other -= est));
+    }
   }
   recordHistory(state, 0);
   for (const c of ids) applyEffects(state, c, true);
@@ -631,14 +641,22 @@ function updatePrices(state: GameState): void {
     for (const c of ids) {
       const cr = res.countries[c];
       const econ = state.countries[c].econ!;
-      const p = Math.max(0, (cr.k[r] + (raw[c]?.[r] ?? 0)) * res.cap[r]);
-      // Output that cannot reach anyone (bans, stranded exports) does not count as supply.
-      S += p * (1 - cr.unsold[r]);
+      let p = Math.max(0, (cr.k[r] + (raw[c]?.[r] ?? 0)) * res.cap[r]);
       const grow = def.id === 'food' ? (econ.pop / Math.max(1, econ.pop0)) * Math.pow(econ.gdp / econ.pop / (econ.gdp0 / econ.pop0), def.incomeElasticity) : Math.pow(econ.gdp / Math.max(1, econ.gdp0), def.incomeElasticity);
-      D += cr.dem0[r] * (Number.isFinite(grow) ? grow : 1);
+      const d = cr.dem0[r] * (Number.isFinite(grow) ? grow : 1);
+      D += d;
+      // Stage 6 step 6 fix (B1): under an export ban only home use reaches anyone. Counting the banned country's
+      // growing capacity × its old sold share made world supply look bigger every year, so the price fell while
+      // the real shortage grew. Other output that cannot reach anyone (stranded exports) does not count either.
+      if (cr.ban[r]) p = Math.min(p, d);
+      else p *= 1 - cr.unsold[r];
+      S += p;
     }
     const e = def.elasticity.supply + def.elasticity.demand;
-    const target = S > 0 ? clamp(Math.pow(D / S / res.ratio0[r], 1 / e), R.priceMin, R.priceMax) : R.priceMax;
+    // Demand that went unmet last month (buyers who could not get it) also pushes the price up, so a world shortage
+    // and a falling price can never go together (B1).
+    const unmet = 1 + clamp(res.worldShort[r] ?? 0, 0, 1);
+    const target = S > 0 ? clamp(Math.pow((D * unmet) / S / res.ratio0[r], 1 / e), R.priceMin, R.priceMax) : R.priceMax;
     res.idx[r] = clamp(res.idx[r] + (target - res.idx[r]) * R.priceMovePerMonth, R.priceMin, R.priceMax);
   }
 }
