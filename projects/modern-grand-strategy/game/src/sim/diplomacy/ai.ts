@@ -306,8 +306,18 @@ export function aiAlliances(state: GameState): void {
     let bestScore = -Infinity;
     let courted: string | null = null;
     let courtedPower = 0;
+    // Stage 6 step 6 (B11): a defence pact needs closeness: a partner in the region (neighbours, or their
+    // neighbours, not counting the rival), or a power with global reach that is already a close friend (Israel–USA).
+    // Far-away pairs like Taiwan–India or Ethiopia–India no longer sign pacts.
+    const region = new Set<string>();
+    for (const n of d.neighbours[c] ?? []) {
+      if (n === foe) continue;
+      region.add(n);
+      for (const m of d.neighbours[n] ?? []) if (m !== foe) region.add(m);
+    }
     for (const x of Object.keys(state.countries).sort()) {
       if (x === c || x === foe || !isAi(state, x) || !state.countries[x].econ) continue;
+      if (!region.has(x) && !(DIPLO.ai.globalPowers.includes(x) && relationValue(state, c, x) >= DIPLO.ai.farPactRelation)) continue;
       if (inMilWar(state, x) || militaryAllies(state, x).includes(foe) || powerOf(state, x) < 0.5 * powerOf(state, foe)) continue;
       const rel = relationValue(state, c, x);
       if (rel >= DIPLO.ai.allianceMinRelation) {

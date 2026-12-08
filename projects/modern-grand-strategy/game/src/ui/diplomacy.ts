@@ -532,7 +532,7 @@ export class DiplomacyPanel implements SidePanel {
       <div class="totals totals-3">
         <div class="tot" title="Diplomats improving relations now / how many you have (a better diplomacy indicator gives more)"><div class="stat-label">Diplomats</div><div class="tot-v">${used} / ${slots}</div><div class="stat-sub">+${effortGain(state, c).toFixed(1)} a month each</div></div>
         <div class="tot" title="Trade deals in force"><div class="stat-label">Trade deals</div><div class="tot-v">${deals}</div><div class="stat-sub">max effect +${DIPLO.econ.tradeMax}</div></div>
-        <div class="tot dp-tot"><div class="stat-label">Growth effect ${whyIcon(`<div class="tip-k">Trade deals and sanctions (growth points)</div>${(e.diplo?.terms ?? []).map((t) => `<div class="tip-row"><span>${escapeHtml(t.label)}</span><b>${signed1(t.value)}</b></div>`).join('') || '<div class="muted">No effect yet.</div>'}`)}</div><div class="tot-v ${g > 0.05 ? 'good' : g < -0.05 ? 'bad' : ''}">${signed1(g)}</div><div class="stat-sub">points a year</div></div>
+        <div class="tot dp-tot" title="Growth effect of trade deals and sanctions"><div class="stat-label">Growth ${whyIcon(`<div class="tip-k">Trade deals and sanctions (growth points)</div>${(e.diplo?.terms ?? []).map((t) => `<div class="tip-row"><span>${escapeHtml(t.label)}</span><b>${signed1(t.value)}</b></div>`).join('') || '<div class="muted">No effect yet.</div>'}`)}</div><div class="tot-v ${g > 0.05 ? 'good' : g < -0.05 ? 'bad' : ''}">${signed1(g)}</div><div class="stat-sub">points a year</div></div>
       </div>
       ${answers.length ? `<div class="sp-sec">Answers to your proposals</div>${answers.map((a) => answerHtml(world, a)).join('')}` : ''}`;
   }

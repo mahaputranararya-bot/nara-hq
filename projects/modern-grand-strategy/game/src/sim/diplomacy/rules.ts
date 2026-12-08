@@ -104,6 +104,10 @@ export const DIPLO = {
   },
   /** Other AI diplomacy. */
   ai: {
+    /** Stage 6 step 6 (B11): a far-away defence pact partner must be a power with global reach (permanent UN Security
+     *  Council members) with at least this relation. */
+    farPactRelation: 50,
+    globalPowers: ['USA', 'RUS', 'CHN', 'GBR', 'FRA'] as string[],
     tradeChance: 0.004,
     maxDeals: 4,
     tradeMinRelation: 25,

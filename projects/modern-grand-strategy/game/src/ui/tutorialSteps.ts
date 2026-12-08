@@ -43,6 +43,11 @@ export interface TutorialStep {
   run?: boolean;
   /** When this turns false (e.g. the player closed the panel the step talks about), go back one step. */
   needs?: (ctx: TutorialCtx) => boolean;
+  /** Stage 6 step 6: done once when the step opens. 'closeProvince' closes the province panel left open from step 7
+   *  (it squeezed the map-mode bar); a country id flies the map there (e.g. Malaysia for the Diplomacy step). */
+  enter?: { closeProvince?: boolean; flyTo?: string };
+  /** Do not scroll the side panel to the target (the text talks about the top of the panel). */
+  noScroll?: boolean;
 }
 
 /** Values remembered when a step starts (to notice a change). */
@@ -112,7 +117,7 @@ export const TUTORIAL_STEPS: TutorialStep[] = [
     id: 'pause',
     topic: 'time',
     title: 'Pause any time',
-    text: ['You can pause whenever you need to think. Nothing happens while the game is paused, but you can still give orders.'],
+    text: ['Time is running now. Pause whenever you need to think. While paused, nothing happens, but you can still give orders.'],
     todo: 'Pause the game now (button or Space).',
     target: ['[data-pause]'],
     done: (c) => c.paused(),
@@ -166,6 +171,7 @@ export const TUTORIAL_STEPS: TutorialStep[] = [
     text: ['The buttons on the left open the government panels. Each one has a key, shown when you hover over it.'],
     todo: 'Click Budget (or press B).',
     target: [rail('budget')],
+    enter: { closeProvince: true },
     done: panelOpen('budget'),
   },
   {
@@ -366,7 +372,8 @@ export const TUTORIAL_STEPS: TutorialStep[] = [
     topic: 'diplomacy',
     title: 'Relations',
     text: ['The panel lists how much each country likes you, from −100 to +100.'],
-    todo: 'Now click another country on the map, for example Malaysia or Australia.',
+    todo: 'Now click another country on the map, for example Malaysia. Clicking a name in the list works too.',
+    enter: { flyTo: 'MYS' },
     done: (c) => c.provinceOwner() !== null && c.provinceOwner() !== c.player,
   },
   {
@@ -399,6 +406,7 @@ export const TUTORIAL_STEPS: TutorialStep[] = [
     ],
     todo: 'Click "Research" on any technology.',
     target: ['.side-panel:not(.hidden) [data-rs-list]', '.side-panel:not(.hidden)'],
+    noScroll: true,
     done: (c) => c.state.orders.some((o) => o.kind === 'research' && o.country === c.player) || !!c.state.research?.countries[c.player]?.current,
     needs: panelOpen('research'),
   },

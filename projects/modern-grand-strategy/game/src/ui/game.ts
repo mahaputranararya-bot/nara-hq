@@ -18,7 +18,7 @@ import type { NavalMarker, UnitChip, ZoneMarker } from '../map/MapView';
 import { fleetRoutes, navalColours, navalLegendHtml, navalMarkers, nearestZone, orderFleets, orderMission, provinceNavalHtml, zoneMarkers } from './navair';
 import { DiplomacyPanel, declareWarnHtml, diploCardHtml, diplomacyColours, diplomacyLegendHtml, signed, tickerDiploNews, wireDiploCard } from './diplomacy';
 import { relationValue } from '../sim/diplomacy/relations';
-import { ResearchPanel } from './research';
+import { ResearchPanel, researchIdle } from './research';
 import { TradePanel, provinceResourcesHtml, resourceColours, resourceLegendHtml, tradeLines } from './trade';
 import type { TradeLine } from '../map/MapView';
 import { PANEL_KEYS } from './keys';
@@ -360,15 +360,30 @@ export class GameUi {
     }
     const main = p.democracy ? p.approval : p.stability;
     const mainCls = main < 35 ? 'bad' : main >= 55 ? 'good' : '';
-    const def = e.deficitPct;
+    // B5: one-off event costs (e.g. a bank rescue) are shown apart, so a single month does not look like a crisis.
+    const oneOff = e.gdp > 0 ? (((e.spending.events ?? 0) * 12) / e.gdp) * 100 : 0;
+    const def = e.deficitPct - oneOff;
+    const oneOffTip = Math.abs(oneOff) >= 0.05 ? `; one-off event costs this month: ${(((e.spending.events ?? 0) / e.gdp) * 100).toFixed(2)}% of GDP, not counted here (they add to the debt once)` : '';
     this.statsEl.innerHTML = `
       <div class="tbs" title="Gross domestic product (yearly), growth ${e.growth.actual.toFixed(1)}%"><span class="tbs-l">GDP</span><span class="tbs-v">${money(e.gdp).replace(/ (trillion|billion|million)/, (m) => m[1].toUpperCase())}</span></div>
       <div class="tbs" title="${p.democracy ? 'Approval: how the voters judge you (0–100)' : 'Stability: how secure the regime is (0–100)'}"><span class="tbs-l">${p.democracy ? 'Approval' : 'Stability'}</span><span class="tbs-v ${mainCls}">${main.toFixed(1)}</span></div>
-      <div class="tbs" title="Budget balance last month, share of GDP"><span class="tbs-l">${def >= 0 ? 'Deficit' : 'Surplus'}</span><span class="tbs-v ${def > 3 ? 'bad' : def <= 0 ? 'good' : ''}">${Math.abs(def).toFixed(1)}%</span></div>`;
+      <div class="tbs" title="Budget balance last month (yearly rate), share of GDP${oneOffTip}"><span class="tbs-l">${def >= 0 ? 'Deficit' : 'Surplus'}</span><span class="tbs-v ${def > 3 ? 'bad' : def <= 0 ? 'good' : ''}">${Math.abs(def).toFixed(1)}%</span></div>`;
+  }
+
+  /** B3: a gold dot on the Research rail button while nothing is being researched (and something could be). */
+  updateRailHints() {
+    const btn = this.root.querySelector<HTMLElement>('.rail-btn[data-panel="research"]');
+    if (!btn) return;
+    const idle = researchIdle(this.state, this.playerId);
+    if (btn.classList.contains('rail-idle') === idle) return;
+    btn.dataset.title0 ??= btn.title;
+    btn.classList.toggle('rail-idle', idle);
+    btn.title = idle ? `${btn.dataset.title0}: nothing is being researched. Pick a technology` : btn.dataset.title0;
   }
 
   /** Called after the game advanced some days. `newMonth` = the monthly update just ran. */
   afterTick(newMonth: boolean) {
+    this.updateRailHints();
     this.syncMilitary(false);
     this.checkNewEvents();
     this.syncDiplomacy(newMonth);
@@ -400,6 +415,7 @@ export class GameUi {
 
   /** Called right after an order was queued or applied outside the panels (e.g. after loading). */
   refreshAll() {
+    this.updateRailHints();
     this.updateStats();
     this.updateLeader();
     this.sidePanel?.update();

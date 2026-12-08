@@ -214,6 +214,13 @@ function startTutorial() {
       if (!app.clock.paused) togglePause();
     },
     blocked: () => gameUi.isModalOpen() || gameUi.isHelpOpen(),
+    closeProvince: () => {
+      if (gameUi.isPanelOpen()) closePanel();
+    },
+    flyTo: (c) => {
+      const right = ui.querySelector('.side-panel:not(.hidden)')?.getBoundingClientRect().right ?? 90;
+      app.map.flyToCountry(c, { padLeft: right + 20, padRight: 60, padTop: 70, maxZoom: 6 });
+    },
     onEnd: (finished) => {
       app.tutorial = null;
       gameUi.toast(finished ? 'Tutorial finished. Press ? any time for help.' : 'Tutorial closed. Restart it any time from the ? button.');

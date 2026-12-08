@@ -560,7 +560,8 @@ export class MapView {
     const cw = small ? 30 : 36;
     const ch = small ? 14 : 17;
     // Other countries' fleets and wings from a closer zoom than land units (many small navies).
-    const showAll = zoom >= CHIP_ZOOM + 1;
+    // Stage 6 step 6 (B7): one zoom step later than before, so country-level views are not cluttered.
+    const showAll = zoom >= CHIP_ZOOM + 2;
     const nAt = new Map<string, number>();
     const at = (m: NavalMarker) => `${m.kind}|${Math.round(m.x * 100)}|${Math.round(m.y * 100)}`;
     for (const m of this.naval) if (m.always || showAll) nAt.set(at(m), (nAt.get(at(m)) ?? 0) + 1);
@@ -637,7 +638,7 @@ export class MapView {
   private updateUnits() {
     const [w, h] = this.viewSize();
     const zoom = this.scale / this.minScale;
-    const showAll = zoom >= CHIP_ZOOM;
+    const showAll = zoom >= CHIP_ZOOM + 1; // B7: other countries' land units from one zoom step closer
     // Paths.
     const g = this.pathLayer.clear();
     for (const path of this.paths) {

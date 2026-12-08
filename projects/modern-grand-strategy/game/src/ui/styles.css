@@ -1366,6 +1366,21 @@ kbd {
 .rail-btn:hover {
   background: #1a2a3b;
 }
+/* B3: research idle reminder (gold dot, like the "?" hint). */
+.rail-btn.rail-idle {
+  position: relative;
+}
+.rail-btn.rail-idle::after {
+  content: '';
+  position: absolute;
+  top: 4px;
+  right: 6px;
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: var(--gold);
+  box-shadow: 0 0 0 2px rgba(9, 17, 26, 0.95);
+}
 .rail-btn.on {
   border-color: rgba(231, 194, 109, 0.75);
   background: var(--gold-soft);
@@ -3809,4 +3824,19 @@ kbd {
 }
 .help-panels .help-row {
   grid-template-columns: 26px 1fr;
+}
+/* Stage 6 step 6 (B9): small windows (about 800 px wide) keep the Menu button on screen. */
+@media (max-width: 900px) {
+  .tb-leader {
+    display: none;
+  }
+  .tbs {
+    padding: 2px 5px;
+  }
+  .tbs-v {
+    font-size: 13px;
+  }
+  .tb-right {
+    gap: 4px;
+  }
 }

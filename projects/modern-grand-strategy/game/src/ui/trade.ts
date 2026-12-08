@@ -82,6 +82,10 @@ export function resourceRows(state: GameState, c: string): ResRow[] {
   const cr = state.resources!.countries[c];
   const rows: ResRow[] = [];
   for (let r = 0; r < N; r++) {
+    // B2: an order waiting for tomorrow shows as the chosen rule (like Laws show "pending"), not the old one.
+    const queued = [...state.orders].reverse().find((o) => o.kind === 'set_trade_policy' && o.country === c && o.resource === RS.RES_IDS[r]) as
+      | { ban?: boolean; tariff?: number }
+      | undefined;
     const prod = cr.prod[r];
     const dem = cr.dem[r];
     const bal = prod - dem;
@@ -96,9 +100,9 @@ export function resourceRows(state: GameState, c: string): ResRow[] {
       imp: cr.imp[r],
       short: cr.short[r],
       extra: Math.max(0, cr.short[r] - cr.short0[r]),
-      ban: !!cr.ban[r],
-      tariff: cr.tariff[r],
-      pending: state.orders.some((o) => o.kind === 'set_trade_policy' && o.country === c && o.resource === RS.RES_IDS[r]),
+      ban: queued ? !!queued.ban : !!cr.ban[r],
+      tariff: queued ? (queued.ban ? 0 : (queued.tariff ?? 0)) : cr.tariff[r],
+      pending: !!queued,
       status,
       partners: status === 'importer' ? cr.from[r] : cr.to[r],
     });
@@ -225,7 +229,7 @@ export class TradePanel implements SidePanel {
         const chg = Math.round((ratio - 1) * 100);
         const canExport = x.prod > 0;
         const sel = canExport
-          ? `<select class="tr-sel" data-tr-policy="${x.id}" title="Export rule for ${escapeHtml(x.name)}" aria-label="Export rule for ${escapeHtml(x.name)}">${POLICIES.map((p) => `<option value="${p.id}"${policyId(x.ban, x.tariff) === p.id ? ' selected' : ''}>${p.label}</option>`).join('')}</select>${x.pending ? '<span class="pending">Ordered</span>' : ''}`
+          ? `<select class="tr-sel" data-tr-policy="${x.id}" title="Export rule for ${escapeHtml(x.name)}" aria-label="Export rule for ${escapeHtml(x.name)}">${POLICIES.map((p) => `<option value="${p.id}"${policyId(x.ban, x.tariff) === p.id ? ' selected' : ''}>${p.label}</option>`).join('')}</select>${x.pending ? '<span class="pending" title="Starts tomorrow">from tomorrow</span>' : ''}`
           : '<span class="muted tr-noexp">no output</span>';
         const partners = x.partners.length
           ? `${x.status === 'importer' ? 'Buys from' : 'Sells to'} ${x.partners

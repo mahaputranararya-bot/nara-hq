@@ -13,6 +13,9 @@ export interface TutorialHooks {
   blocked(): boolean;
   /** The tutorial closed: finished or skipped. */
   onEnd(finished: boolean): void;
+  /** Stage 6 step 6: close the province panel; fly the map to a country (left of the open side panel). */
+  closeProvince?(): void;
+  flyTo?(country: string): void;
 }
 
 type Side = 'right' | 'left' | 'below' | 'above' | 'corner';
@@ -96,10 +99,16 @@ export class Tutorial {
 
   private go(i: number) {
     if (i >= this.steps.length) return this.end(true);
+    const prev = this.i;
     this.i = i;
     this.start = { zoom: this.ctx.zoom(), saves: this.ctx.saves() };
     const s = this.steps[i];
     if (!s.run && !this.ctx.paused()) this.hooks.pause();
+    // Only when moving forward (Back should not undo what the player set up).
+    if (s.enter && i > prev) {
+      if (s.enter.closeProvince) this.hooks.closeProvince?.();
+      if (s.enter.flyTo) this.hooks.flyTo?.(s.enter.flyTo);
+    }
     const n = this.steps.length;
     const last = i === n - 1;
     this.card.innerHTML = `
@@ -143,7 +152,7 @@ export class Tutorial {
       if (!r || !el) continue;
       // A target inside a scrolling panel (e.g. the nickel row): bring it into view once.
       const box = el.closest('.side-body, .info-panel');
-      if (box && this.scrolledFor !== this.i && box !== el) {
+      if (box && this.scrolledFor !== this.i && box !== el && !this.steps[this.i].noScroll) {
         this.scrolledFor = this.i;
         const b = box.getBoundingClientRect();
         if (r.top < b.top || r.bottom > b.bottom) {

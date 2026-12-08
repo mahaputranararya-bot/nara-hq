@@ -114,6 +114,22 @@ export function techRows(state: GameState, c: string, branch: BranchId): TechRow
     });
 }
 
+/** B3: nothing is being researched and nothing is queued, while some tech could be started (rail reminder). */
+export function researchIdle(state: GameState, c: string): boolean {
+  const cr = state.research?.countries[c];
+  if (!cr || cr.current || cr.queue.length > 0) return false;
+  return R.TECHS.some((t) => R.canResearchNow(state, c, t.id));
+}
+
+/** B4: the branch the panel opens on: the tech being researched, else the first branch with something to start. */
+export function openBranch(state: GameState, c: string): BranchId {
+  const cr = state.research?.countries[c];
+  const cur = cr?.current ? R.TECH_BY_ID[cr.current] : undefined;
+  if (cur) return cur.branch;
+  for (const b of R.BRANCHES) if (R.TECHS.some((t) => t.branch === b.id && R.canResearchNow(state, c, t.id))) return b.id;
+  return 'economy';
+}
+
 export class ResearchPanel implements SidePanel {
   readonly id = 'research';
   private branch: BranchId = 'economy';
@@ -137,6 +153,7 @@ export class ResearchPanel implements SidePanel {
       <div class="sp-sec">Technologies</div>
       <div class="rs-tabs" role="tablist" data-rs-tabs></div>
       <div data-rs-list></div>`;
+    this.branch = openBranch(state, country);
     this.top = host.querySelector<HTMLElement>('[data-rs-top]')!;
     this.tabs = host.querySelector<HTMLElement>('[data-rs-tabs]')!;
     this.list = host.querySelector<HTMLElement>('[data-rs-list]')!;
