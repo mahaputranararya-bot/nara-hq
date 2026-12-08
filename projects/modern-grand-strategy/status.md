@@ -1,6 +1,47 @@
 # Daulat (formerly Project Sovereign) — Status
 
-Owner: Games CEO · Own project (not schoolwork) · Last updated: 7 Dec 2026 (Stage 6 step 4: tutorial)
+Owner: Games CEO · Own project (not schoolwork) · Last updated: 8 Dec 2026 (Stage 6 step 6: playtest fixes)
+
+## Stage 6 step 6: fixes (8 Dec 2026) — Stage 6 gameplay done (hosting still to do)
+From the game-tester's Stage 6 report (`test-report-stage6.md`: 2 major, 14 minor; screenshots 80–88).
+- **B1 (major) Nickel ban: shortage grew while the price fell.** Cause: the price rule counted a banned country's growing mine
+  capacity as world supply. Fix (`sim/resources/index.ts`): under a ban only home use counts; unmet demand also pushes the price up.
+  Indonesia's 10-year nickel ban now: price 1.73 after a year, 1.22 after 10 years (investment elsewhere brings it down); world
+  shortage stays under 1% (was 11%). Same rule for every resource (grain bans by Russia + Ukraine checked in a test).
+- **B6 Venezuela $0 resource revenue:** countries with no rent data get an estimated state share of their resource exports, moved out
+  of "other" revenue (same total and start budget). Venezuela now ~$2.3 bn a year.
+- **B10 (major) USA could not beat Cuba.** Fixes (`sim/military/{combat,ai,rules}.ts`, `sim/navair/rules.ts`, `sim/diplomacy/{ai,rules}.ts`):
+  a landing with our naval supremacy on the route crosses 4× faster (Florida–Havana ~19 days instead of ~74); landing forces sail as
+  one convoy (they land together, not one division at a time); naval gunfire support removes 50% of the sea-crossing penalty (was 25%);
+  full air superiority gives ±25% (was ±15%). AI armies at war grow to at most max(start + 2, 1.5 × start) (Cuba 5 → 8 max, was 12).
+  War weariness now also grows with a collapsing economy and when the enemy's army is 4× bigger. Result: 10 US divisions take Havana in
+  ~40–60 days; Cuba then offers "hand over occupied land"; if the USA never lands, Cuba offers white peace within a year.
+- **Minors fixed:** B2 Trade export rule shows the chosen rule ("from tomorrow") instead of jumping back to "Open"; B3 gold dot on the
+  Research rail button while nothing is researched (also on day 1); B4 Research panel opens on the branch being researched or one with
+  techs to start; B5 top-bar deficit leaves out one-off event costs (tooltip shows them); B7 other countries' unit chips appear one zoom
+  step later (fleets/wings two), less clutter at country zoom; B8 Diplomacy "Growth" label no longer cut off; B9 at 800x600 the Menu
+  button fits (leader name hidden below 900 px); B11 AI defence pacts need closeness (neighbours or their neighbours) or a P5 power
+  that is already a close friend (no more Taiwan–India, Ethiopia–India); T1/T4 the tutorial closes the province panel when the Budget
+  step starts (no squeezed map-mode bar, Esc closes the right panel); T2 step 28 flies the map to Malaysia and says a name in the list
+  works too; T3 step 31 no longer scrolls the RP box away; T5 the Pause step says time is running.
+- **Not fixed (left for later):** chips covering country labels at some zooms (B7, partly), approval flat in peace, research pace for
+  small countries, AI air strikes never used, Kiribati debt outlier (balance notes in the report).
+- **Checks:** tsc OK, **226 tests pass** (new: 2 in resources.test.ts for B1/B6, 3 in navair.test.ts for B10, new
+  tests/stage6-fixes.test.ts with 9 for the minors). Build OK. All smoke scripts (stage2, 3, 4, 5, 6, 6-navy, 6-trade, tutorial) pass at
+  1366x768 and 1024x640, 0 console errors.
+- **Next:** hosting (play on the web; was planned as step 5, the playtest came first), then Nara plays. A quick real-laptop check of
+  frame rate is still open.
+- **Open questions for Nara:** decision 88 (how easy overseas wins should be) and the older open decisions (75, 77, 83).
+
+### Decisions to review (Stage 6 step 6, made without Nara, 8 Dec 2026)
+87. Resource prices: a banned country's ore does not count as world supply; unmet demand raises the price. After a long ban the price
+    stays ~20% above the start (new mines elsewhere), the shortage under 1%.
+88. Overseas landings: with naval supremacy 4× faster crossing, landing as one convoy, gunfire support halves the sea penalty; air
+    superiority ±25%. **Nara: should a superpower win this easily against a small island (10 divisions, ~2 months)?**
+89. AI armies at war grow to at most 1.5× their start size (at least +2 divisions).
+90. War weariness also from a collapsing economy (growth below −3%) and from fighting a 4× stronger army, so hopeless wars end.
+91. AI defence pacts only with neighbours (or their neighbours), or with the USA, Russia, China, UK or France when already close friends.
+92. The top-bar deficit leaves out one-off event costs (they still add to the debt); other countries' unit chips show from a closer zoom.
 
 ## Stage 6 step 4: tutorial (7 Dec 2026)
 Code: `game/src/ui/tutorialSteps.ts` (new: the 35 steps as data + saved progress), `game/src/ui/tutorial.ts` (new: card, highlight

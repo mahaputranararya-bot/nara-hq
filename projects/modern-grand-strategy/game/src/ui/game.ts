@@ -147,6 +147,7 @@ export class GameUi {
     this.newsSeen = lastNewsSeq(state.politics?.news ?? []);
     this.render();
     this.updateStats();
+    this.updateRailHints();
     this.layoutModes();
     this.updateTicker();
     this.checkPolitics();
@@ -474,7 +475,7 @@ export class GameUi {
     else if (id === 'war')
       this.sidePanel = new WarPanel(body, state, c, this.world, { openPeace: (w) => this.openPeace(w), toast: (t, bad) => this.toast(t, bad), confirmDeclare: (t) => this.openDeclare(t) });
     else if (id === 'trade') this.sidePanel = new TradePanel(body, state, c, this.world, { toast: (t, bad) => this.toast(t, bad), openCountry: (x) => this.openCountry(x) });
-    else if (id === 'research') this.sidePanel = new ResearchPanel(body, state, c, { toast: (t, bad) => this.toast(t, bad), openBudget: () => this.toggleSidePanel('budget') });
+    else if (id === 'research') this.sidePanel = new ResearchPanel(body, state, c, { toast: (t, bad) => (this.toast(t, bad), this.updateRailHints()), openBudget: () => this.toggleSidePanel('budget') });
     else if (id === 'diplomacy') this.sidePanel = new DiplomacyPanel(body, state, c, this.world, { openCountry: (x) => this.openCountry(x), toast: (t, bad) => this.toast(t, bad) });
     else this.sidePanel = new ProjectsPanel(body, state, c);
     this.root.querySelectorAll<HTMLElement>('[data-panel]').forEach((b) => b.classList.toggle('on', b.dataset.panel === id));

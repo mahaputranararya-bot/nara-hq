@@ -118,6 +118,7 @@ export function techRows(state: GameState, c: string, branch: BranchId): TechRow
 export function researchIdle(state: GameState, c: string): boolean {
   const cr = state.research?.countries[c];
   if (!cr || cr.current || cr.queue.length > 0) return false;
+  if (state.orders.some((o) => o.kind === 'research' && o.country === c && o.action !== 'remove')) return false;
   return R.TECHS.some((t) => R.canResearchNow(state, c, t.id));
 }
 
