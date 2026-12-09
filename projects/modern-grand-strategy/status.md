@@ -893,3 +893,15 @@ After playing v7, Nara said the game lacks realism and depth. His points are in 
 ## Rework log (automatic runs every 5 hours, 9–14 Dec 2026)
 See `rework-plan.md`. Each run adds one line here.
 - 9 Dec 21:00 WIB, run 1: design v0.3 written (`design-v0.3.md`). It covers a slower pace with a monthly "Desk" of decision cards, one building system, changeable politics, resource sites, war visibility, missiles, real seas and air regions, fairer provinces, deeper research, and sound. The queue was reordered to follow its build order. 8 questions for Nara are in §12.
+- 9 Dec, run 2 (item 2a): slower clock (normal speed = 4 s a game day, about 24 min a year; speeds 6 s / 4 s / 1 s a day, 4 and 12 days a second) and the Desk: 2–4 decision cards a month (25 kinds) in a new Desk panel (key J), each option showing its effects in numbers. Played as Indonesia for 4 months in the browser (screenshots `screenshots/rework-01-*.png`). Item 2b (report sections, more auto-slow triggers, event cap) is left, see `rework-plan.md`.
+
+## Decisions to review (rework)
+Made without Nara during the automatic runs. Say if any should change.
+- **Run 2 (pace + Desk):**
+  - Speeds follow design v0.3 §1.2 exactly. New games start at speed 2 (normal). Old saves without a speed load at 2.
+  - The Desk is a side panel at the top of the left rail (key J) with a number badge, not a popup: cards do not pause the game. A short message appears when a card arrives; urgent ones (deficit, floods, dock strike, munitions at war) drop speeds 3–5 back to normal.
+  - If you ignore a card, its "if you do nothing" option happens at the deadline (15–60 days). That option is usually the worst one.
+  - Money in the previews is in US dollars (like the rest of the game). "Budget +8%" means that budget line goes up 8% for good (the yearly cost is shown); "costs X once" is a one-off payment.
+  - Some card numbers are first guesses (e.g. a minimum-wage rise of 6% gives workers +6 approval and inflation +0.3 points). They are game values to balance in play-testing, not real data.
+  - Cards are only for the player; AI countries do not get them.
+

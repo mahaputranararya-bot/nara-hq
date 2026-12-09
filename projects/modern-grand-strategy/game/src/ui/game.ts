@@ -77,6 +77,15 @@ const GDP_BASIS: Record<string, string> = {
 
 const PANELS: { id: PanelId; name: string; key: string }[] = PANEL_KEYS.map((p) => ({ id: p.panel, name: p.name, key: p.key.toUpperCase() }));
 
+/** Rework item 2: auto-slow setting (design v0.3 §1.2), on unless turned off in the game menu. */
+function readAutoSlow(): boolean {
+  try {
+    return localStorage.getItem('daulat.autoSlow') !== '0';
+  } catch {
+    return true;
+  }
+}
+
 function readAutoPause(): boolean {
   try {
     return localStorage.getItem('daulat.reportPause') !== '0';
@@ -107,6 +116,7 @@ export class GameUi {
   private mode: MapMode = 'political';
   private snapshot: Snapshot;
   private autoPause = readAutoPause();
+  private autoSlow = readAutoSlow();
   private toastTimer = 0;
   private modalEl!: HTMLElement;
   private deskSeen = 0;
@@ -199,6 +209,7 @@ export class GameUi {
           <button class="btn" data-menu-save>Save game</button>
           ${this.actions.onTutorial ? '<button class="btn" data-menu-tutorial>Tutorial</button>' : ''}
           <label class="check"><input type="checkbox" data-autopause ${this.autoPause ? 'checked' : ''}/> Pause when the monthly report opens</label>
+          <label class="check"><input type="checkbox" data-autoslow ${this.autoSlow ? 'checked' : ''}/> Slow to normal speed when something urgent happens</label>
           <button class="btn" data-exit>Exit to main menu</button>
         </div>
         <nav class="rail" aria-label="Government panels">
@@ -286,6 +297,14 @@ export class GameUi {
       this.actions.onSave();
     });
     q<HTMLInputElement>('[data-autopause]').addEventListener('change', (e) => this.setAutoPause((e.target as HTMLInputElement).checked));
+    q<HTMLInputElement>('[data-autoslow]').addEventListener('change', (e) => {
+      this.autoSlow = (e.target as HTMLInputElement).checked;
+      try {
+        localStorage.setItem('daulat.autoSlow', this.autoSlow ? '1' : '0');
+      } catch {
+        /* storage blocked: this session only */
+      }
+    });
     q('[data-close-side]').addEventListener('click', () => this.closeSidePanel());
     this.root.querySelectorAll<HTMLButtonElement>('[data-panel]').forEach((b) => b.addEventListener('click', () => this.toggleSidePanel(b.dataset.panel as PanelId)));
     this.root.querySelectorAll<HTMLButtonElement>('[data-mode]').forEach((b) => b.addEventListener('click', () => this.setMapMode(b.dataset.mode as MapMode)));
@@ -405,7 +424,7 @@ export class GameUi {
       btn.appendChild(badge);
     }
     badge.textContent = String(n);
-    badge.classList.toggle('hidden', n === 0);
+    badge.style.display = n === 0 ? 'none' : '';
     badge.classList.toggle('urgent', waiting.some((c) => c.urgent || c.deadline - this.state.day <= 7));
     btn.dataset.title0 ??= btn.title;
     btn.title = n ? `${btn.dataset.title0}: ${n} decision${n === 1 ? '' : 's'} waiting` : btn.dataset.title0;
@@ -414,7 +433,7 @@ export class GameUi {
   /** Rework item 2: new Desk cards since the last check (toast; urgent ones slow the game). */
   private checkDesk() {
     const wars = this.state.countries[this.playerId]?.econ?.wars.length ?? 0;
-    if (wars > this.warsSeen) this.actions.onAutoSlow?.('A war has started');
+    if (wars > this.warsSeen && this.autoSlow) this.actions.onAutoSlow?.('A war has started');
     this.warsSeen = wars;
     const st = this.state.desk;
     const arrived = st?.stats.arrived ?? 0;
@@ -425,7 +444,7 @@ export class GameUi {
     if (fresh.length === 0) return;
     const c = fresh[fresh.length - 1];
     this.toast(`New on your Desk: ${c.title} (press J)`);
-    if (fresh.some((x) => x.urgent)) this.actions.onAutoSlow?.(`Urgent: ${c.title}`);
+    if (this.autoSlow && fresh.some((x) => x.urgent)) this.actions.onAutoSlow?.(`Urgent: ${c.title}`);
   }
 
   /** Called after the game advanced some days. `newMonth` = the monthly update just ran. */
