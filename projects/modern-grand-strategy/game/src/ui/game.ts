@@ -22,6 +22,7 @@ import { ResearchPanel, researchIdle } from './research';
 import { TradePanel, provinceResourcesHtml, resourceColours, resourceLegendHtml, tradeLines } from './trade';
 import type { TradeLine } from '../map/MapView';
 import { PANEL_KEYS } from './keys';
+import { DeskPanel, deskWaiting } from './desk';
 import { helpHtml } from './tutorial';
 import { LawsPanel, PoliticsPanel, chooseEvent, electionPopupHtml, electionResult, eventPopupHtml, lastNewsSeq, newsSince, playerPendingEvent } from './politics';
 
@@ -48,6 +49,8 @@ export interface GameUiActions {
   onFocusProvince(province: number): void;
   /** Pause the game (used by the monthly report). */
   onPause(): void;
+  /** Rework item 2 (auto-slow): something needs attention; drop speeds 3-5 to normal. */
+  onAutoSlow?(reason: string): void;
   /** Resume the game (after a popup that paused it closes). */
   onResume(): void;
   isPaused(): boolean;
@@ -106,6 +109,9 @@ export class GameUi {
   private autoPause = readAutoPause();
   private toastTimer = 0;
   private modalEl!: HTMLElement;
+  private deskSeen = 0;
+  private deskUidSeen = 0;
+  private warsSeen = 0;
   private eventBadgeEl!: HTMLElement;
   private tickerEl!: HTMLElement;
   /** What the popup shows now: a player event (by uid) or an election result. */
@@ -152,6 +158,9 @@ export class GameUi {
     this.updateTicker();
     this.checkPolitics();
     this.battleSeen = state.military?.logSeq ?? 0;
+    this.deskSeen = state.desk?.stats.arrived ?? 0;
+    this.deskUidSeen = Math.max(0, ...(state.desk?.cards ?? []).map((c) => c.uid));
+    this.warsSeen = state.countries[playerId]?.econ?.wars.length ?? 0;
     this.navSeen = state.navair?.logSeq ?? 0;
     this.lostSeen = this.lostNow();
     this.attackedSeen = this.attackedNow();
@@ -373,6 +382,7 @@ export class GameUi {
 
   /** B3: a gold dot on the Research rail button while nothing is being researched (and something could be). */
   updateRailHints() {
+    this.updateDeskCount();
     const btn = this.root.querySelector<HTMLElement>('.rail-btn[data-panel="research"]');
     if (!btn) return;
     const idle = researchIdle(this.state, this.playerId);
@@ -382,8 +392,45 @@ export class GameUi {
     btn.title = idle ? `${btn.dataset.title0}: nothing is being researched. Pick a technology` : btn.dataset.title0;
   }
 
+  /** Rework item 2: number of Desk cards waiting, on the Desk rail button. */
+  private updateDeskCount() {
+    const btn = this.root.querySelector<HTMLElement>('.rail-btn[data-panel="desk"]');
+    if (!btn) return;
+    const waiting = deskWaiting(this.state, this.playerId);
+    const n = waiting.length;
+    let badge = btn.querySelector<HTMLElement>('.rail-count');
+    if (!badge) {
+      badge = document.createElement('span');
+      badge.className = 'rail-count';
+      btn.appendChild(badge);
+    }
+    badge.textContent = String(n);
+    badge.classList.toggle('hidden', n === 0);
+    badge.classList.toggle('urgent', waiting.some((c) => c.urgent || c.deadline - this.state.day <= 7));
+    btn.dataset.title0 ??= btn.title;
+    btn.title = n ? `${btn.dataset.title0}: ${n} decision${n === 1 ? '' : 's'} waiting` : btn.dataset.title0;
+  }
+
+  /** Rework item 2: new Desk cards since the last check (toast; urgent ones slow the game). */
+  private checkDesk() {
+    const wars = this.state.countries[this.playerId]?.econ?.wars.length ?? 0;
+    if (wars > this.warsSeen) this.actions.onAutoSlow?.('A war has started');
+    this.warsSeen = wars;
+    const st = this.state.desk;
+    const arrived = st?.stats.arrived ?? 0;
+    if (arrived <= this.deskSeen) return void (this.deskSeen = arrived);
+    const fresh = (st?.cards ?? []).filter((c) => c.uid > this.deskUidSeen);
+    this.deskSeen = arrived;
+    for (const c of fresh) this.deskUidSeen = Math.max(this.deskUidSeen, c.uid);
+    if (fresh.length === 0) return;
+    const c = fresh[fresh.length - 1];
+    this.toast(`New on your Desk: ${c.title} (press J)`);
+    if (fresh.some((x) => x.urgent)) this.actions.onAutoSlow?.(`Urgent: ${c.title}`);
+  }
+
   /** Called after the game advanced some days. `newMonth` = the monthly update just ran. */
   afterTick(newMonth: boolean) {
+    this.checkDesk();
     this.updateRailHints();
     this.syncMilitary(false);
     this.checkNewEvents();
@@ -401,7 +448,7 @@ export class GameUi {
       if (card && this.province >= 0) card.innerHTML = this.countryCard(this.province);
     }
     const lawOrdered = (this.sidePanel?.id === 'laws' && !!this.side.querySelector('.law .pending')) || (this.sidePanel?.id === 'research' && !!this.side.querySelector('[data-rs-pending]')) || (this.sidePanel?.id === 'trade' && !!this.side.querySelector('.tr-pol .pending'));
-    const live = this.sidePanel?.id === 'military' || this.sidePanel?.id === 'war';
+    const live = this.sidePanel?.id === 'military' || this.sidePanel?.id === 'war' || this.sidePanel?.id === 'desk';
     if (this.sidePanel && (newMonth || this.sidePanel.id === 'projects' || lawOrdered || (live && this.state.day % 3 === 0))) this.sidePanel.update();
     if (this.province >= 0) {
       if (newMonth) {
@@ -444,7 +491,13 @@ export class GameUi {
     if (!state.countries[c].econ) {
       body.innerHTML = '<div class="sp-head"><div class="panel-title">No data</div><div class="panel-sub">This country has no economic data, so it cannot be run yet.</div></div>';
       this.sidePanel = null;
-    } else if (id === 'budget') this.sidePanel = new BudgetPanel(body, state, c);
+    } else if (id === 'desk')
+      this.sidePanel = new DeskPanel(body, state, c, {
+        toast: (t, bad) => this.toast(t, bad),
+        changed: () => this.updateRailHints(),
+        focusProvince: (p) => this.actions.onFocusProvince(p),
+      });
+    else if (id === 'budget') this.sidePanel = new BudgetPanel(body, state, c);
     else if (id === 'taxes') this.sidePanel = new TaxesPanel(body, state, c, this.world);
     else if (id === 'economy') this.sidePanel = new EconomyPanel(body, state, c);
     else if (id === 'laws') this.sidePanel = new LawsPanel(body, state, c);

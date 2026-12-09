@@ -38,6 +38,8 @@ function orderKey(o: Order): string | null {
       return `law:${o.country}:${o.law}`;
     case 'choose_event_option':
       return `event:${o.country}:${o.uid}`;
+    case 'choose_desk_option':
+      return `desk:${o.country}:${o.uid}`;
     default:
       return null;
   }

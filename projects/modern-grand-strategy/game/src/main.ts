@@ -151,6 +151,12 @@ function startGame(countryId: string, loaded?: GameState, speed: Speed = DEFAULT
   app.gameUi = new GameUi(ui, world, game, countryId, {
     onTogglePause: togglePause,
     onSpeed: setSpeed,
+    onAutoSlow: (reason) => {
+      // Design v0.3 §1.2 auto-slow: at speeds 3-5, drop to normal when something needs attention.
+      if (app.clock.speed < 3 || app.clock.paused) return;
+      setSpeed(2);
+      app.gameUi?.toast(`${reason}: speed set to normal (2).`);
+    },
     onExitToMenu: goMenu,
     onZoom: (f) => app.map.zoomBy(f),
     onWorldView: () => app.map.fitWorld(),

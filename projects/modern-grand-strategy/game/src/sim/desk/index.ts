@@ -243,7 +243,7 @@ export function describeOption(state: GameState, id: string, c: Pick<DeskCard, '
   const out: EffectLine[] = [];
   const fade = o.fadeMonths ?? 12;
   const tone = (v: number): -1 | 0 | 1 => (v > 0 ? 1 : v < 0 ? -1 : 0);
-  if (fx.costPctGdp) out.push({ text: `Costs ${usd((fx.costPctGdp / 100) * econ.gdp)} once (${fx.costPctGdp.toFixed(fx.costPctGdp < 0.01 ? 3 : 2)}% of GDP), added to this month's spending`, tone: -1 });
+  if (fx.costPctGdp) out.push({ text: `Costs ${usd((fx.costPctGdp / 100) * econ.gdp)} once (${fx.costPctGdp.toFixed(fx.costPctGdp < 0.1 ? 3 : 2)}% of GDP), added to this month's spending`, tone: -1 });
   for (const [lid, pct] of Object.entries(fx.lines ?? {})) {
     const l = econ.lines[lid];
     const def = LINE_BY_ID[lid];

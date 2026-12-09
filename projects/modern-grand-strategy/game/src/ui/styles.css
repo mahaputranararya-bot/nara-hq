@@ -3840,3 +3840,169 @@ kbd {
     gap: 4px;
   }
 }
+
+/* ---------------------------------------------------------------- Rework item 2: the Desk */
+.rail-desk {
+  border-radius: 3px;
+  border-width: 2px 2px 4px 2px;
+  background: linear-gradient(180deg, transparent 0 30%, currentColor 30% 42%, transparent 42% 62%, currentColor 62% 74%, transparent 74%);
+}
+.rail-btn {
+  position: relative;
+}
+.rail-count {
+  position: absolute;
+  top: 2px;
+  right: 4px;
+  min-width: 17px;
+  height: 17px;
+  padding: 0 4px;
+  border-radius: 9px;
+  background: var(--gold);
+  color: #1a1404;
+  font-size: 11px;
+  font-weight: 800;
+  line-height: 17px;
+  text-align: center;
+}
+.rail-count.urgent {
+  background: var(--danger);
+  color: #fff;
+}
+/* Twelve rail buttons: tighter on laptop-height screens so the last one stays clear of the zoom buttons. */
+@media (max-height: 820px) {
+  .rail {
+    gap: 2px;
+  }
+  .rail-btn {
+    padding: 2px 4px 2px;
+    gap: 2px;
+    font-size: 11px;
+  }
+  .rail-ico {
+    height: 14px;
+  }
+  .rail-budget,
+  .rail-trade {
+    width: 14px;
+  }
+}
+.dk-card {
+  border: 1px solid var(--line-strong);
+  border-radius: 10px;
+  padding: 10px 11px;
+  margin-bottom: 10px;
+  background: rgba(255, 255, 255, 0.03);
+}
+.dk-card.urgent {
+  border-color: rgba(229, 138, 122, 0.6);
+}
+.dk-card.chosen {
+  opacity: 0.7;
+}
+.dk-meta {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 11px;
+  color: var(--muted);
+}
+.dk-src {
+  color: var(--gold);
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+}
+.dk-where {
+  font: inherit;
+  color: var(--sea);
+  background: none;
+  border: 0;
+  padding: 0;
+  cursor: pointer;
+  text-decoration: underline dotted;
+}
+.dk-left {
+  margin-left: auto;
+}
+.dk-left.soon {
+  color: var(--danger);
+  font-weight: 700;
+}
+.dk-title {
+  font-size: 15px;
+  font-weight: 700;
+  margin: 4px 0 2px;
+}
+.dk-text {
+  margin: 0 0 8px;
+  font-size: 12.5px;
+  color: #c9d4de;
+  line-height: 1.4;
+}
+.dk-opts {
+  display: grid;
+  gap: 6px;
+}
+.dk-opt {
+  font: inherit;
+  text-align: left;
+  color: var(--text);
+  padding: 7px 9px;
+  background: rgba(255, 255, 255, 0.04);
+  border: 1px solid var(--line-strong);
+  border-radius: 8px;
+  cursor: pointer;
+}
+.dk-opt:hover:not(:disabled) {
+  border-color: rgba(231, 194, 109, 0.75);
+  background: var(--gold-soft);
+}
+.dk-opt.on {
+  border-color: var(--gold);
+  background: var(--gold-soft);
+}
+.dk-opt:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+.dk-opt b {
+  font-size: 13px;
+}
+.dk-def {
+  font-weight: 400;
+  font-style: normal;
+  color: var(--muted);
+  font-size: 11px;
+}
+.dk-opt ul {
+  margin: 4px 0 0;
+  padding: 0 0 0 14px;
+  font-size: 11.5px;
+  color: var(--muted);
+}
+.dk-fx.good {
+  color: #8fd19e;
+}
+.dk-fx.bad {
+  color: var(--danger);
+}
+.dk-foot {
+  margin-top: 7px;
+  font-size: 11px;
+  color: var(--muted);
+}
+.dk-log {
+  margin: 0;
+  padding: 0 0 0 14px;
+  font-size: 12px;
+  display: grid;
+  gap: 3px;
+}
+.dk-auto {
+  color: var(--danger);
+  font-style: normal;
+}
+.dk-empty {
+  padding: 8px 0;
+}

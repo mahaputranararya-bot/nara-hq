@@ -5,6 +5,7 @@ import type { PanelId } from './panels';
 
 /** Side panels and their keys (lower case). */
 export const PANEL_KEYS: { key: string; panel: PanelId; name: string; what: string }[] = [
+  { key: 'j', panel: 'desk', name: 'Desk', what: 'decisions waiting for you this month' },
   { key: 'b', panel: 'budget', name: 'Budget', what: 'how much money each part of the government gets' },
   { key: 't', panel: 'taxes', name: 'Taxes', what: 'income tax, business tax and VAT' },
   { key: 'e', panel: 'economy', name: 'Economy', what: 'charts of growth, prices, jobs and debt' },
