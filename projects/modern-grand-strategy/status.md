@@ -904,4 +904,5 @@ Made without Nara during the automatic runs. Say if any should change.
   - Money in the previews is in US dollars (like the rest of the game). "Budget +8%" means that budget line goes up 8% for good (the yearly cost is shown); "costs X once" is a one-off payment.
   - Some card numbers are first guesses (e.g. a minimum-wage rise of 6% gives workers +6 approval and inflation +0.3 points). They are game values to balance in play-testing, not real data.
   - Cards are only for the player; AI countries do not get them.
+  - Auto-slow can be turned off in the game menu ("Slow to normal speed when something urgent happens"). The smoke scripts turn it off and use speed 3 or more, since new games now start at the slower speed 2.
 

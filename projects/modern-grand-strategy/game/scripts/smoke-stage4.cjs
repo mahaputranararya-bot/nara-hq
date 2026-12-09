@@ -70,6 +70,8 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
   const settle = () => page.waitForFunction(() => !window.__daulat.map.isAnimating());
   const provScreen = (p) => game((p) => { const d = window.__daulat.world.provinces[p]; return window.__daulat.map.toScreen(d.lx, d.ly); }, p);
   const runTo = async (day) => {
+    // Rework item 2: new games start at speed 2 (4 s a day). Runs use at least speed 3 (1 day a second, the old speed 1).
+    if ((await game(() => window.__daulat.clock.speed)) < 3) await page.keyboard.press('Digit3');
     const t0 = Date.now();
     if (await game(() => window.__daulat.clock.paused)) await page.keyboard.press('Space');
     for (;;) {

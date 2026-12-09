@@ -101,6 +101,8 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
     }
   };
   const runTo = async (day) => {
+    // Rework item 2: new games start at speed 2 (4 s a day). Runs use at least speed 3 (1 day a second, the old speed 1).
+    if ((await game(() => window.__daulat.clock.speed)) < 3) await page.keyboard.press('Digit3');
     const t0 = Date.now();
     if (await game(() => window.__daulat.clock.paused)) await page.keyboard.press('Space');
     for (;;) {
