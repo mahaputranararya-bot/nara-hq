@@ -906,3 +906,4 @@ Made without Nara during the automatic runs. Say if any should change.
   - Cards are only for the player; AI countries do not get them.
   - Auto-slow can be turned off in the game menu ("Slow to normal speed when something urgent happens"). The smoke scripts turn it off and use speed 3 or more, since new games now start at the slower speed 2.
 
+- 10 Dec ~03:00 WIB: play page republished (v8) with the slower clock and the Desk.
