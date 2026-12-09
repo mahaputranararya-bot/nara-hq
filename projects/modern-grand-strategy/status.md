@@ -884,3 +884,6 @@ Earlier questions (1–9 answered; see "Nara's decisions" at the top):
 
 ## ⏸ Paused 6 Dec 2026, 21:00 WIB (Nara's schedule)
 Stage 4 done and published (play page v5). Next at 22:00 WIB: Stage 5 (diplomacy + AI, design §3.5 and §3.8).
+
+## 9 Dec 2026: Nara's play-test verdict, depth and realism rework needed
+After playing v7, Nara said the game lacks realism and depth. His points are in `feedback-nara-2026-12-09.md`. No new features until the rework plan is agreed with him.

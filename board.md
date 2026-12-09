@@ -10,7 +10,7 @@ research and give feedback only, Nara writes the submitted work. Unknown → tre
 |---|---|
 | Archipelago life sim (Indonesian-inspired, Harvest Moon-like, browser game) | Released — improving |
 | Basket Random-style game, 1v1 online across devices | Idea |
-| **Daulat**: modern-world grand strategy (real countries + leaders, 2025 start, single player vs AI, country management + war) — `projects/modern-grand-strategy/` | Stages 1–6 done incl. Stage 6 playtest fixes; play page v7 (8 Dec 2026); Nara to review and play-test; decisions to review in status.md |
+| **Daulat**: modern-world grand strategy (real countries + leaders, 2025 start, single player vs AI, country management + war) — `projects/modern-grand-strategy/` | Stages 1–6 built (play page v7). Nara play-tested 9 Dec: lacks realism and depth; rework plan to agree with Nara (see feedback-nara-2026-12-09.md) |
 
 ## School CEO
 | Project | Status | AI use |
