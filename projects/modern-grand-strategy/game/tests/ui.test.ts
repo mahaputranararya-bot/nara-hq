@@ -44,11 +44,11 @@ describe('save and load', () => {
     expect(JSON.stringify(b)).toBe(JSON.stringify(a));
   });
 
-  it('keeps the game speed (older saves without it load at speed 1)', () => {
+  it('keeps the game speed (older saves without it load at normal speed 2)', () => {
     const a = newGame();
     expect(savedSpeed(saveFromJson(saveToJson(makeSave(a, 'x', 5))))).toBe(5);
-    expect(savedSpeed(saveFromJson(saveToJson(makeSave(a, 'x'))))).toBe(1);
-    expect(savedSpeed({ speed: 9 })).toBe(1);
+    expect(savedSpeed(saveFromJson(saveToJson(makeSave(a, 'x'))))).toBe(2);
+    expect(savedSpeed({ speed: 9 })).toBe(2);
   });
 
   it('rejects files that are not Daulat saves', () => {

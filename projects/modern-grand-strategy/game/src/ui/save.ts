@@ -26,10 +26,10 @@ export function makeSave(state: GameState, savedAt = new Date().toISOString(), s
   return save;
 }
 
-/** The saved speed as a valid 1-5 value (1 when missing or invalid). */
+/** The saved speed as a valid 1-5 value (2, normal, when missing or invalid). */
 export function savedSpeed(save: Pick<SaveFile, 'speed'>): 1 | 2 | 3 | 4 | 5 {
   const v = Math.round(Number(save.speed));
-  return v >= 1 && v <= 5 ? (v as 1 | 2 | 3 | 4 | 5) : 1;
+  return v >= 1 && v <= 5 ? (v as 1 | 2 | 3 | 4 | 5) : 2;
 }
 
 /** Turns a save into text (a deep copy: the running game can carry on while it is stored). */

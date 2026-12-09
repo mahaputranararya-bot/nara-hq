@@ -16,6 +16,7 @@ import { militaryDaily, militaryMonthly } from './military';
 import { diplomacyMonthly } from './diplomacy';
 import { researchMonthly } from './research';
 import { navairDaily, navairMonthly } from './navair';
+import { deskDaily } from './desk';
 
 export interface TickResult {
   date: GameDate;
@@ -43,6 +44,7 @@ export function tick(state: GameState, hooks?: MonthHooks): TickResult {
   navairDaily(state);
   militaryDaily(state);
   stage3Daily(state, date.year, date.month, date.day);
+  deskDaily(state);
   return { date, newMonth, newYear: newMonth && date.month === 1 };
 }
 

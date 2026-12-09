@@ -4,7 +4,7 @@
 
 import type { WorldData } from '../data/world';
 import type { ProvinceProps } from '../data/types';
-import type { Speed } from '../sim/clock';
+import { SPEED_NAMES, type Speed } from '../sim/clock';
 import { queueOrder, type GameState, type PeaceDeal, type WarReason } from '../sim';
 import { orderStartProject, projectOptions } from './actions';
 import { countryCardHtml, type LiveCountryNumbers } from './countryCard';
@@ -175,7 +175,7 @@ export class GameUi {
             <button class="tb-pause" data-pause aria-label="Pause or resume (Space)" title="Pause / resume (Space)"></button>
             <div class="tb-date" aria-live="polite"></div>
             <div class="tb-speeds" role="group" aria-label="Game speed">
-              ${[1, 2, 3, 4, 5].map((s) => `<button class="speed" data-speed="${s}" title="Speed ${s} (key ${s})" aria-label="Speed ${s}"><span></span></button>`).join('')}
+              ${[1, 2, 3, 4, 5].map((s) => `<button class="speed" data-speed="${s}" title="Speed ${s}: ${SPEED_NAMES[s as Speed]} (key ${s})" aria-label="Speed ${s}"><span></span></button>`).join('')}
             </div>
           </div>
           <div class="tb-right">

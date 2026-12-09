@@ -1,0 +1,284 @@
+// The Desk engine (design v0.3 §1.3). Only the player gets cards (AI countries are run by their AI).
+// On the 1st of each month the Desk plans 2-4 arrival days spread over the month; on each of those
+// days one card that can appear now is drawn (weighted). A card waits until its deadline, then its
+// default option happens. Cards store their resolved effects, so the preview is exactly what happens.
+// Uses its own random stream (seed + day), so turning the Desk on does not change other systems' dice.
+
+import { dayToDate } from '../calendar';
+import { GROUP_RULES, INDICATOR_NAMES, LINE_BY_ID, TAX_NAMES, type GroupId, type IndicatorId, type TaxId } from '../defs';
+import { monthIndex } from '../economy/month';
+import { pushEvent } from '../orders';
+import { checkCondition } from '../politics/conditions';
+import type { EventDef, EventEffects } from '../politics/data';
+import { applyOption } from '../politics/events';
+import { nextFloat, seedRng, type RngState } from '../rng';
+import type { GameState } from '../state';
+import { clamp, hashSeeds } from '../util';
+import { changeRelationValue } from '../diplomacy/relations';
+import { DESK_CARDS, DESK_CARD_BY_ID, SOURCE_NAMES, type DeskCardDef, type DeskExtra, type DeskSource } from './cards';
+
+export { DESK_CARDS, SOURCE_NAMES, type DeskSource, type DeskCardDef };
+
+/** Cards a month at most, and waiting at most (design §1.3). */
+export const DESK_MAX_MONTH = 4;
+export const DESK_MAX_WAITING = 6;
+
+export interface DeskOption {
+  id: string;
+  text: string;
+  effects: EventEffects;
+  extra?: DeskExtra;
+  fadeMonths?: number;
+  default?: boolean;
+}
+
+export interface DeskCard {
+  uid: number;
+  def: string;
+  source: DeskSource;
+  title: string;
+  text: string;
+  day: number;
+  deadline: number;
+  province: number | null;
+  country: string | null;
+  urgent?: boolean;
+  options: DeskOption[];
+}
+
+export interface DeskLogItem {
+  day: number;
+  title: string;
+  choice: string;
+  /** The deadline passed and the default happened. */
+  auto: boolean;
+}
+
+export interface DeskState {
+  cards: DeskCard[];
+  nextUid: number;
+  /** Absolute game days on which a card arrives this month. */
+  arrivals: number[];
+  /** Month index the arrivals were planned for. */
+  planned?: number;
+  /** card def id -> month index it last appeared. */
+  last: Record<string, number>;
+  log: DeskLogItem[];
+  stats: { arrived: number; decided: number; defaulted: number };
+}
+
+export function emptyDesk(): DeskState {
+  return { cards: [], nextUid: 1, arrivals: [], last: {}, log: [], stats: { arrived: 0, decided: 0, defaulted: 0 } };
+}
+
+function playerOf(state: GameState): string | null {
+  const id = state.player;
+  if (!id) return null;
+  const c = state.countries[id];
+  if (!c || c.autopilot || !c.econ || !c.pol) return null;
+  return id;
+}
+
+function deskRng(state: GameState, salt: number): RngState {
+  return seedRng(hashSeeds(state.seed, state.day, 0xde5c, salt));
+}
+
+/** Cards that can appear for the country right now, with what they would be about. */
+export function eligibleCards(state: GameState, id: string): { def: DeskCardDef; pick: { province?: number; country?: string; label?: string } }[] {
+  const desk = state.desk ?? emptyDesk();
+  const d = dayToDate(state.day);
+  const mi = monthIndex(d.year, d.month);
+  const out: { def: DeskCardDef; pick: { province?: number; country?: string; label?: string } }[] = [];
+  for (const def of DESK_CARDS) {
+    if (desk.cards.some((c) => c.def === def.id)) continue;
+    const last = desk.last[def.id];
+    if (last !== undefined && mi - last < def.cooldownMonths) continue;
+    if (!checkCondition(state, id, def.trigger, d.year)) continue;
+    const pick = def.pick ? def.pick(state, id) : {};
+    if (!pick) continue;
+    out.push({ def, pick });
+  }
+  return out;
+}
+
+/** Creates one card now (weighted draw). Returns it, or null when nothing can appear. */
+export function drawCard(state: GameState, rng: RngState): DeskCard | null {
+  const id = playerOf(state);
+  if (!id) return null;
+  const desk = (state.desk ??= emptyDesk());
+  if (desk.cards.length >= DESK_MAX_WAITING) return null;
+  const list = eligibleCards(state, id);
+  const total = list.reduce((a, x) => a + x.def.weight, 0);
+  if (total <= 0) return null;
+  let r = nextFloat(rng) * total;
+  let chosen = list[list.length - 1];
+  for (const x of list) {
+    r -= x.def.weight;
+    if (r < 0) {
+      chosen = x;
+      break;
+    }
+  }
+  const { def, pick } = chosen;
+  const pname = pick.province !== undefined ? (state.provinces[pick.province]?.econ?.name ?? '') : '';
+  const cname = pick.country ? (state.countries[pick.country]?.econ?.name ?? pick.country) : '';
+  const fill = (s: string) => s.replace(/\{province\}/g, pname).replace(/\{country\}/g, cname).replace(/\{project\}/g, pick.label ?? '');
+  const d = dayToDate(state.day);
+  const card: DeskCard = {
+    uid: desk.nextUid++,
+    def: def.id,
+    source: def.source,
+    title: fill(def.title),
+    text: fill(def.text),
+    day: state.day,
+    deadline: state.day + def.deadlineDays,
+    province: pick.province ?? null,
+    country: pick.country ?? null,
+    options: def.options.map((o) => ({ id: o.id, text: fill(o.text), effects: o.effects, extra: o.extra, fadeMonths: o.fadeMonths, default: o.default })),
+  };
+  if (def.urgent) card.urgent = true;
+  desk.cards.push(card);
+  desk.last[def.id] = monthIndex(d.year, d.month);
+  desk.stats.arrived += 1;
+  return card;
+}
+
+/** First day of a new month (or of a new game): plan 2-4 arrival days spread over the month, the first one today. */
+export function planMonth(state: GameState): void {
+  if (!playerOf(state)) return;
+  const desk = (state.desk ??= emptyDesk());
+  const dt = dayToDate(state.day);
+  desk.planned = monthIndex(dt.year, dt.month);
+  const rng = deskRng(state, 1);
+  const n = 2 + (nextFloat(rng) < 0.55 ? 1 : 0) + (nextFloat(rng) < 0.2 ? 1 : 0);
+  const days: number[] = [state.day];
+  // The rest spread over days 6-27 in equal slices, with a little jitter.
+  const slice = 22 / (n - 1);
+  for (let i = 1; i < n; i++) days.push(state.day + 5 + Math.floor(slice * (i - 1) + nextFloat(rng) * slice));
+  desk.arrivals = days.slice(0, DESK_MAX_MONTH);
+}
+
+/** Every day: arrivals, then deadlines (the default option happens). Returns cards that arrived today. */
+export function deskDaily(state: GameState): DeskCard[] {
+  const id = playerOf(state);
+  if (!id) return [];
+  const dt = dayToDate(state.day);
+  if (state.desk?.planned !== monthIndex(dt.year, dt.month)) planMonth(state);
+  const desk = state.desk!;
+  const arrived: DeskCard[] = [];
+  const today = desk.arrivals.filter((d) => d === state.day).length;
+  for (let i = 0; i < today; i++) {
+    const c = drawCard(state, deskRng(state, 2 + i));
+    if (c) {
+      arrived.push(c);
+      pushEvent(state, { day: state.day, country: id, kind: 'event_pending', text: `Desk: ${c.title}` });
+    }
+  }
+  for (const c of [...desk.cards]) {
+    if (state.day < c.deadline) continue;
+    const o = c.options.find((x) => x.default) ?? c.options[c.options.length - 1];
+    resolve(state, id, c, o, true);
+  }
+  return arrived;
+}
+
+function resolve(state: GameState, id: string, c: DeskCard, o: DeskOption, auto: boolean): void {
+  const desk = state.desk!;
+  desk.cards = desk.cards.filter((x) => x.uid !== c.uid);
+  applyDeskOption(state, id, c, o);
+  desk.log.push({ day: state.day, title: c.title, choice: o.text, auto });
+  if (desk.log.length > 40) desk.log.splice(0, desk.log.length - 40);
+  if (auto) desk.stats.defaulted += 1;
+  else desk.stats.decided += 1;
+}
+
+/** Applies an option: the event effects (shared engine) plus the Desk extras. */
+export function applyDeskOption(state: GameState, id: string, c: DeskCard, o: DeskOption): void {
+  const pol = state.countries[id].pol!;
+  const pseudo: EventDef = { id: c.def, title: c.title, text: c.text, category: 'desk', trigger: {}, mtthMonths: 1, options: [], historical: false, file: 'desk' };
+  applyOption(state, id, pol, pseudo, { id: o.id, text: o.text, aiWeight: 0, effects: o.effects, fadeMonths: o.fadeMonths }, c.province, 'Desk');
+  if (o.extra?.relation && c.country) changeRelationValue(state, id, c.country, o.extra.relation);
+  if (o.extra?.provinceInfra && c.province !== null) {
+    const p = state.provinces[c.province].econ;
+    if (p) {
+      p.projectInfra += o.extra.provinceInfra;
+      p.infra = clamp(p.infra + o.extra.provinceInfra, 1, 10);
+    }
+  }
+}
+
+/** The player's choice (an order). Returns the reason when it cannot be applied. */
+export function chooseDeskOption(state: GameState, country: string, uid: number, optionId: string): string | null {
+  if (state.player !== country) return 'Only the player has a Desk';
+  const c = state.desk?.cards.find((x) => x.uid === uid);
+  if (!c) return 'That card is no longer on the Desk';
+  const o = c.options.find((x) => x.id === optionId);
+  if (!o) return 'No such option';
+  resolve(state, country, c, o, false);
+  return null;
+}
+
+// ---------------------------------------------------------------- preview (numbers before choosing)
+
+export interface EffectLine {
+  text: string;
+  /** +1 good for you, -1 bad, 0 neutral. */
+  tone: -1 | 0 | 1;
+}
+
+const num = (v: number, d = 1) => `${v > 0 ? '+' : '−'}${Math.abs(v).toFixed(d)}`;
+
+function usd(n: number): string {
+  const a = Math.abs(n);
+  if (a >= 1e12) return `$${(a / 1e12).toFixed(2)} trillion`;
+  if (a >= 1e9) return `$${(a / 1e9).toFixed(a >= 1e11 ? 0 : 1)} billion`;
+  if (a >= 1e6) return `$${(a / 1e6).toFixed(0)} million`;
+  return `$${Math.round(a).toLocaleString('en-US')}`;
+}
+
+/** Every effect of an option as a line with numbers, for the card preview. */
+export function describeOption(state: GameState, id: string, c: Pick<DeskCard, 'province' | 'country'>, o: Pick<DeskOption, 'effects' | 'extra' | 'fadeMonths'>): EffectLine[] {
+  const econ = state.countries[id].econ!;
+  const fx = o.effects;
+  const out: EffectLine[] = [];
+  const fade = o.fadeMonths ?? 12;
+  const tone = (v: number): -1 | 0 | 1 => (v > 0 ? 1 : v < 0 ? -1 : 0);
+  if (fx.costPctGdp) out.push({ text: `Costs ${usd((fx.costPctGdp / 100) * econ.gdp)} once (${fx.costPctGdp.toFixed(fx.costPctGdp < 0.01 ? 3 : 2)}% of GDP), added to this month's spending`, tone: -1 });
+  for (const [lid, pct] of Object.entries(fx.lines ?? {})) {
+    const l = econ.lines[lid];
+    const def = LINE_BY_ID[lid];
+    if (!l || !def) continue;
+    if (def.kind === 'discretionary') {
+      const perYear = (l.share * (pct / 100) * econ.gdp) / 100;
+      out.push({ text: `${def.name} budget ${num(pct, 0)}%: ${perYear >= 0 ? '+' : '−'}${usd(perYear)} a year, every year`, tone: pct > 0 ? -1 : 1 });
+    } else out.push({ text: `${def.name} ${num(pct, 0)}% (changes its yearly cost)`, tone: pct > 0 ? -1 : 1 });
+  }
+  for (const [t, pts] of Object.entries(fx.taxes ?? {})) {
+    const tx = econ.taxes[t as TaxId];
+    if (!tx || !pts) continue;
+    out.push({ text: `${TAX_NAMES[t as TaxId]} ${tx.rate.toFixed(1)}% → ${(tx.rate + pts).toFixed(1)}%`, tone: pts > 0 ? 1 : -1 });
+  }
+  for (const [g, v] of Object.entries(fx.mood ?? {})) {
+    if (!v) continue;
+    out.push({ text: `${GROUP_RULES[g as GroupId]?.name ?? g} approval ${num(v, 0)} (fades over ${fade} months)`, tone: tone(v) });
+  }
+  if (fx.stability) out.push({ text: `Stability ${num(fx.stability, 0)} (fades over ${fade} months)`, tone: tone(fx.stability) });
+  if (fx.growth) out.push({ text: `Growth ${num(fx.growth, 2)} points`, tone: tone(fx.growth) });
+  if (fx.inflation) out.push({ text: `Inflation ${num(fx.inflation, 1)} points`, tone: tone(-fx.inflation) });
+  if (fx.unemployment) out.push({ text: `Unemployment ${num(fx.unemployment, 1)} points`, tone: tone(-fx.unemployment) });
+  for (const [k, v] of Object.entries(fx.indicators ?? {})) {
+    if (!v) continue;
+    out.push({ text: `${INDICATOR_NAMES[k as IndicatorId] ?? k} index ${num(v, 0)}`, tone: tone(v) });
+  }
+  const p = c.province !== null ? state.provinces[c.province]?.econ : undefined;
+  if (p && fx.province?.gdpPct) out.push({ text: `${p.name}: economy ${num(fx.province.gdpPct, 0)}% (${usd((p.gdp * fx.province.gdpPct) / 100)} a year)`, tone: tone(fx.province.gdpPct) });
+  if (p && o.extra?.provinceInfra) out.push({ text: `${p.name}: infrastructure ${p.infra.toFixed(1)} → ${Math.min(10, p.infra + o.extra.provinceInfra).toFixed(1)} of 10 (lasting)`, tone: 1 });
+  if (c.country && o.extra?.relation) {
+    const name = state.countries[c.country]?.econ?.name ?? c.country;
+    out.push({ text: `Relations with ${name} ${num(o.extra.relation, 0)}`, tone: tone(o.extra.relation) });
+  }
+  if (out.length === 0) out.push({ text: 'No change', tone: 0 });
+  return out;
+}
+
+export { DESK_CARD_BY_ID };

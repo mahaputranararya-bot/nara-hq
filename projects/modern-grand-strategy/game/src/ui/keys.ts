@@ -33,7 +33,7 @@ export const SHORTCUTS: { group: string; items: { keys: string[]; what: string }
     group: 'Time',
     items: [
       { keys: ['Space'], what: 'Pause or play' },
-      { keys: ['1', '2', '3', '4', '5'], what: 'Game speed (1 slow, 5 fast)' },
+      { keys: ['1', '2', '3', '4', '5'], what: 'Game speed (2 normal, 1 slow, 5 skip)' },
     ],
   },
   {

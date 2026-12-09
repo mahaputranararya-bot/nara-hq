@@ -4,7 +4,7 @@ import './ui/styles.css';
 import { loadWorld, type WorldData } from './data/world';
 import { buildProvinceShapes } from './map/geometry';
 import { MapView } from './map/MapView';
-import { buildScenario, diplomacy, navair, research, resources, rentsFromInput, clockStep, createClock, createInitialState, dayToDate, formatDate, tick, type ClockState, type GameState, type Speed } from './sim';
+import { buildScenario, diplomacy, navair, research, resources, rentsFromInput, clockStep, createClock, DEFAULT_SPEED, createInitialState, dayToDate, formatDate, tick, type ClockState, type GameState, type Speed } from './sim';
 import { CountryPicker } from './ui/picker';
 import { GameUi } from './ui/game';
 import { showError, showLoading, showMenu } from './ui/menu';
@@ -88,7 +88,7 @@ function goMenu() {
     app.world.provinces.map((p) => p.owner),
     app.world.provinces.map((p) => p.controller ?? p.owner),
   );
-  const menu = showMenu(ui, app.world, { onNewGame: goPicker, onContinue: continueGame, onTutorial: () => startGame(TUTORIAL_COUNTRY, undefined, 1, { tutorial: true }), tutorialNew: readTutorialStatus() === 'new' }, app.map);
+  const menu = showMenu(ui, app.world, { onNewGame: goPicker, onContinue: continueGame, onTutorial: () => startGame(TUTORIAL_COUNTRY, undefined, DEFAULT_SPEED, { tutorial: true }), tutorialNew: readTutorialStatus() === 'new' }, app.map);
   // Enable "Continue" when a saved game exists (storage errors just leave it disabled).
   saveInfo().then((info) => {
     if (!info || app.screen !== 'menu') return;
@@ -123,11 +123,11 @@ function goPicker() {
   app.map.setSelectedProvince(-1);
   app.picker = new CountryPicker(ui, app.world, app.map, {
     onBack: goMenu,
-    onStart: (id, opts) => startGame(id, undefined, 1, opts),
+    onStart: (id, opts) => startGame(id, undefined, DEFAULT_SPEED, opts),
   });
 }
 
-function startGame(countryId: string, loaded?: GameState, speed: Speed = 1, options: { historicalEvents?: boolean; tutorial?: boolean } = {}) {
+function startGame(countryId: string, loaded?: GameState, speed: Speed = DEFAULT_SPEED, options: { historicalEvents?: boolean; tutorial?: boolean } = {}) {
   stopTutorial();
   const world = app.world;
   app.saves = 0;
@@ -237,7 +237,7 @@ function stopTutorial() {
 function tutorialFromGame() {
   if (!app.game) return;
   if (app.game.player === TUTORIAL_COUNTRY) return startTutorial();
-  if (window.confirm('The tutorial plays as Indonesia in a new game. Start it now? Anything you have not saved in this game is lost.')) startGame(TUTORIAL_COUNTRY, undefined, 1, { tutorial: true });
+  if (window.confirm('The tutorial plays as Indonesia in a new game. Start it now? Anything you have not saved in this game is lost.')) startGame(TUTORIAL_COUNTRY, undefined, DEFAULT_SPEED, { tutorial: true });
 }
 
 function onMapClick(province: number) {

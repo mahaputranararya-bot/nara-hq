@@ -149,11 +149,11 @@ function pickProvince(state: GameState, id: string, e: EventDef, rng: RngState):
 }
 
 /** Applies one option's effects (events.md §7) with the engine's ids. */
-export function applyOption(state: GameState, id: string, pol: PoliticsState, e: EventDef, o: EventOption, province: number | null): void {
+export function applyOption(state: GameState, id: string, pol: PoliticsState, e: EventDef, o: EventOption, province: number | null, labelPrefix = 'Event'): void {
   const econ = state.countries[id].econ!;
   const fx = o.effects;
   const fade = o.fadeMonths ?? 12;
-  const label = `Event: ${e.title}`;
+  const label = `${labelPrefix}: ${e.title}`;
   for (const [g, v] of Object.entries(fx.mood ?? {})) if (GROUP_IDS.includes(g as GroupId)) addMod(pol, `event_${e.id}`, label, g as GroupId, v ?? 0, fade);
   if (fx.stability) addMod(pol, `event_${e.id}`, label, 'stability', fx.stability, fade);
   if (fx.growth) econ.growth.cycle += fx.growth;

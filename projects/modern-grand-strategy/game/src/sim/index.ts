@@ -29,3 +29,5 @@ export * as navair from './navair';
 export type { ResourcesState, CountryRes, ShortWhy, ResNewsItem } from './resources/types';
 export type { ResourceId, ResourceDef, ResourceOrder } from './resources';
 export * as resources from './resources';
+export type { DeskState, DeskCard, DeskOption, EffectLine } from './desk';
+export * as desk from './desk';

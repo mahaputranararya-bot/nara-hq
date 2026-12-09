@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   clockStep,
+  DAYS_PER_SECOND,
   createClock,
   createInitialState,
   dateToDay,
@@ -126,12 +127,19 @@ describe('game clock (real time -> days)', () => {
     expect(clockStep(c, 1000)).toBe(0);
   });
 
-  it('runs about one day per second at speed 1, carrying fractions between frames', () => {
+  it('runs one day every 4 seconds at normal speed (2), carrying fractions between frames', () => {
     const c = createClock();
     c.paused = false;
+    expect(c.speed).toBe(2);
     let days = 0;
-    for (let i = 0; i < 60; i++) days += clockStep(c, 1000 / 60);
+    for (let i = 0; i < 60 * 4; i++) days += clockStep(c, 1000 / 60);
     expect(days).toBe(1);
+  });
+
+  it('a game year takes about 24 real minutes at normal speed and ~37 at speed 1 (design v0.3 §1.2)', () => {
+    expect(365 / DAYS_PER_SECOND[2] / 60).toBeCloseTo(24.3, 0);
+    expect(365 / DAYS_PER_SECOND[1] / 60).toBeCloseTo(36.5, 0);
+    expect(365 / DAYS_PER_SECOND[5]).toBeLessThan(35);
   });
 
   it('goes faster at higher speeds but caps the work per frame', () => {
@@ -140,8 +148,8 @@ describe('game clock (real time -> days)', () => {
     c.speed = 5;
     let days = 0;
     for (let i = 0; i < 60; i++) days += clockStep(c, 1000 / 60);
-    expect(days).toBeGreaterThanOrEqual(15);
-    expect(days).toBeLessThanOrEqual(16);
+    expect(days).toBeGreaterThanOrEqual(11);
+    expect(days).toBeLessThanOrEqual(12);
     expect(clockStep(c, 10_000)).toBeLessThanOrEqual(4);
   });
 });

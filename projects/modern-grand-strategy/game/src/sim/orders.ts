@@ -8,6 +8,7 @@ import type { GameState } from './state';
 import { clamp } from './util';
 import { canChangeLaw, changeLaw } from './politics/laws';
 import { chooseEventOption } from './politics/events';
+import { chooseDeskOption } from './desk';
 import { ensureStage3 } from './politics/stage3';
 import { dayToDate } from './calendar';
 import { LAW_BY_ID } from './politics/data';
@@ -30,6 +31,8 @@ export type Order =
   | { kind: 'set_law'; country: string; law: string; level: number }
   /** Stage 3: the player's answer to a pending event. */
   | { kind: 'choose_event_option'; country: string; uid: number; option: string }
+  /** Rework item 2: the player's answer to a Desk card. */
+  | { kind: 'choose_desk_option'; country: string; uid: number; option: string }
   /** Stage 4: recruit, move, justify/declare war, peace (military/orders.ts). */
   | MilitaryOrder
   /** Stage 5: relations, proposals, treaties, sanctions (diplomacy/orders.ts). */
@@ -121,6 +124,8 @@ export function applyOrder(state: GameState, o: Order): string | null {
     }
     case 'choose_event_option':
       return chooseEventOption(state, o.country, o.uid, o.option);
+    case 'choose_desk_option':
+      return chooseDeskOption(state, o.country, o.uid, o.option);
     case 'improve_relations':
     case 'propose':
     case 'end_treaty':

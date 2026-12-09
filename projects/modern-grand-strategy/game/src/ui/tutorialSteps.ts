@@ -107,7 +107,7 @@ export const TUTORIAL_STEPS: TutorialStep[] = [
     id: 'speed',
     topic: 'time',
     title: 'Game speed',
-    text: ['The bars next to the date are the speed. Speed 1 is one day per second. Speed 5 is about two weeks per second.'],
+    text: ['The bars next to the date are the speed. Speed 2 is normal: about 2 minutes a month. Speed 1 is slow (for wars and crises), speed 3 is one day a second, and speed 5 skips about 12 days a second.'],
     todo: 'Click the third bar (or press 3) for speed 3.',
     target: ['.tb-speeds'],
     done: (c) => c.speed() >= 3,

@@ -25,6 +25,7 @@ import { setupNavAir } from './navair';
 import type { NavAirState } from './navair/types';
 import { setupResources } from './resources';
 import type { ResourcesState } from './resources/types';
+import type { DeskState } from './desk';
 
 export interface CountrySim {
   id: string;
@@ -83,6 +84,8 @@ export interface GameState {
   navair?: NavAirState;
   /** Stage 6 resources and trade (production, prices, flows, export policy). Missing = off. */
   resources?: ResourcesState;
+  /** Rework item 2: the player's Desk of decision cards (design v0.3 §1.3). Missing = filled in on the 1st. */
+  desk?: DeskState;
 }
 
 /** The data needed to start a game. Only ids and owners are required; everything else is optional. */
