@@ -1,0 +1,35 @@
+# Daulat depth & realism rework: automatic work queue (9–14 Dec 2026)
+
+Nara is away for 5 days. Every 5 hours, a scheduled run does ONE item from this list in about 30 minutes, then stops. The work is based on Nara's feedback in `feedback-nara-2026-12-09.md` (lack of realism and depth).
+
+## Rules for each run
+- Work on the first item not marked [x]. If an item is too big for one run, split it into parts here and do the first part.
+- Run one helper at a time: games-ceo for code, game-designer for design, data-researcher for data.
+- Quality over quantity:
+  - Before marking an item done, open the game in Playwright, take screenshots and judge it the way a player would, not just by whether the tests pass.
+  - `npx tsc --noEmit`, `npm test` and `npm run build` must all pass.
+- Commit and push after each run, even unfinished work (as WIP).
+- Mark the item [x] or note its progress here. Add a line to `status.md` under "Rework log", and put any choices under "Decisions to review".
+- Republish the play page once a day (only if the build passes). Don't touch Nara's past decisions.
+
+## Queue (order chosen by Azalea; Nara can reorder)
+1. [ ] Design doc v0.3: one deep, realistic design for every item below (game-designer). It needs concrete mechanics, how each one connects to the others, and what the player does each month. All later items follow it.
+2. [ ] Pace: slow down the clock so 1 game year takes about 20–30 minutes at normal speed. Add more meaningful monthly decisions, and adjust the speed settings.
+3. [ ] Projects + infrastructure as one building system:
+   - Infrastructure grows through built projects, with the budget paying for maintenance.
+   - Every project shows a full preview before you build it: cost, time, upkeep and each effect with numbers.
+4. [ ] Resource extraction: real deposits shown as map markers, not whole provinces. The player builds mines, wells and refineries on them, with production chains (ore → processing → exports).
+5. [ ] Politics depth:
+   - Ideology and government type can change (reforms, revolutions, coups).
+   - Parties and factions with demands.
+   - Constitution and laws tied to ideology.
+6. [ ] War visibility: a clear front line, a progress or war-score bar, battle reports, occupation shown on the map, and a war goals panel.
+7. [ ] Missiles and strikes:
+   - Missile stockpiles (ballistic and cruise), strike missions on provinces and buildings.
+   - Air and missile defence.
+   - Nuclear deterrence as a rule, without detailed nuclear war.
+8. [ ] Sea areas: real sea regions (straits, seas, oceans) drawn from geography instead of circles. Air regions as larger areas that cover several provinces.
+9. [ ] Fairer provinces: split very large admin-1 provinces and merge tiny ones, so province sizes are more even. Keep real names.
+10. [ ] Research depth: a bigger tree (150+ techs) with real choices (doctrines, exclusive paths), and research tied to universities and companies.
+11. [ ] Sound: ambient music plus UI and event sound effects, with a volume setting. Use only original or properly licensed audio, credited.
+12. [ ] Full playtest of the reworked game (game-tester), then fixes.
