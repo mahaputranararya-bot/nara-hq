@@ -1,5 +1,7 @@
 # Daulat — Design Document
 
+> **Rework (9 Dec 2026):** the depth and realism redesign is in [`design-v0.3.md`](design-v0.3.md); where it differs, v0.3 wins once Nara agrees.
+
 Version 0.2 · 3 Dec 2026 · Owner: Games CEO (design: `game-designer`) · Formerly "Project Sovereign".
 **Daulat** (Malay/Indonesian: "sovereignty, power") was chosen by Nara on 3 Dec 2026.
 

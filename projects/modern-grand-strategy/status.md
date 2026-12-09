@@ -848,6 +848,8 @@ Screenshots: see the top of `game/scripts/screenshots.cjs`.
 
 ## Decisions needed (for Nara)
 Open now:
+- **Rework design v0.3 (9 Dec 2026):** 8 open questions in `design-v0.3.md` §12 (speed, Desk cards, province
+  split/merge, coups on your country, party names, missiles on cities, doctrines, build order).
 - **Events per year (Stage 3):** about 2–4 random events a year for your country (design max 4; 2 for
   AI countries), and the game pauses when one opens. OK, or more/fewer? (item 10 below)
 - **Historical events default:** real 2025 leader changes are off by default; if on, your own country
@@ -890,3 +892,4 @@ After playing v7, Nara said the game lacks realism and depth. His points are in 
 
 ## Rework log (automatic runs every 5 hours, 9–14 Dec 2026)
 See `rework-plan.md`. Each run adds one line here.
+- 9 Dec 21:00 WIB, run 1: design v0.3 written (`design-v0.3.md`). It covers a slower pace with a monthly "Desk" of decision cards, one building system, changeable politics, resource sites, war visibility, missiles, real seas and air regions, fairer provinces, deeper research, and sound. The queue was reordered to follow its build order. 8 questions for Nara are in §12.
