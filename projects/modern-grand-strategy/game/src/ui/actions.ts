@@ -9,6 +9,8 @@ import {
   INDICATOR_NAMES,
   LINE_BY_ID,
   PROJECTS,
+  previewBuilding,
+  previewText,
   RULES,
   TAX_IDS,
   canStartProject,
@@ -217,6 +219,10 @@ export interface ProjectOption {
   /** null = can start; otherwise the reason it cannot. */
   blocked: string | null;
   queued: boolean;
+  /** Rework 3a: the level this build makes, and the short and full preview (design v0.3 §2.5). */
+  level: number;
+  summary: string;
+  previewText: string;
 }
 
 export function projectOptions(state: GameState, country: string, province: number): ProjectOption[] {
@@ -227,9 +233,14 @@ export function projectOptions(state: GameState, country: string, province: numb
     if (r.countries && !r.countries.includes(country)) continue;
     const blocked = canStartProject(state, country, def.id, province);
     const cost = state.provinces[province]?.econ ? projectCost(state, country, def.id, province) : 0;
+    const pv = previewBuilding(state, country, def.id, province);
+    const short = pv ? pv.effects.filter((e) => !e.later && e.label !== 'Upkeep').slice(0, 3).map((e) => `${e.label} ${e.text.split(' (')[0].replace(/, arriving.*$/, '')}`) : [];
     out.push({
       type: def.id,
-      name: def.name,
+      name: pv?.title ?? def.name,
+      level: pv?.level ?? 1,
+      summary: short.join(' · '),
+      previewText: pv ? previewText(pv) : '',
       category: def.category,
       cost,
       buildMonths: def.buildMonths,

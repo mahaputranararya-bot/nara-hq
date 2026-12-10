@@ -5,7 +5,7 @@
 import type { WorldData } from '../data/world';
 import type { ProvinceProps } from '../data/types';
 import { SPEED_NAMES, type Speed } from '../sim/clock';
-import { queueOrder, type GameState, type PeaceDeal, type WarReason } from '../sim';
+import { INFRA_KINDS, provinceSlots, queueOrder, usedSlotTypes, type GameState, type PeaceDeal, type WarReason } from '../sim';
 import { orderStartProject, projectOptions } from './actions';
 import { countryCardHtml, type LiveCountryNumbers } from './countryCard';
 import { escapeHtml, formatArea, formatPopulation } from './format';
@@ -1036,7 +1036,7 @@ export class GameUi {
       ${stat('Population', formatPopulation(pe.pop), `start ${formatPopulation(pe.pop0)}`, `Start: ${popSrc}`)}
       ${stat('GDP', money(pe.gdp), `start ${money(pe.gdp0)}`, `Start: ${gdpSrc}`)}
       ${stat('GDP per person', pe.pop > 0 ? `$${Math.round(pe.gdp / pe.pop).toLocaleString('en-US')}` : 'No data', `growth ${pe.growth.toFixed(1)}% a year`)}
-      ${stat('Infrastructure', `${pe.infra.toFixed(1)} / 10`, 'estimated', 'Game estimate (1–10) from GDP per person, density and urban share; projects raise it.')}
+      ${stat('Infrastructure', `${pe.infra.toFixed(1)} / 10`, `T ${pe.kinds.transport.toFixed(1)} · P ${pe.kinds.power.toFixed(1)} · W ${pe.kinds.water.toFixed(1)} · D ${pe.kinds.digital.toFixed(1)} · S ${pe.kinds.social.toFixed(1)}`, `Average of five kinds (transport, power, water, digital, social), each 0–10 × its condition. Start levels are game estimates; only buildings raise them, and the budget pays their maintenance. Condition: ${INFRA_KINDS.map((k) => `${k} ${Math.round(pe.cond[k] * 100)}%`).join(', ')}.`)}
       ${stat('Urban share', `${Math.round(pe.urban * 100)}%`, 'GHSL urban clusters')}
       ${stat('Area', formatArea(pe.areaKm2), pe.coastal ? 'coastal' : 'inland')}
     </div>
@@ -1104,16 +1104,17 @@ export class GameUi {
     const open = host.querySelector<HTMLDetailsElement>('details')?.open ?? false;
     const scroll = host.querySelector('.pick-list')?.scrollTop ?? 0;
     host.innerHTML = `
-      <div class="sp-sec">Projects here</div>
+      <div class="sp-sec">Buildings here <span class="muted">· slots ${usedSlotTypes(state, c, i).size} / ${state.provinces[i].econ ? provinceSlots(state.provinces[i].econ!) : 0}</span></div>
       ${projectRowsHtml(state, c, (pr) => pr === i)}
       <details class="pick" ${open ? 'open' : ''}>
-        <summary class="btn btn-small">Start a project</summary>
+        <summary class="btn btn-small">Build</summary>
         <div class="pick-list">
           ${opts
             .map(
-              (o) => `<div class="pick-row${o.blocked ? ' blocked' : ''}">
+              (o) => `<div class="pick-row${o.blocked ? ' blocked' : ''}" title="${escapeHtml(o.previewText)}">
               <div class="pick-main"><b>${escapeHtml(o.name)}</b>
                 <span>${money(o.cost)} · ${o.buildMonths} months · upkeep ${money(o.upkeepPerYear)}/yr</span>
+                ${o.summary ? `<span class="pick-fx">${escapeHtml(o.summary)}</span>` : ''}
                 ${o.blocked ? `<span class="pick-why">${escapeHtml(o.blocked)}</span>` : ''}</div>
               ${o.queued ? '<span class="pending">Queued</span>' : `<button class="btn btn-small" data-start="${o.type}" ${o.blocked ? 'disabled' : ''}>Start</button>`}
             </div>`,

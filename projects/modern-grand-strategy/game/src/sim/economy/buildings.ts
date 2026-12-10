@@ -211,7 +211,7 @@ export function previewText(p: BuildingPreview): string {
   return [
     `${p.title.toUpperCase()} → ${p.provinceName}`,
     `Cost: ${money(p.cost)} (paid ${money(p.monthlyPay)} a month for ${p.buildMonths} months; overrun 0–${Math.round(p.overrunMax * 100)}%)`,
-    `Paid from: ${p.paidFrom.name} line (${money(p.paidFrom.monthly)} a month; ${money(p.paidFrom.free)} free) → ${money(p.paidFrom.extraBorrowing)} extra borrowing a month`,
+    `Paid from: ${p.paidFrom.name} line (${money(p.paidFrom.monthly)} a month; ${money(p.paidFrom.free)} free) → ${p.paidFrom.extraBorrowing > 0 ? `${money(p.paidFrom.extraBorrowing)} extra borrowing a month` : 'no extra borrowing'}`,
     ...p.effects.map((e) => `${e.label}: ${e.text}`),
     `Payback: GDP ${yrs(p.paybackGdpYears)} · tax revenue ${yrs(p.paybackTaxYears)}`,
     `Needs: ${p.needs.map((n) => `${n.text} ${n.ok ? 'OK' : 'MISSING'}`).join(', ')}`,

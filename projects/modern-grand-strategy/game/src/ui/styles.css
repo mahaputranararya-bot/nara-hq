@@ -1839,6 +1839,9 @@ kbd {
 .pick-main .pick-why {
   color: #e7a99c;
 }
+.pick-main .pick-fx {
+  color: #9fd3a0;
+}
 .pick-row.blocked b {
   color: var(--muted);
 }

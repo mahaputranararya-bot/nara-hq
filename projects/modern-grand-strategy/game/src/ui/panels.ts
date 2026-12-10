@@ -10,6 +10,7 @@ import {
   LINE_BY_ID,
   MINISTRIES,
   PROJECT_BY_ID,
+  buildingLabel,
   RULES,
   TAX_IDS,
   TAX_NAMES,
@@ -330,7 +331,7 @@ export function projectRowsHtml(state: GameState, country: string, filter?: (pro
       const monthsLeft = Math.max(0, Math.ceil(((p.buildDays - p.daysBuilt) * 12) / 365.25));
       const cancelQueued = isCancelQueued(state, country, p.id);
       return `<div class="pj">
-        <div class="pj-top"><span class="pj-name">${escapeHtml(def.name)}</span><span class="pj-status ${p.status}">${p.status === 'building' ? `${Math.round(p.progress * 100)}%` : 'Open'}</span></div>
+        <div class="pj-top"><span class="pj-name">${escapeHtml(buildingLabel(def.name, def.maxLevel, p.level ?? 1))}</span><span class="pj-status ${p.status}">${p.status === 'building' ? `${Math.round(p.progress * 100)}%` : 'Open'}</span></div>
         <div class="pj-sub">${escapeHtml(state.provinces[p.province].econ?.name ?? '')} · cost ${money(p.totalCost)}${p.overrun > 0.005 ? ` (incl. ${Math.round(p.overrun * 100)}% overrun)` : ''}</div>
         <div class="bar"><i style="width:${(p.progress * 100).toFixed(1)}%"></i></div>
         <div class="pj-sub">${p.status === 'building' ? `Paid ${money(p.paid)} · about ${monthsLeft} months left` : `Upkeep ${money(p.upkeepPerYear)}/yr${p.gainPerYear ? ` · adds ${money(p.gainPerYear)}/yr to GDP` : ''}`}
