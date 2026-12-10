@@ -4165,6 +4165,7 @@ kbd {
   margin-left: 4px;
 }
 .bd-cost {
+  padding-right: 4px;
   font-size: 12px;
   color: var(--muted);
   text-align: right;
@@ -4338,4 +4339,16 @@ kbd {
     height: 28px;
     font-size: 15px;
   }
+}
+/* The side panel's close button floats over scrolled content: give it a solid face so text does not show through. */
+.side-panel > .panel-close {
+  z-index: 3;
+  top: 5px;
+  right: 5px;
+  width: 24px;
+  height: 24px;
+  font-size: 18px;
+  line-height: 1;
+  background: var(--panel-solid);
+  border: 1px solid var(--line);
 }

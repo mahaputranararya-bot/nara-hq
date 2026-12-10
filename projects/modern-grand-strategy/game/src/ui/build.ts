@@ -220,7 +220,8 @@ export class BuildPanel implements SidePanel {
           ${pvs
             .map((p) => {
               const have = state.provinces[i].econ!.buildings[p.type] ?? 0;
-              const lvl = p.maxLevel > 1 ? (have ? `level ${have} → ${Math.min(have + 1, p.maxLevel)}` : 'new') : have ? 'built' : 'new';
+              const underway = state.projects.some((x) => x.country === country && x.province === i && x.type === p.type && x.status === 'building');
+              const lvl = underway ? 'building' : p.maxLevel > 1 ? (have ? `level ${have} → ${Math.min(have + 1, p.maxLevel)}` : 'new') : have ? 'built' : 'new';
               const queued = isStartQueued(state, country, p.type, i);
               const sel = this.selected === p.type;
               return `<button class="bd-row${p.blocked ? ' blocked' : ''}${sel ? ' sel' : ''}" data-bd-type="${p.type}" aria-expanded="${sel}">
