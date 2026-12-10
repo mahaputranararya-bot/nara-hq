@@ -187,3 +187,79 @@ export function groupEntity(
   }
   return [...alive].map((gi) => groups[gi]);
 }
+
+/**
+ * Rework item 4a (design v0.3 §8.2 rule 2): merges very light provinces of one entity.
+ * weight = √(area / 10,000 km²) + 2 × √(population in millions). A group lighter than `minWeight`
+ * that holds no protected unit joins its lightest land neighbour (same Natural Earth region first)
+ * that is not protected, as long as the result stays under `maxResult`. Islands with no land
+ * neighbour stay as they are. Names: the region's name when the result is a whole region, else
+ * "A–B" (heavier first); the heavier group's name when either is already a joined name or one
+ * name contains the other.
+ */
+export function mergeLight(
+  units: Unit[],
+  groups: Group[],
+  adjacency: Adjacency,
+  unitPop: number[],
+  isProtected: (unit: number) => boolean,
+  minWeight = 1.2,
+  maxResult = 6,
+): { groups: Group[]; merges: { into: string; from: string; result: string }[] } {
+  const weightOf = (g: Group) =>
+    Math.sqrt(g.areaKm2 / 10000) + 2 * Math.sqrt(g.units.reduce((s, u) => s + (unitPop[u] ?? 0), 0) / 1e6);
+  const alive = new Set(groups.map((_, i) => i));
+  const unitToGroup = new Map<number, number>();
+  groups.forEach((g, gi) => g.units.forEach((u) => unitToGroup.set(u, gi)));
+  const prot = groups.map((g) => g.units.some(isProtected));
+  const regionUnits = new Map<string, number>();
+  for (const g of groups) for (const u of g.units) if (units[u].region) regionUnits.set(units[u].region!, (regionUnits.get(units[u].region!) ?? 0) + 1);
+  const merges: { into: string; from: string; result: string }[] = [];
+  const skip = new Set<number>();
+  for (;;) {
+    let light = -1;
+    let lw = Infinity;
+    for (const gi of alive) {
+      if (prot[gi] || skip.has(gi)) continue;
+      const w = weightOf(groups[gi]);
+      if (w < minWeight && w < lw) {
+        lw = w;
+        light = gi;
+      }
+    }
+    if (light < 0) break;
+    const g = groups[light];
+    const nbs = new Set<number>();
+    for (const u of g.units)
+      for (const v of adjacency.get(u)?.keys() ?? []) {
+        const o = unitToGroup.get(v);
+        if (o !== undefined && o !== light && alive.has(o) && !prot[o]) nbs.add(o);
+      }
+    let cands = [...nbs].filter((o) => weightOf(makeGroupFrom(units, [...groups[o].units, ...g.units])) <= maxResult);
+    const same = cands.filter((o) => groups[o].region === g.region);
+    if (same.length) cands = same;
+    if (!cands.length) {
+      skip.add(light);
+      continue;
+    }
+    cands.sort((a, b) => weightOf(groups[a]) - weightOf(groups[b]));
+    const other = cands[0];
+    const heavy = weightOf(groups[other]) >= lw ? groups[other] : g;
+    const lightG = heavy === g ? groups[other] : g;
+    const merged = makeGroupFrom(units, [...groups[other].units, ...g.units]);
+    merged.region = groups[other].region;
+    const allRegion =
+      merged.region && merged.units.every((u) => units[u].region === merged.region) && regionUnits.get(merged.region) === merged.units.length;
+    const keepHeavy = heavy.name.includes('–') || lightG.name.includes('–') || heavy.name.includes(lightG.name) || lightG.name.includes(heavy.name);
+    merged.name = allRegion ? merged.region! : keepHeavy ? heavy.name : `${heavy.name}–${lightG.name}`;
+    merges.push({ into: groups[other].name, from: g.name, result: merged.name });
+    groups[other] = merged;
+    for (const u of g.units) unitToGroup.set(u, other);
+    alive.delete(light);
+  }
+  return { groups: [...alive].map((gi) => groups[gi]), merges };
+}
+
+function makeGroupFrom(units: Unit[], ids: number[]): Group {
+  return makeGroup(units, ids, units[ids[0]].region);
+}

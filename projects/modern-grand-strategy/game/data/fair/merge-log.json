@@ -1,0 +1,281 @@
+{
+ "_about": "Rework item 4a: very light provinces (weight < 1.2) joined to a land neighbour (scripts/lib/merge.ts mergeLight).",
+ "merges": [
+  {
+   "entity": "ALB",
+   "into": "Vlorë",
+   "from": "Gjirokastër",
+   "result": "Vlorë–Gjirokastër"
+  },
+  {
+   "entity": "ARE",
+   "into": "Emirate of Fujairah",
+   "from": "Fujairah",
+   "result": "Emirate of Fujairah"
+  },
+  {
+   "entity": "ARE",
+   "into": "Emirate of Ras Al Khaimah",
+   "from": "Sayh Mudayrah",
+   "result": "Emirate of Ras Al Khaimah–Sayh Mudayrah"
+  },
+  {
+   "entity": "ARE",
+   "into": "Emirate of Ras Al Khaimah–Sayh Mudayrah",
+   "from": "Emirate of Umm Al Quwain",
+   "result": "Emirate of Ras Al Khaimah–Sayh Mudayrah"
+  },
+  {
+   "entity": "ARM",
+   "into": "Lori",
+   "from": "Tavush",
+   "result": "Lori–Tavush"
+  },
+  {
+   "entity": "BIH",
+   "into": "Foča",
+   "from": "Trebinje",
+   "result": "Foča–Trebinje"
+  },
+  {
+   "entity": "BLZ",
+   "into": "Toledo",
+   "from": "Stann Creek",
+   "result": "Toledo–Stann Creek"
+  },
+  {
+   "entity": "BWA",
+   "into": "Central",
+   "from": "Sowa",
+   "result": "Central–Sowa"
+  },
+  {
+   "entity": "BWA",
+   "into": "Southern",
+   "from": "Jwaneng",
+   "result": "Southern–Jwaneng"
+  },
+  {
+   "entity": "BWA",
+   "into": "Central–Sowa",
+   "from": "Selebi-Phikwe",
+   "result": "Central–Sowa"
+  },
+  {
+   "entity": "BWA",
+   "into": "South-East",
+   "from": "Lobatse",
+   "result": "South-East–Lobatse"
+  },
+  {
+   "entity": "BWA",
+   "into": "North-East",
+   "from": "Francistown",
+   "result": "North-East–Francistown"
+  },
+  {
+   "entity": "COG",
+   "into": "Kouilou",
+   "from": "Pointe-Noire",
+   "result": "Kouilou–Pointe-Noire"
+  },
+  {
+   "entity": "CYP",
+   "into": "Limassol",
+   "from": "Paphos",
+   "result": "Limassol–Paphos"
+  },
+  {
+   "entity": "CYP",
+   "into": "Limassol–Paphos",
+   "from": "Larnaca",
+   "result": "Limassol–Paphos"
+  },
+  {
+   "entity": "DJI",
+   "into": "Dikhil",
+   "from": "Ali Sabieh",
+   "result": "Dikhil–Ali Sabieh"
+  },
+  {
+   "entity": "DJI",
+   "into": "Tadjourah",
+   "from": "Obock",
+   "result": "Tadjourah–Obock"
+  },
+  {
+   "entity": "EST",
+   "into": "Lääne-Viru",
+   "from": "Viljandi",
+   "result": "Lääne-Viru–Viljandi"
+  },
+  {
+   "entity": "GEO",
+   "into": "Shida Kartli",
+   "from": "Racha-Lechkhumi and Kvemo Svaneti",
+   "result": "Shida Kartli–Racha-Lechkhumi and Kvemo Svaneti"
+  },
+  {
+   "entity": "GMB",
+   "into": "Central River",
+   "from": "Lower River",
+   "result": "Central River–Lower River"
+  },
+  {
+   "entity": "GNQ",
+   "into": "Wele-Nzas",
+   "from": "Kié-Ntem",
+   "result": "Wele-Nzas–Kié-Ntem"
+  },
+  {
+   "entity": "GRC",
+   "into": "Centre Macedonia",
+   "from": "Mount Athos",
+   "result": "Centre Macedonia–Mount Athos"
+  },
+  {
+   "entity": "GUY",
+   "into": "Upper Takutu-Upper Essequibo",
+   "from": "Mahaica-Berbice",
+   "result": "Upper Takutu-Upper Essequibo–Mahaica-Berbice"
+  },
+  {
+   "entity": "ISL",
+   "into": "Southern Peninsula",
+   "from": "Capital",
+   "result": "Southern Peninsula–Capital"
+  },
+  {
+   "entity": "ISL",
+   "into": "Reykjavík",
+   "from": "Southern Peninsula–Capital",
+   "result": "Reykjavík"
+  },
+  {
+   "entity": "ISL",
+   "into": "Western",
+   "from": "Westfjords",
+   "result": "Western–Westfjords"
+  },
+  {
+   "entity": "JOR",
+   "into": "Ajloun",
+   "from": "Jerash",
+   "result": "Ajloun–Jerash"
+  },
+  {
+   "entity": "JOR",
+   "into": "Aqaba",
+   "from": "Tafilah",
+   "result": "Aqaba–Tafilah"
+  },
+  {
+   "entity": "KOR",
+   "into": "Daejeon",
+   "from": "Sejong",
+   "result": "Daejeon–Sejong"
+  },
+  {
+   "entity": "KOS",
+   "into": "Prizren",
+   "from": "Gnjilane",
+   "result": "Prizren–Gnjilane"
+  },
+  {
+   "entity": "LBY",
+   "into": "Zawiya",
+   "from": "Jafara",
+   "result": "Zawiya–Jafara"
+  },
+  {
+   "entity": "LUX",
+   "into": "Diekirch",
+   "from": "Grevenmacher",
+   "result": "Diekirch–Grevenmacher"
+  },
+  {
+   "entity": "MNG",
+   "into": "Töv",
+   "from": "Govisümber",
+   "result": "Töv–Govisümber"
+  },
+  {
+   "entity": "MNG",
+   "into": "Bulgan",
+   "from": "Orkhon",
+   "result": "Bulgan–Orkhon"
+  },
+  {
+   "entity": "PAN",
+   "into": "Darién",
+   "from": "Emberá-Wounaan Comarca",
+   "result": "Darién–Emberá-Wounaan Comarca"
+  },
+  {
+   "entity": "QAT",
+   "into": "Al Khor",
+   "from": "Madinat ash Shamal",
+   "result": "Al Khor–Madinat ash Shamal"
+  },
+  {
+   "entity": "SUR",
+   "into": "Marowijne",
+   "from": "Commewijne",
+   "result": "Marowijne–Commewijne"
+  },
+  {
+   "entity": "SUR",
+   "into": "Saramacca",
+   "from": "Coronie",
+   "result": "Saramacca–Coronie"
+  },
+  {
+   "entity": "SUR",
+   "into": "Saramacca–Coronie",
+   "from": "Nickerie",
+   "result": "Saramacca–Coronie"
+  },
+  {
+   "entity": "SUR",
+   "into": "Para",
+   "from": "Brokopondo",
+   "result": "Para–Brokopondo"
+  },
+  {
+   "entity": "SUR",
+   "into": "Marowijne–Commewijne",
+   "from": "Wanica",
+   "result": "Marowijne–Commewijne"
+  },
+  {
+   "entity": "SYR",
+   "into": "Quneitra",
+   "from": "Western al-Samadania",
+   "result": "Quneitra–Western al-Samadania"
+  },
+  {
+   "entity": "SYR",
+   "into": "Daraa",
+   "from": "Quneitra–Western al-Samadania",
+   "result": "Daraa"
+  },
+  {
+   "entity": "TLS",
+   "into": "Viqueque",
+   "from": "Lautém",
+   "result": "Viqueque–Lautém"
+  },
+  {
+   "entity": "TTO",
+   "into": "Sangre Grande Regional Corporation",
+   "from": "Mayaro-Rio Claro",
+   "result": "Sangre Grande Regional Corporation–Mayaro-Rio Claro"
+  },
+  {
+   "entity": "TZA",
+   "into": "Unguja North",
+   "from": "Unguja South",
+   "result": "Unguja North–Unguja South"
+  }
+ ]
+}

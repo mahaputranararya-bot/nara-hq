@@ -28,13 +28,20 @@ import { lineLengthKm, multiPolygonAreaKm2, pointInRings, type Polygon, type Rin
 import { readBand, unitStatsFromGrids, type UnitRasterStats } from './lib/raster';
 import { CoastIndex, coastKmPerUnit, coastLines } from './lib/coast';
 import { oecdRates, parseCsv, parseWikiTaxTable, parseWikiVatTables, type RatePoint } from './lib/taxes';
-import { groupEntity, targetProvinceCount, type Adjacency, type Unit } from './lib/merge';
+import { groupEntity, mergeLight, targetProvinceCount, type Adjacency, type Unit } from './lib/merge';
+import { PROTECTED_ENTITIES, PROTECTED_NAMES } from './build-fair-split';
 import { project } from '../src/map/projection';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const CACHE = path.join(ROOT, 'scripts', '.cache');
-const OUT = path.join(ROOT, 'public', 'data');
 const REFRESH = process.argv.includes('--refresh');
+/**
+ * Rework item 4a: `--fair` builds the fairer province set (split very large units, merge very light
+ * ones; design v0.3 §8) from scripts/.cache/admin1_fair.geojson (made by build-fair-split.ts) into
+ * data/fair/ instead of public/data/, so the live game keeps the old set until item 4b wires it in.
+ */
+const FAIR = process.argv.includes('--fair');
+const OUT = FAIR ? path.join(ROOT, 'data', 'fair') : path.join(ROOT, 'public', 'data');
 
 /** Simplification: percentage of points kept by mapshaper (Visvalingam, weighted). */
 const SIMPLIFY_PERCENT = 12;
@@ -340,7 +347,8 @@ async function main() {
   const blocsFile = await readJson(path.join(ROOT, 'data', 'blocs.json'));
 
   console.log('1/9 Downloading Natural Earth…');
-  const admin1File = await download(SOURCES.admin1, 'ne_10m_admin_1_states_provinces.geojson');
+  const admin1File = FAIR ? path.join(CACHE, 'admin1_fair.geojson') : await download(SOURCES.admin1, 'ne_10m_admin_1_states_provinces.geojson');
+  if (FAIR && !existsSync(admin1File)) throw new Error('Run `npx tsx scripts/build-fair-split.ts` first.');
   const admin0File = await download(SOURCES.admin0, 'ne_10m_admin_0_countries.geojson');
   const placesFile = await download(SOURCES.places, 'ne_10m_populated_places_simple.geojson');
 
@@ -431,7 +439,7 @@ async function main() {
   if (subsidies.size < 150) throw new Error(`IMF subsidies: only ${subsidies.size} countries`);
 
   console.log(`3/9 Simplifying admin-1 shapes with mapshaper (${SIMPLIFY_PERCENT}% of points)…`);
-  const topoPath = path.join(CACHE, `admin1_simplified_${SIMPLIFY_PERCENT}.topo.json`);
+  const topoPath = path.join(CACHE, `admin1_${FAIR ? 'fair_' : ''}simplified_${SIMPLIFY_PERCENT}.topo.json`);
   if (REFRESH || !existsSync(topoPath)) {
     const excludeExpr = Object.keys(excluded)
       .map((c) => `adm0_a3 != '${c}'`)
@@ -440,7 +448,10 @@ async function main() {
       [
         `-i "${admin1File}" name=units`,
         `-filter "${excludeExpr}"`,
-        `-filter-fields adm1_code,name,name_en,type_en,region,adm0_a3,iso_3166_2,latitude,longitude`,
+        `-filter-fields adm1_code,name,name_en,type_en,region,adm0_a3,iso_3166_2,latitude,longitude${FAIR ? ',split_of' : ''}`,
+        // Fair set: clean the cut parts first (removes slivers along the cut lines), or simplification
+        // cannot repair the crossings and keeps nearly every point.
+        ...(FAIR ? ['-clean'] : []),
         `-simplify ${SIMPLIFY_PERCENT}% weighted keep-shapes`,
         `-clean`,
         `-o "${topoPath}" format=topojson no-quantization`,
@@ -486,6 +497,7 @@ async function main() {
   });
   // Biggest city per unit (used to name merged provinces and shown in the info panel).
   const biggestCity: ({ name: string; pop: number } | null)[] = units.map(() => null);
+  const capitalUnits = new Set<number>();
   for (const pl of places) {
     const [x, y] = pl.geometry.coordinates;
     const pop = pl.properties.pop_max ?? 0;
@@ -493,6 +505,7 @@ async function main() {
       const b = unitBBox[i];
       if (x < b[0] || x > b[2] || y < b[1] || y > b[3]) continue;
       if (!unitPolys[i].some((poly) => pointInRings(x, y, poly as Ring[]))) continue;
+      if (pl.properties.adm0cap === 1) capitalUnits.add(i);
       if (pop > units[i].biggestCityPop) {
         units[i].biggestCityPop = pop;
         biggestCity[i] = { name: pl.properties.name, pop };
@@ -550,8 +563,11 @@ async function main() {
     controller: string;
     areaKm2: number;
     note?: string;
+    /** Fair set: the admin-1 unit this province is a part of (official figures are shared out by grid population). */
+    splitOf?: string;
   }
   const provinces: Prov[] = [];
+  const lightMerges: { entity: string; into: string; from: string; result: string }[] = [];
   for (const [entity, ids] of [...byEntity.entries()].sort()) {
     const area = ids.reduce((s, i) => s + units[i].areaKm2, 0);
     const id = neToId(entity);
@@ -562,7 +578,14 @@ async function main() {
       (isDependency && area < SMALL_TERRITORY_KM2) || area < SMALL_COUNTRY_KM2
         ? 1
         : targetProvinceCount(area, pop / 1e6, PROVINCE_K);
-    const groups = groupEntity(units, ids, adjacency, target, rules.regionRenames[entity] ?? {});
+    let groups = groupEntity(units, ids, adjacency, target, rules.regionRenames[entity] ?? {});
+    if (FAIR && !PROTECTED_ENTITIES.has(entity) && groups.length > 1) {
+      const isProtected = (u: number) =>
+        capitalUnits.has(u) || overrides.has(geoms[u].properties.adm1_code) || PROTECTED_NAMES.has(`${entity}|${units[u].name}`) || !!geoms[u].properties.split_of;
+      const r = mergeLight(units, groups, adjacency, unitGrid.pop, isProtected);
+      groups = r.groups;
+      for (const m of r.merges) lightMerges.push({ entity, ...m });
+    }
     const entityName: string = admin0ByNe.get(entity)?.NAME_EN ?? admin0ByNe.get(entity)?.ADMIN ?? entity;
     if (groups.length === 1 && (ids.length > 1 || isDependency)) groups[0].name = isDependency ? entityName : (rules.names[owner] ?? entityName);
     if (isDependency && groups.length > 1) for (const g of groups) g.name = `${g.name} (${entityName})`;
@@ -577,7 +600,8 @@ async function main() {
           note = ov.note;
         }
       }
-      provinces.push({ units: g.units, name: g.name, region: g.region, entity, owner, controller, areaKm2: g.areaKm2, note });
+      const splitOf = g.units.length === 1 ? (geoms[g.units[0]].properties.split_of as string | undefined) : undefined;
+      provinces.push({ units: g.units, name: g.name, region: g.region, entity, owner, controller, areaKm2: g.areaKm2, note, splitOf });
     }
   }
   // Make province names unique inside each country (e.g. "Kyiv" region vs "Kyiv" city).
@@ -600,6 +624,13 @@ async function main() {
     }
   }
   console.log(`  ${provinces.length} provinces`);
+  if (FAIR) {
+    console.log(`  fair set: ${lightMerges.length} light merges`);
+    await writeFile(
+      path.join(OUT, 'merge-log.json'),
+      JSON.stringify({ _about: 'Rework item 4a: very light provinces (weight < 1.2) joined to a land neighbour (scripts/lib/merge.ts mergeLight).', merges: lightMerges }, null, 1),
+    );
+  }
 
   console.log('6/9 Building province topology…');
   const provGeoms: any[] = provinces.map((p, i) => {
@@ -635,6 +666,7 @@ async function main() {
     if (city) props.city = city.name;
     if (city) props.cityPop = city.pop;
     if (p.note) props.note = p.note;
+    if (p.splitOf) props.splitOf = p.splitOf;
     const types = new Set(p.units.map((u) => geoms[u].properties.type_en).filter(Boolean));
     if (p.units.length === 1 && types.size === 1) props.type = [...types][0];
     else props.type = 'Region';
@@ -1062,9 +1094,16 @@ async function main() {
     let popBasis: 'grid' | 'official' | 'area' | 'national' = ids.length === 1 ? 'national' : ghslTotal > 0 ? 'grid' : 'area';
     let pops = ids.map((i) => (ghslTotal > 0 ? (provGhsl[i] / ghslTotal) * target : (provinces[i].areaKm2 / areaTotal) * target));
     if (official) {
-      const vals = ids.map((i) => official.provinces[provinces[i].name]);
+      // Fair set: a unit cut into parts shares its official figure by grid population.
+      const keyOf = (i: number) => provinces[i].splitOf ?? provinces[i].name;
+      const ghslByKey = new Map<string, number>();
+      for (const i of ids) ghslByKey.set(keyOf(i), (ghslByKey.get(keyOf(i)) ?? 0) + provGhsl[i]);
+      const vals = ids.map((i) => {
+        const v = official.provinces[keyOf(i)];
+        return typeof v === 'number' && provinces[i].splitOf ? (v * provGhsl[i]) / Math.max(1, ghslByKey.get(keyOf(i))!) : v;
+      });
       const bad = ids.filter((_, k) => typeof vals[k] !== 'number').map((i) => provinces[i].name);
-      if (bad.length || Object.keys(official.provinces).length !== ids.length)
+      if (bad.length || Object.keys(official.provinces).length !== ghslByKey.size)
         throw new Error(`province-population.json ${c.id}: names do not match the game's provinces (missing: ${bad.join(', ') || 'none'})`);
       const sum = vals.reduce((a, b) => a + b, 0);
       pops = vals.map((v) => (v / sum) * target);

@@ -398,3 +398,88 @@ export async function unitStatsFromGrids(
     totals: { gridPop, assignedPop: gridPop - unassignedPop, nearestPop, unassignedPop, urbanClusters },
   };
 }
+
+// ---------------------------------------------------------------------------------------------
+// Coarse population/area bins per unit (rework item 4a: where to cut very large provinces)
+
+export interface UnitBins {
+  /** Longitude of the left edge and latitude of the top edge of bin (0, 0). */
+  x0: number;
+  y0: number;
+  bin: number; // bin size in degrees
+  nx: number;
+  ny: number;
+  /** GHSL population per bin (cells whose centre lies inside the unit). Row-major, row 0 = north. */
+  pop: Float64Array;
+  /** Land area per bin in km² (cells whose centre lies inside the unit). */
+  area: Float64Array;
+}
+
+/**
+ * One pass over the GHSL grid that adds up population and area for each unit in coarse bins of
+ * `binDeg` degrees over the unit's bounding box. Only rows that touch a unit are read.
+ */
+export async function unitBinsFromGrid(
+  popFile: string,
+  unitPolys: Polygon[][],
+  binDeg: number,
+  log: (s: string) => void = () => {},
+): Promise<UnitBins[]> {
+  const tiff = await fromFile(popFile);
+  const img = await tiff.getImage();
+  const [ox, oy] = img.getOrigin();
+  const [rx, ryNeg] = img.getResolution();
+  const g: GridInfo = { x0: ox, y0: oy, dx: rx, dy: -ryNeg, width: img.getWidth(), height: img.getHeight() };
+  const W = g.width;
+  const labeler = new ScanlineLabeler(buildEdges(unitPolys, g), g);
+  const bins: UnitBins[] = unitPolys.map((polys) => {
+    let minX = Infinity, minY = Infinity, maxX = -Infinity, maxY = -Infinity; // prettier-ignore
+    for (const poly of polys)
+      for (const [x, y] of poly[0]) {
+        if (x < minX) minX = x;
+        if (y < minY) minY = y;
+        if (x > maxX) maxX = x;
+        if (y > maxY) maxY = y;
+      }
+    const x0 = Math.floor(minX / binDeg) * binDeg;
+    const y0 = Math.ceil(maxY / binDeg) * binDeg;
+    const nx = Math.max(1, Math.ceil((maxX - x0) / binDeg));
+    const ny = Math.max(1, Math.ceil((y0 - minY) / binDeg));
+    return { x0, y0, bin: binDeg, nx, ny, pop: new Float64Array(nx * ny), area: new Float64Array(nx * ny) };
+  });
+  let rowMin = g.height;
+  let rowMax = -1;
+  for (const b of bins) {
+    rowMin = Math.min(rowMin, Math.max(0, Math.floor((g.y0 - b.y0) / g.dy)));
+    rowMax = Math.max(rowMax, Math.min(g.height - 1, Math.ceil((g.y0 - (b.y0 - b.ny * b.bin)) / g.dy)));
+  }
+  const labels = new Int32Array(W);
+  const STRIP = img.getTileHeight() || 256;
+  const t0 = Date.now();
+  for (let r0 = 0; r0 < g.height; r0 += STRIP) {
+    const r1 = Math.min(g.height, r0 + STRIP);
+    const needed = r1 > rowMin && r0 <= rowMax;
+    const data = needed ? ((await img.readRasters({ window: [0, r0, W, r1], interleave: true })) as unknown as Float64Array) : null;
+    for (let r = r0; r < r1; r++) {
+      labeler.nextRow(labels);
+      if (!data) continue;
+      const lat = g.y0 - (r + 0.5) * g.dy;
+      const cellKm2 = ((g.dx * Math.PI) / 180) * EARTH_RADIUS_KM * (((g.dy * Math.PI) / 180) * EARTH_RADIUS_KM) * Math.cos((lat * Math.PI) / 180);
+      const base = (r - r0) * W;
+      for (let c = 0; c < W; c++) {
+        const l = labels[c];
+        if (!l) continue;
+        const b = bins[l - 1];
+        const lon = g.x0 + (c + 0.5) * g.dx;
+        const bx = Math.min(b.nx - 1, Math.max(0, Math.floor((lon - b.x0) / b.bin)));
+        const by = Math.min(b.ny - 1, Math.max(0, Math.floor((b.y0 - lat) / b.bin)));
+        const k = by * b.nx + bx;
+        b.area[k] += cellKm2;
+        const v = data[base + c];
+        if (v > 0) b.pop[k] += v;
+      }
+    }
+    if ((r0 / STRIP) % 16 === 0) log(`  grid rows ${r1}/${g.height} (${Math.round((Date.now() - t0) / 1000)} s)`);
+  }
+  return bins;
+}

@@ -312,3 +312,50 @@ before anything is published. Seven resources:
   provinces by rural population (chips: by GDP). All shares are game estimates.
 - **Known simplifications:** one world price per resource (no regional gas or coal prices); New Caledonia's nickel
   counts for France (dependencies belong to their country); the World Bank rents series ends in 2021.
+
+## 10. Fairer provinces (rework item 4a, 10 Dec 2026; data in `game/data/fair/`, not live yet)
+
+How: `npx tsx scripts/build-fair-split.ts` then `npx tsx scripts/build-data.ts --fair` (needs the caches of
+`npm run data`; the split pass reads the GHSL grid, ~4 minutes, the first `--fair` build ~6 minutes).
+Weight of a province = √(area ÷ 10,000 km²) + 2 × √(people in millions) (design v0.3 §8.2).
+
+- **Split:** 149 Natural Earth admin-1 units with weight > 9 → 430 parts (ceil(weight ÷ 6), max 6). Cut
+  lines are straight (k-d split on GHSL 2025 population + area in 0.1° bins), cut from the full-detail
+  Natural Earth shapes with mapshaper, then cleaned (slivers) before simplification. List with every
+  part's area, people and weight: `game/data/fair/split-plan.json`.
+- **Merge:** 46 provinces with weight < 1.2 joined to their lightest land neighbour in the same country
+  (`game/data/fair/merge-log.json`). Protected: capitals, Crimea/Sevastopol, Ukraine, Palestine, Israel,
+  Russia's front regions, East Kalimantan.
+- **Figures:** population = GHSL grid shares scaled to the national figure, as before; GDP = Kummu GDP per
+  person shares, as before; Indonesia's official BPS province figures are shared out inside a cut
+  province by grid population. Country totals are unchanged (checked in `tests/fair-provinces.test.ts`).
+- Output size: provinces.topo.json 2.19 MB (live set 2.03 MB), 115,771 points.
+
+Before (live set) → after (fair set), from `npx tsx scripts/province-stats.ts`:
+
+| | Live (2,476 provinces) | Fair (2,711 provinces) |
+|---|---|---|
+| Weight p5 / p50 / p95 / p99 / max | 1.02 / 3.47 / 9.83 / 19.19 / 35.99 | 1.33 / 3.83 / 9.49 / 11.67 / 16.37 |
+| Provinces with weight > 15 | 56 | 4 (Uttar Pradesh parts) |
+| Provinces with weight < 1.2 | 156 | 103 (44 overseas territories; the rest island nations, city-states, small islands) |
+| Area p50 / p95 / max (km²) | 14,122 / 198,474 / 3,053,814 | 16,665 / 200,683 / 959,253 |
+| Provinces over 500,000 km² | 39 | 29 |
+| People p50 / p99 / max | 1.0 M / 50.1 M / 241.6 M | 1.16 M / 24.5 M / 50.3 M |
+| Provinces over 30 million people | 51 | 13 |
+
+Worst cases:
+
+| Case | Before | After |
+|---|---|---|
+| Sakha (Russia) | 1 province, 3.05 M km², weight 19.4 | 4 parts (Yakutsk, Neryungri, Tiksi, Udachny), 0.69–0.85 M km², weight ~9.6 |
+| Western Australia | 1 province, 2.53 M km², weight 19.3 | 4 parts (Perth 0.31 M km² / 2.5 M people; Kalgoorlie, Roebourne, Kununurra 0.68–0.80 M km²), weight 8.7–9.3 |
+| Australia overall | 16 provinces, max weight 19.3 | 28, max 10.4 |
+| Greenland (Denmark) | National Park 0.87 M km² | 2 parts of ~0.43 M km²; Qaasuitsup and Sermersooq (0.58 / 0.54 M km², weight 7.6 / 7.4) stay whole |
+| Uttar Pradesh (India) | 241.6 M people, weight 36 | 6 parts of 24–50 M people (weight 11.4–16.4; the 6-part cap) |
+| India / China | 37 / 34 provinces, max weight 36.0 / 26.3 | 92 / 108, max 16.4 / 13.6 |
+| Russia / Canada / USA / Indonesia | 84 / 13 / 57 / 33 | 94 / 28 / 82 / 41 (all max weight under 11) |
+| Tiny pieces | e.g. Fujairah 14 km², Mount Athos, Sejong, Pointe-Noire as provinces | joined: Emirate of Fujairah, Centre Macedonia–Mount Athos, Daejeon–Sejong, Kouilou–Pointe-Noire |
+| City-states | Singapore 461 km² (weight 5.1), Monaco, Vatican | unchanged (one-province countries are never merged) |
+
+Known limits: straight cut lines (not district borders); big empty areas stay large because weight uses
+√area; most of Europe was already even and is unchanged (France 26, UK 33, Netherlands 15 provinces).
