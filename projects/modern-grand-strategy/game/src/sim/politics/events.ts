@@ -2,6 +2,7 @@
 // player choices (pending until an order arrives) and AI choices by weight. Historical events fire
 // on their date when the game setting is on.
 
+import { addProvinceInfra } from '../economy/infra';
 import { GROUP_IDS, INDICATOR_IDS, LINE_BY_ID, RULES, TAX_IDS, type GroupId, type IndicatorId, type TaxId } from '../defs';
 import type { PoliticsState } from '../economy/types';
 import { lineMaxShare, pushEvent } from '../orders';
@@ -190,7 +191,7 @@ export function applyOption(state: GameState, id: string, pol: PoliticsState, e:
   if (fx.province && province !== null) {
     const p = state.provinces[province].econ;
     if (p) {
-      if (fx.province.infra) p.infra = clamp(p.infra + fx.province.infra, 1, 10);
+      if (fx.province.infra) addProvinceInfra(p, fx.province.infra);
       if (fx.province.gdpPct) {
         // One province's loss or gain is capped at 1% of national GDP (small and one-province countries).
         const d = clamp(p.gdp * (fx.province.gdpPct / 100), -0.01 * econ.gdp, 0.01 * econ.gdp);

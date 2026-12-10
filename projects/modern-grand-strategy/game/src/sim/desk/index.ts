@@ -4,6 +4,7 @@
 // default option happens. Cards store their resolved effects, so the preview is exactly what happens.
 // Uses its own random stream (seed + day), so turning the Desk on does not change other systems' dice.
 
+import { addProvinceInfra } from '../economy/infra';
 import { dayToDate } from '../calendar';
 import { GROUP_RULES, INDICATOR_NAMES, LINE_BY_ID, TAX_NAMES, type GroupId, type IndicatorId, type TaxId } from '../defs';
 import { monthIndex } from '../economy/month';
@@ -13,7 +14,7 @@ import type { EventDef, EventEffects } from '../politics/data';
 import { applyOption } from '../politics/events';
 import { nextFloat, seedRng, type RngState } from '../rng';
 import type { GameState } from '../state';
-import { clamp, hashSeeds } from '../util';
+import { hashSeeds } from '../util';
 import { changeRelationValue } from '../diplomacy/relations';
 import { DESK_CARDS, DESK_CARD_BY_ID, SOURCE_NAMES, type DeskCardDef, type DeskExtra, type DeskSource } from './cards';
 
@@ -202,7 +203,7 @@ export function applyDeskOption(state: GameState, id: string, c: DeskCard, o: De
     const p = state.provinces[c.province].econ;
     if (p) {
       p.projectInfra += o.extra.provinceInfra;
-      p.infra = clamp(p.infra + o.extra.provinceInfra, 1, 10);
+      addProvinceInfra(p, o.extra.provinceInfra);
     }
   }
 }

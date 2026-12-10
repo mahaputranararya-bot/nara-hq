@@ -2,10 +2,11 @@
 // is the state plus a small header, stored in IndexedDB. Every storage call is wrapped in try/catch:
 // if the browser blocks storage, the game still runs, it just cannot save.
 
-import type { GameState } from '../sim';
+import { migrateBuildings, type GameState } from '../sim';
 
 export const SAVE_FORMAT = 'daulat-save';
-export const SAVE_VERSION = 1;
+/** 2 = rework 3a buildings (version 1 saves are migrated on load). */
+export const SAVE_VERSION = 2;
 
 export interface SaveFile {
   format: typeof SAVE_FORMAT;
@@ -46,6 +47,8 @@ export function saveFromJson(json: string): SaveFile {
   if (!s || s.version !== 2 || typeof s.day !== 'number' || !s.countries || !Array.isArray(s.provinces)) throw new Error('The save is damaged');
   if (!s.player || !s.countries[s.player]) throw new Error('The save has no player country');
   if (!Array.isArray(s.orders)) s.orders = [];
+  // Rework 3a: five infrastructure kinds, building levels and project levels for older saves.
+  migrateBuildings(s);
   return data as SaveFile;
 }
 

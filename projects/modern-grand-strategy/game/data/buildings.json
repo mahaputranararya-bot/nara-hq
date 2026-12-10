@@ -1,0 +1,964 @@
+{
+  "version": 2,
+  "about": "Daulat buildings (design v0.3 §2). Game values, not real-world figures. Replaces projects.json (the 16 old project types keep their ids and numbers; infra points now go to one of five kinds).",
+  "formulas": {
+    "priceLevel": "0.3 + 0.7 * min(1, gdpPerPerson / 40000)",
+    "sizeFactor": "clamp(sqrt(provinceGdpUsd / 50e9), 0.3, 3.0)",
+    "cost": "baseCostBn * 1e9 * priceLevel * sizeFactor * levelStep[level - 1]",
+    "overrun": "random(0, 0.4 * (1 - efficiency))",
+    "gap": "clamp(1.3 - kindLevel / 10, 0.4, 1.2) (province infra for buildings with no kind)",
+    "gdpGainPerYear": "cost * yield * gap",
+    "gainRampMonths": 24,
+    "indicatorBonus": "points * cost / (0.001 * nationalGdp), max 4 per level",
+    "approvalFadeMonths": 24,
+    "approvalCapPerGroup": 5,
+    "maxUnderConstructionPerProvince": 3,
+    "nationalCapacity": "min(15, 3 + floor(nationalGdpUsd / 250e9))"
+  },
+  "levelStep": [
+    1.0,
+    1.2,
+    1.5,
+    1.9,
+    2.4
+  ],
+  "slots": {
+    "base": 3,
+    "perMillionPeople": 1,
+    "perAreaKm2": 50000,
+    "max": 12
+  },
+  "kinds": [
+    "transport",
+    "power",
+    "water",
+    "digital",
+    "social"
+  ],
+  "kindNames": {
+    "transport": "Transport",
+    "power": "Power",
+    "water": "Water",
+    "digital": "Digital",
+    "social": "Social"
+  },
+  "maintenance": {
+    "about": "Monthly, per country and kind: f = money in the kind's budget lines / upkeep needed (max 1). Upkeep needed = stockShare x the lines' starting share of GDP (the infrastructure you start with) + upkeep of finished buildings of that kind.",
+    "lines": {
+      "transport": [
+        "inf_roads",
+        "inf_rail",
+        "inf_ports"
+      ],
+      "power": [
+        "en_grid",
+        "en_renewables"
+      ],
+      "water": [
+        "hou_water",
+        "agr_farm"
+      ],
+      "digital": [
+        "inf_digital"
+      ],
+      "social": [
+        "health_hospitals",
+        "edu_schools",
+        "edu_universities",
+        "hou_public"
+      ]
+    },
+    "stockShare": 0.6,
+    "decayPerMonth": 0.03,
+    "recoverPerMonth": 0.02,
+    "warnBelow": 0.6,
+    "minCondition": 0.2
+  },
+  "startSplit": "transport = power = old infra; water, digital, social = old infra + (food security / education + urban / health index - 50) / 20, then shifted so the average of the five equals the old infra (estimated)",
+  "projects": [
+    {
+      "id": "toll_road",
+      "name": "Toll road",
+      "category": "transport",
+      "paidFrom": "inf_roads",
+      "baseCostBn": 2,
+      "buildMonths": 36,
+      "upkeepPctPerYear": 2,
+      "yield": 0.6,
+      "infraPoints": 1.0,
+      "indicatorBonus": {},
+      "approval": {
+        "business": 1,
+        "farmers": 0.5
+      },
+      "requirements": {},
+      "kind": "transport",
+      "maxLevel": 5
+    },
+    {
+      "id": "railway",
+      "name": "Railway",
+      "category": "transport",
+      "paidFrom": "inf_rail",
+      "baseCostBn": 3,
+      "buildMonths": 48,
+      "upkeepPctPerYear": 3,
+      "yield": 0.5,
+      "infraPoints": 1.0,
+      "indicatorBonus": {},
+      "approval": {
+        "workers": 1,
+        "business": 0.5
+      },
+      "requirements": {},
+      "kind": "transport",
+      "maxLevel": 5
+    },
+    {
+      "id": "port",
+      "name": "Seaport",
+      "category": "transport",
+      "paidFrom": "inf_ports",
+      "baseCostBn": 1.5,
+      "buildMonths": 30,
+      "upkeepPctPerYear": 2,
+      "yield": 0.7,
+      "infraPoints": 0.8,
+      "indicatorBonus": {},
+      "approval": {
+        "business": 1
+      },
+      "requirements": {
+        "coastal": true
+      },
+      "kind": "transport",
+      "maxLevel": 5
+    },
+    {
+      "id": "airport",
+      "name": "Airport",
+      "category": "transport",
+      "paidFrom": "inf_ports",
+      "baseCostBn": 1.2,
+      "buildMonths": 30,
+      "upkeepPctPerYear": 3,
+      "yield": 0.45,
+      "infraPoints": 0.5,
+      "indicatorBonus": {
+        "diplomacy": 0.5
+      },
+      "approval": {
+        "business": 0.5,
+        "youth": 0.5
+      },
+      "requirements": {},
+      "kind": "transport",
+      "maxLevel": 5
+    },
+    {
+      "id": "logistics_hub",
+      "name": "Logistics hub",
+      "category": "transport",
+      "kind": "transport",
+      "paidFrom": "inf_roads",
+      "baseCostBn": 0.8,
+      "buildMonths": 18,
+      "upkeepPctPerYear": 2,
+      "yield": 0.8,
+      "infraPoints": 0.6,
+      "maxLevel": 5,
+      "indicatorBonus": {},
+      "approval": {
+        "business": 1
+      },
+      "requirements": {
+        "minKind": {
+          "transport": 3
+        }
+      }
+    },
+    {
+      "id": "coal_plant",
+      "name": "Coal power plant",
+      "category": "power",
+      "paidFrom": "en_grid",
+      "baseCostBn": 1.5,
+      "buildMonths": 36,
+      "upkeepPctPerYear": 1,
+      "yield": 0.4,
+      "infraPoints": 1.0,
+      "indicatorBonus": {
+        "energy_security": 1
+      },
+      "approval": {
+        "workers": 0.5,
+        "youth": -1
+      },
+      "requirements": {},
+      "kind": "power",
+      "maxLevel": 5
+    },
+    {
+      "id": "gas_plant",
+      "name": "Gas power plant",
+      "category": "power",
+      "paidFrom": "en_grid",
+      "baseCostBn": 1.2,
+      "buildMonths": 24,
+      "upkeepPctPerYear": 1,
+      "yield": 0.4,
+      "infraPoints": 0.8,
+      "indicatorBonus": {
+        "energy_security": 1
+      },
+      "approval": {
+        "business": 0.5
+      },
+      "requirements": {},
+      "kind": "power",
+      "maxLevel": 5
+    },
+    {
+      "id": "solar_farm",
+      "name": "Solar farm",
+      "category": "power",
+      "paidFrom": "en_renewables",
+      "baseCostBn": 0.8,
+      "buildMonths": 12,
+      "upkeepPctPerYear": 1,
+      "yield": 0.35,
+      "infraPoints": 0.5,
+      "indicatorBonus": {
+        "energy_security": 1
+      },
+      "approval": {
+        "youth": 1
+      },
+      "requirements": {},
+      "kind": "power",
+      "maxLevel": 5
+    },
+    {
+      "id": "hydro_plant",
+      "name": "Hydropower dam",
+      "category": "power",
+      "paidFrom": "en_renewables",
+      "baseCostBn": 2.5,
+      "buildMonths": 54,
+      "upkeepPctPerYear": 1,
+      "yield": 0.4,
+      "infraPoints": 1.0,
+      "indicatorBonus": {
+        "energy_security": 1,
+        "food_security": 0.3
+      },
+      "approval": {
+        "farmers": 0.5
+      },
+      "requirements": {
+        "minAreaKm2": 10000
+      },
+      "kind": "power",
+      "maxLevel": 5
+    },
+    {
+      "id": "nuclear_plant",
+      "name": "Nuclear power plant",
+      "category": "power",
+      "paidFrom": "en_grid",
+      "baseCostBn": 8,
+      "buildMonths": 72,
+      "upkeepPctPerYear": 2,
+      "yield": 0.35,
+      "infraPoints": 1.5,
+      "indicatorBonus": {
+        "energy_security": 1
+      },
+      "approval": {
+        "business": 1,
+        "youth": -0.5
+      },
+      "requirements": {
+        "minNationalGdpBn": 200,
+        "minStability": 40,
+        "onePerCountryUnderConstruction": true
+      },
+      "kind": "power",
+      "maxLevel": 5
+    },
+    {
+      "id": "wind_farm",
+      "name": "Wind farm",
+      "category": "power",
+      "kind": "power",
+      "paidFrom": "en_renewables",
+      "baseCostBn": 1.0,
+      "buildMonths": 18,
+      "upkeepPctPerYear": 2,
+      "yield": 0.35,
+      "infraPoints": 0.8,
+      "maxLevel": 5,
+      "indicatorBonus": {
+        "energy_security": 1
+      },
+      "approval": {
+        "youth": 1
+      },
+      "requirements": {}
+    },
+    {
+      "id": "grid_line",
+      "name": "High-voltage grid line",
+      "category": "power",
+      "kind": "power",
+      "paidFrom": "en_grid",
+      "baseCostBn": 0.6,
+      "buildMonths": 18,
+      "upkeepPctPerYear": 2,
+      "yield": 0.4,
+      "infraPoints": 1.0,
+      "maxLevel": 5,
+      "indicatorBonus": {
+        "energy_security": 0.5
+      },
+      "approval": {
+        "business": 0.5
+      },
+      "requirements": {}
+    },
+    {
+      "id": "irrigation_dam",
+      "name": "Dam and irrigation",
+      "category": "water",
+      "paidFrom": "agr_farm",
+      "baseCostBn": 1,
+      "buildMonths": 36,
+      "upkeepPctPerYear": 2,
+      "yield": 0.5,
+      "infraPoints": 1.0,
+      "indicatorBonus": {
+        "food_security": 1
+      },
+      "approval": {
+        "farmers": 2
+      },
+      "requirements": {
+        "maxUrbanShare": 0.8
+      },
+      "kind": "water",
+      "maxLevel": 5
+    },
+    {
+      "id": "water_treatment",
+      "name": "Water treatment plant",
+      "category": "water",
+      "kind": "water",
+      "paidFrom": "hou_water",
+      "baseCostBn": 0.5,
+      "buildMonths": 18,
+      "upkeepPctPerYear": 4,
+      "yield": 0.25,
+      "infraPoints": 1.0,
+      "maxLevel": 5,
+      "indicatorBonus": {
+        "health": 0.8
+      },
+      "approval": {
+        "workers": 0.5,
+        "retirees": 0.5
+      },
+      "requirements": {}
+    },
+    {
+      "id": "fibre_internet",
+      "name": "Fibre internet network",
+      "category": "digital",
+      "paidFrom": "inf_digital",
+      "baseCostBn": 0.5,
+      "buildMonths": 18,
+      "upkeepPctPerYear": 3,
+      "yield": 0.7,
+      "infraPoints": 1.0,
+      "indicatorBonus": {
+        "education": 0.5
+      },
+      "approval": {
+        "youth": 1,
+        "business": 0.5
+      },
+      "requirements": {},
+      "kind": "digital",
+      "maxLevel": 5
+    },
+    {
+      "id": "mobile_towers",
+      "name": "Mobile towers",
+      "category": "digital",
+      "kind": "digital",
+      "paidFrom": "inf_digital",
+      "baseCostBn": 0.3,
+      "buildMonths": 12,
+      "upkeepPctPerYear": 4,
+      "yield": 0.6,
+      "infraPoints": 1.0,
+      "maxLevel": 5,
+      "indicatorBonus": {
+        "education": 0.3
+      },
+      "approval": {
+        "youth": 1
+      },
+      "requirements": {}
+    },
+    {
+      "id": "data_centre",
+      "name": "Data centre",
+      "category": "digital",
+      "kind": "digital",
+      "paidFrom": "inf_digital",
+      "baseCostBn": 1.0,
+      "buildMonths": 24,
+      "upkeepPctPerYear": 5,
+      "yield": 0.5,
+      "infraPoints": 0.8,
+      "maxLevel": 5,
+      "indicatorBonus": {},
+      "approval": {
+        "business": 1
+      },
+      "requirements": {
+        "minKind": {
+          "power": 4
+        },
+        "tech": "d_cloud"
+      },
+      "later": "Research points (item 10)"
+    },
+    {
+      "id": "hospital",
+      "name": "Hospital",
+      "category": "social",
+      "paidFrom": "health_hospitals",
+      "baseCostBn": 0.4,
+      "buildMonths": 24,
+      "upkeepPctPerYear": 8,
+      "yield": 0.2,
+      "infraPoints": 0.6,
+      "indicatorBonus": {
+        "health": 1
+      },
+      "approval": {
+        "retirees": 1.5,
+        "workers": 0.5
+      },
+      "requirements": {},
+      "kind": "social",
+      "maxLevel": 5
+    },
+    {
+      "id": "university",
+      "name": "University",
+      "category": "social",
+      "paidFrom": "edu_universities",
+      "baseCostBn": 0.6,
+      "buildMonths": 36,
+      "upkeepPctPerYear": 8,
+      "yield": 0.3,
+      "infraPoints": 0.4,
+      "indicatorBonus": {
+        "education": 1
+      },
+      "special": {
+        "researchShareOfUpkeep": 0.3
+      },
+      "approval": {
+        "youth": 1.5
+      },
+      "requirements": {
+        "minPopulation": 200000
+      },
+      "kind": "social",
+      "maxLevel": 5
+    },
+    {
+      "id": "housing_estate",
+      "name": "Public housing estate",
+      "category": "social",
+      "paidFrom": "hou_public",
+      "baseCostBn": 0.8,
+      "buildMonths": 24,
+      "upkeepPctPerYear": 2,
+      "yield": 0.2,
+      "infraPoints": 0.5,
+      "indicatorBonus": {
+        "health": 0.5
+      },
+      "approval": {
+        "youth": 1.5,
+        "workers": 1
+      },
+      "requirements": {
+        "minUrbanShare": 0.2
+      },
+      "kind": "social",
+      "maxLevel": 5
+    },
+    {
+      "id": "school",
+      "name": "School network",
+      "category": "social",
+      "kind": "social",
+      "paidFrom": "edu_schools",
+      "baseCostBn": 0.3,
+      "buildMonths": 18,
+      "upkeepPctPerYear": 8,
+      "yield": 0.25,
+      "infraPoints": 0.6,
+      "maxLevel": 5,
+      "indicatorBonus": {
+        "education": 1
+      },
+      "approval": {
+        "youth": 1,
+        "workers": 0.5
+      },
+      "requirements": {}
+    },
+    {
+      "id": "industrial_zone",
+      "name": "Industrial zone",
+      "category": "industry",
+      "paidFrom": "sci_tech",
+      "baseCostBn": 1,
+      "buildMonths": 24,
+      "upkeepPctPerYear": 1,
+      "yield": 0.9,
+      "infraPoints": 0.3,
+      "indicatorBonus": {},
+      "special": {
+        "naturalUnemploymentPts": -0.1,
+        "naturalUnemploymentCapAllZones": -0.5
+      },
+      "approval": {
+        "business": 1,
+        "workers": 0.5
+      },
+      "requirements": {
+        "minProvinceInfra": 3
+      },
+      "kind": "transport",
+      "maxLevel": 5
+    },
+    {
+      "id": "research_institute",
+      "name": "Research institute",
+      "category": "industry",
+      "kind": null,
+      "paidFrom": "sci_research",
+      "baseCostBn": 0.5,
+      "buildMonths": 24,
+      "upkeepPctPerYear": 8,
+      "yield": 0.25,
+      "infraPoints": 0,
+      "maxLevel": 5,
+      "indicatorBonus": {
+        "education": 0.3
+      },
+      "approval": {
+        "youth": 0.5
+      },
+      "requirements": {
+        "minKind": {
+          "digital": 4
+        }
+      },
+      "later": "Research points (item 10)"
+    },
+    {
+      "id": "smelter",
+      "name": "Smelter",
+      "category": "industry",
+      "kind": null,
+      "paidFrom": "sci_tech",
+      "baseCostBn": 2.0,
+      "buildMonths": 36,
+      "upkeepPctPerYear": 2,
+      "yield": 0.5,
+      "infraPoints": 0,
+      "maxLevel": 5,
+      "indicatorBonus": {},
+      "approval": {
+        "workers": 1,
+        "business": 0.5
+      },
+      "requirements": {
+        "minKind": {
+          "power": 4
+        }
+      },
+      "later": "Turns ore into metal (item 5)"
+    },
+    {
+      "id": "steel_mill",
+      "name": "Steel mill",
+      "category": "industry",
+      "kind": null,
+      "paidFrom": "sci_tech",
+      "baseCostBn": 2.5,
+      "buildMonths": 36,
+      "upkeepPctPerYear": 2,
+      "yield": 0.5,
+      "infraPoints": 0,
+      "maxLevel": 5,
+      "indicatorBonus": {},
+      "approval": {
+        "workers": 1,
+        "business": 0.5
+      },
+      "requirements": {
+        "minKind": {
+          "power": 4,
+          "transport": 3
+        }
+      },
+      "later": "Home-made steel cuts building costs (item 5)"
+    },
+    {
+      "id": "chip_fab",
+      "name": "Chip factory",
+      "category": "industry",
+      "kind": null,
+      "paidFrom": "sci_tech",
+      "baseCostBn": 6.0,
+      "buildMonths": 48,
+      "upkeepPctPerYear": 3,
+      "yield": 0.45,
+      "infraPoints": 0,
+      "maxLevel": 5,
+      "indicatorBonus": {
+        "education": 0.3
+      },
+      "approval": {
+        "business": 1,
+        "youth": 0.5
+      },
+      "requirements": {
+        "minKind": {
+          "power": 6,
+          "digital": 5,
+          "water": 5
+        },
+        "tech": "e_semis",
+        "minNationalGdpBn": 300
+      },
+      "later": "Chips for missiles and research (items 9, 10)"
+    },
+    {
+      "id": "mine",
+      "name": "Mine",
+      "category": "resource",
+      "paidFrom": "en_grid",
+      "baseCostBn": 1.5,
+      "buildMonths": 30,
+      "upkeepPctPerYear": 3,
+      "yield": 0.35,
+      "infraPoints": 0,
+      "indicatorBonus": {
+        "energy_security": 0.5
+      },
+      "special": {
+        "depositOutput": 0.2
+      },
+      "approval": {
+        "workers": 1,
+        "business": 0.5
+      },
+      "requirements": {
+        "deposit": true
+      },
+      "kind": null,
+      "maxLevel": 5
+    },
+    {
+      "id": "survey_office",
+      "name": "Geological survey office",
+      "category": "resource",
+      "kind": null,
+      "paidFrom": "sci_research",
+      "baseCostBn": 0.1,
+      "buildMonths": 12,
+      "upkeepPctPerYear": 10,
+      "yield": 0.05,
+      "infraPoints": 0,
+      "maxLevel": 3,
+      "indicatorBonus": {},
+      "approval": {
+        "business": 0.5
+      },
+      "requirements": {},
+      "later": "Finds new deposits (item 5)"
+    },
+    {
+      "id": "oil_gas_well",
+      "name": "Oil and gas wells",
+      "category": "resource",
+      "kind": null,
+      "paidFrom": "en_grid",
+      "baseCostBn": 1.5,
+      "buildMonths": 24,
+      "upkeepPctPerYear": 3,
+      "yield": 0.4,
+      "infraPoints": 0,
+      "maxLevel": 5,
+      "indicatorBonus": {
+        "energy_security": 0.5
+      },
+      "approval": {
+        "workers": 0.5,
+        "business": 0.5
+      },
+      "requirements": {
+        "deposit": true
+      },
+      "special": {
+        "depositOutput": 0.2
+      }
+    },
+    {
+      "id": "refinery",
+      "name": "Oil refinery",
+      "category": "resource",
+      "kind": "power",
+      "paidFrom": "en_grid",
+      "baseCostBn": 2.0,
+      "buildMonths": 36,
+      "upkeepPctPerYear": 2,
+      "yield": 0.45,
+      "infraPoints": 0.3,
+      "maxLevel": 5,
+      "indicatorBonus": {
+        "energy_security": 1
+      },
+      "approval": {
+        "workers": 1,
+        "youth": -0.5
+      },
+      "requirements": {
+        "minKind": {
+          "transport": 3,
+          "power": 3
+        }
+      },
+      "later": "Turns crude into fuel (item 5)"
+    },
+    {
+      "id": "arms_factory",
+      "name": "Arms factory",
+      "category": "military",
+      "kind": null,
+      "paidFrom": "def_procurement",
+      "baseCostBn": 1.2,
+      "buildMonths": 30,
+      "upkeepPctPerYear": 2,
+      "yield": 0.3,
+      "infraPoints": 0,
+      "maxLevel": 5,
+      "indicatorBonus": {
+        "military_readiness": 0.6
+      },
+      "approval": {
+        "workers": 1,
+        "military": 1
+      },
+      "requirements": {
+        "minKind": {
+          "power": 3
+        }
+      },
+      "later": "Builds equipment (item 9)"
+    },
+    {
+      "id": "shipyard",
+      "name": "Shipyard",
+      "category": "military",
+      "kind": null,
+      "paidFrom": "def_navy",
+      "baseCostBn": 1.5,
+      "buildMonths": 36,
+      "upkeepPctPerYear": 2,
+      "yield": 0.4,
+      "infraPoints": 0,
+      "maxLevel": 5,
+      "indicatorBonus": {
+        "military_readiness": 0.4
+      },
+      "approval": {
+        "workers": 1
+      },
+      "requirements": {
+        "coastal": true,
+        "minKind": {
+          "transport": 3
+        }
+      },
+      "later": "Builds ships faster (item 7)"
+    },
+    {
+      "id": "army_base",
+      "name": "Army base",
+      "category": "military",
+      "kind": null,
+      "paidFrom": "def_army",
+      "baseCostBn": 0.6,
+      "buildMonths": 18,
+      "upkeepPctPerYear": 4,
+      "yield": 0.05,
+      "infraPoints": 0,
+      "maxLevel": 5,
+      "indicatorBonus": {
+        "military_readiness": 0.8
+      },
+      "approval": {
+        "military": 1
+      },
+      "requirements": {}
+    },
+    {
+      "id": "airbase",
+      "name": "Airbase",
+      "category": "military",
+      "kind": "transport",
+      "paidFrom": "def_air",
+      "baseCostBn": 1.0,
+      "buildMonths": 24,
+      "upkeepPctPerYear": 4,
+      "yield": 0.05,
+      "infraPoints": 0.2,
+      "maxLevel": 5,
+      "indicatorBonus": {
+        "military_readiness": 0.8
+      },
+      "approval": {
+        "military": 1
+      },
+      "requirements": {},
+      "later": "Air wings fly from here (item 7)"
+    },
+    {
+      "id": "naval_base",
+      "name": "Naval base",
+      "category": "military",
+      "kind": null,
+      "paidFrom": "def_navy",
+      "baseCostBn": 1.5,
+      "buildMonths": 30,
+      "upkeepPctPerYear": 4,
+      "yield": 0.05,
+      "infraPoints": 0,
+      "maxLevel": 5,
+      "indicatorBonus": {
+        "military_readiness": 1
+      },
+      "approval": {
+        "military": 1
+      },
+      "requirements": {
+        "coastal": true
+      },
+      "later": "Fleets repair and resupply here (item 7)"
+    },
+    {
+      "id": "air_defence",
+      "name": "Air-defence site",
+      "category": "military",
+      "kind": null,
+      "paidFrom": "def_air",
+      "baseCostBn": 0.8,
+      "buildMonths": 18,
+      "upkeepPctPerYear": 4,
+      "yield": 0,
+      "infraPoints": 0,
+      "maxLevel": 5,
+      "indicatorBonus": {
+        "military_readiness": 0.6
+      },
+      "approval": {
+        "military": 0.5
+      },
+      "requirements": {
+        "tech": "l_air_defence"
+      },
+      "later": "Shoots down missiles and aircraft (item 9)"
+    },
+    {
+      "id": "missile_plant",
+      "name": "Missile plant",
+      "category": "military",
+      "kind": null,
+      "paidFrom": "def_procurement",
+      "baseCostBn": 2.0,
+      "buildMonths": 36,
+      "upkeepPctPerYear": 3,
+      "yield": 0.15,
+      "infraPoints": 0,
+      "maxLevel": 5,
+      "indicatorBonus": {
+        "military_readiness": 0.5
+      },
+      "approval": {
+        "military": 1,
+        "youth": -0.5
+      },
+      "requirements": {
+        "minKind": {
+          "power": 4
+        },
+        "tech": "l_drones"
+      },
+      "later": "Builds missiles and drones (item 9)"
+    },
+    {
+      "id": "new_capital",
+      "name": "New capital city (Nusantara)",
+      "category": "special",
+      "paidFrom": "adm_civil",
+      "baseCostBn": null,
+      "costRule": "0.02 * nationalGdpAtGameStart (no price level or size factor)",
+      "buildMonths": 96,
+      "upkeepPctPerYear": 1,
+      "yield": 0.4,
+      "infraPoints": 2.0,
+      "indicatorBonus": {
+        "public_order": 0.3
+      },
+      "special": {
+        "movesCapital": true,
+        "startsInProgress": {
+          "country": "IDN",
+          "progress": 0.5,
+          "progressNote": "~50% overall, matches economy-rules.json coderAdditions.nusantaraStartProgress (see data-notes.md)"
+        }
+      },
+      "approval": {
+        "business": 1,
+        "workers": 0.5
+      },
+      "requirements": {
+        "countries": [
+          "IDN"
+        ],
+        "provinceNames": [
+          "East Kalimantan",
+          "Kalimantan Timur"
+        ],
+        "oncePerGame": true
+      },
+      "kind": "all",
+      "maxLevel": 1
+    }
+  ],
+  "globalRequirements": {
+    "ownedAndControlled": true,
+    "notWarZone": true
+  }
+}

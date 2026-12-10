@@ -2,7 +2,7 @@
 // projects (Appendix B) and constants (Appendix C). The JSON files live in game/data/.
 
 import ministriesJson from '../../data/ministries.json';
-import projectsJson from '../../data/projects.json';
+import projectsJson from '../../data/buildings.json';
 import rulesJson from '../../data/economy-rules.json';
 
 export type IncomeGroup = 'high' | 'upper_middle' | 'lower_middle' | 'low';
@@ -63,12 +63,26 @@ export interface ProjectRequirements {
   oncePerGame?: boolean;
   /** Stage 6 step 3: needs a named oil, gas, coal, iron or mineral deposit in the province. */
   deposit?: boolean;
+  /** Rework 3a: minimum built level of infrastructure kinds in the province. */
+  minKind?: Partial<Record<InfraKind, number>>;
+  /** Rework 3a: a technology the country must have (only checked when research is on). */
+  tech?: string;
 }
+
+/** The five infrastructure kinds (design v0.3 §2.2). */
+export type InfraKind = 'transport' | 'power' | 'water' | 'digital' | 'social';
 
 export interface ProjectDef {
   id: string;
   name: string;
+  /** UI group: transport, power, water, digital, social, industry, resource, military, special. */
   category: string;
+  /** Infrastructure kind its levels add to ('all' = every kind, null = none). */
+  kind: InfraKind | 'all' | null;
+  /** Highest level (1–5). */
+  maxLevel: number;
+  /** Effects that arrive with later rework items (shown in the preview as "later"). */
+  later?: string;
   paidFrom: string;
   baseCostBn: number | null;
   costRule?: string;
@@ -257,6 +271,11 @@ interface MinistriesFile {
 
 interface ProjectsFile {
   formulas: { gainRampMonths: number; approvalFadeMonths: number; approvalCapPerGroup: number; maxUnderConstructionPerProvince: number };
+  levelStep: number[];
+  slots: { base: number; perMillionPeople: number; perAreaKm2: number; max: number };
+  kinds: InfraKind[];
+  kindNames: Record<InfraKind, string>;
+  maintenance: { lines: Record<InfraKind, string[]>; stockShare: number; decayPerMonth: number; recoverPerMonth: number; warnBelow: number; minCondition: number };
   projects: ProjectDef[];
   globalRequirements: { ownedAndControlled: boolean; notWarZone: boolean };
 }
@@ -267,6 +286,9 @@ const pFile = projectsJson as unknown as ProjectsFile;
 export const RULES = rulesJson as unknown as Rules;
 export const LINE_RULES = mFile.lineRules;
 export const PROJECT_RULES = pFile.formulas;
+/** Rework 3a: building rules (levels, slots, kinds, maintenance). */
+export const BUILDING_RULES = { levelStep: pFile.levelStep, slots: pFile.slots, kindNames: pFile.kindNames, maintenance: pFile.maintenance };
+export const INFRA_KINDS: InfraKind[] = pFile.kinds;
 
 export const MINISTRIES: MinistryDef[] = mFile.ministries.map((m) => ({
   ...m,

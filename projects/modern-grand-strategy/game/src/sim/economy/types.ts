@@ -1,7 +1,7 @@
 // State shapes of the Stage 2 economy. Plain JSON-friendly data (saved with the game).
 // Money is in 2024 US dollars. "Monthly" amounts are the month that was settled last.
 
-import type { GroupId, IncomeGroup, IndicatorId, TaxId } from '../defs';
+import type { GroupId, IncomeGroup, IndicatorId, InfraKind, TaxId } from '../defs';
 import type { WarKind } from '../input';
 import type { Term } from '../util';
 import type { PoliticsExtra } from '../politics/types';
@@ -221,6 +221,8 @@ export interface EconomyState {
   eventCost?: number;
   /** Retirement-age law: pension cost change, % (Stage 3). */
   lawPensionPct?: number;
+  /** Rework 3a: maintenance last month per infrastructure kind (US$ a month needed and available, funding ratio 0–1). */
+  maint?: Record<InfraKind, { needed: number; money: number; f: number }>;
   /** Year-start deficit target used by the autopilot (for the tooltip). */
   autopilotTarget: number;
 }
@@ -288,6 +290,12 @@ export interface ProvinceEconomy {
   projectInfra: number;
   /** Finished projects by type (for the "repeat" rule). */
   finished: Record<string, number>;
+  /** Rework 3a: built level 0–10 of each infrastructure kind (start + buildings). */
+  kinds: Record<InfraKind, number>;
+  /** Rework 3a: condition 0–1 of each kind (falls when maintenance is underfunded). */
+  cond: Record<InfraKind, number>;
+  /** Rework 3a: finished level (1–5) of each building type here. */
+  buildings: Record<string, number>;
   /** GDP gains still arriving: monthly factor and months left. */
   ramps: { projectId: number; factor: number; monthsLeft: number }[];
   /** Last month's growth, annual %, and its breakdown. */
@@ -317,6 +325,8 @@ export interface ProjectSim {
   monthlyPay: number;
   upkeepPerYear: number;
   openedDay: number | null;
+  /** Rework 3a: the building level this project builds (1–5). Old saves: 1. */
+  level: number;
   /** Filled when it opens. */
   gainPerYear: number;
   repeat: number;

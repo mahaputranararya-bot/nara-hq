@@ -245,7 +245,7 @@ const smallWorld: ScenarioInput = {
 };
 
 describe('regional projects (design §3.10)', () => {
-  it('a finished toll road raises its province\'s infrastructure by ~1 and its GDP above a no-project run', () => {
+  it('a finished toll road raises its province\'s transport by 1 (infrastructure by 0.2) and its GDP above a no-project run', () => {
     const base = createInitialState(smallWorld, 11, 'AAA');
     const road = createInitialState(smallWorld, 11, 'AAA');
     // Random events would make the two runs differ for other reasons (A/B comparison).
@@ -268,12 +268,15 @@ describe('regional projects (design §3.10)', () => {
     expect(days).toBeLessThan(1100);
     const nb = base.provinces[0].econ!;
     const nr = road.provinces[0].econ!;
-    expect(nr.infra - nb.infra).toBeGreaterThan(0.9);
-    expect(nr.infra - nb.infra).toBeLessThan(1.1);
+    // Rework 3a: the road adds 1.0 to transport; province infrastructure is the average of five kinds.
+    expect(nr.kinds.transport - nb.kinds.transport).toBeCloseTo(1, 6);
+    expect(nr.buildings.toll_road).toBe(1);
+    expect(nr.infra - nb.infra).toBeGreaterThan(0.18);
+    expect(nr.infra - nb.infra).toBeLessThan(0.22);
     runDays(base, 731);
     runDays(road, 731);
     expect(road.provinces[0].econ!.gdp).toBeGreaterThan(base.provinces[0].econ!.gdp);
-    expect(road.provinces[0].econ!.infra - base.provinces[0].econ!.infra).toBeGreaterThan(0.8);
+    expect(road.provinces[0].econ!.infra - base.provinces[0].econ!.infra).toBeGreaterThan(0.18);
   });
 
   it('rejects projects that break the rules, with a reason', () => {
@@ -313,7 +316,8 @@ describe('determinism (design §3.14 item 8)', () => {
     };
     const a = play();
     const b = play();
-    expect(a.projects.length).toBe(2);
+    expect(a.projects.filter((p) => p.country === 'IDN').length).toBe(2);
+    expect(a.projects.length).toBeGreaterThan(2); // AI countries build too (rework 3a)
     expect(JSON.stringify(a)).toEqual(JSON.stringify(b));
   }, 120_000);
 });

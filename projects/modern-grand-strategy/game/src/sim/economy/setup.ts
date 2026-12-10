@@ -20,6 +20,7 @@ import type { GameState, ScenarioInput } from '../state';
 import { clamp } from '../util';
 import { computeBudget, effectiveSpending } from './budget';
 import { startProject } from './projects';
+import { kindRecord, setupInfraKinds } from './infra';
 import type { EconomyState, IndicatorState, LineState, ProvinceEconomy, TaxState } from './types';
 import { setupPolitics } from '../politics/approval';
 
@@ -80,6 +81,9 @@ export function setupEconomy(state: GameState, input: ScenarioInput): void {
     if (!econ) continue;
     applyWarStart(econ);
   }
+
+  // Rework 3a: split each province's infrastructure into the five kinds (needs the national indicators).
+  setupInfraKinds(state, true);
 
   // Projects that start under construction (Nusantara), before the budget baseline is taken.
   const progress = input.options?.nusantaraProgress ?? CA.nusantaraStartProgress;
@@ -183,6 +187,9 @@ function setupProvinces(
       warDamage: 0,
       projectInfra: 0,
       finished: {},
+      kinds: kindRecord(infra),
+      cond: kindRecord(1),
+      buildings: {},
       ramps: [],
       growth: 0,
       growthTerms: [],

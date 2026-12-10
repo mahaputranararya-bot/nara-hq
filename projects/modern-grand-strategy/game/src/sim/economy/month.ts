@@ -10,6 +10,8 @@ import { clamp, hashSeeds, monthlyFactor, pushTerm, smoothLn, type Term } from '
 import { computeBudget, effectiveSpending } from './budget';
 import { runAutopilot } from './autopilot';
 import { projectsMonthly } from './projects';
+import { maintenanceMonth, recomputeInfra } from './infra';
+import { aiBuildMonthly } from './buildings';
 import { warGrowth } from './setup';
 import type { EconomyState } from './types';
 import { baseResearchPoints } from '../research';
@@ -54,6 +56,7 @@ export function stepMonth(state: GameState, year: number, month: number, hooks?:
     if (c.econ && c.pol) countryMonth(state, id, c, mi, hooks);
   }
   projectsMonthly(state);
+  aiBuildMonthly(state, mi);
 
   if (month === 1) {
     for (const id of ids) {
@@ -161,7 +164,7 @@ function countryMonth(state: GameState, id: string, c: CountrySim, mi: number, h
 
   // Provinces (§3.10.1, §3.3.7) and national sums.
   const gdpOld = econ.gdp;
-  provincesMonth(state, econ);
+  provincesMonth(state, id, econ);
   const actual = (Math.pow(econ.gdp / gdpOld, 12) - 1) * 100;
   gr.actual = actual;
   const terms: Term[] = [];
@@ -244,7 +247,7 @@ function countryMonth(state: GameState, id: string, c: CountrySim, mi: number, h
   }
 }
 
-function provincesMonth(state: GameState, econ: EconomyState): void {
+function provincesMonth(state: GameState, id: string, econ: EconomyState): void {
   const P = E.province;
   const provs = econ.provinces.map((i) => state.provinces[i].econ!);
   const g = econ.growth.g;
@@ -260,8 +263,10 @@ function provincesMonth(state: GameState, econ: EconomyState): void {
   provs.forEach((p, j) => (avg += (raw[j].infra + raw[j].urban + raw[j].catchUp) * p.gdp));
   avg /= econ.gdp;
 
-  // Infrastructure: national target lifts every province evenly (§3.10.1).
+  // Rework 3a (design v0.3 §2.4): the budget no longer lifts infrastructure; it pays maintenance, and
+  // underfunded kinds lose condition. Province infrastructure = average of the five effective kinds.
   const infraInd = econ.indicators.infrastructure;
+  maintenanceMonth(state, id, econ);
   const W = E.war;
   let gdpSum = 0;
   provs.forEach((p, j) => {
@@ -286,8 +291,7 @@ function provincesMonth(state: GameState, econ: EconomyState): void {
     p.growthTerms = terms;
     gdpSum += p.gdp;
     if (p.warZone) p.warDamage = Math.min(W.zoneInfraMaxLoss, p.warDamage + W.zoneInfraLossPerMonth);
-    const t = clamp(p.infra0 + (infraInd.target - infraInd.start) / 10 + p.projectInfra - p.warDamage, 1, 10);
-    p.infra = clamp(p.infra + (t - p.infra) / P.infraMoveMonths, 1, 10);
+    recomputeInfra(p);
   });
   econ.gdp = gdpSum;
 
