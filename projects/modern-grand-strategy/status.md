@@ -950,3 +950,4 @@ Made without Nara during the automatic runs. Say if any should change.
     - Building vs saving, Indonesia 6 years (8 orders a year, 16 opened): GDP $1,833 bn vs $1,828 bn, debt 41.9% vs 42.1%, approval 51.8 vs 50.4, $13 bn more spent. Building is the better choice on every number, but not by a huge margin.
     - AI only, 10 years: about 70–130 buildings opened a year worldwide (≈4.6 per country in 10 years), adding about 0.3% to GDP on average (1% in small poor countries, 0.03–0.06% for the USA, China, India). Maintenance needed is about 15–22% of government spending (60% of the infrastructure, health and school lines, plus 0.08% for new buildings). Five countries (Somalia, South Sudan, Sudan, Guyana, Iraq) end with worn infrastructure.
     - West Java's 12 slots (the cap: 3 + 50 million people) read fine: one slot per building type, and the best types fit easily.
+- 10 Dec ~22:30 WIB: play page republished (v9) with the building system (item 3).
