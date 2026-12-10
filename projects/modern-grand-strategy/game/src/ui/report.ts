@@ -2,7 +2,7 @@
 // Pure functions: a snapshot of the player's numbers (with their "why" terms) is taken each month,
 // and the report compares the new month with the last snapshot.
 
-import { GROUP_IDS, GROUP_RULES, PROJECT_BY_ID, type GameState, type Term } from '../sim';
+import { GROUP_IDS, GROUP_RULES, PROJECT_BY_ID, INFRA_KINDS, BUILDING_RULES, type GameState, type Term } from '../sim';
 
 interface Metric {
   key: string;
@@ -197,6 +197,23 @@ export function buildReport(state: GameState, country: string, prev: Snapshot): 
     projects.push(`${PROJECT_BY_ID[x.type].name}, ${state.provinces[x.province].econ?.name ?? ''}: ${Math.round(x.progress * 100)}% built`);
   if (building.length > 4) projects.push(`…and ${building.length - 4} more under construction`);
   if (e.spending.beyond > 0) projects.push(`Projects beyond budget this month: ${money(e.spending.beyond)} borrowed`);
+  // Rework 3c (design v0.3 §1.4): under-maintained kinds (funding below 100%) and worn provinces (below 60%).
+  for (const k of INFRA_KINDS) {
+    const m = e.maint?.[k];
+    if (!m || m.f >= 0.999) continue;
+    let worst = 1;
+    let where = '';
+    let worn = 0;
+    for (const i of e.provinces) {
+      const c = state.provinces[i].econ?.cond?.[k] ?? 1;
+      if (c < BUILDING_RULES.maintenance.warnBelow) worn += 1;
+      if (c < worst) {
+        worst = c;
+        where = state.provinces[i].econ?.name ?? '';
+      }
+    }
+    projects.push(`Under-maintained: ${BUILDING_RULES.kindNames[k].toLowerCase()} funded ${Math.round(m.f * 100)}% (worst ${where} ${Math.round(worst * 100)}%${worn ? `, ${worn} province${worn > 1 ? 's' : ''} below 60%` : ''})`);
+  }
 
   // Desk (design v0.3 §1.4): decisions since the last report, from the running totals (a choice made on
   // the 1st is logged with that day, so days alone cannot tell which report it belongs to).

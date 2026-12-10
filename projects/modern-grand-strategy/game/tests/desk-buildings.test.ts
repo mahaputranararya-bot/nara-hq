@@ -1,7 +1,7 @@
 // Rework 3c: building milestone Desk cards (condition below 60% "fund repairs?", building opened, top
 // level reached) and the diminishing returns of Desk gestures on approval.
 import { describe, expect, it } from 'vitest';
-import { createInitialState, desk as D } from '../src/sim';
+import { createInitialState, desk as D, previewBuilding, valueText } from '../src/sim';
 import { startProject } from '../src/sim/economy/projects';
 import { deskCapped, DESK_MOOD_CAP } from '../src/sim/politics/mods';
 import { realWarScenario } from './helpers/realWorld';
@@ -47,5 +47,19 @@ describe('building milestone Desk cards', () => {
     expect(deskCapped(1)).toBeGreaterThan(0.6);
     expect(deskCapped(10)).toBeLessThanOrEqual(DESK_MOOD_CAP.good);
     expect(deskCapped(-20)).toBeGreaterThanOrEqual(-DESK_MOOD_CAP.bad);
+  });
+
+  it('the preview shows the budget side fairly, and stacked indicator bonuses have diminishing returns', () => {
+    const s = fresh();
+    const cj = idOf(s, 'Central Java');
+    const p = previewBuilding(s, 'IDN', 'hospital', cj)!;
+    expect(p.value.interestSavedPerYear).toBeGreaterThan(0);
+    expect(p.value.welfare).toContain('Health');
+    expect(valueText(p)).toMatch(/tax − .* upkeep = .* a year; not building saves .* interest a year/);
+    const first = p.effects.find((e) => e.label === 'Health')!.value;
+    s.countries.IDN.econ!.indicators.health.bonus = 10; // as if many hospitals were built already
+    const later = previewBuilding(s, 'IDN', 'hospital', cj)!.effects.find((e) => e.label === 'Health')!;
+    expect(later.value).toBeCloseTo(first / 2, 5);
+    expect(later.text).toContain('50% of full');
   });
 });

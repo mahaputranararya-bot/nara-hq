@@ -10,7 +10,7 @@ export * from './defs';
 export type * from './input';
 export type * from './economy/types';
 export { canStartProject, projectCost, nationalCapacity, buildingLevel, nextLevel, levelStep, buildingLabel } from './economy/projects';
-export { previewBuilding, previewText, migrateBuildings, countryBuildings, aiBuildMonthly, type BuildingPreview, type PreviewEffect } from './economy/buildings';
+export { previewBuilding, previewText, valueText, migrateBuildings, countryBuildings, aiBuildMonthly, type BuildingPreview, type PreviewEffect } from './economy/buildings';
 export { provinceSlots, usedSlotTypes, effectiveKind } from './economy/infra';
 export { taxRevenueYear } from './economy/budget';
 export type { MonthHooks } from './economy/month';

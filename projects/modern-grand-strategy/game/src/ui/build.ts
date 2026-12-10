@@ -69,6 +69,21 @@ export function infraBarsHtml(pe: ProvinceEconomy): string {
 
 const years = (v: number | null) => (v === null ? 'never' : v > 99 ? 'over 99 years' : `~${v.toFixed(1)} years`);
 
+/** Rework 3c: payback shown fairly: what the country gains in output, what the budget gains or pays,
+ * what saving the money would give instead, and what it improves besides GDP. */
+function valueRows(p: BuildingPreview): string {
+  const v = p.value;
+  const net = v.netBudgetPerYear;
+  const gdp = p.paybackGdpYears !== null ? `<b>${years(p.paybackGdpYears)}</b> of extra national output (GDP +${mShort(p.gdpGainPerYear)} a year)` : 'no GDP gain';
+  const budget = `+${mShort(v.taxPerYear)} tax − ${mShort(p.upkeepPerYear)} upkeep = <span class="${net >= 0 ? 'good' : 'bad'}">${net >= 0 ? '+' : '−'}${mShort(Math.abs(net))} a year</span>${p.paybackTaxYears !== null ? ` · repays its cost in taxes in ${years(p.paybackTaxYears)}` : ' · taxes never repay it'}`;
+  const also = v.welfare.length ? `<dt>Also improves</dt><dd class="good">${escapeHtml([...new Set(v.welfare)].join(', '))}</dd>` : '';
+  const note = p.paybackTaxYears === null || p.paybackTaxYears > 30 ? `<dt></dt><dd class="muted"><small>Like most public works, it pays back in growth${v.welfare.length ? ' and well-being' : ''}, not in budget profit.</small></dd>` : '';
+  return `<dt>Payback</dt><dd>${gdp}</dd>
+      <dt>Budget</dt><dd>${budget}</dd>
+      <dt>If you save</dt><dd>not building cuts interest by ${mShort(v.interestSavedPerYear)} a year</dd>
+      ${also}${note}`;
+}
+
 /** The full preview card (§2.5) with the Build button. */
 export function previewCardHtml(p: BuildingPreview, queued: boolean): string {
   const fx = p.effects.filter((e) => e.label !== 'Upkeep');
@@ -87,7 +102,7 @@ export function previewCardHtml(p: BuildingPreview, queued: boolean): string {
       ${fx.map((e) => `<dt>${escapeHtml(e.label)}</dt><dd class="${e.later ? 'later' : e.tone > 0 ? 'good' : e.tone < 0 ? 'bad' : ''}">${escapeHtml(e.text)}</dd>`).join('')}
     </dl>
     <dl class="bp-grid">
-      <dt>Payback</dt><dd>GDP ${years(p.paybackGdpYears)} · tax revenue ${years(p.paybackTaxYears)}</dd>
+      ${valueRows(p)}
       <dt>Uses</dt><dd>${slotText}</dd>
     </dl>
     <div class="bp-sub">Needs</div>

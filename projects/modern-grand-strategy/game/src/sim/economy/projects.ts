@@ -50,7 +50,18 @@ export function gapFactor(state: GameState, type: string, province: number): num
   if (!pe) return 1;
   const kind = PROJECT_BY_ID[type]?.kind;
   const lvl = kind && kind !== 'all' && pe.kinds ? effectiveKind(pe, kind) : pe.infra;
-  return clamp(1.3 - lvl / 10, 0.4, 1.2);
+  return clamp(1.3 - lvl / 10, 0.3, 1.2);
+}
+
+/** Rework 3c: buildings already adding to an indicator make the next one count for less (10 points of
+ * existing bonus = half effect), so stacking many hospitals or schools has diminishing returns. */
+export const INDICATOR_HALF_AT = 10;
+
+/** Lasting national indicator points from one opening: v × cost ÷ 0.1% of GDP, at most 4, with diminishing returns. */
+export function indicatorGain(econ: EconomyState, k: IndicatorId, v: number, cost: number): number {
+  const raw = Math.min(4, (v * cost) / (0.001 * econ.gdp));
+  const have = Math.max(0, econ.indicators[k].bonus);
+  return raw > 0 ? (raw * INDICATOR_HALF_AT) / (INDICATOR_HALF_AT + have) : raw;
 }
 
 export function nationalCapacity(econ: EconomyState): number {
@@ -190,7 +201,7 @@ function openProject(state: GameState, p: ProjectSim): void {
   // 3. National indicator bonus.
   for (const [k, v] of Object.entries(def.indicatorBonus) as [IndicatorId, number][]) {
     if (!INDICATOR_IDS.includes(k)) continue;
-    const b = Math.min(4, ((v * p.cost) / (0.001 * econ.gdp)) * repeat);
+    const b = indicatorGain(econ, k, v * repeat, p.cost);
     p.indicatorBonus[k] = b;
     econ.indicators[k].bonus += b;
   }

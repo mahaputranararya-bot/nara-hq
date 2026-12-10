@@ -12,7 +12,7 @@ import { TECH_BY_ID } from '../research/data';
 import { hasTech } from '../research';
 import { hasDeposit } from '../resources';
 import { effectiveKind, provinceInfraFromKinds, provinceSlots, setupInfraKinds, usedSlotTypes } from './infra';
-import { buildingLabel, canStartProject, gapFactor, nationalCapacity, nextLevel, projectCost, startProject, gdpGain } from './projects';
+import { buildingLabel, canStartProject, gapFactor, nationalCapacity, nextLevel, projectCost, startProject, gdpGain, indicatorGain } from './projects';
 import type { ProvinceEconomy } from './types';
 
 export interface PreviewEffect {
@@ -60,6 +60,8 @@ export interface BuildingPreview {
   effects: PreviewEffect[];
   paybackGdpYears: number | null;
   paybackTaxYears: number | null;
+  /** Rework 3c: tax it brings, tax minus upkeep, interest the same money would save, and what it improves besides GDP. */
+  value: { taxPerYear: number; netBudgetPerYear: number; interestSavedPerYear: number; welfare: string[] };
   slots: { used: number; total: number; usesNew: boolean };
   needs: { text: string; ok: boolean }[];
 }
@@ -127,8 +129,10 @@ export function previewBuilding(state: GameState, country: string, type: string,
   // National indicators (permanent).
   for (const [k, v] of Object.entries(def.indicatorBonus) as [IndicatorId, number][]) {
     if (!INDICATOR_IDS.includes(k) || !v) continue;
-    const b = Math.min(4, (v * cost) / (0.001 * econ.gdp));
-    effects.push({ label: INDICATOR_NAMES[k], text: `${signed(b, 2)} index points (national, lasting)`, value: b, tone: b > 0 ? 1 : -1 });
+    const b = indicatorGain(econ, k, v, cost);
+    const raw = Math.min(4, (v * cost) / (0.001 * econ.gdp));
+    const less = b > 0 && b < raw * 0.95 ? ` (${Math.round((b / raw) * 100)}% of full: earlier buildings already add ${econ.indicators[k].bonus.toFixed(1)})` : '';
+    effects.push({ label: INDICATOR_NAMES[k], text: `${signed(b, 2)} index points (national, lasting)${less}`, value: b, tone: b > 0 ? 1 : -1 });
   }
   // Approval by group, fading.
   for (const [g, v] of Object.entries(def.approval) as [GroupId, number][]) {
@@ -151,6 +155,14 @@ export function previewBuilding(state: GameState, country: string, type: string,
   const paybackGdpYears = gain > 0 ? cost / gain : null;
   const taxGain = gain * taxShare - upkeepPerYear;
   const paybackTaxYears = taxGain > 0 ? cost / taxGain : null;
+  // Rework 3c: the budget side in plain numbers, and what the same money would save if not spent.
+  const welfare = effects.filter((e) => e.tone > 0 && (/ index points/.test(e.text) || / approval$/.test(e.label) || e.label === 'Unemployment')).map((e) => e.label.replace(/ approval$/, ''));
+  const value = {
+    taxPerYear: gain * taxShare,
+    netBudgetPerYear: taxGain,
+    interestSavedPerYear: (cost * Math.max(0.5, econ.interestRateNew)) / 100,
+    welfare,
+  };
 
   // Slots and needs.
   const usedSet = usedSlotTypes(state, country, province);
@@ -200,9 +212,16 @@ export function previewBuilding(state: GameState, country: string, type: string,
     effects,
     paybackGdpYears,
     paybackTaxYears,
+    value,
     slots: { used: usedSet.size, total, usesNew },
     needs,
   };
+}
+
+/** "+$20 M tax − $93 M upkeep = −$73 M a year; saving the money instead: $145 M less interest a year". */
+export function valueText(p: BuildingPreview): string {
+  const v = p.value;
+  return `+${money(v.taxPerYear)} tax − ${money(p.upkeepPerYear)} upkeep = ${v.netBudgetPerYear >= 0 ? '+' : ''}${money(v.netBudgetPerYear)} a year; not building saves ${money(v.interestSavedPerYear)} interest a year`;
 }
 
 /** Plain-text preview card (for tests, logs and the old Projects panel tooltip). */
@@ -214,6 +233,7 @@ export function previewText(p: BuildingPreview): string {
     `Paid from: ${p.paidFrom.name} line (${money(p.paidFrom.monthly)} a month; ${money(p.paidFrom.free)} free) → ${p.paidFrom.extraBorrowing > 0 ? `${money(p.paidFrom.extraBorrowing)} extra borrowing a month` : 'no extra borrowing'}`,
     ...p.effects.map((e) => `${e.label}: ${e.text}`),
     `Payback: GDP ${yrs(p.paybackGdpYears)} · tax revenue ${yrs(p.paybackTaxYears)}`,
+    `Budget: ${valueText(p)}`,
     `Needs: ${p.needs.map((n) => `${n.text} ${n.ok ? 'OK' : 'MISSING'}`).join(', ')}`,
   ].join('\n');
 }
@@ -224,7 +244,7 @@ const AI_CATEGORIES = new Set(['transport', 'power', 'water', 'digital', 'social
 
 /**
  * AI countries consider one building every 4 months (staggered by country), when the budget allows it:
- * deficit under 5% of GDP, debt under 110% of GDP, no fighting on their soil, and under a third of the
+ * deficit under 5% of GDP (or 1.5 points over its usual deficit), debt under 110% (or 15 over its start), no fighting on their soil, and under a third of the
  * national limit under construction. They pick the best GDP return per dollar in a few provinces (the
  * richest and the least built), preferring kinds that are weak there. Military and resource buildings
  * are left to later items.
@@ -238,7 +258,9 @@ export function aiBuildMonthly(state: GameState, mi: number): void {
     const econ = state.countries[id].econ;
     if (!econ || !econ.provinces.length) continue;
     if ((hashString(id) + mi) % 4 !== 0) continue;
-    if (econ.deficitPct > 5 || econ.debtRatio > 110) continue;
+    // Rework 3c: "can afford it" is judged against the country's own usual deficit (big spenders such as the
+    // USA start above 5% and would otherwise never build).
+    if (econ.deficitPct > Math.max(5, econ.deficitPct0 + 1.5) || econ.debtRatio > Math.max(110, econ.debtRatio0 + 15)) continue;
     if (econ.wars.length && econ.provinces.some((i) => state.provinces[i].econ?.warZone)) continue;
     const cap = Math.max(1, Math.floor(nationalCapacity(econ) / 3));
     if ((byCountry.get(id) ?? 0) >= cap) continue;
@@ -248,6 +270,9 @@ export function aiBuildMonthly(state: GameState, mi: number): void {
     const weak = [...provs].sort((a, b) => state.provinces[a].econ!.infra - state.provinces[b].econ!.infra).slice(0, 2);
     const cands = [...new Set([...rich, ...weak])];
     const rng = seedRng(hashSeeds(state.seed, mi, hashString(id), 9));
+    // Rework 3c: variety. Each one of a type the country already has (anywhere) makes it less attractive.
+    const have = new Map<string, number>();
+    for (const p of state.projects) if (p.country === id && p.status !== 'cancelled') have.set(p.type, (have.get(p.type) ?? 0) + 1);
     let best: { type: string; prov: number; score: number } | null = null;
     for (const prov of cands) {
       const pe = state.provinces[prov].econ!;
@@ -256,7 +281,7 @@ export function aiBuildMonthly(state: GameState, mi: number): void {
         const kind = def.kind;
         const weakKind = kind && kind !== 'all' ? clamp(1 + (5 - effectiveKind(pe, kind)) / 10, 0.7, 1.5) : 1;
         const lvl = pe.buildings[def.id] ?? 0;
-        const score = def.yield * gapFactor(state, def.id, prov) * weakKind * Math.pow(0.85, lvl) * (0.9 + 0.2 * nextFloat(rng));
+        const score = def.yield * gapFactor(state, def.id, prov) * weakKind * Math.pow(0.85, lvl) * Math.pow(0.7, have.get(def.id) ?? 0) * (0.9 + 0.2 * nextFloat(rng));
         if (best && score <= best.score) continue;
         const cost = projectCost(state, id, def.id, prov);
         if (cost > 0.004 * econ.gdp || cost > 0.15 * pe.gdp) continue;
