@@ -281,7 +281,7 @@ export function describeOption(state: GameState, id: string, c: Pick<DeskCard, '
     out.push({ text: `${INDICATOR_NAMES[k as IndicatorId] ?? k} index ${num(v, 0)}`, tone: tone(v) });
   }
   const p = c.province !== null ? state.provinces[c.province]?.econ : undefined;
-  if (p && fx.province?.gdpPct) out.push({ text: `${p.name}: economy ${num(fx.province.gdpPct, 0)}% (${usd((p.gdp * fx.province.gdpPct) / 100)} a year)`, tone: tone(fx.province.gdpPct) });
+  if (p && fx.province?.gdpPct) out.push({ text: `${p.name}: economy ${num(fx.province.gdpPct, Number.isInteger(fx.province.gdpPct) ? 0 : 1)}% (${usd((p.gdp * fx.province.gdpPct) / 100)} a year)`, tone: tone(fx.province.gdpPct) });
   if (p && o.extra?.provinceInfra) out.push({ text: `${p.name}: infrastructure ${p.infra.toFixed(1)} → ${Math.min(10, p.infra + o.extra.provinceInfra).toFixed(1)} of 10 (lasting)`, tone: 1 });
   if (p && o.extra?.repair && p.cond) {
     const k = o.extra.repair.kind;

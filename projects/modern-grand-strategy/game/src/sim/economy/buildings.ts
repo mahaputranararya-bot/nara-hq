@@ -103,7 +103,7 @@ export function previewBuilding(state: GameState, country: string, type: string,
   const kind = def.kind;
   let kindFrom: number | null = null;
   let kindTo: number | null = null;
-  const infraFrom = pe.infra;
+  const infraFrom = provinceInfraFromKinds(pe); // same formula as infraTo (pe.infra is last month's)
   let infraTo = pe.infra;
   if (kind && def.infraPoints) {
     const sim: ProvinceEconomy = { ...pe, kinds: { ...pe.kinds } };
@@ -156,7 +156,7 @@ export function previewBuilding(state: GameState, country: string, type: string,
   const taxGain = gain * taxShare - upkeepPerYear;
   const paybackTaxYears = taxGain > 0 ? cost / taxGain : null;
   // Rework 3c: the budget side in plain numbers, and what the same money would save if not spent.
-  const welfare = effects.filter((e) => e.tone > 0 && (/ index points/.test(e.text) || / approval$/.test(e.label) || e.label === 'Unemployment')).map((e) => e.label.replace(/ approval$/, ''));
+  const welfare = effects.filter((e) => e.tone > 0 && (/ index points/.test(e.text) || / approval$/.test(e.label) || e.label === 'Unemployment')).map((e) => e.label);
   const value = {
     taxPerYear: gain * taxShare,
     netBudgetPerYear: taxGain,

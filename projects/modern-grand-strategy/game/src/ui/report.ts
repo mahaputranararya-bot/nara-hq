@@ -200,7 +200,7 @@ export function buildReport(state: GameState, country: string, prev: Snapshot): 
   // Rework 3c (design v0.3 §1.4): under-maintained kinds (funding below 100%) and worn provinces (below 60%).
   for (const k of INFRA_KINDS) {
     const m = e.maint?.[k];
-    if (!m || m.f >= 0.999) continue;
+    if (!m) continue;
     let worst = 1;
     let where = '';
     let worn = 0;
@@ -211,6 +211,10 @@ export function buildReport(state: GameState, country: string, prev: Snapshot): 
         worst = c;
         where = state.provinces[i].econ?.name ?? '';
       }
+    }
+    if (m.f >= 0.999) {
+      if (worn) projects.push(`Recovering: ${BUILDING_RULES.kindNames[k].toLowerCase()} fully funded, ${worn} province${worn > 1 ? 's' : ''} still below 60% (worst ${where} ${Math.round(worst * 100)}%, +2% a month)`);
+      continue;
     }
     projects.push(`Under-maintained: ${BUILDING_RULES.kindNames[k].toLowerCase()} funded ${Math.round(m.f * 100)}% (worst ${where} ${Math.round(worst * 100)}%${worn ? `, ${worn} province${worn > 1 ? 's' : ''} below 60%` : ''})`);
   }

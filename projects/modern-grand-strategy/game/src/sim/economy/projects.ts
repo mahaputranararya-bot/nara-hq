@@ -10,7 +10,7 @@ import type { EconomyState, ProjectSim } from './types';
 import { addMine, hasDeposit } from '../resources';
 import { hasTech } from '../research';
 import { TECH_BY_ID } from '../research/data';
-import { addKindPoints, effectiveKind, provinceSlots, usedSlotTypes } from './infra';
+import { addKindPoints, provinceSlots, usedSlotTypes } from './infra';
 
 const DAYS_PER_MONTH = 365.25 / 12;
 
@@ -49,7 +49,9 @@ export function gapFactor(state: GameState, type: string, province: number): num
   const pe = state.provinces[province].econ;
   if (!pe) return 1;
   const kind = PROJECT_BY_ID[type]?.kind;
-  const lvl = kind && kind !== 'all' && pe.kinds ? effectiveKind(pe, kind) : pe.infra;
+  // Rework 3c: the built level, not level × condition, so letting a kind wear out does not make new
+  // buildings look more profitable (repairs come from maintenance, not new levels).
+  const lvl = kind && kind !== 'all' && pe.kinds ? pe.kinds[kind] : pe.infra;
   return clamp(1.3 - lvl / 10, 0.3, 1.2);
 }
 
