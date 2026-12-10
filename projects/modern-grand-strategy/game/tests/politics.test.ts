@@ -135,6 +135,8 @@ describe('laws (design §3.16)', () => {
   it('a law change is an order: costs approval at once, phases in, applies its effects, then locks', () => {
     const base = createInitialState(subset(['IDN']), 1, 'IDN');
     const s = createInitialState(subset(['IDN']), 1, 'IDN');
+    // Random events would make the two runs differ for other reasons (A/B comparison).
+    for (const x of [base, s]) x.politics!.settings.maxEventsPlayer = 0;
     queueOrder(s, { kind: 'set_law', country: 'IDN', law: 'conscription', level: 2 });
     queueOrder(s, { kind: 'set_law', country: 'IDN', law: 'retirement_age', level: 2 });
     runMonths(base, 1);
@@ -164,7 +166,7 @@ describe('laws (design §3.16)', () => {
 });
 
 describe('events engine (events.md)', () => {
-  it('fire within the yearly limits (4 player, 2 AI), one per month', () => {
+  it('fire within the yearly limits (8 player, 2 AI), one per month', () => {
     const ids = ['IDN', 'IND', 'NGA', 'BRA', 'PHL', 'BGD', 'PAK', 'EGY', 'MEX', 'TUR', 'IRN', 'VNM'];
     const s = createInitialState(subset(ids), 3, 'IDN');
     const max: Record<string, number> = {};
@@ -174,7 +176,7 @@ describe('events engine (events.md)', () => {
       for (const id of ids) max[id] = Math.max(max[id] ?? 0, pol(st, id).ev!.count);
     });
     fired = s.politics!.stats.events;
-    expect(max.IDN).toBeLessThanOrEqual(4);
+    expect(max.IDN).toBeLessThanOrEqual(8);
     for (const id of ids.slice(1)) expect(max[id]).toBeLessThanOrEqual(2);
     expect(fired).toBeGreaterThan(30); // 12 countries x 5 years: events do happen
     expect(max.IDN).toBeGreaterThanOrEqual(2);
@@ -359,7 +361,7 @@ describe('10 years, all countries, politics on', () => {
     }
     expect(badNumbers(s)).toEqual([]);
     expect(range).toEqual([]);
-    expect(maxPlayer).toBeLessThanOrEqual(4);
+    expect(maxPlayer).toBeLessThanOrEqual(8);
     expect(maxAi).toBeLessThanOrEqual(2);
     const st = s.politics!.stats;
     expect(st.elections).toBeGreaterThan(250); // ~170 democracies, 4-6 year terms

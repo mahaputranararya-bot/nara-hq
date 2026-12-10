@@ -248,6 +248,8 @@ describe('regional projects (design §3.10)', () => {
   it('a finished toll road raises its province\'s infrastructure by ~1 and its GDP above a no-project run', () => {
     const base = createInitialState(smallWorld, 11, 'AAA');
     const road = createInitialState(smallWorld, 11, 'AAA');
+    // Random events would make the two runs differ for other reasons (A/B comparison).
+    for (const x of [base, road]) if (x.politics) x.politics.settings.maxEventsPlayer = 0;
     queueOrder(road, { kind: 'start_project', country: 'AAA', type: 'toll_road', province: 0 });
     tick(base);
     tick(road);

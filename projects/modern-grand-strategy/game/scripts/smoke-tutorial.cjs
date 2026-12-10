@@ -158,6 +158,8 @@ const SHOTS = {
       if (await game(() => window.__daulat.clock.paused)) await page.click('[data-pause]');
     },
     'report-read': () => page.click('[data-close-report]'),
+    'desk-open': () => press('j'),
+    'desk-read': next,
     'laws-open': () => press('l'),
     'laws-read': next,
     'politics-open': () => page.click('.rail-btn[data-panel="politics"]'),

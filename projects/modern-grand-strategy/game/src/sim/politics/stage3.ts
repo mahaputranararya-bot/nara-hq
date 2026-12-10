@@ -11,7 +11,7 @@ import { lawsMonthly, pushLawFx, setupLaws } from './laws';
 import { decayMods } from './mods';
 import type { PoliticsSettings } from './types';
 
-export const DEFAULT_SETTINGS: PoliticsSettings = { enabled: true, historicalEvents: false, maxEventsPlayer: 4, maxEventsAi: 2 };
+export const DEFAULT_SETTINGS: PoliticsSettings = { enabled: true, historicalEvents: false, maxEventsPlayer: 8, maxEventsAi: 2 };
 
 export function setupStage3(state: GameState, input?: ScenarioInput): void {
   const o = input?.options;

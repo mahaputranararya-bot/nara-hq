@@ -23,6 +23,7 @@ import { TradePanel, provinceResourcesHtml, resourceColours, resourceLegendHtml,
 import type { TradeLine } from '../map/MapView';
 import { PANEL_KEYS } from './keys';
 import { DeskPanel, deskWaiting } from './desk';
+import { battlesNearCapital, electionSoon } from './autoslow';
 import { helpHtml } from './tutorial';
 import { LawsPanel, PoliticsPanel, chooseEvent, electionPopupHtml, electionResult, eventPopupHtml, lastNewsSeq, newsSince, playerPendingEvent } from './politics';
 
@@ -122,6 +123,9 @@ export class GameUi {
   private deskSeen = 0;
   private deskUidSeen = 0;
   private warsSeen = 0;
+  /** Rework item 2b: the election month already warned about, and battle provinces near the capital last seen. */
+  private electionWarned: number | null = null;
+  private capitalBattles = new Set<number>();
   private eventBadgeEl!: HTMLElement;
   private tickerEl!: HTMLElement;
   /** What the popup shows now: a player event (by uid) or an election result. */
@@ -171,6 +175,8 @@ export class GameUi {
     this.deskSeen = state.desk?.stats.arrived ?? 0;
     this.deskUidSeen = Math.max(0, ...(state.desk?.cards ?? []).map((c) => c.uid));
     this.warsSeen = state.countries[playerId]?.econ?.wars.length ?? 0;
+    this.electionWarned = electionSoon(state, playerId);
+    this.capitalBattles = new Set(battlesNearCapital(state, playerId));
     this.navSeen = state.navair?.logSeq ?? 0;
     this.lostSeen = this.lostNow();
     this.attackedSeen = this.attackedNow();
@@ -435,6 +441,16 @@ export class GameUi {
     const wars = this.state.countries[this.playerId]?.econ?.wars.length ?? 0;
     if (wars > this.warsSeen && this.autoSlow) this.actions.onAutoSlow?.('A war has started');
     this.warsSeen = wars;
+    // Rework item 2b: an election 30 days away, or a new battle near the capital.
+    const el = electionSoon(this.state, this.playerId);
+    if (el !== null && el !== this.electionWarned) {
+      this.electionWarned = el;
+      if (this.autoSlow) this.actions.onAutoSlow?.('The election is 30 days away');
+    }
+    const near = battlesNearCapital(this.state, this.playerId);
+    const newBattle = near.find((p) => !this.capitalBattles.has(p));
+    this.capitalBattles = new Set(near);
+    if (newBattle !== undefined && this.autoSlow) this.actions.onAutoSlow?.(`Battle near the capital (${this.state.provinces[newBattle]?.econ?.name ?? 'nearby'})`);
     const st = this.state.desk;
     const arrived = st?.stats.arrived ?? 0;
     if (arrived <= this.deskSeen) return void (this.deskSeen = arrived);
@@ -1350,6 +1366,16 @@ export class GameUi {
   }
 }
 
+/** Rework item 2b: the Desk section of the monthly report (decided / defaulted, last few lines). */
+function deskReportHtml(r: MonthlyReport): string {
+  const d = r.desk;
+  if (d.decided + d.defaulted + d.waiting === 0) return '';
+  const head = `${d.decided} decided by you, ${d.defaulted} defaulted${d.waiting ? `, ${d.waiting} waiting (J)` : ''}`;
+  return `<div class="sp-sec">Desk</div><div class="rp-proj${d.defaulted > d.decided ? ' bad' : ''}">${escapeHtml(head)}</div>${d.lines
+    .map((l) => `<div class="rp-proj muted">${escapeHtml(l.text)}${l.auto ? ' <i>(default)</i>' : ''}</div>`)
+    .join('')}`;
+}
+
 function reportHtml(r: MonthlyReport, date: string, country: string, autoPause: boolean): string {
   const sgn = (v: number, d = 1, unit = '') => `${v >= 0 ? '+' : '−'}${Math.abs(v).toFixed(d)}${unit}`;
   const cls = (v: number | null, upIsGood: boolean | null) => (v === null || upIsGood === null || Math.abs(v) < 0.05 ? '' : v > 0 === upIsGood ? 'good' : 'bad');
@@ -1386,7 +1412,9 @@ function reportHtml(r: MonthlyReport, date: string, country: string, autoPause: 
                 .join('')
             : '<div class="muted">A quiet month: nothing moved more than usual.</div>'
         }
-        ${r.projects.length ? `<div class="sp-sec">Projects</div>${r.projects.map((p) => `<div class="rp-proj">${escapeHtml(p)}</div>`).join('')}` : ''}
+        ${deskReportHtml(r)}
+        ${r.projects.length ? `<div class="sp-sec">Buildings</div>${r.projects.map((p) => `<div class="rp-proj">${escapeHtml(p)}</div>`).join('')}` : ''}
+        ${r.factions.length ? `<div class="sp-sec">Factions</div>${r.factions.map((f) => `<div class="rp-proj">${escapeHtml(f)}</div>`).join('')}` : ''}
         ${r.warnings.length ? `<div class="sp-sec">Warnings</div>${r.warnings.map((w) => `<div class="rp-warn">${escapeHtml(w)}</div>`).join('')}` : ''}
       </div>
     </div>

@@ -82,3 +82,35 @@ describe('the Desk', () => {
     expect(JSON.stringify(a.desk)).toBe(JSON.stringify(b.desk));
   });
 });
+
+describe('rework item 2b: report sections and auto-slow triggers', () => {
+  it('the monthly report counts Desk decisions (yours and defaulted) and lists group moves', async () => {
+    const { buildReport, takeSnapshot } = await import('../src/ui/report');
+    const s = fresh(5);
+    runDays(s, 1);
+    const snap = takeSnapshot(s, 'IDN');
+    const card = s.desk!.cards[0];
+    queueOrder(s, { kind: 'choose_desk_option', country: 'IDN', uid: card.uid, option: card.options[0].id });
+    runDays(s, 75); // through two deadlines: some cards default
+    const r = buildReport(s, 'IDN', snap);
+    expect(r.desk.decided).toBe(1);
+    expect(r.desk.defaulted).toBeGreaterThan(0);
+    expect(r.desk.lines.length).toBeGreaterThan(0);
+    expect(r.desk.lines.some((l) => l.auto)).toBe(true);
+    expect(r.factions.length).toBeGreaterThan(0);
+  });
+
+  it('an election 30 days away and the area around the capital are found', async () => {
+    const { electionSoon, nearCapital } = await import('../src/ui/autoslow');
+    const s = fresh(5);
+    const el = s.countries.IDN.pol!.election!;
+    el.next = 2; // 1 March 2025 = day 59
+    s.day = 20;
+    expect(electionSoon(s, 'IDN')).toBeNull();
+    s.day = 30;
+    expect(electionSoon(s, 'IDN')).toBe(2);
+    const near = nearCapital(s, 'IDN');
+    expect(near.size).toBeGreaterThan(1);
+    expect(near.size).toBeLessThan(40);
+  });
+});

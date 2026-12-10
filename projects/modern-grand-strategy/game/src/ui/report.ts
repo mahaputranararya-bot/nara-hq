@@ -22,6 +22,9 @@ export interface Snapshot {
   metrics: Metric[];
   revenue: number;
   spending: number;
+  /** Desk totals at the snapshot (rework item 2b): the report shows what happened since. */
+  deskDecided?: number;
+  deskDefaulted?: number;
 }
 
 /** Group approval and stability move a part of the way to their target each month, so their terms
@@ -65,6 +68,8 @@ export function takeSnapshot(state: GameState, country: string): Snapshot {
     metrics: metrics.map((m) => ({ ...m, terms: m.terms.map((t) => ({ ...t })) })),
     revenue: e.revenue.total,
     spending: e.spending.total,
+    deskDecided: state.desk?.stats.decided ?? 0,
+    deskDefaulted: state.desk?.stats.defaulted ?? 0,
   };
 }
 
@@ -93,7 +98,12 @@ export interface MonthlyReport {
   groups: { name: string; value: number; delta: number }[];
   keys: KeyNumber[];
   changes: ReportChange[];
+  /** Buildings (design v0.3 §1.4): started / finished / cancelled this month, then those under construction. */
   projects: string[];
+  /** Rework item 2b: Desk decisions since the last report (yours and the ones that defaulted). */
+  desk: { decided: number; defaulted: number; waiting: number; lines: { text: string; auto: boolean }[] };
+  /** Rework item 2b: Factions (for now the approval groups): biggest moves and open group demands. */
+  factions: string[];
   warnings: string[];
 }
 
@@ -188,6 +198,32 @@ export function buildReport(state: GameState, country: string, prev: Snapshot): 
   if (building.length > 4) projects.push(`…and ${building.length - 4} more under construction`);
   if (e.spending.beyond > 0) projects.push(`Projects beyond budget this month: ${money(e.spending.beyond)} borrowed`);
 
+  // Desk (design v0.3 §1.4): decisions since the last report, from the running totals (a choice made on
+  // the 1st is logged with that day, so days alone cannot tell which report it belongs to).
+  const st = state.desk?.stats;
+  const decided = Math.max(0, (st?.decided ?? 0) - (prev.deskDecided ?? st?.decided ?? 0));
+  const defaulted = Math.max(0, (st?.defaulted ?? 0) - (prev.deskDefaulted ?? st?.defaulted ?? 0));
+  const recent = decided + defaulted > 0 ? (state.desk?.log ?? []).slice(-(decided + defaulted)) : [];
+  const desk = {
+    decided,
+    defaulted,
+    waiting: state.player === country ? (state.desk?.cards.length ?? 0) : 0,
+    lines: recent.slice(-5).map((l) => ({ text: `${l.title}: ${l.choice}`, auto: l.auto })),
+  };
+
+  // Factions: until item 6 adds real factions, these are the approval groups. Biggest moves first,
+  // then the group demands waiting on the Desk.
+  const factions: string[] = [];
+  const moves = GROUP_IDS.map((g) => ({ g, d: p.groups[g].approval - (prevByKey.get(`group_${g}`)?.value ?? p.groups[g].approval) }))
+    .filter((x) => Math.abs(x.d) >= 0.5)
+    .sort((a, b) => Math.abs(b.d) - Math.abs(a.d));
+  for (const { g, d } of moves.slice(0, 3)) {
+    const why = termDiff(p.groups[g].terms, prevByKey.get(`group_${g}`)?.terms ?? []).filter((t) => Math.abs(t.delta) >= 0.3)[0];
+    factions.push(`${GROUP_RULES[g].name}: ${p.groups[g].approval.toFixed(0)} (${d >= 0 ? '+' : '−'}${Math.abs(d).toFixed(1)})${why ? `, mainly ${why.label}` : ''}`);
+  }
+  if (state.player === country)
+    for (const c of state.desk?.cards ?? []) if (c.source === 'faction') factions.push(`Demand waiting on your Desk: ${c.title} (${Math.max(0, c.deadline - state.day)} days left)`);
+
   const warnings: string[] = [];
   const main = p.democracy ? p.approval : p.stability;
   if (e.deficitPct > 6) warnings.push(`Deficit is ${pct(e.deficitPct)} of GDP (above 6%)`);
@@ -212,6 +248,8 @@ export function buildReport(state: GameState, country: string, prev: Snapshot): 
     keys,
     changes: changes.slice(0, 5).map(({ score: _s, ...rest }) => rest),
     projects,
+    desk,
+    factions,
     warnings,
   };
 }

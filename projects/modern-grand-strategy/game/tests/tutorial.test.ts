@@ -87,6 +87,7 @@ describe('tutorial steps', () => {
       'projects-open': open('projects'),
       'report-wait': () => (ui.report = true),
       'report-read': () => (ui.report = false),
+      'desk-open': open('desk'),
       'laws-open': open('laws'),
       'politics-open': open('politics'),
       'military-open': open('military'),
@@ -115,7 +116,7 @@ describe('tutorial steps', () => {
     }
     // Reading steps about a panel go back when the panel is closed.
     ui.side = null;
-    for (const id of ['budget-read', 'taxes-read', 'laws-read', 'war-read', 'trade-read']) expect(TUTORIAL_STEPS.find((s) => s.id === id)!.needs!(ctx)).toBe(false);
+    for (const id of ['desk-read', 'budget-read', 'taxes-read', 'laws-read', 'war-read', 'trade-read']) expect(TUTORIAL_STEPS.find((s) => s.id === id)!.needs!(ctx)).toBe(false);
   });
 });
 

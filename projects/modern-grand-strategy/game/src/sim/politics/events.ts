@@ -33,6 +33,10 @@ export function effectiveMtth(state: GameState, id: string, e: EventDef, year: n
   return m;
 }
 
+/** Rework item 2b (design v0.3 §1.5): the player's events come this much sooner (MTTH × factor), so a
+ * normal year has about 3-8 of them (the cap is 8, §1.6). AI countries keep the base timing. */
+export const PLAYER_MTTH_FACTOR = 0.35;
+
 function isPlayer(state: GameState, id: string): boolean {
   return id === state.player && !state.countries[id].autopilot;
 }
@@ -65,8 +69,9 @@ export function eventsMonthly(state: GameState, id: string, pol: PoliticsState, 
   const max = isPlayer(state, id) ? settings.maxEventsPlayer : settings.maxEventsAi;
   if (mem.count >= max) return null;
   if (state.politics!.pending.some((p) => p.country === id)) return null;
+  const f = isPlayer(state, id) ? PLAYER_MTTH_FACTOR : 1;
   for (const { e, mtth } of eligibleEvents(state, id, pol, mi, year)) {
-    if (nextFloat(rng) >= monthlyChance(mtth)) continue;
+    if (nextFloat(rng) >= monthlyChance(mtth * f)) continue;
     mem.count += 1;
     mem.last[e.id] = mi;
     mem.lastCategory[e.category] = mi;

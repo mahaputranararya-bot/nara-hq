@@ -64,6 +64,7 @@ export type Topic =
   | 'budget'
   | 'taxes'
   | 'report'
+  | 'desk'
   | 'projects'
   | 'laws'
   | 'politics'
@@ -76,7 +77,7 @@ export type Topic =
   | 'save'
   | 'help';
 
-export const TOPICS: Topic[] = ['intro', 'time', 'map', 'province', 'budget', 'taxes', 'report', 'projects', 'laws', 'politics', 'military', 'war', 'diplomacy', 'research', 'trade', 'navair', 'save', 'help'];
+export const TOPICS: Topic[] = ['intro', 'time', 'map', 'province', 'budget', 'taxes', 'report', 'desk', 'projects', 'laws', 'politics', 'military', 'war', 'diplomacy', 'research', 'trade', 'navair', 'save', 'help'];
 
 const rail = (p: PanelId) => `.rail-btn[data-panel="${p}"]`;
 const panelOpen = (p: PanelId) => (c: TutorialCtx) => c.sidePanel() === p;
@@ -248,6 +249,27 @@ export const TUTORIAL_STEPS: TutorialStep[] = [
     todo: 'Read it, then click Close.',
     target: ['.report-wrap:not(.hidden) .report'],
     done: (c) => !c.reportOpen(),
+  },
+  {
+    id: 'desk-open',
+    topic: 'desk',
+    title: 'Your Desk',
+    text: ['Every month 2 to 4 decisions land on your Desk. A number on the Desk button shows how many wait.'],
+    todo: 'Open the Desk (or press J).',
+    target: [rail('desk')],
+    done: panelOpen('desk'),
+  },
+  {
+    id: 'desk-read',
+    topic: 'desk',
+    title: 'Deciding',
+    text: [
+      'Each card shows every choice with its effects in numbers. Click one to decide.',
+      'Each card has a deadline. If you wait too long, the default choice happens, and it is usually the worst one.',
+      'At high speed the game slows down by itself when something urgent arrives.',
+    ],
+    target: ['.side-panel:not(.hidden)'],
+    needs: panelOpen('desk'),
   },
   {
     id: 'laws-open',
