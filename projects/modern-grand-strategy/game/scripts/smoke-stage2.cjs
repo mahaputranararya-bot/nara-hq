@@ -116,21 +116,27 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
   await shot('09-taxes.png');
   await page.keyboard.press('t');
 
-  // Province: West Java, start a project from the picker.
+  // Province: West Java, build from the Build panel.
   await page.evaluate(() => window.__daulat.map.lookAt(110.5, -4.5, 7.5));
   await settle();
   const java = await toScreen(107.6, -6.9);
   await page.mouse.click(java[0], java[1]);
   await page.waitForSelector('.info-panel:not(.hidden) [data-prov-projects]');
-  await page.click('.pick > summary');
+  // Rework 3b: "Build here" opens the Build panel; pick the first ready building and build it.
+  await page.click('[data-build-here]');
+  await page.waitForSelector('.side-panel:not(.hidden) [data-bd-root]');
   const started = await page.evaluate(() => {
-    const b = document.querySelector('.pick-list [data-start]:not([disabled])');
+    const r = document.querySelector('.bd-row:not(.blocked)');
+    if (!r) return null;
+    r.click();
+    const b = document.querySelector('.bp-card [data-build]:not([disabled])');
     if (!b) return null;
-    const t = b.dataset.start;
     b.click();
-    return t;
+    return b.dataset.build;
   });
-  console.log('project ordered:', started);
+  console.log('building ordered:', started);
+  if (!started) problems.push('could not order a building from the Build panel');
+  await page.keyboard.press('p');
 
   // Autopilot toggle in the Budget panel (the order waits for the next day).
   await page.keyboard.press('b');

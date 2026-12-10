@@ -1,11 +1,13 @@
-// Stage 2 side panels: Budget, Taxes, Economy, Projects. Each panel renders once when opened and then
+// Stage 2 side panels: Budget, Taxes, Economy (the Build panel is in build.ts). Each panel renders once when opened and then
 // only updates its numbers (so a slider being dragged is never rebuilt under the mouse).
 // Every change goes to the simulation as an order (see actions.ts).
 
 import type { WorldData } from '../data/world';
 import {
+  BUILDING_RULES,
   GROUP_IDS,
   GROUP_RULES,
+  INFRA_KINDS,
   INDICATOR_NAMES,
   LINE_BY_ID,
   MINISTRIES,
@@ -14,7 +16,6 @@ import {
   RULES,
   TAX_IDS,
   TAX_NAMES,
-  nationalCapacity,
   taxRevenueYear,
   type GameState,
   type IndicatorId,
@@ -64,7 +65,7 @@ function whyHtml(state: GameState, country: string, id: string): string {
   const parts = [`<b>${escapeHtml(def.name)}</b>`, escapeHtml(def.description)];
   if (feeds.length) parts.push(`<span class="tip-k">Pays for:</span> ${escapeHtml(feeds.join(', '))}`);
   if (likes.length) parts.push(`<span class="tip-k">Groups who care:</span> ${escapeHtml(likes.join(', '))}`);
-  if (def.capital) parts.push('<span class="tip-k">Capital line:</span> also pays for regional projects.');
+  if (def.capital) parts.push('<span class="tip-k">Capital line:</span> also pays for buildings.');
   if (l.kind === 'entitlement') {
     if (id === 'en_fuel_subsidy')
       parts.push('Cost follows the oil price. Cutting the share raises pump prices (a one-off jump in inflation).');
@@ -96,6 +97,27 @@ function effectText(state: GameState, country: string, id: string): string {
   return `<span class="pending">Next month:</span> ${parts.join(' · ')}`;
 }
 
+/** Maintenance per infrastructure kind (needed / paid / funding ratio), from the last monthly update. */
+export function maintenanceHtml(state: GameState, country: string): string {
+  const e = state.countries[country].econ!;
+  const m = e.maint;
+  if (!m) return '<div class="empty-note">Shown after the first monthly update.</div>';
+  const rows = INFRA_KINDS.map((k) => {
+    const r = m[k];
+    const paid = Math.min(r.money, r.needed);
+    const lines = BUILDING_RULES.maintenance.lines[k].filter((l) => e.lines[l]).map((l) => LINE_BY_ID[l]?.name ?? l).join(', ');
+    let worst = 1;
+    for (const i of e.provinces) {
+      const pe = state.provinces[i].econ;
+      if (pe) worst = Math.min(worst, pe.cond[k]);
+    }
+    return `<tr title="${escapeHtml(`Paid from: ${lines}. Worst province condition: ${Math.round(worst * 100)}%.`)}">
+      <td>${escapeHtml(BUILDING_RULES.kindNames[k])}</td><td>${money(r.needed * 12)}</td><td>${money(paid * 12)}</td>
+      <td class="${r.f < 0.999 ? 'warn-t' : 'good'}">${Math.round(r.f * 100)}%</td><td class="${worst < 0.6 ? 'warn-t' : ''}">${Math.round(worst * 100)}%</td></tr>`;
+  }).join('');
+  return `<table class="mt-tab"><thead><tr><th>Kind</th><th>Needed / yr</th><th>Paid / yr</th><th>Funded</th><th>Worst</th></tr></thead><tbody>${rows}</tbody></table>`;
+}
+
 export class BudgetPanel implements SidePanel {
   readonly id = 'budget';
   constructor(
@@ -124,6 +146,9 @@ export class BudgetPanel implements SidePanel {
       <label class="check ap-toggle" title="Every ${RULES.economy.autopilot.everyMonths} months the finance ministry trims spending (and raises VAT if it must) to steer the deficit towards its target. Your own changes still work.">
         <input type="checkbox" data-autopilot /> <span>Autopilot: let the finance ministry steer the deficit <span class="muted" data-ap-note></span></span></label>
       <div class="warn hidden" data-warn>Interest is eating your budget (above 25% of revenue).</div>
+      <details class="min mt" open><summary><span class="min-name">Infrastructure maintenance</span><span class="muted">last month</span></summary>
+        <div class="min-desc">Each kind's budget lines pay maintenance first. Funded below 100%, condition falls (3% × the shortfall a month); at 100% it recovers 2% a month.</div>
+        <div data-maint></div></details>
       <div class="ministries">
         ${MINISTRIES.map(
           (m) => `<details class="min" data-min="${m.id}">
@@ -173,6 +198,7 @@ export class BudgetPanel implements SidePanel {
       for (const l of m.lines) if (e.lines[l.id]) s += pendingLineShare(state, country, l.id);
       host.querySelector(`[data-min="${m.id}"] [data-minval]`)!.textContent = `${s.toFixed(2)}% · ${money((s / 100) * e.gdp)}/yr`;
     }
+    host.querySelector('[data-maint]')!.innerHTML = maintenanceHtml(state, country);
     host.querySelector('[data-interest]')!.textContent = `${pct(toPct(b.interest), 2)} · ${money(b.interest * 12)}/yr`;
     host.querySelectorAll<HTMLElement>('.bl').forEach((row) => {
       const id = row.dataset.line!;
@@ -323,7 +349,7 @@ export class EconomyPanel implements SidePanel {
 
 export function projectRowsHtml(state: GameState, country: string, filter?: (province: number) => boolean): string {
   const list = state.projects.filter((p) => p.country === country && p.status !== 'cancelled' && (!filter || filter(p.province)));
-  if (!list.length) return '<div class="empty-note">No projects yet.</div>';
+  if (!list.length) return `<div class="empty-note">${filter ? 'Nothing under construction here.' : 'Nothing built or under construction yet.'}</div>`;
   list.sort((a, b) => (a.status === b.status ? b.id - a.id : a.status === 'building' ? -1 : 1));
   return list
     .map((p) => {
@@ -351,31 +377,3 @@ export function wireCancelButtons(root: HTMLElement, state: GameState, country: 
   );
 }
 
-export class ProjectsPanel implements SidePanel {
-  readonly id = 'projects';
-  constructor(
-    private readonly host: HTMLElement,
-    private readonly state: GameState,
-    private readonly country: string,
-  ) {
-    this.update();
-  }
-
-  update() {
-    const { state, country } = this;
-    const e = state.countries[country].econ!;
-    const building = state.projects.filter((p) => p.country === country && p.status === 'building').length;
-    const open = state.projects.filter((p) => p.country === country && p.status === 'open');
-    const upkeep = open.reduce((s, p) => s + p.upkeepPerYear, 0);
-    this.host.innerHTML = `
-      <div class="sp-head"><div class="panel-title">Projects</div>
-        <div class="panel-sub">Click one of your provinces on the map to start a new project.</div></div>
-      <div class="totals totals-3">
-        <div class="tot"><div class="stat-label">Building</div><div class="tot-v">${building} / ${nationalCapacity(e)}</div><div class="stat-sub">national limit</div></div>
-        <div class="tot"><div class="stat-label">Open</div><div class="tot-v">${open.length}</div><div class="stat-sub">finished</div></div>
-        <div class="tot"><div class="stat-label">Upkeep</div><div class="tot-v">${money(upkeep)}</div><div class="stat-sub">a year</div></div>
-      </div>
-      ${projectRowsHtml(state, country)}`;
-    wireCancelButtons(this.host, state, country, () => this.update());
-  }
-}

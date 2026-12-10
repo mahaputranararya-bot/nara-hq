@@ -5,12 +5,12 @@
 import type { WorldData } from '../data/world';
 import type { ProvinceProps } from '../data/types';
 import { SPEED_NAMES, type Speed } from '../sim/clock';
-import { INFRA_KINDS, provinceSlots, queueOrder, usedSlotTypes, type GameState, type PeaceDeal, type WarReason } from '../sim';
-import { orderStartProject, projectOptions } from './actions';
+import { provinceSlots, queueOrder, usedSlotTypes, type GameState, type PeaceDeal, type WarReason } from '../sim';
+import { BuildPanel, builtHereText, infraBarsHtml } from './build';
 import { countryCardHtml, type LiveCountryNumbers } from './countryCard';
 import { escapeHtml, formatArea, formatPopulation } from './format';
-import { MAP_MODES, PROJECT_COLOURS, RAMP_CSS, formatModeValue, legendFor, modeColours, provinceValue, type MapMode } from './mapModes';
-import { BudgetPanel, EconomyPanel, ProjectsPanel, TaxesPanel, projectRowsHtml, wireCancelButtons, type PanelId, type SidePanel } from './panels';
+import { INFRA_VIEWS, MAP_MODES, PROJECT_COLOURS, RAMP_CSS, formatModeValue, getInfraView, legendFor, modeColours, provinceValue, setInfraView, type InfraView, type MapMode } from './mapModes';
+import { BudgetPanel, EconomyPanel, TaxesPanel, projectRowsHtml, wireCancelButtons, type PanelId, type SidePanel } from './panels';
 import { buildReport, money, takeSnapshot, type MonthlyReport, type Snapshot } from './report';
 import { MilitaryPanel, WarPanel, battleProvinces, isFriend, militaryColours, orderMove, peaceDialogHtml, provinceMilitaryHtml, unitChips } from './military';
 import { friendSet } from '../sim/military/map';
@@ -565,7 +565,13 @@ export class GameUi {
     else if (id === 'trade') this.sidePanel = new TradePanel(body, state, c, this.world, { toast: (t, bad) => this.toast(t, bad), openCountry: (x) => this.openCountry(x) });
     else if (id === 'research') this.sidePanel = new ResearchPanel(body, state, c, { toast: (t, bad) => (this.toast(t, bad), this.updateRailHints()), openBudget: () => this.toggleSidePanel('budget') });
     else if (id === 'diplomacy') this.sidePanel = new DiplomacyPanel(body, state, c, this.world, { openCountry: (x) => this.openCountry(x), toast: (t, bad) => this.toast(t, bad) });
-    else this.sidePanel = new ProjectsPanel(body, state, c);
+    else
+      this.sidePanel = new BuildPanel(body, state, c, {
+        toast: (t, bad) => this.toast(t, bad),
+        province: () => this.province,
+        focus: (p) => this.actions.onFocusProvince(p),
+        changed: () => this.updateProvinceProjects(true),
+      });
     this.root.querySelectorAll<HTMLElement>('[data-panel]').forEach((b) => b.classList.toggle('on', b.dataset.panel === id));
     this.layoutReport();
   }
@@ -589,7 +595,16 @@ export class GameUi {
     this.applyMode();
     const lg = legendFor(mode);
     const hex = (n: number) => '#' + n.toString(16).padStart(6, '0');
-    if (lg)
+    if (mode === 'infra') {
+      const v = getInfraView();
+      this.legendEl.innerHTML = `<span class="lg-kinds" role="group" aria-label="Infrastructure kind">${INFRA_VIEWS.map((k) => `<button class="lg-kind${k.id === v ? ' on' : ''}" data-infra-view="${k.id}" title="${escapeHtml(k.name)}">${escapeHtml(k.short)}</button>`).join('')}</span><span>${escapeHtml(lg!.lo)}</span><i class="lg-ramp" style="background:${RAMP_CSS}"></i><span>${escapeHtml(lg!.hi)}</span>`;
+      this.legendEl.querySelectorAll<HTMLButtonElement>('[data-infra-view]').forEach((b) =>
+        b.addEventListener('click', () => {
+          setInfraView(b.dataset.infraView as InfraView);
+          this.setMapMode('infra');
+        }),
+      );
+    } else if (lg)
       this.legendEl.innerHTML = `<span class="lg-name">${escapeHtml(MAP_MODES.find((m) => m.id === mode)!.name)}</span><span>${escapeHtml(lg.lo)}</span><i class="lg-ramp" style="background:${RAMP_CSS}"></i><span>${escapeHtml(lg.hi)}</span>`;
     else if (mode === 'projects')
       this.legendEl.innerHTML = `<span class="lg-key"><i style="background:${hex(PROJECT_COLOURS.building)}"></i>Building</span><span class="lg-key"><i style="background:${hex(PROJECT_COLOURS.open)}"></i>Open</span><span class="lg-key"><i style="background:${hex(PROJECT_COLOURS.own)}"></i>Your provinces</span>`;
@@ -1036,10 +1051,12 @@ export class GameUi {
       ${stat('Population', formatPopulation(pe.pop), `start ${formatPopulation(pe.pop0)}`, `Start: ${popSrc}`)}
       ${stat('GDP', money(pe.gdp), `start ${money(pe.gdp0)}`, `Start: ${gdpSrc}`)}
       ${stat('GDP per person', pe.pop > 0 ? `$${Math.round(pe.gdp / pe.pop).toLocaleString('en-US')}` : 'No data', `growth ${pe.growth.toFixed(1)}% a year`)}
-      ${stat('Infrastructure', `${pe.infra.toFixed(1)} / 10`, `T ${pe.kinds.transport.toFixed(1)} · P ${pe.kinds.power.toFixed(1)} · W ${pe.kinds.water.toFixed(1)} · D ${pe.kinds.digital.toFixed(1)} · S ${pe.kinds.social.toFixed(1)}`, `Average of five kinds (transport, power, water, digital, social), each 0–10 × its condition. Start levels are game estimates; only buildings raise them, and the budget pays their maintenance. Condition: ${INFRA_KINDS.map((k) => `${k} ${Math.round(pe.cond[k] * 100)}%`).join(', ')}.`)}
       ${stat('Urban share', `${Math.round(pe.urban * 100)}%`, 'GHSL urban clusters')}
       ${stat('Area', formatArea(pe.areaKm2), pe.coastal ? 'coastal' : 'inland')}
+      ${stat('Building slots', `${usedSlotTypes(this.state, this.state.provinces[i].owner, i).size} / ${provinceSlots(pe)}`, 'used / total', 'Each building type uses one slot whatever its level. Slots = 3 + people in millions + area / 50,000 km², at most 12.')}
     </div>
+    ${infraBarsHtml(pe)}
+    <div class="src-note">Infrastructure: average ${pe.infra.toFixed(1)} / 10. Start levels are game estimates; only buildings raise them, and the budget pays their maintenance.</div>
     <div class="src-note"><b>Sources.</b> Population: ${escapeHtml(popSrc)}. GDP: ${escapeHtml(gdpSrc)}.</div>`;
   }
 
@@ -1070,7 +1087,8 @@ export class GameUi {
       <div class="divider"></div>
       <div data-country-card>${this.countryCard(province)}</div>`;
     this.panel.querySelector('[data-close]')!.addEventListener('click', () => this.actions.onClosePanel());
-    if (mine) this.updateProvinceProjects();
+    if (mine) this.updateProvinceProjects(true);
+    if (mine && this.sidePanel?.id === 'projects') (this.sidePanel as BuildPanel).setProvince(province);
     this.renderDiploCard();
     this.infoHiddenByReport = false;
     this.layoutReport(true);
@@ -1096,44 +1114,26 @@ export class GameUi {
     return countryCardHtml(owner, this.world, { compact: mine, live });
   }
 
-  private updateProvinceProjects() {
+  /** "Buildings here" in the province panel: what is built, what is under way, and a button to the Build panel. */
+  private updateProvinceProjects(force = false) {
     const host = this.panel.querySelector<HTMLElement>('[data-prov-projects]');
     if (!host) return;
     const { state, playerId: c, province: i } = this;
-    const opts = projectOptions(state, c, i);
-    const open = host.querySelector<HTMLDetailsElement>('details')?.open ?? false;
-    const scroll = host.querySelector('.pick-list')?.scrollTop ?? 0;
-    host.innerHTML = `
-      <div class="sp-sec">Buildings here <span class="muted">· slots ${usedSlotTypes(state, c, i).size} / ${state.provinces[i].econ ? provinceSlots(state.provinces[i].econ!) : 0}</span></div>
+    const pe = state.provinces[i]?.econ;
+    const built = builtHereText(state, i);
+    const html = `
+      <div class="sp-sec">Buildings here <span class="muted">· slots ${usedSlotTypes(state, c, i).size} / ${pe ? provinceSlots(pe) : 0}</span></div>
+      ${built ? `<div class="bh-built">${escapeHtml(built)}</div>` : ''}
       ${projectRowsHtml(state, c, (pr) => pr === i)}
-      <details class="pick" ${open ? 'open' : ''}>
-        <summary class="btn btn-small">Build</summary>
-        <div class="pick-list">
-          ${opts
-            .map(
-              (o) => `<div class="pick-row${o.blocked ? ' blocked' : ''}" title="${escapeHtml(o.previewText)}">
-              <div class="pick-main"><b>${escapeHtml(o.name)}</b>
-                <span>${money(o.cost)} · ${o.buildMonths} months · upkeep ${money(o.upkeepPerYear)}/yr</span>
-                ${o.summary ? `<span class="pick-fx">${escapeHtml(o.summary)}</span>` : ''}
-                ${o.blocked ? `<span class="pick-why">${escapeHtml(o.blocked)}</span>` : ''}</div>
-              ${o.queued ? '<span class="pending">Queued</span>' : `<button class="btn btn-small" data-start="${o.type}" ${o.blocked ? 'disabled' : ''}>Start</button>`}
-            </div>`,
-            )
-            .join('')}
-        </div>
-      </details>`;
-    const list = host.querySelector('.pick-list');
-    if (list) list.scrollTop = scroll;
-    wireCancelButtons(host, state, c, () => this.updateProvinceProjects());
-    host.querySelectorAll<HTMLButtonElement>('[data-start]').forEach((b) =>
-      b.addEventListener('click', () => {
-        const why = orderStartProject(state, c, b.dataset.start!, i);
-        if (why) this.toast(why, true);
-        else this.toast('Project ordered: it starts when the game runs.');
-        this.updateProvinceProjects();
-        if (this.sidePanel?.id === 'projects') this.sidePanel.update();
-      }),
-    );
+      <button class="btn btn-small" data-build-here>Build here (P)</button>`;
+    if (!force && host.dataset.sig === html) return;
+    host.dataset.sig = html;
+    host.innerHTML = html;
+    wireCancelButtons(host, state, c, () => this.updateProvinceProjects(true));
+    host.querySelector('[data-build-here]')!.addEventListener('click', () => {
+      if (this.sidePanel?.id === 'projects') (this.sidePanel as BuildPanel).setProvince(i);
+      else this.toggleSidePanel('projects');
+    });
   }
 
   hidePanel() {

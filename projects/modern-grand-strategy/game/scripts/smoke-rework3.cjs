@@ -66,18 +66,22 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
   await page.waitForSelector('.info-panel:not(.hidden) [data-prov-projects]');
   const name = await page.evaluate(() => document.querySelector('.info-panel:not(.hidden) .panel-title')?.textContent ?? '');
   console.log('province:', name);
-  await page.click('.pick > summary');
-  await sleep(200);
-  await page.evaluate(() => document.querySelector('.info-panel .pick-list')?.scrollIntoView());
+  // Rework 3b: the picker moved to the Build panel; the preview card replaces the tooltip.
+  await page.click('[data-build-here]');
+  await page.waitForSelector('.side-panel:not(.hidden) [data-bd-root]');
+  await page.click('[data-bd-type="railway"]');
+  await page.waitForSelector('.bp-card[data-bp="railway"]');
   await shot('rework-03-build-list.png');
   const rail = await page.evaluate(() => {
-    const row = document.querySelector('.pick-list [data-start="railway"]')?.closest('.pick-row');
-    return row ? { text: row.innerText, title: row.getAttribute('title') } : null;
+    const row = document.querySelector('[data-bd-type="railway"]');
+    const card = document.querySelector('.bp-card[data-bp="railway"]');
+    return row && card ? { text: row.innerText, title: card.innerText } : null;
   });
   console.log('railway row:', rail?.text.replace(/\s+/g, ' '));
   console.log('railway preview:\n' + (rail?.title ?? ''));
-  if (!rail || !/Railway level 1/.test(rail.text) || !/Transport/.test(rail.title ?? '')) problems.push('railway row or preview missing');
-  await page.click('.pick-list [data-start="railway"]');
+  if (!rail || !/Railway/.test(rail.text) || !/new/.test(rail.text) || !/Transport/.test(rail.title ?? '')) problems.push('railway row or preview missing');
+  await page.click('.bp-card [data-build="railway"]');
+  await page.keyboard.press('p');
   await page.keyboard.press('Digit5');
   for (let m = 1; m <= 3; m++) {
     await page.keyboard.press('Space');

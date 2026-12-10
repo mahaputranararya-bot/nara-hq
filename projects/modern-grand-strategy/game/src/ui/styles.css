@@ -4009,3 +4009,333 @@ kbd {
 .dk-empty {
   padding: 8px 0;
 }
+
+/* ---------------------------------------------------------------- Rework 3b: Build panel, infrastructure bars, maintenance */
+.ib {
+  margin: 10px 0 6px;
+  display: grid;
+  gap: 3px;
+  font-size: 12px;
+}
+.ib-head,
+.ib-row {
+  display: grid;
+  grid-template-columns: 70px 1fr 36px 44px;
+  align-items: center;
+  gap: 8px;
+}
+.ib-head {
+  color: var(--muted);
+  font-size: 10.5px;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+.ib-head span:nth-child(3),
+.ib-head span:nth-child(4),
+.ib-v,
+.ib-c {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+.ib-track {
+  position: relative;
+  height: 7px;
+  border-radius: 4px;
+  background: rgba(255, 255, 255, 0.07);
+  overflow: hidden;
+}
+.ib-track i {
+  position: absolute;
+  left: 0;
+  top: 0;
+  bottom: 0;
+  border-radius: 4px;
+}
+.ib-built {
+  background: rgba(231, 194, 109, 0.28);
+}
+.ib-eff {
+  background: linear-gradient(90deg, #b8913c, var(--gold));
+}
+.ib-c {
+  color: var(--muted);
+}
+.ib-row.warn .ib-eff {
+  background: linear-gradient(90deg, #b8632a, #e8913f);
+}
+.ib-row.warn .ib-c,
+.ib-row.warn .ib-k {
+  color: #f0a052;
+  font-weight: 650;
+}
+.bh-built {
+  font-size: 12px;
+  color: var(--text);
+  margin: -2px 0 8px;
+}
+[data-build-here] {
+  margin-top: 4px;
+}
+.bd-prov {
+  display: grid;
+  grid-template-columns: 1fr auto auto;
+  gap: 12px;
+  align-items: end;
+  margin-top: 12px;
+}
+.bd-pick select {
+  display: block;
+  width: 100%;
+  margin-top: 3px;
+  font: inherit;
+  font-size: 13px;
+  color: var(--text);
+  background: rgba(255, 255, 255, 0.05);
+  border: 1px solid var(--line-strong);
+  border-radius: 6px;
+  padding: 4px 6px;
+}
+.bd-pick select option {
+  background: #16202c;
+}
+.bd-slots {
+  display: grid;
+  text-align: right;
+}
+.bd-slots b {
+  font-size: 15px;
+  font-variant-numeric: tabular-nums;
+}
+[data-bd-cat] {
+  display: grid;
+  gap: 6px;
+  margin-top: 12px;
+}
+.bd-cat > summary .muted {
+  font-size: 11.5px;
+  flex: 2;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.bd-cat-name {
+  font-weight: 600;
+  flex: none;
+}
+.bd-cat-n {
+  color: var(--muted);
+  font-size: 11.5px;
+  white-space: nowrap;
+}
+.bd-cat[open] {
+  padding-bottom: 4px;
+}
+.bd-row {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 1px 10px;
+  width: calc(100% - 12px);
+  margin: 4px 6px 0;
+  padding: 6px 8px;
+  text-align: left;
+  font: inherit;
+  color: var(--text);
+  background: rgba(255, 255, 255, 0.025);
+  border: 1px solid var(--line);
+  border-radius: 7px;
+  cursor: pointer;
+}
+.bd-row:hover {
+  border-color: var(--line-strong);
+}
+.bd-row.sel {
+  border-color: rgba(231, 194, 109, 0.7);
+  background: var(--gold-soft);
+  border-bottom-left-radius: 0;
+  border-bottom-right-radius: 0;
+}
+.bd-name {
+  font-weight: 600;
+  font-size: 12.5px;
+}
+.bd-name small {
+  color: var(--muted);
+  font-weight: 500;
+  margin-left: 4px;
+}
+.bd-cost {
+  font-size: 12px;
+  color: var(--muted);
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.bd-why {
+  grid-column: 1 / 3;
+  font-size: 11.5px;
+  color: var(--muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.bd-row.blocked .bd-name {
+  color: var(--muted);
+}
+.bd-row.blocked .bd-why {
+  color: #e7a99c;
+}
+.bp-card {
+  margin: 0 6px 4px;
+  padding: 9px 10px 10px;
+  border: 1px solid rgba(231, 194, 109, 0.7);
+  border-top: 0;
+  border-radius: 0 0 7px 7px;
+  background: rgba(10, 16, 24, 0.55);
+  font-size: 12px;
+}
+.bp-title {
+  font-weight: 700;
+  font-size: 13px;
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+  color: var(--gold);
+  margin-bottom: 6px;
+}
+.bp-title .muted {
+  text-transform: none;
+  letter-spacing: 0;
+  font-weight: 600;
+}
+.bp-grid {
+  display: grid;
+  grid-template-columns: 92px 1fr;
+  gap: 3px 10px;
+  margin: 0 0 6px;
+}
+.bp-grid dt {
+  color: var(--muted);
+}
+.bp-grid dd {
+  margin: 0;
+  line-height: 1.35;
+}
+.bp-grid dd small {
+  color: var(--muted);
+}
+.bp-fx dd.good {
+  color: #9fd3a0;
+}
+.bp-fx dd.bad {
+  color: #e7a99c;
+}
+.bp-fx dd.later {
+  color: var(--muted);
+  font-style: italic;
+}
+.bp-sub {
+  font-size: 10.5px;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: var(--gold);
+  margin: 8px 0 4px;
+}
+.bp-needs {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 2px;
+}
+.bp-needs li span {
+  display: inline-block;
+  width: 16px;
+  font-weight: 700;
+}
+.bp-needs li.ok span {
+  color: #8fd19e;
+}
+.bp-needs li.no {
+  color: #e7a99c;
+}
+.bp-blocked {
+  margin-top: 8px;
+  color: #f0a052;
+  font-weight: 600;
+}
+.bp-act {
+  margin-top: 9px;
+  display: flex;
+  justify-content: flex-end;
+}
+.bp-act .btn:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+.mt {
+  margin: 0 0 10px;
+}
+.mt-tab {
+  width: calc(100% - 20px);
+  margin: 6px 10px 10px;
+  border-collapse: collapse;
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+}
+.mt-tab th {
+  color: var(--muted);
+  font-weight: 500;
+  font-size: 10.5px;
+  text-align: right;
+  padding: 2px 0 4px;
+}
+.mt-tab td {
+  text-align: right;
+  padding: 2px 0;
+  border-top: 1px solid var(--line);
+}
+.mt-tab th:first-child,
+.mt-tab td:first-child {
+  text-align: left;
+}
+.mt-tab .warn-t {
+  color: #f0a052;
+  font-weight: 650;
+}
+.lg-kinds {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 3px;
+}
+.lg-kind {
+  font: inherit;
+  font-size: 11px;
+  color: var(--muted);
+  background: rgba(255, 255, 255, 0.04);
+  border: 1px solid var(--line);
+  border-radius: 5px;
+  padding: 2px 6px;
+  cursor: pointer;
+}
+.lg-kind.on {
+  color: var(--gold);
+  border-color: rgba(231, 194, 109, 0.6);
+  background: var(--gold-soft);
+}
+/* Rework 3b: short laptop screens (e.g. 1024x640): the rail and the zoom buttons must not touch. */
+@media (max-height: 700px) {
+  .rail {
+    gap: 3px;
+  }
+  .rail-btn {
+    padding: 2px 4px;
+    gap: 0;
+    font-size: 11px;
+    line-height: 1.2;
+  }
+  .mc {
+    width: 28px;
+    height: 28px;
+    font-size: 15px;
+  }
+}

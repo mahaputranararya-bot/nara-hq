@@ -159,7 +159,8 @@ export const TUTORIAL_STEPS: TutorialStep[] = [
     title: 'The province panel',
     text: [
       'Here you see how many people live in the province and how much they produce (GDP).',
-      'In your own provinces you can start a building project. Below that is your country card.',
+      'The five bars show its infrastructure: transport, power, water, digital and social. Orange means it needs maintenance money.',
+      'In your own provinces, "Build here" opens the Build panel. Below that is your country card.',
       'Every number says where it comes from.',
     ],
     target: ['.info-panel:not(.hidden)'],
@@ -210,9 +211,9 @@ export const TUTORIAL_STEPS: TutorialStep[] = [
   {
     id: 'projects-open',
     topic: 'projects',
-    title: 'Projects',
-    text: ['Projects build new things in a province: roads, ports, power plants, schools and more.'],
-    todo: 'Open Projects (or press P).',
+    title: 'Build',
+    text: ['Buildings are the only way to raise a province\'s infrastructure: railways, power plants, clean water, internet, hospitals, schools and more.'],
+    todo: 'Open Build (or press P).',
     target: [rail('projects')],
     done: panelOpen('projects'),
   },
@@ -222,7 +223,9 @@ export const TUTORIAL_STEPS: TutorialStep[] = [
     title: 'Building takes time',
     text: [
       'Your new capital, Nusantara, is already half built.',
-      'To start a new project, click one of your provinces and press "Start a project". It costs money now and a little every year after.',
+      'Pick a province at the top, or click one on the map. Then open a group and click a building.',
+      'Its card shows the cost, build time, upkeep and every effect in numbers, before you pay.',
+      'The budget pays the upkeep. Cut it and the bars slowly turn orange.',
     ],
     target: ['.side-panel:not(.hidden)'],
     needs: panelOpen('projects'),
