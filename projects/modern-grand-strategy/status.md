@@ -894,6 +894,7 @@ After playing v7, Nara said the game lacks realism and depth. His points are in 
 See `rework-plan.md`. Each run adds one line here.
 - 9 Dec 21:00 WIB, run 1: design v0.3 written (`design-v0.3.md`). It covers a slower pace with a monthly "Desk" of decision cards, one building system, changeable politics, resource sites, war visibility, missiles, real seas and air regions, fairer provinces, deeper research, and sound. The queue was reordered to follow its build order. 8 questions for Nara are in §12.
 - 9 Dec, run 2 (item 2a): slower clock (normal speed = 4 s a game day, about 24 min a year; speeds 6 s / 4 s / 1 s a day, 4 and 12 days a second) and the Desk: 2–4 decision cards a month (25 kinds) in a new Desk panel (key J), each option showing its effects in numbers. Played as Indonesia for 4 months in the browser (screenshots `screenshots/rework-01-*.png`). Item 2b (report sections, more auto-slow triggers, event cap) is left, see `rework-plan.md`.
+- 10 Dec, run 3 (item 2b): the monthly report has new Desk (decided / defaulted / waiting), Buildings and Factions sections; auto-slow now also fires 30 days before an election and when a battle starts within 2 provinces of the capital (menu setting to turn it off checked); player events up to 8 a year and a bit more frequent (4–6 a year in tests); new tutorial steps for the Desk; new balance test `tests/pace-balance.test.ts`. Played as Indonesia Jan–Apr 2025 in the browser (screenshots `screenshots/rework-02-*.png`). Item 2 done; point (4) (more card sources) waits for items 3, 5, 6 and 9.
 
 ## Decisions to review (rework)
 Made without Nara during the automatic runs. Say if any should change.
@@ -905,5 +906,10 @@ Made without Nara during the automatic runs. Say if any should change.
   - Some card numbers are first guesses (e.g. a minimum-wage rise of 6% gives workers +6 approval and inflation +0.3 points). They are game values to balance in play-testing, not real data.
   - Cards are only for the player; AI countries do not get them.
   - Auto-slow can be turned off in the game menu ("Slow to normal speed when something urgent happens"). The smoke scripts turn it off and use speed 3 or more, since new games now start at the slower speed 2.
+- **Run 3 (item 2b):**
+  - "Factions" in the report are the six approval groups for now (biggest moves and the group demands waiting on the Desk). Real factions come with item 6.
+  - "Near the capital" = the capital province or up to 2 provinces away. The election warning comes once, 30 days before the 1st of the election month.
+  - Player events: the cap is 8 a year (design §1.6), and they also come about 3 times as often as before (MTTH × 0.35), because at the old rate only about 3 a year happened and the cap never mattered. Tests now see 4–6 a year. AI countries are unchanged (cap 2, normal rate).
+  - Balance check (1 year as Indonesia, 2 seeds): 33–34 cards a year. Skipping every card vs a careful cheap player: about −3 to −7 approval and −0.1 to −0.3 growth (on target). Vs a player who funds every request: about −15 approval and −0.3 growth, for a deficit about 0.3–0.7 points higher. Funding everything may be too strong; to look at again when the budget gets more pressure (item 3).
 
 - 10 Dec ~03:00 WIB: play page republished (v8) with the slower clock and the Desk.

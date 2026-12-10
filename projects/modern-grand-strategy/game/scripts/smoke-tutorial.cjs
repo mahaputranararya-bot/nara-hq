@@ -230,6 +230,8 @@ const SHOTS = {
     const limit = id === 'report-wait' ? 90000 : 4000;
     while ((await step()) === id && Date.now() - t0 < limit) {
       await clearModal();
+      // Auto-slow (rework item 2) may drop the speed to 2 when an urgent card arrives: speed up again, as a player would.
+      if (id === 'report-wait' && (await game(() => window.__daulat.clock.speed < 3))) await page.click('[data-speed="3"]');
       await sleep(150);
     }
     if ((await step()) === id) {
