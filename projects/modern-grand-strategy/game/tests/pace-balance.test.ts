@@ -46,13 +46,15 @@ describe('pace balance (one year as Indonesia)', () => {
       }
     }
     console.log(lines.join('\n'));
-    // Against a careful, cheap player the skipped year is about 3 approval and 0.1 growth worse.
-    expect(gap.middle.a).toBeGreaterThan(1);
-    expect(gap.middle.a).toBeLessThan(8);
+    // Rework 3c: Desk gestures stack with diminishing returns (politics/mods.ts DESK_MOOD_CAP), so the
+    // cheap player is about 2 approval ahead of the skipper (events add noise) and funding every request
+    // buys about +5, at a deficit about 0.5 points higher. Skipping is still not a disaster.
+    expect(gap.middle.a).toBeGreaterThan(-2);
+    expect(gap.middle.a).toBeLessThan(6);
     expect(gap.middle.g).toBeGreaterThan(0);
-    // Spending on every request buys more, at the cost of a bigger deficit; skipping is still not a disaster.
     expect(gap.full.g).toBeGreaterThan(0);
     expect(gap.full.g).toBeLessThan(0.6);
-    expect(gap.full.a).toBeLessThan(20);
+    expect(gap.full.a).toBeGreaterThan(2);
+    expect(gap.full.a).toBeLessThan(7);
   }, 120_000);
 });

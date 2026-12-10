@@ -4,7 +4,8 @@
 // default option happens. Cards store their resolved effects, so the preview is exactly what happens.
 // Uses its own random stream (seed + day), so turning the Desk on does not change other systems' dice.
 
-import { addProvinceInfra } from '../economy/infra';
+import { addProvinceInfra, recomputeInfra } from '../economy/infra';
+import { BUILDING_RULES } from '../defs';
 import { dayToDate } from '../calendar';
 import { GROUP_RULES, INDICATOR_NAMES, LINE_BY_ID, TAX_NAMES, type GroupId, type IndicatorId, type TaxId } from '../defs';
 import { monthIndex } from '../economy/month';
@@ -199,6 +200,14 @@ export function applyDeskOption(state: GameState, id: string, c: DeskCard, o: De
   const pseudo: EventDef = { id: c.def, title: c.title, text: c.text, category: 'desk', trigger: {}, mtthMonths: 1, options: [], historical: false, file: 'desk' };
   applyOption(state, id, pol, pseudo, { id: o.id, text: o.text, aiWeight: 0, effects: o.effects, fadeMonths: o.fadeMonths }, c.province, 'Desk');
   if (o.extra?.relation && c.country) changeRelationValue(state, id, c.country, o.extra.relation);
+  if (o.extra?.repair && c.province !== null) {
+    const p = state.provinces[c.province].econ;
+    if (p?.cond) {
+      const k = o.extra.repair.kind;
+      p.cond[k] = Math.min(1, p.cond[k] + o.extra.repair.pts);
+      recomputeInfra(p);
+    }
+  }
   if (o.extra?.provinceInfra && c.province !== null) {
     const p = state.provinces[c.province].econ;
     if (p) {
@@ -274,6 +283,11 @@ export function describeOption(state: GameState, id: string, c: Pick<DeskCard, '
   const p = c.province !== null ? state.provinces[c.province]?.econ : undefined;
   if (p && fx.province?.gdpPct) out.push({ text: `${p.name}: economy ${num(fx.province.gdpPct, 0)}% (${usd((p.gdp * fx.province.gdpPct) / 100)} a year)`, tone: tone(fx.province.gdpPct) });
   if (p && o.extra?.provinceInfra) out.push({ text: `${p.name}: infrastructure ${p.infra.toFixed(1)} → ${Math.min(10, p.infra + o.extra.provinceInfra).toFixed(1)} of 10 (lasting)`, tone: 1 });
+  if (p && o.extra?.repair && p.cond) {
+    const k = o.extra.repair.kind;
+    const from = p.cond[k];
+    out.push({ text: `${p.name}: ${BUILDING_RULES.kindNames[k].toLowerCase()} condition ${Math.round(from * 100)}% → ${Math.round(Math.min(1, from + o.extra.repair.pts) * 100)}% (keeps falling while maintenance is short)`, tone: 1 });
+  }
   if (c.country && o.extra?.relation) {
     const name = state.countries[c.country]?.econ?.name ?? c.country;
     out.push({ text: `Relations with ${name} ${num(o.extra.relation, 0)}`, tone: tone(o.extra.relation) });

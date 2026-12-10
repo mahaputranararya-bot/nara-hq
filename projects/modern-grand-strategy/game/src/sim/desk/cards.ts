@@ -8,6 +8,8 @@ import type { Condition, EventEffects } from '../politics/data';
 import { relationValue } from '../diplomacy/relations';
 import { dayToDate } from '../calendar';
 import { monthIndex } from '../economy/month';
+import { BUILDING_RULES, INFRA_KINDS, PROJECT_BY_ID, type InfraKind } from '../defs';
+import { buildingLabel } from '../economy/projects';
 
 export type DeskSource = 'ministry' | 'faction' | 'regional' | 'diplomacy' | 'trade' | 'war' | 'parliament' | 'building';
 
@@ -28,6 +30,8 @@ export interface DeskExtra {
   relation?: number;
   /** Permanent infrastructure points in the card's province (like a small finished project). */
   provinceInfra?: number;
+  /** Rework 3c: condition points (0-1) given back to one infrastructure kind in the card's province. */
+  repair?: { kind: InfraKind; pts: number };
 }
 
 export interface DeskOptionDef {
@@ -145,12 +149,72 @@ function unhappyPartner(state: GameState, id: string): DeskPick | null {
   return { country: cold[state.day % cold.length] };
 }
 
-/** A project that opened in the last 40 days. */
+/** A building level that opened in the last 40 days (top levels have their own card). */
 function newProject(state: GameState, id: string): DeskPick | null {
-  const p = state.projects.find((x) => x.country === id && x.openedDay !== null && state.day - x.openedDay <= 40);
+  const p = state.projects.find((x) => x.country === id && x.openedDay !== null && state.day - x.openedDay <= 40 && !isTopLevel(x.type, x.level));
   if (!p) return null;
-  const name = state.provinces[p.province]?.econ?.name ?? '';
-  return { province: p.province, label: `The new ${p.type.replace(/_/g, ' ')} in ${name}` };
+  return { province: p.province, label: openedLabel(state, p.type, p.level, p.province) };
+}
+
+function isTopLevel(type: string, level: number): boolean {
+  const max = PROJECT_BY_ID[type]?.maxLevel ?? 5;
+  return max >= 3 && level >= max;
+}
+
+function openedLabel(state: GameState, type: string, level: number, province: number): string {
+  const def = PROJECT_BY_ID[type];
+  const name = state.provinces[province]?.econ?.name ?? '';
+  return `The new ${def ? buildingLabel(def.name, def.maxLevel, level) : type.replace(/_/g, ' ')} in ${name}`;
+}
+
+/** A building that reached its top level (5) in the last 60 days. */
+function topLevel(state: GameState, id: string): DeskPick | null {
+  const p = state.projects.find((x) => x.country === id && x.openedDay !== null && state.day - x.openedDay <= 60 && isTopLevel(x.type, x.level));
+  if (!p) return null;
+  return { province: p.province, label: openedLabel(state, p.type, p.level, p.province) };
+}
+
+/** The province where one infrastructure kind is in the worst shape (condition below the warning line). */
+function wornKind(kind: InfraKind) {
+  return (state: GameState, id: string): DeskPick | null => {
+    let best = -1;
+    let worst: number = BUILDING_RULES.maintenance.warnBelow;
+    for (const i of provinces(state, id)) {
+      const pe = state.provinces[i].econ!;
+      const c = pe.cond?.[kind] ?? 1;
+      if (c < worst) {
+        worst = c;
+        best = i;
+      }
+    }
+    if (best < 0) return null;
+    return { province: best, label: `${Math.round(worst * 100)}%` };
+  };
+}
+
+const KIND_GROUP: Record<InfraKind, 'workers' | 'business' | 'farmers' | 'retirees' | 'youth'> = { transport: 'farmers', power: 'business', water: 'farmers', digital: 'youth', social: 'retirees' };
+
+/** Rework 3c (design v0.3 §2.4): "Rail condition 58%: fund repairs?", one card per kind. */
+function repairCard(kind: InfraKind): DeskCardDef {
+  const name = BUILDING_RULES.kindNames[kind];
+  const lines = Object.fromEntries((BUILDING_RULES.maintenance.lines[kind] as string[]).map((l) => [l, 8]));
+  const g = KIND_GROUP[kind];
+  return {
+    id: `desk_repair_${kind}`,
+    source: 'building',
+    title: `${name} in {province} is wearing out`,
+    text: `The ministry reports that ${name.toLowerCase()} in {province} is down to {project} condition because maintenance money is short. Below 60% it loses part of its effect, and it keeps falling while maintenance is underfunded.`,
+    trigger: {},
+    pick: wornKind(kind),
+    weight: 1.2,
+    cooldownMonths: 4,
+    deadlineDays: 30,
+    options: [
+      { id: 'lines', text: `Raise the ${name.toLowerCase()} maintenance budgets 8%`, effects: { lines, mood: { [g]: 1 } }, extra: { repair: { kind, pts: 0.1 } } },
+      { id: 'patch', text: 'Emergency repairs here only', effects: { costPctGdp: 0.01 }, extra: { repair: { kind, pts: 0.25 } } },
+      { id: 'wear', text: 'Let it wear for now', effects: { mood: { [g]: -2 }, province: { gdpPct: -0.3 } }, default: true },
+    ],
+  };
 }
 
 /** Months to the next election (democracies with a known schedule). */
@@ -186,7 +250,7 @@ export const DESK_CARDS: DeskCardDef[] = [
     cooldownMonths: 6,
     deadlineDays: 30,
     options: [
-      { id: 'fund', text: 'Raise the hospitals budget 8%', effects: { lines: { health_hospitals: 8 }, mood: { retirees: 3, workers: 2 }, indicators: { health: 1 } } },
+      { id: 'fund', text: 'Raise the hospitals budget 8%', effects: { lines: { health_hospitals: 8 }, mood: { retirees: 2, workers: 1 }, indicators: { health: 1 } } },
       { id: 'grant', text: 'One emergency grant', effects: { costPctGdp: 0.02, mood: { retirees: 2 } }, fadeMonths: 6 },
       { id: 'cope', text: 'They must cope', effects: { mood: { retirees: -3, workers: -2 }, stability: -1 }, default: true },
     ],
@@ -202,7 +266,7 @@ export const DESK_CARDS: DeskCardDef[] = [
     cooldownMonths: 6,
     deadlineDays: 45,
     options: [
-      { id: 'hire', text: 'Raise the schools budget 6%', effects: { lines: { edu_schools: 6 }, mood: { youth: 2, workers: 1 }, indicators: { education: 1 } } },
+      { id: 'hire', text: 'Raise the schools budget 6%', effects: { lines: { edu_schools: 6 }, mood: { youth: 1 }, indicators: { education: 1 } } },
       { id: 'contract', text: 'Hire contract teachers for a year', effects: { costPctGdp: 0.01, mood: { youth: 1 } }, fadeMonths: 6 },
       { id: 'wait', text: 'Not this year', effects: { mood: { youth: -2 } }, default: true },
     ],
@@ -217,7 +281,7 @@ export const DESK_CARDS: DeskCardDef[] = [
     cooldownMonths: 9,
     deadlineDays: 45,
     options: [
-      { id: 'fund', text: 'Double its budget', effects: { lines: { jus_anticorruption: 100 }, indicators: { clean_government: 2 }, mood: { business: -1, youth: 2 }, stability: 1 } },
+      { id: 'fund', text: 'Double its budget', effects: { lines: { jus_anticorruption: 100 }, indicators: { clean_government: 2 }, mood: { business: -1, youth: 1 }, stability: 1 } },
       { id: 'some', text: 'A 25% rise', effects: { lines: { jus_anticorruption: 25 }, indicators: { clean_government: 1 } } },
       { id: 'no', text: 'Keep things as they are', effects: { mood: { youth: -2 } }, default: true },
     ],
@@ -247,7 +311,7 @@ export const DESK_CARDS: DeskCardDef[] = [
     cooldownMonths: 6,
     deadlineDays: 30,
     options: [
-      { id: 'subsidy', text: 'Raise farm support 10%', effects: { lines: { agr_farm: 10 }, mood: { farmers: 5 }, indicators: { food_security: 1 } } },
+      { id: 'subsidy', text: 'Raise farm support 10%', effects: { lines: { agr_farm: 10 }, mood: { farmers: 2 }, indicators: { food_security: 1 } } },
       { id: 'loans', text: 'Cheap loans this season', effects: { costPctGdp: 0.01, mood: { farmers: 2 } }, fadeMonths: 6 },
       { id: 'no', text: 'Prices are the market’s business', effects: { mood: { farmers: -5, business: 1 } }, default: true },
     ],
@@ -262,7 +326,7 @@ export const DESK_CARDS: DeskCardDef[] = [
     cooldownMonths: 7,
     deadlineDays: 45,
     options: [
-      { id: 'training', text: 'Raise vocational training 15%', effects: { lines: { edu_vocational: 15 }, mood: { youth: 4 }, unemployment: -0.1 } },
+      { id: 'training', text: 'Raise vocational training 15%', effects: { lines: { edu_vocational: 15 }, mood: { youth: 2 }, unemployment: -0.1 } },
       { id: 'interns', text: 'Pay firms to take interns', effects: { costPctGdp: 0.015, mood: { youth: 2, business: 2 } }, fadeMonths: 9 },
       { id: 'no', text: 'The economy will create jobs', effects: { mood: { youth: -4 } }, default: true },
     ],
@@ -277,7 +341,7 @@ export const DESK_CARDS: DeskCardDef[] = [
     cooldownMonths: 9,
     deadlineDays: 45,
     options: [
-      { id: 'cut', text: 'Cut corporate tax 1 point', effects: { taxes: { corporate: -1 }, mood: { business: 6, workers: -2 } } },
+      { id: 'cut', text: 'Cut corporate tax 1 point', effects: { taxes: { corporate: -1 }, mood: { business: 3, workers: -1 } } },
       { id: 'permits', text: 'Faster permits instead', effects: { lines: { adm_civil: 5 }, mood: { business: 2 } } },
       { id: 'no', text: 'No tax cut', effects: { mood: { business: -4 } }, default: true },
     ],
@@ -388,7 +452,7 @@ export const DESK_CARDS: DeskCardDef[] = [
     deadlineDays: 20,
     urgent: true,
     options: [
-      { id: 'budget', text: 'Raise procurement 15%', effects: { lines: { def_procurement: 15 }, mood: { military: 4 }, indicators: { military_readiness: 1 } } },
+      { id: 'budget', text: 'Raise procurement 15%', effects: { lines: { def_procurement: 15 }, mood: { military: 2 }, indicators: { military_readiness: 1 } } },
       { id: 'emergency', text: 'Emergency purchase abroad', effects: { costPctGdp: 0.08, mood: { military: 2 }, indicators: { military_readiness: 2 } }, fadeMonths: 6 },
       { id: 'no', text: 'They must make do', effects: { mood: { military: -5 }, indicators: { military_readiness: -1 } }, default: true },
     ],
@@ -423,6 +487,23 @@ export const DESK_CARDS: DeskCardDef[] = [
       { id: 'quiet', text: 'A quiet opening', effects: {}, default: true },
     ],
   },
+  {
+    id: 'desk_top_level',
+    source: 'building',
+    title: 'Top level reached',
+    text: '{project} has reached its top level (5), one of the best in the region. Your staff suggest how to use it.',
+    trigger: {},
+    pick: topLevel,
+    weight: 1.5,
+    cooldownMonths: 6,
+    deadlineDays: 30,
+    options: [
+      { id: 'showcase', text: 'Showcase it to foreign investors', effects: { costPctGdp: 0.003, growth: 0.03, mood: { business: 2 } }, fadeMonths: 9 },
+      { id: 'train', text: 'Train staff from poorer provinces there', effects: { costPctGdp: 0.004, indicators: { education: 1 }, mood: { youth: 1 } } },
+      { id: 'quiet', text: 'Nothing special', effects: {}, default: true },
+    ],
+  },
+  ...INFRA_KINDS.map(repairCard),
   {
     id: 'desk_flood_relief',
     source: 'regional',
@@ -466,7 +547,7 @@ export const DESK_CARDS: DeskCardDef[] = [
     cooldownMonths: 8,
     deadlineDays: 45,
     options: [
-      { id: 'fund', text: 'Raise the police budget 5%', effects: { lines: { jus_police: 5 }, indicators: { public_order: 1 }, mood: { business: 1, retirees: 1 } } },
+      { id: 'fund', text: 'Raise the police budget 5%', effects: { lines: { jus_police: 5 }, indicators: { public_order: 1 }, mood: { retirees: 1 } } },
       { id: 'no', text: 'Use what they have', effects: { mood: { retirees: -1 } }, default: true },
     ],
   },
@@ -480,7 +561,7 @@ export const DESK_CARDS: DeskCardDef[] = [
     cooldownMonths: 10,
     deadlineDays: 60,
     options: [
-      { id: 'fund', text: 'Raise the digital budget 10%', effects: { lines: { inf_digital: 10 }, mood: { youth: 2, farmers: 1 } } },
+      { id: 'fund', text: 'Raise the digital budget 10%', effects: { lines: { inf_digital: 10 }, mood: { youth: 1 } } },
       { id: 'pilot', text: 'A pilot in 300 villages', effects: { costPctGdp: 0.004, mood: { youth: 1 } }, fadeMonths: 6 },
       { id: 'no', text: 'Not now', effects: {}, default: true },
     ],
@@ -495,7 +576,7 @@ export const DESK_CARDS: DeskCardDef[] = [
     cooldownMonths: 8,
     deadlineDays: 45,
     options: [
-      { id: 'raise', text: 'Raise army pay (army budget +5%)', effects: { lines: { def_army: 5 }, mood: { military: 5 }, indicators: { military_readiness: 1 } } },
+      { id: 'raise', text: 'Raise army pay (army budget +5%)', effects: { lines: { def_army: 5 }, mood: { military: 2 }, indicators: { military_readiness: 1 } } },
       { id: 'bonus', text: 'A one-off bonus', effects: { costPctGdp: 0.01, mood: { military: 2 } }, fadeMonths: 6 },
       { id: 'no', text: 'No rise this year', effects: { mood: { military: -4 }, stability: -1 }, default: true },
     ],
@@ -510,7 +591,7 @@ export const DESK_CARDS: DeskCardDef[] = [
     cooldownMonths: 9,
     deadlineDays: 45,
     options: [
-      { id: 'raise', text: 'Raise pensions 3%', effects: { lines: { soc_pensions: 3 }, mood: { retirees: 5, youth: -1 } } },
+      { id: 'raise', text: 'Raise pensions 3%', effects: { lines: { soc_pensions: 3 }, mood: { retirees: 2, youth: -1 } } },
       { id: 'bonus', text: 'A one-off holiday bonus', effects: { costPctGdp: 0.01, mood: { retirees: 2 } }, fadeMonths: 6 },
       { id: 'no', text: 'Not this year', effects: { mood: { retirees: -4 } }, default: true },
     ],
@@ -558,7 +639,7 @@ export const DESK_CARDS: DeskCardDef[] = [
     cooldownMonths: 10,
     deadlineDays: 60,
     options: [
-      { id: 'fund', text: 'Raise the research budget 10%', effects: { lines: { sci_research: 10 }, mood: { youth: 2 }, indicators: { education: 1 } } },
+      { id: 'fund', text: 'Raise the research budget 10%', effects: { lines: { sci_research: 10 }, mood: { youth: 1 }, indicators: { education: 1 } } },
       { id: 'no', text: 'Not now', effects: { mood: { youth: -1 } }, default: true },
     ],
   },

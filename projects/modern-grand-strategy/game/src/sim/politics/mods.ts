@@ -6,6 +6,16 @@ import type { PoliticsState } from '../economy/types';
 import { pushTerm, type Term } from '../util';
 import type { MoodMod } from './types';
 
+const DESK_KEY = 'event_desk_';
+/** Most a group's approval can rise (good) or fall (bad) from Desk decisions still fading (soft caps). */
+export const DESK_MOOD_CAP = { good: 1.2, bad: 3 };
+
+/** The soft cap on the net Desk total for one group. */
+export function deskCapped(t: number): number {
+  const c = t >= 0 ? DESK_MOOD_CAP.good : DESK_MOOD_CAP.bad;
+  return c * Math.tanh(t / c);
+}
+
 export function addMod(pol: PoliticsState, key: string, label: string, target: MoodMod['target'], value: number, months: number): void {
   if (!Number.isFinite(value) || value === 0) return;
   const m = Math.max(1, Math.round(months));
@@ -23,7 +33,12 @@ export function extraTerms(pol: PoliticsState, target: GroupId | 'stability'): T
     if (cur) cur.v += v;
     else byLabel.set(m.label, { key: m.key, v });
   }
-  for (const [label, { key, v }] of byLabel) pushTerm(terms, key, label, v);
+  // Desk decisions (rework 3c): gestures to one group stack with diminishing returns, so funding every
+  // request cannot buy unlimited approval. Net Desk total per group t -> C·tanh(t / C).
+  let desk = 0;
+  for (const { key, v } of byLabel.values()) if (key.startsWith(DESK_KEY)) desk += v;
+  const f = desk === 0 ? 1 : deskCapped(desk) / desk;
+  for (const [label, { key, v }] of byLabel) pushTerm(terms, key, label, key.startsWith(DESK_KEY) ? v * f : v);
   const fx = pol.lawFx;
   if (fx) pushTerm(terms, 'laws', 'Laws in force', target === 'stability' ? fx.stability : (fx.mood[target] ?? 0));
   return terms;
