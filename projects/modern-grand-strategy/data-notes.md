@@ -369,3 +369,85 @@ record: `game/data/fair/cut-sources.json`. Credited in design.md §6 and the in-
 
 Known limits: mosaic cut lines in IND/RUS/IRN/ETH/SAU/GRL are not real borders; big empty areas stay large because weight uses
 √area; most of Europe was already even and is unchanged (France 26, UK 33, Netherlands 15 provinces).
+
+## 11. Resource sites (rework item 5a, 11 Dec 2026; data only, the engine reads it from item 5b)
+
+How: `npx tsx scripts/build-sites.ts` (from `game/`) builds `game/data/sites.json` from the committed Wikidata snapshot in
+`game/data/site-sources/` in a few seconds; `--fetch` first refreshes the snapshot (two SPARQL queries, ~20 s). Check:
+`tests/sites-data.test.ts`.
+
+**What is in it:** 879 discovered sites (592 named real fields/mines, 287 "area" sites) and 300 hidden prospects, for oil,
+gas, coal, iron, minerals (nickel, lithium, cobalt, rare earths, graphite) and food (farmland). Chips have no sites (made in
+fabs, a processing step, design §3.6). Fields per site: `id`, `resource`, `mineral` (minerals only, when the source names
+it), `name`, `named`, `wikidata` (item id), `lon`/`lat`, `province` (id in the 2,711 set), `provinceName`, `country`,
+`offshore`, `reserve` + `reserveEstimated`, `lifeYears`, `quality` + `qualityEstimated`, `discovered`, `startLevel`, `share`,
+`output` (= share × national output, in the resource's unit), `locationEstimated`. Units per resource are in `units`.
+
+**Reachable / blocked from the cloud build session (checked 11 Dec 2026):**
+
+| Source | Result |
+|---|---|
+| Wikidata Query Service (query.wikidata.org) | reachable, used |
+| USGS MRDS bulk file (mrdata.usgs.gov/mrds/mrds-csv.zip, public domain) | reachable (25.8 MB) but not used: a 1990s–2011 compilation, mostly U.S., many closed or historic mines and no current production status |
+| ScienceBase catalogue (sciencebase.gov), USGS pubs (pubs.usgs.gov) | reachable; the USGS "mineral facilities" open-file maps were not used this run (time) - a good later check for mines outside Wikidata |
+| Global Energy Monitor (globalenergymonitor.org, api.globalenergymonitor.org) | **blocked** (HTTP 403). GEM's own pages say tracker data is CC BY 4.0 unless noted (some trackers have CC BY-SA / NC parts), and the download needs a form with name and e-mail (reCAPTCHA): not used (blocked, and the office does not send personal details to outside services) |
+| NETL EDX (edx.netl.doe.gov), WRI datasets | reachable, not used this run |
+
+**Sources and licences:** Wikidata (CC0 1.0, public domain; credit optional, given in Data & credits as "Wikidata (CC0)");
+national output and named province shares from `game/data/resources.json` (§9, estimated); provinces from the live 2,711 set.
+No share-alike source used.
+
+**Method:**
+1. *Candidates.* Wikidata items that are an oil field, natural gas field or oil-and-gas field (instance of), or a mine
+   (instance of mine or a subclass) whose product is coal / lignite / bituminous / metallurgical coal / anthracite, iron ore,
+   nickel (ore), lithium (ore), cobalt (ore), rare earth elements or graphite, plus items typed coal mine / iron mine / nickel mine,
+   all with coordinates. Dropped (524): an end, dissolution or closure date, a "state of use" other than in use, or an English
+   description with words such as former, abandoned, museum, historic, closed, town, lake, island, proposed; plus five checked
+   by hand (list `EXCLUDE_NAMES` in the script, with reasons: Zollern II/IV Colliery museum, Prosperity Well No. 7, "Indonesia DSO
+   Export", Spindletop, Gongo Soco). Dropped: 171 without a name, 35 not on land and more than 400 km from their country.
+2. *Province.* Point-in-polygon against the live provinces; the site's country is the owner of that province (so disputed
+   areas follow the game's owner rule, no side taken). Offshore fields (105) keep their real coordinates and are attached
+   to the nearest province (≤ 400 km) of the country Wikidata gives (`offshore: true`).
+3. *How many sites.* For each country with output in resources.json: n = round(34 × √(world share)), 1–24 (food: 22 ×, 1–12).
+   One named site per named province group of resources.json first, then the most-documented items (Wikidata sitelinks).
+4. *Area sites (estimated location).* A named province group with ≥ 2% of the country's output but no named site gets one
+   "<province> oil area" (etc.) site; a producing country with no named site at all gets 1–3 area sites in its most rural
+   provinces (the game's old spreading rule); food sites are the most rural provinces ("<province> farmland"). These sit at a
+   seeded point inside the province and are never given a mine or field name.
+5. *Shares (neutral start).* Named province groups keep their resources.json share, split over the sites inside (weight
+   1 + 0.2 × ln(1 + sitelinks), a mild "better-known = bigger" guess); the rest goes to sites elsewhere; sites outside the
+   groups get at least 2% each (max 20% together). Shares are rounded and add to exactly 1 per country and resource, so
+   Σ site output = the country's output in resources.json.
+6. *Estimates.* `reserve` = output a year (oil × 365 days) × `lifeYears`; life = typical reserve life (oil 45, gas 50, coal 70,
+   iron 55, minerals 35 years: game values in the range of published reserves-to-production ratios, not per-site data)
+   × 0.6–1.6 (smallest third of a country's sites × 0.3–0.9). Result: lives 11–111 years, median 44; 43 sites under 20 years,
+   565 of 742 between 30 and 80 (design §3.4). Food has no reserve. `quality` = 0.75 + 0.35 × seeded hash + 0.3 × size
+   (0.6–1.4). `startLevel` = 1 + round(4 × √(site output ÷ biggest site of that resource)) (levels 1: 159, 2: 524, 3: 137,
+   4: 36, 5: 23). All three are game estimates; item 5b calibrates the base rate so each site's start output = `output`.
+7. *Hidden sites (300).* Split over oil 87, gas 73, coal 50, iron 41, minerals 49 by discovered counts. A country is picked
+   with weight √(world share), then evenly one of its provinces that has a discovered site of that resource or lies in a
+   named province group; a seeded point inside it. Reserve 0.2–1.0 × that country's median discovered reserve, quality
+   0.6–1.2, level 0, share 0. Named "<province> oil area prospect" (not a real place name). Geology tags are still to do (§3.5).
+
+**Counts by resource (discovered / named / hidden, countries) and top 10 countries (discovered sites):**
+
+| Resource | Disc. | Named | Hidden | Countries | Top 10 |
+|---|---|---|---|---|---|
+| Oil | 215 | 177 | 87 | 58 | USA 15, RUS 14, SAU 12, CHN 11, CAN 10, IRN 8, ARE 7, BRA 7, IRQ 7, ARG 6 |
+| Gas | 181 | 124 | 73 | 57 | USA 19, RUS 14, CHN 9, AUS 8, IDN 7, IRN 7, DZA 6, EGY 6, NOR 6, ARG 5 |
+| Coal | 123 | 103 | 50 | 36 | CHN 24, IND 12, RUS 12, AUS 8, USA 8, KAZ 5, ZAF 5, DEU 4, IDN 4, POL 4 |
+| Iron | 102 | 84 | 41 | 23 | AUS 21, CHN 11, RUS 11, BRA 6, CAN 5, UKR 5, USA 5, ZAF 5, IND 4, SWE 4 |
+| Minerals | 121 | 104 | 49 | 26 | CHN 15, AUS 10, COD 9, CAN 8, PHL 8, RUS 8, FRA 7, IDN 7, ZWE 6, BRA 5 |
+| Food | 137 | 0 | 0 | 68 | CHN 10, USA 9, IND 8, BRA 5, RUS 5, IDN 4, ARG 3, AUS 3, BGD 3, CAN 3 |
+
+All sites, top 10 countries: CHN 111, RUS 79, USA 79, AUS 71, CAN 44, IND 44, IDN 40, BRA 39, IRN 31, KAZ 23.
+
+**Real vs estimated:** real = names and coordinates of the 592 named sites (Wikidata, as edited by its contributors; not
+checked one by one) and the country totals' sources (§9, themselves still estimated). Estimated = every share inside a
+country, every reserve, life, quality and level, the location of the 287 area sites and of all 300 prospects.
+
+**Known limits:** Wikidata has no production figures or "producing now" flag for most fields, so a named site may be small
+or past its peak (e.g. some U.S. fields famous from history); shares are not real per-field output. Coverage is uneven
+(4,900 U.S. oil fields in Wikidata, few in Africa; many Chinese coal mines carry Chinese-script or pinyin names). Copper and
+bauxite are not separate resources in resources.json yet, so they have no sites. Better per-site output (USGS mineral
+facilities, national statistics, company reports) is a later data job.

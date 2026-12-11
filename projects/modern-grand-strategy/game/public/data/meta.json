@@ -121,6 +121,11 @@
       "licence": "per country: CC BY 4.0 / CC BY 3.0 (IGO) / public domain / ODC PDDL / Open Government Licence Canada 2.0 / DL-DE-BY 2.0 (no share-alike sources used)"
     },
     {
+      "name": "Wikidata: names and coordinates of oil and gas fields and coal, iron and critical-mineral mines (resource sites, data/sites.json; snapshot in data/site-sources/)",
+      "url": "https://www.wikidata.org/",
+      "licence": "CC0 1.0 (public domain; credit optional)"
+    },
+    {
       "name": "GHSL GHS-POP R2023A, epoch 2025, 30 arc-seconds (European Commission, Joint Research Centre)",
       "url": "https://human-settlement.emergency.copernicus.eu/download.php?ds=pop",
       "licence": "CC BY 4.0"

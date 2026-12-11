@@ -1257,6 +1257,7 @@ async function main() {
             },
           ]
         : []),
+      { name: 'Wikidata: names and coordinates of oil and gas fields and coal, iron and critical-mineral mines (resource sites, data/sites.json; snapshot in data/site-sources/)', url: 'https://www.wikidata.org/', licence: 'CC0 1.0 (public domain; credit optional)' },
       { name: 'GHSL GHS-POP R2023A, epoch 2025, 30 arc-seconds (European Commission, Joint Research Centre)', url: 'https://human-settlement.emergency.copernicus.eu/download.php?ds=pop', licence: 'CC BY 4.0' },
       { name: 'Kummu, Kosonen & Masoumzadeh Sayyar: gridded GDP per capita (PPP) 1990-2024, Zenodo record 18429133 (Scientific Data 12:178, 2025)', url: 'https://zenodo.org/records/18429133', licence: 'CC BY 4.0' },
       { name: 'OECD Corporate Tax Statistics and OECD Tax Database (top personal income tax rate)', url: 'https://www.oecd.org/en/data/datasets/corporate-tax-statistics-database.html', licence: 'CC BY 4.0' },
