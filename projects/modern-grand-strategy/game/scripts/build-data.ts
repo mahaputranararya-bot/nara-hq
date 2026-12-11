@@ -46,6 +46,10 @@ const OUT = FAIR ? path.join(ROOT, 'public', 'data') : path.join(ROOT, 'data', '
 
 /** Simplification: percentage of points kept by mapshaper (Visvalingam, weighted). */
 const SIMPLIFY_PERCENT = 12;
+/** Fair set (item 4c): a fixed simplification interval (metres) instead of 12% of all points, so that
+ *  extra points in the cut lines do not change how every other province is simplified (3,279 m is what
+ *  12% gave on the 4b set: 128,234 vs 128,235 points). */
+const SIMPLIFY_INTERVAL_M = 3279;
 /** Province target multiplier, tuned so the world has roughly 2,000 provinces. */
 const PROVINCE_K = 0.8;
 /** Latest data year that counts as "known on 1 January 2025". */
@@ -316,7 +320,9 @@ const PALETTE: [number, number, number][] = [
 
 /** GHSL + Kummu statistics per admin-1 unit, cached by unit list and settings. */
 async function gridStatsForUnits(adm1Codes: string[], unitPolys: Polygon[][]): Promise<UnitRasterStats> {
-  const key = `${SIMPLIFY_PERCENT}_${adm1Codes.length}_${hash(adm1Codes.join(','))}_${KUMMU_YEAR}`;
+  // Fair set: cut parts change shape without changing codes (item 4c), so their outlines are part of the key.
+  const partShapes = FAIR ? `_${hash(JSON.stringify(adm1Codes.map((c, i) => (c.includes('~') ? unitPolys[i] : 0))))}` : '';
+  const key = `${SIMPLIFY_PERCENT}_${adm1Codes.length}_${hash(adm1Codes.join(','))}_${KUMMU_YEAR}${partShapes}`;
   const cacheFile = path.join(CACHE, `grid_stats_${key}.json`);
   if (!REFRESH && existsSync(cacheFile)) return readJson<UnitRasterStats>(cacheFile);
 
@@ -440,7 +446,7 @@ async function main() {
   if (subsidies.size < 150) throw new Error(`IMF subsidies: only ${subsidies.size} countries`);
 
   console.log(`3/9 Simplifying admin-1 shapes with mapshaper (${SIMPLIFY_PERCENT}% of points)…`);
-  const topoPath = path.join(CACHE, `admin1_${FAIR ? 'fair_' : ''}simplified_${SIMPLIFY_PERCENT}.topo.json`);
+  const topoPath = path.join(CACHE, FAIR ? `admin1_fair_simplified_i${SIMPLIFY_INTERVAL_M}.topo.json` : `admin1_simplified_${SIMPLIFY_PERCENT}.topo.json`);
   if (REFRESH || !existsSync(topoPath)) {
     const excludeExpr = Object.keys(excluded)
       .map((c) => `adm0_a3 != '${c}'`)
@@ -453,7 +459,7 @@ async function main() {
         // Fair set: clean the cut parts first (removes slivers along the cut lines), or simplification
         // cannot repair the crossings and keeps nearly every point.
         ...(FAIR ? ['-clean'] : []),
-        `-simplify ${SIMPLIFY_PERCENT}% weighted keep-shapes`,
+        FAIR ? `-simplify interval=${SIMPLIFY_INTERVAL_M} weighted keep-shapes` : `-simplify ${SIMPLIFY_PERCENT}% weighted keep-shapes`,
         `-clean`,
         `-o "${topoPath}" format=topojson no-quantization`,
       ].join(' '),
@@ -1242,6 +1248,15 @@ async function main() {
       { name: 'Worldwide Governance Indicators (World Bank)', url: 'https://www.worldbank.org/en/publication/worldwide-governance-indicators', licence: 'CC BY 4.0' },
       { name: 'IMF World Economic Outlook (DataMapper API)', url: 'https://www.imf.org/external/datamapper', licence: 'IMF Copyright and Usage terms (free use with attribution; commercial reuse needs permission)' },
       { name: 'IMF Fossil Fuel Subsidies Data: 2023 Update (Black, Liu, Parry, Vernon), via the IMF Climate Change Indicators Dashboard', url: 'https://climatedata.imf.org/datasets/d48cfd2124954fb0900cef95f2db2724', licence: 'IMF Copyright and Usage terms (free use with attribution; commercial reuse needs permission)' },
+      ...(FAIR
+        ? [
+            {
+              name: 'geoBoundaries gbOpen ADM2 (Runfola et al. 2020, PLoS ONE 15(4): e0231866): cut lines inside split provinces in 20 countries; original sources ABS (AUS), US Census TIGER (USA), StatCan (CAN), BPS (IDN), IBGE (BRA), NASG (CHN), BKG (DEU), GRID3 (NGA), World Bank (MEX), OCHA and national offices (others); list in data/fair/cut-sources.json',
+              url: 'https://www.geoboundaries.org/',
+              licence: 'per country: CC BY 4.0 / CC BY 3.0 (IGO) / public domain / ODC PDDL / Open Government Licence Canada 2.0 / DL-DE-BY 2.0 (no share-alike sources used)',
+            },
+          ]
+        : []),
       { name: 'GHSL GHS-POP R2023A, epoch 2025, 30 arc-seconds (European Commission, Joint Research Centre)', url: 'https://human-settlement.emergency.copernicus.eu/download.php?ds=pop', licence: 'CC BY 4.0' },
       { name: 'Kummu, Kosonen & Masoumzadeh Sayyar: gridded GDP per capita (PPP) 1990-2024, Zenodo record 18429133 (Scientific Data 12:178, 2025)', url: 'https://zenodo.org/records/18429133', licence: 'CC BY 4.0' },
       { name: 'OECD Corporate Tax Statistics and OECD Tax Database (top personal income tax rate)', url: 'https://www.oecd.org/en/data/datasets/corporate-tax-statistics-database.html', licence: 'CC BY 4.0' },

@@ -1146,6 +1146,7 @@ then per country: fading terms age, laws phase in, election if due, events.
 | Data | Source | Licence | Used for | Credit in game |
 |---|---|---|---|---|
 | Province and country borders | Natural Earth 1:10m admin-1 and admin-0 (v5.x, via GitHub `nvkelso/natural-earth-vector`) | Public domain | provinces, countries, names | "Map: Natural Earth" (optional, shown) |
+| Cut lines inside split provinces (rework 4c) | geoBoundaries gbOpen ADM2, simplified (Runfola et al. 2020); per-country sources in `game/data/fair/cut-sources.json` | CC BY 4.0 / CC BY 3.0 IGO / public domain / ODC PDDL / OGL Canada 2.0 / DL-DE-BY 2.0 (share-alike sources not used) | borders between parts of split provinces in 20 countries | geoBoundaries in Data & credits |
 | Cities | Natural Earth populated places | Public domain | capitals, largest city per province | — |
 | Population, GDP, growth, inflation, unemployment, tax revenue, debt, military % of GDP, armed forces | World Bank Open Data (World Development Indicators API) | CC BY 4.0 | country starting values | **Required**: "Data: World Bank (CC BY 4.0)" (shown) |
 | Military spending (original source) | SIPRI Military Expenditure Database, via World Bank | SIPRI terms (free use with attribution); **check before any commercial release** | military % of GDP | credited in Data & credits |

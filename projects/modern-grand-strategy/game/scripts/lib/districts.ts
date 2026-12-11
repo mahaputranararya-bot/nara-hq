@@ -179,6 +179,7 @@ export function voronoiMosaic(box: number[], cells: number, seed: number): Polyg
   const pts: number[][] = [];
   for (let j = 0; j < ny; j++) for (let i = 0; i < nx; i++) pts.push([(i + 0.15 + 0.7 * r()) * sx, (j + 0.15 + 0.7 * r()) * sy]);
   const out: Polygon[][] = [];
+  const seeds: number[][] = [];
   for (let n = 0; n < pts.length; n++) {
     const p = pts[n];
     let cell: number[][] = [
@@ -204,9 +205,14 @@ export function voronoiMosaic(box: number[], cells: number, seed: number): Polyg
     // GeoJSON outer rings run counter-clockwise; ours do (y up), close the ring.
     ring.push(ring[0]);
     out.push([[ring]]);
+    seeds.push([minX + p[0] / k, minY + p[1]]);
   }
+  mosaicSeeds.set(out, seeds);
   return out;
 }
+
+/** Seed (lon/lat) of every cell of a mosaic made by voronoiMosaic. */
+export const mosaicSeeds = new WeakMap<Polygon[][], number[][]>();
 
 /** Smooth wobble (sum of a few seeded waves), used to bend the group lines of the Voronoi mosaic. */
 export function wobble(seed: number, scale: number): (x: number, y: number) => [number, number] {

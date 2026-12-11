@@ -37,11 +37,11 @@ describe('sea zones and starting forces', () => {
     expect(Object.keys(nav.linkZone).length).toBe(realWarScenario().military!.sea.length);
     const z = (owner: string, name: string) => nav.zones[nav.provZone[provIdx(s, owner, name)]]?.id;
     expect(z('IDN', 'Jakarta')).toBe('java_sea');
-    expect(z('USA', 'Florida')).toBe('gulf_mexico');
+    expect(z('USA', 'Florida (Miami)')).toBe('gulf_mexico');
     expect(z('CUB', 'Havana')).toBe('gulf_mexico');
     expect(z('UKR', 'Odessa')).toBe('black_sea');
     expect(z('GBR', 'South East')).toBe('north_sea');
-    expect(nav.zones[navair.seaZoneOf(s, provIdx(s, 'USA', 'Florida'), provIdx(s, 'CUB', 'Havana'))].id).toBe('gulf_mexico');
+    expect(nav.zones[navair.seaZoneOf(s, provIdx(s, 'USA', 'Florida (Miami)'), provIdx(s, 'CUB', 'Havana'))].id).toBe('gulf_mexico');
     expect(nav.zones.find((x) => x.id === 'caspian')!.closed).toBe(true);
   });
 
@@ -99,7 +99,7 @@ describe('naval supremacy and landings', () => {
     const s = fresh(1, 'USA');
     queueOrder(s, { kind: 'declare_war', country: 'USA', target: 'CUB' });
     runDays(s, 1);
-    const florida = provIdx(s, 'USA', 'Florida');
+    const florida = provIdx(s, 'USA', 'Florida (Miami)');
     const havana = provIdx(s, 'CUB', 'Havana');
     const gulf = zoneId(s, 'gulf_mexico');
     // US fleets far away (Pacific), Cuba's fleet at sea in the Gulf: Cuban supremacy, no route.
@@ -137,7 +137,7 @@ describe('naval supremacy and landings', () => {
     place(s, 'USA', zoneId(s, 'ne_pacific'));
     place(s, 'CUB', gulf);
     // Cuba's supply cannot reach Florida's coast across the Gulf; with the US fleet there, the US supply map is unchanged on land.
-    const florida = provIdx(s, 'USA', 'Florida');
+    const florida = provIdx(s, 'USA', 'Florida (Miami)');
     const havana = provIdx(s, 'CUB', 'Havana');
     const sup = (c: string) => computeSupply(s, c);
     expect(sup('USA').has(havana)).toBe(false);
@@ -386,7 +386,7 @@ describe('Stage 6 step 6 (B10): a superpower can win an overseas war against a s
   /** USA declares war on Cuba; 10 US divisions wait in Florida (teleported there to save time); the first 4 US wings fly air superiority over Cuba. */
   function usaVsCuba(seed: number, waitDays: number) {
     const s = fresh(seed, 'USA', { resources: true });
-    const fl = provIdx(s, 'USA', 'Florida');
+    const fl = provIdx(s, 'USA', 'Florida (Miami)');
     const hav = provIdx(s, 'CUB', 'Havana');
     queueOrder(s, { kind: 'declare_war', country: 'USA', target: 'CUB' });
     runDays(s, 1);

@@ -1,5 +1,5 @@
 {
-  "builtAt": "2026-12-10T20:23:29.918Z",
+  "builtAt": "2026-12-11T11:55:12.848Z",
   "startDate": "2025-01-01",
   "counts": {
     "countries": 200,
@@ -68,7 +68,7 @@
         "USA:United States Minor Outlying Islands",
         "VEN:Unnamed"
       ],
-      "coastal": 1130
+      "coastal": 1140
     }
   },
   "taxRateCounts": {
@@ -114,6 +114,11 @@
       "name": "IMF Fossil Fuel Subsidies Data: 2023 Update (Black, Liu, Parry, Vernon), via the IMF Climate Change Indicators Dashboard",
       "url": "https://climatedata.imf.org/datasets/d48cfd2124954fb0900cef95f2db2724",
       "licence": "IMF Copyright and Usage terms (free use with attribution; commercial reuse needs permission)"
+    },
+    {
+      "name": "geoBoundaries gbOpen ADM2 (Runfola et al. 2020, PLoS ONE 15(4): e0231866): cut lines inside split provinces in 20 countries; original sources ABS (AUS), US Census TIGER (USA), StatCan (CAN), BPS (IDN), IBGE (BRA), NASG (CHN), BKG (DEU), GRID3 (NGA), World Bank (MEX), OCHA and national offices (others); list in data/fair/cut-sources.json",
+      "url": "https://www.geoboundaries.org/",
+      "licence": "per country: CC BY 4.0 / CC BY 3.0 (IGO) / public domain / ODC PDDL / Open Government Licence Canada 2.0 / DL-DE-BY 2.0 (no share-alike sources used)"
     },
     {
       "name": "GHSL GHS-POP R2023A, epoch 2025, 30 arc-seconds (European Commission, Joint Research Centre)",

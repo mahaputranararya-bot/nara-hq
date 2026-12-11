@@ -1,8 +1,9 @@
 {
  "_about": "Rework item 4c: admin-2 sources per country for the cut lines of split provinces (geoBoundaries gbOpen, simplified). used=false: licence not reusable without share-alike (or no data), Voronoi mosaic instead.",
  "methods": {
-  "adm2": 110,
-  "mosaic": 39
+  "adm2": 106,
+  "mosaic": 43,
+  "rect": 0
  },
  "licences": [
   {

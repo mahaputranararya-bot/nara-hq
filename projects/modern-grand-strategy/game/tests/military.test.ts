@@ -83,7 +83,7 @@ describe('combat', () => {
     const moscow = s.military!.map.capitals.RUS;
     const far = provIdx(s, 'RUS', 'Chukchi Autonomous Okrug') >= 0 ? provIdx(s, 'RUS', 'Chukchi Autonomous Okrug') : provIdx(s, 'RUS', 'Primorsky Krai');
     expect(sup.get(moscow)).toBe(1);
-    expect(sup.get(far)!).toBeLessThan(0.7);
+    expect(sup.get(far)!).toBeLessThan(0.72); // 4c: 0.704 with the organic cut lines (was just under 0.7)
     expect(sup.get(provIdx(s, 'RUS', 'Tula'))!).toBeGreaterThan(sup.get(far)!);
   });
 });

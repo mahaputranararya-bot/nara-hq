@@ -13,54 +13,58 @@
    "parts": [
     {
      "name": "Xinjiang (Aksu)",
-     "areaKm2": 347550,
-     "population": 7898209,
-     "weight": 11.5,
+     "areaKm2": 354312,
+     "population": 9235792,
+     "weight": 12,
      "namedAfter": "city",
+     "cut": "adm2",
      "bbox": [
-      71.6,
-      39.5,
-      84.7,
-      51.2
+      73.72,
+      38.82,
+      85.42,
+      47.22
      ]
     },
     {
      "name": "Xinjiang (Shache)",
-     "areaKm2": 401860,
-     "population": 6485000,
-     "weight": 11.4,
+     "areaKm2": 355205,
+     "population": 5399366,
+     "weight": 10.6,
      "namedAfter": "city",
+     "cut": "adm2",
      "bbox": [
-      71.6,
-      32.3,
-      84.7,
-      39.5
+      73.6,
+      34.34,
+      84.97,
+      39.68
      ]
     },
     {
      "name": "Xinjiang (Ürümqi)",
-     "areaKm2": 289529,
-     "population": 8628561,
-     "weight": 11.3,
+     "areaKm2": 293117,
+     "population": 8496059,
+     "weight": 11.2,
      "namedAfter": "city",
+     "cut": "adm2",
      "bbox": [
-      84.7,
-      43.6,
-      98.4,
-      51.2
+      84.64,
+      43.03,
+      94.79,
+      49.17
      ]
     },
     {
      "name": "Xinjiang (Turpan)",
-     "areaKm2": 589195,
-     "population": 3215556,
-     "weight": 11.3,
+     "areaKm2": 625500,
+     "population": 3096108,
+     "weight": 11.4,
      "namedAfter": "city",
+     "cut": "adm2",
      "bbox": [
-      84.7,
-      32.3,
-      98.4,
-      43.6
+      73.8,
+      34.34,
+      96.37,
+      48.49
      ]
     }
    ]
@@ -75,41 +79,44 @@
    "parts": [
     {
      "name": "Tibet (Gar)",
-     "areaKm2": 317658,
-     "population": 115830,
+     "areaKm2": 317462,
+     "population": 114688,
      "weight": 6.3,
      "namedAfter": "city",
+     "cut": "adm2",
      "bbox": [
-      76.3,
-      25.3,
-      84.8,
-      38.5
+      78.41,
+      29.15,
+      86.12,
+      35.7
      ]
     },
     {
      "name": "Tibet (Xigaze)",
-     "areaKm2": 472482,
-     "population": 936601,
+     "areaKm2": 467882,
+     "population": 918727,
      "weight": 8.8,
      "namedAfter": "city",
+     "cut": "adm2",
      "bbox": [
-      84.8,
-      25.3,
-      90.7,
-      38.5
+      83.89,
+      27.31,
+      91.35,
+      36.45
      ]
     },
     {
      "name": "Tibet (Lhasa)",
-     "areaKm2": 340516,
-     "population": 2248834,
-     "weight": 8.8,
+     "areaKm2": 345313,
+     "population": 2267849,
+     "weight": 8.9,
      "namedAfter": "city",
+     "cut": "adm2",
      "bbox": [
-      90.7,
-      25.3,
-      101.2,
-      38.5
+      78.38,
+      27.32,
+      99.11,
+      36.09
      ]
     }
    ]
@@ -124,41 +131,44 @@
    "parts": [
     {
      "name": "Southern Nations (West)",
-     "areaKm2": 55650,
-     "population": 3801120,
-     "weight": 6.3,
-     "namedAfter": "compass",
+     "areaKm2": 62040,
+     "population": 7376984,
+     "weight": 7.9,
+     "namedAfter": "city",
+     "cut": "mosaic",
      "bbox": [
-      32.1,
-      2.4,
-      36.6,
-      10.5
+      34.2,
+      4.44,
+      37.94,
+      8.01
      ]
     },
     {
      "name": "Southern Nations (Awasa)",
-     "areaKm2": 22205,
-     "population": 11594593,
-     "weight": 8.3,
+     "areaKm2": 19116,
+     "population": 10305989,
+     "weight": 7.8,
      "namedAfter": "city",
+     "cut": "mosaic",
      "bbox": [
-      36.6,
-      6.9,
-      41.2,
-      10.5
+      35.44,
+      5.25,
+      38.8,
+      8.43
      ]
     },
     {
      "name": "Southern Nations (Arba Minch)",
-     "areaKm2": 36792,
-     "population": 11705679,
-     "weight": 8.8,
+     "areaKm2": 33490,
+     "population": 9418418,
+     "weight": 8,
      "namedAfter": "city",
+     "cut": "mosaic",
      "bbox": [
-      36.6,
-      2.4,
-      41.2,
-      6.9
+      35.98,
+      4.43,
+      39.14,
+      8.46
      ]
     }
    ]
@@ -173,28 +183,30 @@
    "parts": [
     {
      "name": "Somali (Jijiga)",
-     "areaKm2": 138122,
-     "population": 4315663,
-     "weight": 7.9,
+     "areaKm2": 113008,
+     "population": 3972502,
+     "weight": 7.3,
      "namedAfter": "city",
+     "cut": "mosaic",
      "bbox": [
-      37,
-      1.4,
-      42.9,
-      13.1
+      39.09,
+      3.4,
+      44.58,
+      11
      ]
     },
     {
      "name": "Somali (Gode)",
-     "areaKm2": 173766,
-     "population": 2976208,
-     "weight": 7.6,
+     "areaKm2": 198880,
+     "population": 3319369,
+     "weight": 8.1,
      "namedAfter": "city",
+     "cut": "mosaic",
      "bbox": [
-      42.9,
-      1.4,
-      50,
-      13.1
+      40.91,
+      3.95,
+      47.98,
+      11.09
      ]
     }
    ]
@@ -209,41 +221,44 @@
    "parts": [
     {
      "name": "Rift Valley (Lodwar)",
-     "areaKm2": 75782,
-     "population": 1623003,
-     "weight": 5.3,
+     "areaKm2": 81760,
+     "population": 1935868,
+     "weight": 5.6,
      "namedAfter": "city",
+     "cut": "adm2",
      "bbox": [
-      31.9,
-      1.5,
-      40.1,
-      7.1
+      33.98,
+      0.89,
+      37.93,
+      5.03
      ]
     },
     {
      "name": "Rift Valley (Eldoret)",
-     "areaKm2": 53265,
-     "population": 6721811,
-     "weight": 7.5,
+     "areaKm2": 47993,
+     "population": 6832995,
+     "weight": 7.4,
      "namedAfter": "city",
+     "cut": "adm2",
      "bbox": [
-      31.9,
-      -0.1,
-      40.1,
-      1.5
+      34.57,
+      -0.32,
+      38.06,
+      1.66
      ]
     },
     {
      "name": "Rift Valley (Nakuru)",
-     "areaKm2": 52623,
-     "population": 7199348,
-     "weight": 7.7,
+     "areaKm2": 51917,
+     "population": 6775299,
+     "weight": 7.5,
      "namedAfter": "city",
+     "cut": "adm2",
      "bbox": [
-      31.9,
-      -5.2,
-      40.1,
-      -0.1
+      34.55,
+      -3.19,
+      37.92,
+      3.09
      ]
     }
    ]
@@ -258,41 +273,44 @@
    "parts": [
     {
      "name": "Équateur (Mbandaka)",
-     "areaKm2": 70601,
-     "population": 1993923,
-     "weight": 5.5,
+     "areaKm2": 70932,
+     "population": 2238416,
+     "weight": 5.7,
      "namedAfter": "city",
+     "cut": "adm2",
      "bbox": [
-      14.5,
-      -4.6,
-      19,
-      7.2
+      16.52,
+      -2,
+      19.91,
+      4.8
      ]
     },
     {
      "name": "Équateur (Gemena)",
-     "areaKm2": 129864,
-     "population": 4630262,
-     "weight": 7.9,
+     "areaKm2": 114032,
+     "population": 4107552,
+     "weight": 7.4,
      "namedAfter": "city",
+     "cut": "adm2",
      "bbox": [
-      19,
-      1.9,
-      26.5,
-      7.2
+      19.01,
+      1.85,
+      23.65,
+      5.16
      ]
     },
     {
      "name": "Équateur (Basankusu)",
-     "areaKm2": 205752,
-     "population": 2697831,
-     "weight": 7.8,
+     "areaKm2": 221253,
+     "population": 2976048,
+     "weight": 8.2,
      "namedAfter": "city",
+     "cut": "adm2",
      "bbox": [
-      19,
-      -4.6,
-      26.5,
-      1.9
+      17.01,
+      -2.52,
+      24.42,
+      2.38
      ]
     }
    ]
@@ -307,28 +325,30 @@
    "parts": [
     {
      "name": "Bandundu (North)",
-     "areaKm2": 170060,
-     "population": 2964988,
-     "weight": 7.6,
+     "areaKm2": 164456,
+     "population": 2545502,
+     "weight": 7.2,
      "namedAfter": "city",
+     "cut": "adm2",
      "bbox": [
-      13.8,
-      -4.7,
-      23.1,
-      1.3
+      15.89,
+      -5.75,
+      21.01,
+      -0.74
      ]
     },
     {
      "name": "Bandundu (Kikwit)",
-     "areaKm2": 127089,
-     "population": 3760050,
-     "weight": 7.4,
+     "areaKm2": 132693,
+     "population": 4179537,
+     "weight": 7.7,
      "namedAfter": "city",
+     "cut": "adm2",
      "bbox": [
-      13.8,
-      -10.2,
-      23.1,
-      -4.7
+      16.1,
+      -8.11,
+      20.31,
+      -3.98
      ]
     }
    ]
@@ -343,28 +363,30 @@
    "parts": [
     {
      "name": "Rio Grande do Sul (Santa Maria)",
-     "areaKm2": 190864,
-     "population": 3553280,
-     "weight": 8.1,
+     "areaKm2": 190935,
+     "population": 3716018,
+     "weight": 8.2,
      "namedAfter": "city",
+     "cut": "adm2",
      "bbox": [
-      -59.7,
-      -35.8,
-      -52.4,
-      -25
+      -57.61,
+      -33.74,
+      -52.07,
+      -27.07
      ]
     },
     {
      "name": "Rio Grande do Sul (Porto Alegre)",
-     "areaKm2": 81737,
-     "population": 7534719,
+     "areaKm2": 81667,
+     "population": 7371980,
      "weight": 8.3,
      "namedAfter": "city",
+     "cut": "adm2",
      "bbox": [
-      -52.4,
-      -35.8,
-      -47.6,
-      -25
+      -54.55,
+      -33.51,
+      -49.7,
+      -27.24
      ]
     }
    ]
@@ -379,54 +401,58 @@
    "parts": [
     {
      "name": "Inner Mongolia (Wuhai)",
-     "areaKm2": 382022,
-     "population": 3489023,
-     "weight": 9.9,
+     "areaKm2": 375360,
+     "population": 4128535,
+     "weight": 10.2,
      "namedAfter": "city",
+     "cut": "adm2",
      "bbox": [
-      95.1,
-      35.3,
-      109.8,
-      55.4
+      97.19,
+      37.39,
+      110.47,
+      42.79
      ]
     },
     {
      "name": "Inner Mongolia (Baotou)",
-     "areaKm2": 166953,
-     "population": 9827886,
-     "weight": 10.4,
+     "areaKm2": 178393,
+     "population": 9125458,
+     "weight": 10.3,
      "namedAfter": "city",
+     "cut": "adm2",
      "bbox": [
-      109.8,
-      35.3,
-      114.1,
-      55.4
+      108.99,
+      38.87,
+      115.19,
+      45.09
      ]
     },
     {
      "name": "Inner Mongolia (Ulan Hot)",
-     "areaKm2": 375654,
-     "population": 4433341,
-     "weight": 10.3,
+     "areaKm2": 368290,
+     "population": 4645464,
+     "weight": 10.4,
      "namedAfter": "city",
+     "cut": "adm2",
      "bbox": [
-      114.1,
-      44.8,
-      128.1,
-      55.4
+      115.1,
+      43.82,
+      126.06,
+      53.32
      ]
     },
     {
      "name": "Inner Mongolia (Chifeng)",
-     "areaKm2": 217620,
-     "population": 7830329,
-     "weight": 10.3,
+     "areaKm2": 220206,
+     "population": 7681122,
+     "weight": 10.2,
      "namedAfter": "city",
+     "cut": "adm2",
      "bbox": [
-      114.1,
-      35.3,
-      128.1,
-      44.8
+      97.91,
+      40.48,
+      123.7,
+      53.32
      ]
     }
    ]
@@ -441,41 +467,44 @@
    "parts": [
     {
      "name": "Gansu (Yumen)",
-     "areaKm2": 178159,
-     "population": 2149790,
+     "areaKm2": 178031,
+     "population": 2165038,
      "weight": 7.2,
      "namedAfter": "city",
+     "cut": "adm2",
      "bbox": [
-      90.7,
-      30.6,
-      100.9,
-      44.8
+      92.76,
+      34,
+      101.2,
+      42.79
      ]
     },
     {
      "name": "Gansu (Lanzhou)",
-     "areaKm2": 118598,
-     "population": 11864884,
-     "weight": 10.3,
+     "areaKm2": 123165,
+     "population": 12572224,
+     "weight": 10.6,
      "namedAfter": "city",
+     "cut": "adm2",
      "bbox": [
-      100.9,
-      35.5,
-      110.8,
-      44.8
+      99.49,
+      35.08,
+      108.71,
+      39.88
      ]
     },
     {
      "name": "Gansu (Tianshui)",
-     "areaKm2": 108574,
-     "population": 10792513,
-     "weight": 9.9,
+     "areaKm2": 104136,
+     "population": 10069925,
+     "weight": 9.6,
      "namedAfter": "city",
+     "cut": "adm2",
      "bbox": [
-      100.9,
-      30.6,
-      110.8,
-      35.5
+      100.83,
+      32.59,
+      108.62,
+      35.72
      ]
     }
    ]
@@ -490,28 +519,30 @@
    "parts": [
     {
      "name": "Bavaria (Nürnberg)",
-     "areaKm2": 40146,
-     "population": 6376262,
-     "weight": 7.1,
+     "areaKm2": 42330,
+     "population": 6545196,
+     "weight": 7.2,
      "namedAfter": "city",
+     "cut": "adm2",
      "bbox": [
-      7,
-      48.7,
-      15.9,
-      52.6
+      8.98,
+      48.2,
+      13.82,
+      50.56
      ]
     },
     {
      "name": "Bavaria (Munich)",
-     "areaKm2": 29658,
-     "population": 6921415,
-     "weight": 7,
+     "areaKm2": 27475,
+     "population": 6752481,
+     "weight": 6.9,
      "namedAfter": "city",
+     "cut": "adm2",
      "bbox": [
-      7,
-      45.2,
-      15.9,
-      48.7
+      9.55,
+      47.27,
+      13.07,
+      49.09
      ]
     }
    ]
@@ -526,54 +557,58 @@
    "parts": [
     {
      "name": "Yunnan (Kunming)",
-     "areaKm2": 121900,
-     "population": 10767726,
-     "weight": 10.1,
+     "areaKm2": 122160,
+     "population": 12712311,
+     "weight": 10.6,
      "namedAfter": "city",
+     "cut": "adm2",
      "bbox": [
-      95.5,
-      25,
-      102.7,
-      31.3
+      98.06,
+      24.65,
+      103.07,
+      29.22
      ]
     },
     {
      "name": "Yunnan (Zhaotang)",
-     "areaKm2": 56102,
-     "population": 14047831,
-     "weight": 9.9,
+     "areaKm2": 54793,
+     "population": 12454632,
+     "weight": 9.4,
      "namedAfter": "city",
+     "cut": "adm2",
      "bbox": [
-      102.7,
-      25,
-      108.2,
-      31.3
+      102.55,
+      24.56,
+      105.3,
+      28.68
      ]
     },
     {
      "name": "Yunnan (Simao)",
-     "areaKm2": 131400,
-     "population": 10276294,
-     "weight": 10,
+     "areaKm2": 134687,
+     "population": 11050612,
+     "weight": 10.3,
      "namedAfter": "city",
+     "cut": "adm2",
      "bbox": [
-      95.5,
-      19.1,
-      102.3,
-      25
+      97.53,
+      21.13,
+      102.63,
+      25.35
      ]
     },
     {
      "name": "Yunnan (Yuxi)",
-     "areaKm2": 76799,
-     "population": 12880374,
-     "weight": 9.9,
+     "areaKm2": 74561,
+     "population": 11754670,
+     "weight": 9.6,
      "namedAfter": "city",
+     "cut": "adm2",
      "bbox": [
-      102.3,
-      19.1,
-      108.2,
-      25
+      97.51,
+      21.13,
+      106.2,
+      28.15
      ]
     }
    ]
@@ -588,41 +623,44 @@
    "parts": [
     {
      "name": "Pará (Itaituba)",
-     "areaKm2": 369863,
-     "population": 489560,
-     "weight": 7.5,
+     "areaKm2": 370425,
+     "population": 774885,
+     "weight": 7.8,
      "namedAfter": "city",
+     "cut": "adm2",
      "bbox": [
-      -61,
-      -11.9,
-      -55.2,
-      4.6
+      -58.97,
+      -9.57,
+      -54.05,
+      2.53
      ]
     },
     {
      "name": "Pará (Belém)",
-     "areaKm2": 329739,
-     "population": 5718555,
-     "weight": 10.5,
+     "areaKm2": 322810,
+     "population": 5283828,
+     "weight": 10.3,
      "namedAfter": "city",
+     "cut": "adm2",
      "bbox": [
-      -55.2,
-      -3.1,
-      -44,
-      4.6
+      -55.71,
+      -3.61,
+      -46.06,
+      2.61
      ]
     },
     {
      "name": "Pará (Marabá)",
-     "areaKm2": 536505,
-     "population": 2527302,
-     "weight": 10.5,
+     "areaKm2": 542871,
+     "population": 2676704,
+     "weight": 10.6,
      "namedAfter": "city",
+     "cut": "adm2",
      "bbox": [
-      -55.2,
-      -11.9,
-      -44,
-      -3.1
+      -55.62,
+      -9.84,
+      -46.43,
+      -0.38
      ]
     }
    ]
@@ -637,41 +675,44 @@
    "parts": [
     {
      "name": "Orientale (Aketi)",
-     "areaKm2": 131856,
-     "population": 1677055,
-     "weight": 6.2,
+     "areaKm2": 146949,
+     "population": 1752971,
+     "weight": 6.5,
      "namedAfter": "city",
+     "cut": "adm2",
      "bbox": [
-      20.3,
-      -4.2,
-      24.7,
-      7.4
+      22.29,
+      -1.96,
+      25.54,
+      5.12
      ]
     },
     {
      "name": "Orientale (Isiro)",
-     "areaKm2": 197493,
-     "population": 4636145,
-     "weight": 8.8,
+     "areaKm2": 187030,
+     "population": 4791781,
+     "weight": 8.7,
      "namedAfter": "city",
+     "cut": "adm2",
      "bbox": [
-      24.7,
-      2.1,
-      33.3,
-      7.4
+      24.17,
+      1.44,
+      31.28,
+      5.38
      ]
     },
     {
      "name": "Orientale (Kisangani)",
-     "areaKm2": 173351,
-     "population": 4981735,
-     "weight": 8.6,
+     "areaKm2": 168721,
+     "population": 4750182,
+     "weight": 8.5,
      "namedAfter": "city",
+     "cut": "adm2",
      "bbox": [
-      24.7,
-      -4.2,
-      33.3,
-      2.1
+      24.3,
+      -2.11,
+      31.02,
+      4.9
      ]
     }
    ]
@@ -686,41 +727,44 @@
    "parts": [
     {
      "name": "Katanga (Kamina)",
-     "areaKm2": 136663,
-     "population": 4213014,
-     "weight": 7.8,
+     "areaKm2": 159709,
+     "population": 4904559,
+     "weight": 8.4,
      "namedAfter": "city",
+     "cut": "adm2",
      "bbox": [
-      19.7,
-      -15.5,
-      25.1,
-      -2.9
+      21.75,
+      -11.75,
+      25.95,
+      -6.35
      ]
     },
     {
      "name": "Katanga (Kalemie)",
-     "areaKm2": 189126,
-     "population": 10912642,
-     "weight": 11,
+     "areaKm2": 167079,
+     "population": 10060403,
+     "weight": 10.4,
      "namedAfter": "city",
+     "cut": "adm2",
      "bbox": [
-      25.1,
-      -8.5,
-      32.8,
-      -2.9
+      24.59,
+      -8.78,
+      30.75,
+      -5
      ]
     },
     {
      "name": "Katanga (Lubumbashi)",
-     "areaKm2": 162920,
-     "population": 11891687,
-     "weight": 10.9,
+     "areaKm2": 161922,
+     "population": 12052380,
+     "weight": 11,
      "namedAfter": "city",
+     "cut": "adm2",
      "bbox": [
-      25.1,
-      -15.5,
-      32.8,
-      -8.5
+      22.16,
+      -13.46,
+      29.8,
+      -7.62
      ]
     }
    ]
@@ -734,29 +778,31 @@
    "weight": 10.4,
    "parts": [
     {
-     "name": "North Rhine-Westphalia (Essen)",
-     "areaKm2": 12127,
-     "population": 9275068,
-     "weight": 7.2,
+     "name": "North Rhine-Westphalia (Cologne)",
+     "areaKm2": 7500,
+     "population": 4755395,
+     "weight": 5.2,
      "namedAfter": "city",
+     "cut": "adm2",
      "bbox": [
-      3.8,
-      48.3,
-      7.1,
-      54.6
+      5.85,
+      50.32,
+      7.79,
+      51.25
      ]
     },
     {
      "name": "North Rhine-Westphalia (Wuppertal)",
-     "areaKm2": 22283,
-     "population": 9158571,
-     "weight": 7.5,
+     "areaKm2": 26909,
+     "population": 13678243,
+     "weight": 9,
      "namedAfter": "city",
+     "cut": "adm2",
      "bbox": [
-      7.1,
-      48.3,
-      11.5,
-      54.6
+      5.93,
+      50.36,
+      9.46,
+      52.52
      ]
     }
    ]
@@ -770,42 +816,45 @@
    "weight": 12.3,
    "parts": [
     {
-     "name": "Eastern (Al-Qatif)",
-     "areaKm2": 91824,
-     "population": 1490159,
-     "weight": 5.5,
+     "name": "Eastern (Hofuf)",
+     "areaKm2": 76197,
+     "population": 1787608,
+     "weight": 5.4,
      "namedAfter": "city",
+     "cut": "mosaic",
      "bbox": [
-      42.9,
-      26.5,
-      57.7,
-      31.1
+      45.5,
+      25.26,
+      50.18,
+      28.75
      ]
     },
     {
      "name": "Eastern (Dammam)",
-     "areaKm2": 77450,
-     "population": 3590685,
-     "weight": 6.6,
+     "areaKm2": 93555,
+     "population": 3288476,
+     "weight": 6.7,
      "namedAfter": "city",
+     "cut": "mosaic",
      "bbox": [
-      42.9,
-      24.2,
-      57.7,
-      26.5
+      44.94,
+      22.39,
+      52.32,
+      29.1
      ]
     },
     {
      "name": "Eastern (South)",
-     "areaKm2": 385223,
-     "population": 50389,
+     "areaKm2": 384745,
+     "population": 55148,
      "weight": 6.7,
      "namedAfter": "compass",
+     "cut": "mosaic",
      "bbox": [
-      42.9,
-      15,
-      57.7,
-      24.2
+      47.43,
+      17.09,
+      55.64,
+      25.12
      ]
     }
    ]
@@ -820,54 +869,58 @@
    "parts": [
     {
      "name": "West Bengal (Siliguri)",
-     "areaKm2": 26353,
-     "population": 25937422,
-     "weight": 11.8,
+     "areaKm2": 27863,
+     "population": 28633427,
+     "weight": 12.4,
      "namedAfter": "city",
+     "cut": "mosaic",
      "bbox": [
-      83.8,
-      24.1,
-      91.9,
-      29.3
+      87.62,
+      22.83,
+      89.89,
+      27.25
      ]
     },
     {
      "name": "West Bengal (Asansol)",
-     "areaKm2": 25017,
-     "population": 25297226,
-     "weight": 11.6,
+     "areaKm2": 23135,
+     "population": 28409933,
+     "weight": 12.2,
      "namedAfter": "city",
+     "cut": "mosaic",
      "bbox": [
-      83.8,
-      23.1,
-      91.9,
-      24.1
+      85.91,
+      22.7,
+      88.47,
+      24.65
      ]
     },
     {
      "name": "West Bengal (Haldia)",
-     "areaKm2": 24202,
-     "population": 26107261,
-     "weight": 11.8,
+     "areaKm2": 24264,
+     "population": 19237382,
+     "weight": 10.3,
      "namedAfter": "city",
+     "cut": "mosaic",
      "bbox": [
-      83.8,
-      19.5,
-      88.3,
-      23.1
+      85.82,
+      21.61,
+      88.56,
+      23.74
      ]
     },
     {
      "name": "West Bengal (Kolkata)",
-     "areaKm2": 10990,
-     "population": 26939130,
-     "weight": 11.4,
+     "areaKm2": 11299,
+     "population": 28000296,
+     "weight": 11.6,
      "namedAfter": "city",
+     "cut": "mosaic",
      "bbox": [
-      88.3,
-      19.5,
-      91.9,
-      23.1
+      87.68,
+      21.52,
+      89.09,
+      22.91
      ]
     }
    ]
@@ -882,41 +935,44 @@
    "parts": [
     {
      "name": "Assam (West)",
-     "areaKm2": 12841,
-     "population": 7748509,
-     "weight": 6.7,
+     "areaKm2": 16658,
+     "population": 10304666,
+     "weight": 7.7,
      "namedAfter": "compass",
+     "cut": "mosaic",
      "bbox": [
-      87.6,
-      22.1,
-      91.1,
-      30
+      89.66,
+      25.44,
+      91.97,
+      26.9
      ]
     },
     {
      "name": "Assam (Guwahati)",
-     "areaKm2": 24973,
-     "population": 15012749,
-     "weight": 9.3,
+     "areaKm2": 27334,
+     "population": 12675467,
+     "weight": 8.8,
      "namedAfter": "city",
+     "cut": "mosaic",
      "bbox": [
-      91.1,
-      22.1,
-      92.8,
-      30
+      90.73,
+      24.24,
+      93.46,
+      27.07
      ]
     },
     {
      "name": "Assam (Dibrugarh)",
-     "areaKm2": 41862,
-     "population": 13789043,
-     "weight": 9.5,
+     "areaKm2": 35684,
+     "population": 13570167,
+     "weight": 9.3,
      "namedAfter": "city",
+     "cut": "mosaic",
      "bbox": [
-      92.8,
-      22.1,
-      98.1,
-      30
+      92.23,
+      24.13,
+      96.01,
+      27.99
      ]
     }
    ]
@@ -930,29 +986,31 @@
    "weight": 9.3,
    "parts": [
     {
-     "name": "Tombouctou (Araouane)",
-     "areaKm2": 340732,
-     "population": 50218,
-     "weight": 6.3,
+     "name": "Tombouctou (Goundam)",
+     "areaKm2": 119492,
+     "population": 227967,
+     "weight": 4.4,
      "namedAfter": "city",
+     "cut": "adm2",
      "bbox": [
-      -8.6,
-      18.5,
-      2.1,
-      27
+      -6.42,
+      15.51,
+      0,
+      23.58
      ]
     },
     {
      "name": "Tombouctou (Timbuktu)",
-     "areaKm2": 164781,
-     "population": 1181946,
-     "weight": 6.2,
+     "areaKm2": 386020,
+     "population": 1004198,
+     "weight": 8.2,
      "namedAfter": "city",
+     "cut": "adm2",
      "bbox": [
-      -8.6,
-      13,
-      2.1,
-      18.5
+      -6.59,
+      15.06,
+      -0.03,
+      25
      ]
     }
    ]
@@ -967,41 +1025,44 @@
    "parts": [
     {
      "name": "Chattogram (Comilla)",
-     "areaKm2": 4835,
-     "population": 7518953,
-     "weight": 6.2,
+     "areaKm2": 4603,
+     "population": 9025116,
+     "weight": 6.7,
      "namedAfter": "city",
+     "cut": "adm2",
      "bbox": [
-      88.6,
-      23.4,
-      94.7,
-      26.3
+      90.69,
+      23.05,
+      91.4,
+      24.26
      ]
     },
     {
      "name": "Chattogram (North)",
-     "areaKm2": 11419,
-     "population": 12317006,
-     "weight": 8.1,
+     "areaKm2": 13892,
+     "population": 11253198,
+     "weight": 7.9,
      "namedAfter": "compass",
+     "cut": "adm2",
      "bbox": [
-      88.6,
-      22.7,
-      94.7,
-      23.4
+      90.6,
+      21.87,
+      92.59,
+      23.73
      ]
     },
     {
      "name": "Chattogram (South)",
-     "areaKm2": 13043,
-     "population": 12577832,
-     "weight": 8.2,
+     "areaKm2": 10802,
+     "population": 12135477,
+     "weight": 8,
      "namedAfter": "city",
+     "cut": "adm2",
      "bbox": [
-      88.6,
-      18.9,
-      94.7,
-      22.7
+      90.94,
+      20.74,
+      92.64,
+      23.71
      ]
     }
    ]
@@ -1016,28 +1077,30 @@
    "parts": [
     {
      "name": "Uttarakhand (Dehra Dun)",
-     "areaKm2": 20877,
-     "population": 6731799,
-     "weight": 6.6,
+     "areaKm2": 20265,
+     "population": 7104333,
+     "weight": 6.8,
      "namedAfter": "city",
+     "cut": "mosaic",
      "bbox": [
-      75.5,
-      26.7,
-      79,
-      33.5
+      77.57,
+      28.85,
+      79.56,
+      31.29
      ]
     },
     {
      "name": "Uttarakhand (East)",
-     "areaKm2": 31820,
-     "population": 5243884,
-     "weight": 6.4,
+     "areaKm2": 32432,
+     "population": 4871350,
+     "weight": 6.2,
      "namedAfter": "compass",
+     "cut": "mosaic",
      "bbox": [
-      79,
-      26.7,
-      83,
-      33.5
+      78.47,
+      28.73,
+      81,
+      31.46
      ]
     }
    ]
@@ -1052,28 +1115,30 @@
    "parts": [
     {
      "name": "Santa Cruz (Montero)",
-     "areaKm2": 206266,
-     "population": 1010622,
-     "weight": 6.6,
+     "areaKm2": 196593,
+     "population": 937974,
+     "weight": 6.4,
      "namedAfter": "city",
+     "cut": "adm2",
      "bbox": [
-      -66.9,
-      -17.7,
-      -55.5,
-      -11.4
+      -64.81,
+      -18.12,
+      -57.65,
+      -13.46
      ]
     },
     {
      "name": "Santa Cruz (South)",
-     "areaKm2": 157011,
-     "population": 2581924,
-     "weight": 7.2,
+     "areaKm2": 166684,
+     "population": 2654571,
+     "weight": 7.3,
      "namedAfter": "city",
+     "cut": "adm2",
      "bbox": [
-      -66.9,
-      -22.5,
-      -55.5,
-      -17.7
+      -64.71,
+      -20.48,
+      -57.47,
+      -13.48
      ]
     }
    ]
@@ -1088,28 +1153,30 @@
    "parts": [
     {
      "name": "Mato Grosso do Sul (Campo Grande)",
-     "areaKm2": 198597,
-     "population": 1287605,
-     "weight": 6.7,
+     "areaKm2": 203077,
+     "population": 1727881,
+     "weight": 7.1,
      "namedAfter": "city",
+     "cut": "adm2",
      "bbox": [
-      -60.2,
-      -20.5,
-      -48.9,
-      -15.1
+      -58.16,
+      -21.58,
+      -50.94,
+      -17.19
      ]
     },
     {
      "name": "Mato Grosso do Sul (Dourados)",
-     "areaKm2": 158463,
-     "population": 1746532,
-     "weight": 6.6,
+     "areaKm2": 153983,
+     "population": 1306257,
+     "weight": 6.2,
      "namedAfter": "city",
+     "cut": "adm2",
      "bbox": [
-      -60.2,
-      -26.1,
-      -48.9,
-      -20.5
+      -57.99,
+      -24.05,
+      -51.42,
+      -19.53
      ]
     }
    ]
@@ -1124,28 +1191,30 @@
    "parts": [
     {
      "name": "Paraná (Foz do Iguaçu)",
-     "areaKm2": 117518,
-     "population": 5060828,
+     "areaKm2": 116215,
+     "population": 5020202,
      "weight": 7.9,
      "namedAfter": "city",
+     "cut": "adm2",
      "bbox": [
-      -56.7,
-      -28.7,
-      -51.3,
-      -20.5
+      -54.61,
+      -26.7,
+      -51.09,
+      -22.52
      ]
     },
     {
      "name": "Paraná (Curitiba)",
-     "areaKm2": 81576,
-     "population": 6341260,
+     "areaKm2": 82879,
+     "population": 6381887,
      "weight": 7.9,
      "namedAfter": "city",
+     "cut": "adm2",
      "bbox": [
-      -51.3,
-      -28.7,
-      -46,
-      -20.5
+      -51.62,
+      -26.68,
+      -48.03,
+      -22.67
      ]
     }
    ]
@@ -1160,54 +1229,58 @@
    "parts": [
     {
      "name": "Heilongjiang (Qiqihar)",
-     "areaKm2": 144784,
-     "population": 8452961,
-     "weight": 9.6,
+     "areaKm2": 129547,
+     "population": 7072491,
+     "weight": 8.9,
      "namedAfter": "city",
+     "cut": "adm2",
      "bbox": [
-      119.1,
-      46.6,
-      126.6,
-      55.6
+      121.17,
+      46.32,
+      127.15,
+      53.56
      ]
     },
     {
      "name": "Heilongjiang (Jiamusi)",
-     "areaKm2": 146376,
-     "population": 8075319,
-     "weight": 9.5,
+     "areaKm2": 155145,
+     "population": 8527535,
+     "weight": 9.8,
      "namedAfter": "city",
+     "cut": "adm2",
      "bbox": [
-      126.6,
-      46.6,
-      136.8,
-      55.6
+      125.7,
+      46.32,
+      134.75,
+      50.9
      ]
     },
     {
      "name": "Heilongjiang (Harbin)",
-     "areaKm2": 43124,
-     "population": 13535159,
-     "weight": 9.4,
+     "areaKm2": 50588,
+     "population": 14110603,
+     "weight": 9.8,
      "namedAfter": "city",
+     "cut": "adm2",
      "bbox": [
-      119.1,
-      41.4,
-      127.5,
-      46.6
+      122.99,
+      44.06,
+      128.2,
+      47.1
      ]
     },
     {
      "name": "Heilongjiang (Mudangiang)",
-     "areaKm2": 116677,
-     "population": 8884546,
-     "weight": 9.4,
+     "areaKm2": 115680,
+     "population": 9237356,
+     "weight": 9.5,
      "namedAfter": "city",
+     "cut": "adm2",
      "bbox": [
-      127.5,
-      41.4,
-      136.8,
-      46.6
+      121.59,
+      43.43,
+      134.77,
+      53.57
      ]
     }
    ]
@@ -1222,28 +1295,30 @@
    "parts": [
     {
      "name": "Khabarovsk Krai (Nikolayevsk na Amure)",
-     "areaKm2": 500403,
-     "population": 52470,
-     "weight": 7.5,
+     "areaKm2": 442761,
+     "population": 48870,
+     "weight": 7.1,
      "namedAfter": "city",
+     "cut": "mosaic",
      "bbox": [
-      128.4,
-      51.9,
-      149.2,
-      64.6
+      130.39,
+      51.49,
+      147.16,
+      62.57
      ]
     },
     {
      "name": "Khabarovsk Krai (Khabarovsk)",
-     "areaKm2": 283247,
-     "population": 1219900,
-     "weight": 7.5,
+     "areaKm2": 340889,
+     "population": 1223500,
+     "weight": 8.1,
      "namedAfter": "city",
+     "cut": "mosaic",
      "bbox": [
-      128.4,
-      44.6,
-      149.2,
-      51.9
+      130.64,
+      46.63,
+      141.56,
+      54.32
      ]
     }
    ]
@@ -1258,41 +1333,44 @@
    "parts": [
     {
      "name": "Jilin (Siping)",
-     "areaKm2": 47672,
-     "population": 4895086,
-     "weight": 6.6,
+     "areaKm2": 48263,
+     "population": 5072300,
+     "weight": 6.7,
      "namedAfter": "city",
+     "cut": "adm2",
      "bbox": [
-      119.6,
-      38.8,
-      124.6,
-      48.3
+      121.65,
+      42.85,
+      125.21,
+      46.29
      ]
     },
     {
      "name": "Jilin (Changchun)",
-     "areaKm2": 46381,
-     "population": 12654553,
-     "weight": 9.3,
+     "areaKm2": 46106,
+     "population": 12191783,
+     "weight": 9.1,
      "namedAfter": "city",
+     "cut": "adm2",
      "bbox": [
-      124.6,
-      38.8,
-      126.1,
-      48.3
+      123.96,
+      40.86,
+      126.56,
+      45.89
      ]
     },
     {
      "name": "Jilin (East)",
-     "areaKm2": 96605,
-     "population": 9541651,
-     "weight": 9.3,
+     "areaKm2": 96289,
+     "population": 9827207,
+     "weight": 9.4,
      "namedAfter": "city",
+     "cut": "adm2",
      "bbox": [
-      126.1,
-      38.8,
-      133.3,
-      48.3
+      125.61,
+      40.94,
+      131.28,
+      45.51
      ]
     }
    ]
@@ -1307,41 +1385,44 @@
    "parts": [
     {
      "name": "Liaoning (Jinxi)",
-     "areaKm2": 37979,
-     "population": 7795215,
-     "weight": 7.5,
+     "areaKm2": 35341,
+     "population": 7276664,
+     "weight": 7.3,
      "namedAfter": "city",
+     "cut": "adm2",
      "bbox": [
-      116.8,
-      36.7,
-      121.5,
-      45.5
+      118.85,
+      39.99,
+      121.74,
+      42.39
      ]
     },
     {
      "name": "Liaoning (Shenyeng)",
-     "areaKm2": 55865,
-     "population": 17811172,
-     "weight": 10.8,
+     "areaKm2": 55626,
+     "population": 17320396,
+     "weight": 10.7,
      "namedAfter": "city",
+     "cut": "adm2",
      "bbox": [
-      121.5,
-      41.3,
-      127.8,
-      45.5
+      120.98,
+      41.09,
+      125.62,
+      43.47
      ]
     },
     {
      "name": "Liaoning (Dalian)",
-     "areaKm2": 52471,
-     "population": 19099484,
-     "weight": 11,
+     "areaKm2": 55349,
+     "population": 20108810,
+     "weight": 11.3,
      "namedAfter": "city",
+     "cut": "adm2",
      "bbox": [
-      121.5,
-      36.7,
-      127.8,
-      41.3
+      119.9,
+      38.72,
+      125.77,
+      41.56
      ]
     }
    ]
@@ -1356,28 +1437,30 @@
    "parts": [
     {
      "name": "Shan State (Namtu)",
-     "areaKm2": 75788,
-     "population": 3710422,
-     "weight": 6.6,
+     "areaKm2": 60707,
+     "population": 3140047,
+     "weight": 6,
      "namedAfter": "city",
+     "cut": "adm2",
      "bbox": [
-      94.1,
-      21.6,
-      103.2,
-      26.2
+      96.16,
+      21.16,
+      99.54,
+      24.15
      ]
     },
     {
      "name": "Shan State (Taunggyi)",
-     "areaKm2": 79204,
-     "population": 3741143,
-     "weight": 6.7,
+     "areaKm2": 94285,
+     "population": 4311518,
+     "weight": 7.2,
      "namedAfter": "city",
+     "cut": "adm2",
      "bbox": [
-      94.1,
-      17.2,
-      103.2,
-      21.6
+      96.21,
+      19.29,
+      101.17,
+      22.27
      ]
     }
    ]
@@ -1392,28 +1475,30 @@
    "parts": [
     {
      "name": "KwaZulu-Natal (Vryheid)",
-     "areaKm2": 67093,
-     "population": 4443296,
-     "weight": 6.8,
+     "areaKm2": 66613,
+     "population": 4713528,
+     "weight": 6.9,
      "namedAfter": "city",
+     "cut": "adm2",
      "bbox": [
-      26.8,
-      -29.3,
-      34.9,
-      -24.8
+      28.86,
+      -29.63,
+      32.89,
+      -26.81
      ]
     },
     {
      "name": "KwaZulu-Natal (Durban)",
-     "areaKm2": 27044,
-     "population": 6437057,
-     "weight": 6.7,
+     "areaKm2": 27523,
+     "population": 6166826,
+     "weight": 6.6,
      "namedAfter": "city",
+     "cut": "adm2",
      "bbox": [
-      26.8,
-      -33.1,
-      34.9,
-      -29.3
+      28.89,
+      -31.08,
+      31.95,
+      -27.03
      ]
     }
    ]
@@ -1428,28 +1513,30 @@
    "parts": [
     {
      "name": "Eastern Cape (Port Elizabeth)",
-     "areaKm2": 109609,
-     "population": 2547803,
-     "weight": 6.5,
+     "areaKm2": 122830,
+     "population": 2979060,
+     "weight": 7,
      "namedAfter": "city",
+     "cut": "adm2",
      "bbox": [
-      20.7,
-      -36.2,
-      27.2,
-      -27.9
+      22.74,
+      -34.21,
+      28.7,
+      -30.31
      ]
     },
     {
      "name": "Eastern Cape (East London)",
-     "areaKm2": 59853,
-     "population": 4185235,
-     "weight": 6.5,
+     "areaKm2": 46633,
+     "population": 3753978,
+     "weight": 6,
      "namedAfter": "city",
+     "cut": "adm2",
      "bbox": [
-      27.2,
-      -36.2,
-      32.2,
-      -27.9
+      25.89,
+      -33.49,
+      30.2,
+      -29.98
      ]
     }
    ]
@@ -1464,41 +1551,44 @@
    "parts": [
     {
      "name": "Amhara (Gondar)",
-     "areaKm2": 44592,
-     "population": 4700042,
-     "weight": 6.4,
+     "areaKm2": 67042,
+     "population": 8729672,
+     "weight": 8.5,
      "namedAfter": "city",
+     "cut": "mosaic",
      "bbox": [
-      33.2,
-      12.3,
-      42.2,
-      15.8
+      35.42,
+      11.22,
+      39.78,
+      13.78
      ]
     },
     {
      "name": "Amhara (Bahir Dar)",
-     "areaKm2": 55377,
-     "population": 11581458,
-     "weight": 9.2,
+     "areaKm2": 37728,
+     "population": 8393888,
+     "weight": 7.7,
      "namedAfter": "city",
+     "cut": "mosaic",
      "bbox": [
-      33.2,
-      6.7,
-      38.3,
-      12.3
+      35.25,
+      9.84,
+      39.19,
+      12.26
      ]
     },
     {
      "name": "Amhara (Dese)",
-     "areaKm2": 56818,
-     "population": 11079642,
-     "weight": 9,
+     "areaKm2": 52017,
+     "population": 10237582,
+     "weight": 8.7,
      "namedAfter": "city",
+     "cut": "mosaic",
      "bbox": [
-      38.3,
-      6.7,
-      42.2,
-      12.3
+      38.18,
+      8.76,
+      40.2,
+      12.76
      ]
     }
    ]
@@ -1513,54 +1603,58 @@
    "parts": [
     {
      "name": "Oromia (Nekemte)",
-     "areaKm2": 71233,
-     "population": 13784548,
-     "weight": 10.1,
+     "areaKm2": 74578,
+     "population": 14864228,
+     "weight": 10.4,
      "namedAfter": "city",
+     "cut": "mosaic",
      "bbox": [
-      32,
-      8.6,
-      38.7,
-      12.4
+      34.08,
+      7.27,
+      39.13,
+      10.38
      ]
     },
     {
      "name": "Oromia (Jima)",
-     "areaKm2": 83265,
-     "population": 12746488,
-     "weight": 10,
+     "areaKm2": 94983,
+     "population": 12664416,
+     "weight": 10.2,
      "namedAfter": "city",
+     "cut": "mosaic",
      "bbox": [
-      32,
-      1.5,
-      38.7,
-      8.6
+      34.09,
+      3.51,
+      41.76,
+      9.1
      ]
     },
     {
      "name": "Oromia (Nazret)",
-     "areaKm2": 55428,
-     "population": 13456892,
-     "weight": 9.7,
+     "areaKm2": 49632,
+     "population": 10776942,
+     "weight": 8.8,
      "namedAfter": "city",
+     "cut": "mosaic",
      "bbox": [
-      38.7,
-      8.2,
-      45,
-      12.4
+      38.72,
+      6.9,
+      42.91,
+      9.72
      ]
     },
     {
      "name": "Oromia (Asela)",
-     "areaKm2": 117065,
-     "population": 10499513,
-     "weight": 9.9,
+     "areaKm2": 107799,
+     "population": 12181854,
+     "weight": 10.3,
      "namedAfter": "city",
+     "cut": "mosaic",
      "bbox": [
-      38.7,
-      1.5,
-      45,
-      8.2
+      38.02,
+      3.6,
+      42.18,
+      9.67
      ]
     }
    ]
@@ -1575,54 +1669,58 @@
    "parts": [
     {
      "name": "Guangxi (Hechi)",
-     "areaKm2": 88737,
-     "population": 10018413,
+     "areaKm2": 89857,
+     "population": 9833765,
      "weight": 9.3,
      "namedAfter": "city",
+     "cut": "adm2",
      "bbox": [
-      102.4,
-      23.2,
-      109.3,
-      28.4
+      104.48,
+      22.91,
+      109.74,
+      26.05
      ]
     },
     {
      "name": "Guangxi (Nanning)",
-     "areaKm2": 49441,
-     "population": 12523277,
-     "weight": 9.3,
+     "areaKm2": 50659,
+     "population": 13013419,
+     "weight": 9.5,
      "namedAfter": "city",
+     "cut": "adm2",
      "bbox": [
-      102.4,
-      19.4,
-      109.3,
-      23.2
+      105.95,
+      21.4,
+      109.59,
+      23.58
      ]
     },
     {
      "name": "Guangxi (Liuzhou)",
-     "areaKm2": 63944,
-     "population": 11157783,
-     "weight": 9.2,
+     "areaKm2": 60543,
+     "population": 10891772,
+     "weight": 9.1,
      "namedAfter": "city",
+     "cut": "adm2",
      "bbox": [
-      109.3,
-      23.6,
-      114.1,
-      28.4
+      108.88,
+      22.98,
+      112.05,
+      26.39
      ]
     },
     {
      "name": "Guangxi (Yulin)",
-     "areaKm2": 35729,
-     "population": 13941845,
+     "areaKm2": 36792,
+     "population": 13902362,
      "weight": 9.4,
      "namedAfter": "city",
+     "cut": "adm2",
      "bbox": [
-      109.3,
-      19.4,
-      114.1,
-      23.6
+      105.53,
+      21.02,
+      111.88,
+      24.09
      ]
     }
    ]
@@ -1637,41 +1735,44 @@
    "parts": [
     {
      "name": "Dhaka (Mymensingh)",
-     "areaKm2": 9053,
-     "population": 11469776,
-     "weight": 7.7,
+     "areaKm2": 10227,
+     "population": 13174558,
+     "weight": 8.3,
      "namedAfter": "city",
+     "cut": "adm2",
      "bbox": [
-      87.3,
-      24.6,
-      93.3,
-      27.5
+      89.65,
+      24.25,
+      91.22,
+      25.4
      ]
     },
     {
      "name": "Dhaka (Tangail)",
-     "areaKm2": 13631,
-     "population": 28363260,
-     "weight": 11.8,
+     "areaKm2": 10546,
+     "population": 12163645,
+     "weight": 8,
      "namedAfter": "city",
+     "cut": "adm2",
      "bbox": [
-      87.3,
-      20.8,
-      90.4,
-      24.6
+      89.31,
+      22.87,
+      90.56,
+      24.79
      ]
     },
     {
      "name": "Dhaka (South-east)",
-     "areaKm2": 7932,
-     "population": 24628003,
-     "weight": 10.8,
+     "areaKm2": 9844,
+     "population": 39122837,
+     "weight": 13.5,
      "namedAfter": "city",
+     "cut": "adm2",
      "bbox": [
-      90.4,
-      20.8,
-      93.3,
-      24.6
+      90,
+      23.02,
+      91.25,
+      24.64
      ]
     }
    ]
@@ -1685,29 +1786,31 @@
    "weight": 9.5,
    "parts": [
     {
-     "name": "Rangpur (Saidpur)",
-     "areaKm2": 8739,
-     "population": 8717187,
-     "weight": 6.8,
-     "namedAfter": "city",
+     "name": "Rangpur (West)",
+     "areaKm2": 8356,
+     "population": 8407644,
+     "weight": 6.7,
+     "namedAfter": "compass",
+     "cut": "adm2",
      "bbox": [
-      86,
-      23.1,
-      89.1,
-      28.6
+      88.07,
+      25.22,
+      89.3,
+      26.62
      ]
     },
     {
      "name": "Rangpur (East)",
-     "areaKm2": 6684,
-     "population": 8326511,
-     "weight": 6.6,
+     "areaKm2": 7067,
+     "population": 8636054,
+     "weight": 6.7,
      "namedAfter": "city",
+     "cut": "adm2",
      "bbox": [
-      89.1,
-      23.1,
-      91.9,
-      28.6
+      88.42,
+      25.16,
+      89.83,
+      26.44
      ]
     }
    ]
@@ -1722,28 +1825,30 @@
    "parts": [
     {
      "name": "Rajshahi (West)",
-     "areaKm2": 10945,
-     "population": 11381867,
-     "weight": 7.8,
+     "areaKm2": 10616,
+     "population": 10923856,
+     "weight": 7.6,
      "namedAfter": "city",
+     "cut": "adm2",
      "bbox": [
-      86,
-      21.8,
-      89.2,
-      27.4
+      88.02,
+      23.93,
+      89.34,
+      25.3
      ]
     },
     {
      "name": "Rajshahi (Pabna)",
-     "areaKm2": 7940,
-     "population": 10603313,
-     "weight": 7.4,
+     "areaKm2": 8268,
+     "population": 11061325,
+     "weight": 7.6,
      "namedAfter": "city",
+     "cut": "adm2",
      "bbox": [
-      89.2,
-      21.8,
-      91.9,
-      27.4
+      88.11,
+      23.81,
+      89.83,
+      25.24
      ]
     }
    ]
@@ -1758,28 +1863,30 @@
    "parts": [
     {
      "name": "Khulna (Jashore)",
-     "areaKm2": 8706,
-     "population": 9154339,
-     "weight": 7,
+     "areaKm2": 10585,
+     "population": 11050813,
+     "weight": 7.7,
      "namedAfter": "city",
+     "cut": "adm2",
      "bbox": [
-      86.5,
-      23.1,
-      92,
-      26.2
+      88.54,
+      22.8,
+      89.94,
+      24.19
      ]
     },
     {
      "name": "Khulna (South)",
-     "areaKm2": 13170,
-     "population": 7957114,
-     "weight": 6.8,
+     "areaKm2": 11291,
+     "population": 6060640,
+     "weight": 6,
      "namedAfter": "city",
+     "cut": "adm2",
      "bbox": [
-      86.5,
-      19.6,
-      92,
-      23.1
+      88.68,
+      21.64,
+      89.98,
+      24.18
      ]
     }
    ]
@@ -1794,28 +1901,30 @@
    "parts": [
     {
      "name": "Washington (Seattle)",
-     "areaKm2": 40669,
-     "population": 5312862,
-     "weight": 6.6,
+     "areaKm2": 40207,
+     "population": 3856084,
+     "weight": 5.9,
      "namedAfter": "city",
+     "cut": "adm2",
      "bbox": [
-      -126.8,
-      43.5,
-      -122.1,
-      51
+      -124.73,
+      45.57,
+      -121.07,
+      48.71
      ]
     },
     {
      "name": "Washington (Spokane)",
-     "areaKm2": 132959,
-     "population": 2278968,
-     "weight": 6.7,
+     "areaKm2": 133422,
+     "population": 3735746,
+     "weight": 7.5,
      "namedAfter": "city",
+     "cut": "adm2",
      "bbox": [
-      -122.1,
-      43.5,
-      -114.8,
-      51
+      -123.09,
+      45.57,
+      -116.88,
+      48.99
      ]
     }
    ]
@@ -1830,41 +1939,44 @@
    "parts": [
     {
      "name": "British Columbia (Terrace)",
-     "areaKm2": 312440,
-     "population": 78406,
-     "weight": 6.1,
+     "areaKm2": 323791,
+     "population": 94022,
+     "weight": 6.3,
      "namedAfter": "city",
+     "cut": "adm2",
      "bbox": [
-      -141.1,
-      46.3,
-      -126.4,
-      62.1
+      -139.06,
+      51.95,
+      -123.28,
+      60
      ]
     },
     {
      "name": "British Columbia (Prince George)",
-     "areaKm2": 473155,
-     "population": 396838,
-     "weight": 8.1,
+     "areaKm2": 521181,
+     "population": 1475059,
+     "weight": 9.6,
      "namedAfter": "city",
+     "cut": "adm2",
      "bbox": [
-      -126.4,
-      50.7,
-      -112,
-      62.1
+      -128.72,
+      48.31,
+      -114.62,
+      60
      ]
     },
     {
      "name": "British Columbia (Vancouver)",
-     "areaKm2": 155856,
-     "population": 4534654,
-     "weight": 8.2,
+     "areaKm2": 96478,
+     "population": 3440817,
+     "weight": 6.8,
      "namedAfter": "city",
+     "cut": "adm2",
      "bbox": [
-      -126.4,
-      46.3,
-      -112,
-      50.7
+      -130.62,
+      48.99,
+      -114.04,
+      54.77
      ]
     }
    ]
@@ -1879,41 +1991,44 @@
    "parts": [
     {
      "name": "Alberta (Fort McMurray)",
-     "areaKm2": 227688,
-     "population": 129855,
-     "weight": 5.5,
+     "areaKm2": 229518,
+     "population": 165269,
+     "weight": 5.6,
      "namedAfter": "city",
+     "cut": "mosaic",
      "bbox": [
-      -122.1,
-      56.5,
-      -107.9,
-      62.1
+      -120,
+      55.65,
+      -110,
+      60
      ]
     },
     {
      "name": "Alberta (Edmonton)",
-     "areaKm2": 233510,
-     "population": 2118095,
+     "areaKm2": 243838,
+     "population": 1944374,
      "weight": 7.7,
      "namedAfter": "city",
+     "cut": "mosaic",
      "bbox": [
-      -122.1,
-      53.2,
-      -107.9,
-      56.5
+      -120,
+      51.33,
+      -110,
+      58.28
      ]
     },
     {
      "name": "Alberta (Calgary)",
-     "areaKm2": 199560,
-     "population": 2766901,
-     "weight": 7.8,
+     "areaKm2": 187401,
+     "population": 2905207,
+     "weight": 7.7,
      "namedAfter": "city",
+     "cut": "mosaic",
      "bbox": [
-      -122.1,
-      46.9,
-      -107.9,
-      53.2
+      -117.94,
+      48.99,
+      -110,
+      55.35
      ]
     }
    ]
@@ -1928,28 +2043,30 @@
    "parts": [
     {
      "name": "Saskatchewan (Prince Albert)",
-     "areaKm2": 390720,
-     "population": 200051,
-     "weight": 7.1,
+     "areaKm2": 420899,
+     "population": 279298,
+     "weight": 7.5,
      "namedAfter": "city",
+     "cut": "adm2",
      "bbox": [
-      -112,
-      52.9,
-      -99.3,
-      62.1
+      -110,
+      52.14,
+      -101.67,
+      60
      ]
     },
     {
      "name": "Saskatchewan (Saskatoon)",
-     "areaKm2": 257339,
-     "population": 1101770,
-     "weight": 7.2,
+     "areaKm2": 227160,
+     "population": 1022523,
+     "weight": 6.8,
      "namedAfter": "city",
+     "cut": "adm2",
      "bbox": [
-      -112,
-      46.9,
-      -99.3,
-      52.9
+      -110,
+      48.99,
+      -101.36,
+      53.05
      ]
     }
    ]
@@ -1964,28 +2081,30 @@
    "parts": [
     {
      "name": "Manitoba (Thompson)",
-     "areaKm2": 423134,
-     "population": 80228,
-     "weight": 7.1,
+     "areaKm2": 526617,
+     "population": 109560,
+     "weight": 7.9,
      "namedAfter": "city",
+     "cut": "adm2",
      "bbox": [
-      -104.1,
-      53.5,
-      -86.9,
-      62.1
+      -102,
+      50.36,
+      -88.95,
+      60
      ]
     },
     {
      "name": "Manitoba (Winnipeg)",
-     "areaKm2": 226582,
-     "population": 1350635,
-     "weight": 7.1,
+     "areaKm2": 123100,
+     "population": 1321303,
+     "weight": 5.8,
      "namedAfter": "city",
+     "cut": "adm2",
      "bbox": [
-      -104.1,
-      46.9,
-      -86.9,
-      53.5
+      -101.8,
+      48.99,
+      -88.96,
+      56.85
      ]
     }
    ]
@@ -2000,28 +2119,30 @@
    "parts": [
     {
      "name": "Minnesota (St. Cloud)",
-     "areaKm2": 157770,
-     "population": 1901646,
-     "weight": 6.7,
+     "areaKm2": 149927,
+     "population": 2071636,
+     "weight": 6.8,
      "namedAfter": "city",
+     "cut": "adm2",
      "bbox": [
-      -99.3,
-      45.2,
-      -87.4,
-      51.4
+      -97.23,
+      45.04,
+      -89.5,
+      49.37
      ]
     },
     {
      "name": "Minnesota (Minneapolis)",
-     "areaKm2": 66442,
-     "population": 4147703,
+     "areaKm2": 74285,
+     "population": 3977713,
      "weight": 6.7,
      "namedAfter": "city",
+     "cut": "adm2",
      "bbox": [
-      -99.3,
-      41.5,
-      -87.4,
-      45.2
+      -96.48,
+      43.5,
+      -89.52,
+      47.97
      ]
     }
    ]
@@ -2036,54 +2157,58 @@
    "parts": [
     {
      "name": "Ontario (Thunder Bay)",
-     "areaKm2": 498309,
-     "population": 228463,
-     "weight": 8,
+     "areaKm2": 586053,
+     "population": 231021,
+     "weight": 8.6,
      "namedAfter": "city",
+     "cut": "adm2",
      "bbox": [
-      -97.2,
-      45.6,
-      -85.9,
-      58.9
+      -95.16,
+      47.31,
+      -81.48,
+      56.86
      ]
     },
     {
      "name": "Ontario (Sudbury)",
-     "areaKm2": 412603,
-     "population": 654180,
-     "weight": 8,
+     "areaKm2": 298433,
+     "population": 644594,
+     "weight": 7.1,
      "namedAfter": "city",
+     "cut": "adm2",
      "bbox": [
-      -85.9,
-      45.6,
-      -72.3,
-      58.9
+      -86.55,
+      45.07,
+      -74.39,
+      52.25
      ]
     },
     {
      "name": "Ontario (Hamilton)",
-     "areaKm2": 89497,
-     "population": 6125624,
-     "weight": 7.9,
+     "areaKm2": 52052,
+     "population": 4685607,
+     "weight": 6.6,
      "namedAfter": "city",
+     "cut": "adm2",
      "bbox": [
-      -97.2,
-      39.6,
-      -79.6,
-      45.6
+      -83.16,
+      41.67,
+      -78.91,
+      45.37
      ]
     },
     {
      "name": "Ontario (Toronto)",
-     "areaKm2": 73579,
-     "population": 7845729,
-     "weight": 8.3,
+     "areaKm2": 137449,
+     "population": 9292774,
+     "weight": 9.8,
      "namedAfter": "city",
+     "cut": "adm2",
      "bbox": [
-      -79.6,
-      39.6,
-      -72.3,
-      45.6
+      -95.07,
+      41.67,
+      -74.35,
+      55.33
      ]
     }
    ]
@@ -2098,28 +2223,30 @@
    "parts": [
     {
      "name": "Michigan (Flint)",
-     "areaKm2": 200932,
-     "population": 2752323,
-     "weight": 7.8,
+     "areaKm2": 120340,
+     "population": 3233562,
+     "weight": 7.1,
      "namedAfter": "city",
+     "cut": "adm2",
      "bbox": [
-      -92.5,
-      43,
-      -80.1,
-      50.4
+      -90.41,
+      42.77,
+      -82.47,
+      48.22
      ]
     },
     {
      "name": "Michigan (Detroit)",
-     "areaKm2": 48566,
-     "population": 7400828,
-     "weight": 7.6,
+     "areaKm2": 129158,
+     "population": 6919589,
+     "weight": 8.9,
      "namedAfter": "city",
+     "cut": "adm2",
      "bbox": [
-      -92.5,
-      39.6,
-      -80.1,
-      43
+      -90.4,
+      41.7,
+      -82.15,
+      48.31
      ]
     }
    ]
@@ -2134,28 +2261,30 @@
    "parts": [
     {
      "name": "Ohio (Cleveland)",
-     "areaKm2": 58984,
-     "population": 5757313,
-     "weight": 7.2,
+     "areaKm2": 49168,
+     "population": 5665436,
+     "weight": 7,
      "namedAfter": "city",
+     "cut": "adm2",
      "bbox": [
-      -86.9,
-      40.4,
-      -78.5,
-      44.4
+      -84.81,
+      40.21,
+      -80.52,
+      42.01
      ]
     },
     {
      "name": "Ohio (Cincinnati)",
-     "areaKm2": 56926,
-     "population": 6144393,
-     "weight": 7.3,
+     "areaKm2": 66742,
+     "population": 6236271,
+     "weight": 7.6,
      "namedAfter": "city",
+     "cut": "adm2",
      "bbox": [
-      -86.9,
-      36.4,
-      -78.5,
-      40.4
+      -84.82,
+      38.41,
+      -80.52,
+      42.32
      ]
     }
    ]
@@ -2170,28 +2299,30 @@
    "parts": [
     {
      "name": "Pennsylvania (Pittsburgh)",
-     "areaKm2": 82092,
-     "population": 5270941,
-     "weight": 7.5,
+     "areaKm2": 78540,
+     "population": 4899446,
+     "weight": 7.2,
      "namedAfter": "city",
+     "cut": "adm2",
      "bbox": [
-      -82.6,
-      37.7,
-      -76.8,
-      44.6
+      -80.52,
+      39.72,
+      -76.45,
+      42.3
      ]
     },
     {
      "name": "Pennsylvania (Philadelphia)",
-     "areaKm2": 37113,
-     "population": 7942375,
-     "weight": 7.6,
+     "areaKm2": 40666,
+     "population": 8313871,
+     "weight": 7.8,
      "namedAfter": "city",
+     "cut": "adm2",
      "bbox": [
-      -76.8,
-      37.7,
-      -72.6,
-      44.6
+      -80.52,
+      39.72,
+      -74.7,
+      42.54
      ]
     }
    ]
@@ -2206,41 +2337,44 @@
    "parts": [
     {
      "name": "New York (Buffalo)",
-     "areaKm2": 40571,
-     "population": 2797528,
-     "weight": 5.4,
+     "areaKm2": 32014,
+     "population": 2782620,
+     "weight": 5.1,
      "namedAfter": "city",
+     "cut": "adm2",
      "bbox": [
-      -81.8,
-      38.5,
-      -76.6,
-      47.1
+      -79.76,
+      42,
+      -76.54,
+      43.4
      ]
     },
     {
      "name": "New York (Albany)",
-     "areaKm2": 90279,
-     "population": 4333745,
+     "areaKm2": 90148,
+     "population": 4355899,
      "weight": 7.2,
      "namedAfter": "city",
+     "cut": "adm2",
      "bbox": [
-      -76.6,
-      41.3,
-      -69.9,
-      47.1
+      -76.93,
+      41.14,
+      -73.25,
+      45.01
      ]
     },
     {
      "name": "New York (South-east)",
-     "areaKm2": 5844,
-     "population": 10215947,
-     "weight": 7.2,
+     "areaKm2": 14531,
+     "population": 10208701,
+     "weight": 7.6,
      "namedAfter": "city",
+     "cut": "adm2",
      "bbox": [
-      -76.6,
-      38.5,
-      -69.9,
-      41.3
+      -79.76,
+      40.5,
+      -71.86,
+      44.38
      ]
     }
    ]
@@ -2255,54 +2389,58 @@
    "parts": [
     {
      "name": "Quebec (Inukjuak)",
-     "areaKm2": 607309,
-     "population": 16598,
-     "weight": 8.1,
+     "areaKm2": 847125,
+     "population": 46733,
+     "weight": 9.6,
      "namedAfter": "city",
+     "cut": "adm2",
      "bbox": [
-      -81.7,
-      53.8,
-      -55.1,
-      64.6
+      -79.77,
+      48.93,
+      -57.1,
+      62.59
      ]
     },
     {
      "name": "Quebec (Sept-Îles)",
-     "areaKm2": 556624,
-     "population": 71495,
-     "weight": 8,
+     "areaKm2": 371618,
+     "population": 347515,
+     "weight": 7.3,
      "namedAfter": "city",
+     "cut": "adm2",
      "bbox": [
-      -81.7,
-      49.2,
-      -55.1,
-      53.8
+      -74.44,
+      47.95,
+      -57.11,
+      55
      ]
     },
     {
      "name": "Quebec (Montréal)",
-     "areaKm2": 169783,
-     "population": 3573494,
-     "weight": 7.9,
+     "areaKm2": 174226,
+     "population": 3718383,
+     "weight": 8,
      "namedAfter": "city",
+     "cut": "adm2",
      "bbox": [
-      -81.7,
-      42.9,
-      -73.5,
-      49.2
+      -79.58,
+      45,
+      -71.89,
+      51.46
      ]
     },
     {
      "name": "Quebec (Québec)",
-     "areaKm2": 165714,
-     "population": 4044532,
-     "weight": 8.1,
+     "areaKm2": 106460,
+     "population": 3593488,
+     "weight": 7.1,
      "namedAfter": "city",
+     "cut": "adm2",
      "bbox": [
-      -73.5,
-      42.9,
-      -55.1,
-      49.2
+      -74.66,
+      45,
+      -61.38,
+      49.27
      ]
     }
    ]
@@ -2316,29 +2454,31 @@
    "weight": 11,
    "parts": [
     {
-     "name": "Arizona (Glendale)",
-     "areaKm2": 189411,
-     "population": 2943603,
-     "weight": 7.8,
+     "name": "Arizona (Flagstaff)",
+     "areaKm2": 182948,
+     "population": 759295,
+     "weight": 6,
      "namedAfter": "city",
+     "cut": "adm2",
      "bbox": [
-      -116.9,
-      33.5,
-      -107,
-      39.1
+      -114.74,
+      32.98,
+      -109.05,
+      37
      ]
     },
     {
      "name": "Arizona (Phoenix)",
-     "areaKm2": 105727,
-     "population": 4900673,
-     "weight": 7.7,
+     "areaKm2": 112189,
+     "population": 7084981,
+     "weight": 8.7,
      "namedAfter": "city",
+     "cut": "adm2",
      "bbox": [
-      -116.9,
-      29.3,
-      -107,
-      33.5
+      -114.82,
+      31.33,
+      -109.05,
+      34.05
      ]
     }
    ]
@@ -2353,54 +2493,58 @@
    "parts": [
     {
      "name": "California (San Francisco)",
-     "areaKm2": 100992,
-     "population": 9572212,
-     "weight": 9.4,
+     "areaKm2": 101115,
+     "population": 9119357,
+     "weight": 9.2,
      "namedAfter": "city",
+     "cut": "adm2",
      "bbox": [
-      -126.5,
-      35.4,
-      -121.5,
-      44
+      -124.41,
+      36.83,
+      -120.88,
+      42
      ]
     },
     {
      "name": "California (Sacramento)",
-     "areaKm2": 182953,
-     "population": 6914414,
-     "weight": 9.5,
+     "areaKm2": 160253,
+     "population": 6904206,
+     "weight": 9.3,
      "namedAfter": "city",
+     "cut": "adm2",
      "bbox": [
-      -121.5,
-      35.4,
-      -112.1,
-      44
+      -121.98,
+      34.3,
+      -114.12,
+      42
      ]
     },
     {
      "name": "California (Los Angeles)",
-     "areaKm2": 37302,
-     "population": 14373830,
+     "areaKm2": 52311,
+     "population": 12908349,
      "weight": 9.5,
      "namedAfter": "city",
+     "cut": "adm2",
      "bbox": [
-      -126.5,
-      30.5,
-      -117.8,
-      35.4
+      -121.35,
+      32.8,
+      -117.62,
+      35.8
      ]
     },
     {
      "name": "California (San Diego)",
-     "areaKm2": 88319,
-     "population": 10166636,
-     "weight": 9.3,
+     "areaKm2": 95886,
+     "population": 12095180,
+     "weight": 10.1,
      "namedAfter": "city",
+     "cut": "adm2",
      "bbox": [
-      -117.8,
-      30.5,
-      -112.1,
-      35.4
+      -118.12,
+      32.53,
+      -114.12,
+      35.81
      ]
     }
    ]
@@ -2415,54 +2559,58 @@
    "parts": [
     {
      "name": "Texas (El Paso)",
-     "areaKm2": 317890,
-     "population": 3568621,
-     "weight": 9.4,
+     "areaKm2": 328469,
+     "population": 4076885,
+     "weight": 9.8,
      "namedAfter": "city",
+     "cut": "adm2",
      "bbox": [
-      -108.7,
-      30.6,
-      -97.6,
-      38.6
+      -106.66,
+      30.05,
+      -97.16,
+      36.5
      ]
     },
     {
      "name": "Texas (San Antonio)",
-     "areaKm2": 166792,
-     "population": 7340758,
-     "weight": 9.5,
+     "areaKm2": 161897,
+     "population": 6953669,
+     "weight": 9.3,
      "namedAfter": "city",
+     "cut": "adm2",
      "bbox": [
-      -108.7,
-      23.8,
-      -97.6,
-      30.6
+      -104.98,
+      26.04,
+      -97.03,
+      30.71
      ]
     },
     {
      "name": "Texas (Dallas)",
-     "areaKm2": 103129,
-     "population": 9736384,
-     "weight": 9.5,
+     "areaKm2": 98230,
+     "population": 9598532,
+     "weight": 9.3,
      "namedAfter": "city",
+     "cut": "adm2",
      "bbox": [
-      -97.6,
-      31.1,
-      -91.5,
-      38.6
+      -97.62,
+      30.93,
+      -93.51,
+      33.96
      ]
     },
     {
      "name": "Texas (Houston)",
-     "areaKm2": 98093,
-     "population": 10012495,
+     "areaKm2": 97308,
+     "population": 10029172,
      "weight": 9.5,
      "namedAfter": "city",
+     "cut": "adm2",
      "bbox": [
-      -97.6,
-      23.8,
-      -91.5,
-      31.1
+      -97.91,
+      25.84,
+      -93.52,
+      31.39
      ]
     }
    ]
@@ -2477,41 +2625,44 @@
    "parts": [
     {
      "name": "Amazonas (Eirunepé)",
-     "areaKm2": 383826,
-     "population": 438297,
-     "weight": 7.5,
+     "areaKm2": 444810,
+     "population": 565841,
+     "weight": 8.2,
      "namedAfter": "city",
+     "cut": "mosaic",
      "bbox": [
-      -75.9,
-      -11.9,
-      -67.9,
-      4.3
+      -73.81,
+      -9.55,
+      -66.4,
+      1.71
      ]
     },
     {
      "name": "Amazonas (Manaus)",
-     "areaKm2": 485301,
-     "population": 3152043,
-     "weight": 10.5,
+     "areaKm2": 472361,
+     "population": 2938409,
+     "weight": 10.3,
      "namedAfter": "city",
+     "cut": "mosaic",
      "bbox": [
-      -67.9,
-      -3.2,
-      -54.3,
-      4.3
+      -69.87,
+      -6.08,
+      -57.1,
+      2.24
      ]
     },
     {
      "name": "Amazonas (Natal)",
-     "areaKm2": 703112,
-     "population": 1087767,
-     "weight": 10.5,
+     "areaKm2": 655065,
+     "population": 1173857,
+     "weight": 10.3,
      "namedAfter": "city",
+     "cut": "mosaic",
      "bbox": [
-      -67.9,
-      -11.9,
-      -54.3,
-      -3.2
+      -72.21,
+      -9.84,
+      -56.31,
+      0.32
      ]
     }
    ]
@@ -2526,41 +2677,44 @@
    "parts": [
     {
      "name": "Mato Grosso (Pontes e Lacerda)",
-     "areaKm2": 224313,
-     "population": 375296,
+     "areaKm2": 209677,
+     "population": 502041,
      "weight": 6,
      "namedAfter": "city",
+     "cut": "adm2",
      "bbox": [
-      -63.7,
-      -20.1,
-      -58.2,
-      -5.3
+      -61.61,
+      -16.32,
+      -56.95,
+      -7.35
      ]
     },
     {
      "name": "Mato Grosso (Alta Floresta)",
-     "areaKm2": 402016,
-     "population": 1073823,
-     "weight": 8.4,
+     "areaKm2": 423349,
+     "population": 1143587,
+     "weight": 8.6,
      "namedAfter": "city",
+     "cut": "adm2",
      "bbox": [
-      -58.2,
-      -13.8,
-      -48.2,
-      -5.3
+      -58.66,
+      -14.73,
+      -50.24,
+      -7.34
      ]
     },
     {
      "name": "Mato Grosso (Cuiabá)",
-     "areaKm2": 280297,
-     "population": 2321864,
-     "weight": 8.3,
+     "areaKm2": 273600,
+     "population": 2125355,
+     "weight": 8.1,
      "namedAfter": "city",
+     "cut": "adm2",
      "bbox": [
-      -58.2,
-      -20.1,
-      -48.2,
-      -13.8
+      -60.37,
+      -18.03,
+      -50.5,
+      -12.65
      ]
     }
    ]
@@ -2575,28 +2729,30 @@
    "parts": [
     {
      "name": "Papua (Jayapura)",
-     "areaKm2": 135736,
-     "population": 4121015,
+     "areaKm2": 133741,
+     "population": 4043396,
      "weight": 7.7,
      "namedAfter": "city",
+     "cut": "adm2",
      "bbox": [
-      132.2,
-      -4,
-      143,
-      1.4
+      134.23,
+      -4.26,
+      140.97,
+      -0.63
      ]
     },
     {
      "name": "Papua (Merauke)",
-     "areaKm2": 178230,
-     "population": 3026594,
-     "weight": 7.7,
+     "areaKm2": 180226,
+     "population": 3104212,
+     "weight": 7.8,
      "namedAfter": "city",
+     "cut": "adm2",
      "bbox": [
-      132.2,
-      -11.2,
-      143,
-      -4
+      134.88,
+      -9.11,
+      140.98,
+      -1.12
      ]
     }
    ]
@@ -2611,28 +2767,30 @@
    "parts": [
     {
      "name": "Razavi Khorasan (Quchan)",
-     "areaKm2": 34197,
-     "population": 6326895,
-     "weight": 6.9,
+     "areaKm2": 71575,
+     "population": 3714496,
+     "weight": 6.5,
      "namedAfter": "city",
+     "cut": "mosaic",
      "bbox": [
-      54.2,
-      36.3,
-      63.3,
-      39.9
+      56.21,
+      34.36,
+      61.29,
+      37.9
      ]
     },
     {
      "name": "Razavi Khorasan (Mashhad)",
-     "areaKm2": 102713,
-     "population": 3855117,
-     "weight": 7.1,
+     "areaKm2": 65335,
+     "population": 6467516,
+     "weight": 7.6,
      "namedAfter": "city",
+     "cut": "mosaic",
      "bbox": [
-      54.2,
-      30.7,
-      63.3,
-      36.3
+      56.6,
+      32.75,
+      61.2,
+      37.53
      ]
     }
    ]
@@ -2647,41 +2805,44 @@
    "parts": [
     {
      "name": "Khyber Pakhtunkhwa (North)",
-     "areaKm2": 35149,
-     "population": 5792584,
-     "weight": 6.7,
+     "areaKm2": 28236,
+     "population": 3588064,
+     "weight": 5.5,
      "namedAfter": "compass",
+     "cut": "adm2",
      "bbox": [
-      68,
-      34.8,
-      76.2,
-      38.9
+      71.17,
+      34.53,
+      74.12,
+      36.89
      ]
     },
     {
      "name": "Khyber Pakhtunkhwa (Saidu)",
-     "areaKm2": 13660,
-     "population": 13802870,
-     "weight": 8.6,
+     "areaKm2": 20854,
+     "population": 17195042,
+     "weight": 9.7,
      "namedAfter": "city",
+     "cut": "adm2",
      "bbox": [
-      68,
-      34.1,
-      76.2,
-      34.8
+      71.34,
+      33.86,
+      74.11,
+      35.85
      ]
     },
     {
      "name": "Khyber Pakhtunkhwa (Peshawar)",
-     "areaKm2": 26160,
-     "population": 15198503,
-     "weight": 9.4,
+     "areaKm2": 25880,
+     "population": 14010851,
+     "weight": 9.1,
      "namedAfter": "city",
+     "cut": "adm2",
      "bbox": [
-      68,
-      29.2,
-      76.2,
-      34.1
+      70.07,
+      31.25,
+      74.1,
+      36.9
      ]
     }
    ]
@@ -2696,28 +2857,30 @@
    "parts": [
     {
      "name": "Balochistan (Turbat)",
-     "areaKm2": 222652,
-     "population": 3143219,
-     "weight": 8.3,
+     "areaKm2": 244980,
+     "population": 3443231,
+     "weight": 8.7,
      "namedAfter": "city",
+     "cut": "adm2",
      "bbox": [
-      58.8,
-      22.8,
-      66.8,
-      34.1
+      60.85,
+      24.91,
+      67.53,
+      31.32
      ]
     },
     {
      "name": "Balochistan (Quetta)",
-     "areaKm2": 125853,
-     "population": 5187806,
-     "weight": 8.1,
+     "areaKm2": 103525,
+     "population": 4887795,
+     "weight": 7.6,
      "namedAfter": "city",
+     "cut": "adm2",
      "bbox": [
-      66.8,
-      22.8,
-      72.3,
-      34.1
+      60.84,
+      24.89,
+      70.26,
+      32.06
      ]
     }
    ]
@@ -2732,28 +2895,30 @@
    "parts": [
     {
      "name": "Agadez (West)",
-     "areaKm2": 236534,
-     "population": 778337,
-     "weight": 6.6,
+     "areaKm2": 206929,
+     "population": 728903,
+     "weight": 6.3,
      "namedAfter": "city",
+     "cut": "adm2",
      "bbox": [
-      2.2,
-      13.3,
-      9.4,
-      25.6
+      4.23,
+      15.33,
+      11,
+      21.15
      ]
     },
     {
      "name": "Agadez (Djado)",
-     "areaKm2": 387681,
-     "population": 35511,
-     "weight": 6.6,
+     "areaKm2": 417281,
+     "population": 84946,
+     "weight": 7,
      "namedAfter": "city",
+     "cut": "adm2",
      "bbox": [
-      9.4,
-      13.3,
-      18,
-      25.6
+      5.79,
+      16.35,
+      15.97,
+      23.52
      ]
     }
    ]
@@ -2768,28 +2933,30 @@
    "parts": [
     {
      "name": "Eastern (Meru)",
-     "areaKm2": 110601,
-     "population": 2461364,
-     "weight": 6.5,
+     "areaKm2": 109637,
+     "population": 2448082,
+     "weight": 6.4,
      "namedAfter": "city",
+     "cut": "adm2",
      "bbox": [
-      34,
-      -0.3,
-      41.5,
-      6.5
+      36.05,
+      -0.43,
+      39.45,
+      4.45
      ]
     },
     {
      "name": "Eastern (Machakos)",
-     "areaKm2": 47436,
-     "population": 4527874,
-     "weight": 6.4,
+     "areaKm2": 48400,
+     "population": 4541156,
+     "weight": 6.5,
      "namedAfter": "city",
+     "cut": "adm2",
      "bbox": [
-      34,
-      -5.1,
-      41.5,
-      -0.3
+      36.86,
+      -3.07,
+      39.04,
+      -0.02
      ]
     }
    ]
@@ -2804,28 +2971,30 @@
    "parts": [
     {
      "name": "North Darfur (North)",
-     "areaKm2": 223821,
-     "population": 369042,
-     "weight": 5.9,
+     "areaKm2": 221146,
+     "population": 602245,
+     "weight": 6.3,
      "namedAfter": "compass",
+     "cut": "adm2",
      "bbox": [
-      21.4,
-      14.3,
-      29.6,
-      22.1
+      23.86,
+      13.8,
+      27.5,
+      20.01
      ]
     },
     {
      "name": "North Darfur (El Fasher)",
-     "areaKm2": 68689,
-     "population": 3181977,
-     "weight": 6.2,
+     "areaKm2": 71365,
+     "population": 2948774,
+     "weight": 6.1,
      "namedAfter": "city",
+     "cut": "adm2",
      "bbox": [
-      21.4,
-      9.8,
-      29.6,
-      14.3
+      23.49,
+      11.83,
+      27.52,
+      14.76
      ]
     }
    ]
@@ -2840,28 +3009,30 @@
    "parts": [
     {
      "name": "Kasaï-Occidental (Kananga)",
-     "areaKm2": 92660,
-     "population": 5361144,
-     "weight": 7.7,
+     "areaKm2": 92335,
+     "population": 5992251,
+     "weight": 7.9,
      "namedAfter": "city",
+     "cut": "adm2",
      "bbox": [
-      17.6,
-      -5.9,
-      25.8,
-      -0.3
+      19.69,
+      -6.26,
+      23.74,
+      -2.34
      ]
     },
     {
      "name": "Kasaï-Occidental (Tshikapa)",
-     "areaKm2": 61092,
-     "population": 7021481,
-     "weight": 7.8,
+     "areaKm2": 61417,
+     "population": 6390374,
+     "weight": 7.5,
      "namedAfter": "city",
+     "cut": "adm2",
      "bbox": [
-      17.6,
-      -10,
-      25.8,
-      -5.9
+      19.69,
+      -7.9,
+      23.52,
+      -5.68
      ]
     }
    ]
@@ -2876,67 +3047,72 @@
    "parts": [
     {
      "name": "Punjab (Rawalpindi)",
-     "areaKm2": 41318,
-     "population": 19447602,
+     "areaKm2": 41155,
+     "population": 19687757,
      "weight": 10.9,
      "namedAfter": "city",
+     "cut": "adm2",
      "bbox": [
-      67.3,
-      31.8,
-      73.4,
-      36.1
+      70.26,
+      31.08,
+      73.77,
+      34.02
      ]
     },
     {
      "name": "Punjab (Gujranwala)",
-     "areaKm2": 19400,
-     "population": 22150644,
-     "weight": 10.8,
+     "areaKm2": 17904,
+     "population": 21260762,
+     "weight": 10.6,
      "namedAfter": "city",
+     "cut": "adm2",
      "bbox": [
-      73.4,
-      31.8,
-      77.4,
-      36.1
+      73.01,
+      31.71,
+      75.36,
+      34.02
      ]
     },
     {
      "name": "Punjab (Rahim Yar Khan)",
-     "areaKm2": 46968,
-     "population": 16419702,
-     "weight": 10.3,
+     "areaKm2": 43307,
+     "population": 14861158,
+     "weight": 9.8,
      "namedAfter": "city",
+     "cut": "adm2",
      "bbox": [
-      67.3,
-      25.7,
-      71.1,
-      31.8
+      69.33,
+      27.7,
+      71.49,
+      32.37
      ]
     },
     {
      "name": "Punjab (Lahore)",
-     "areaKm2": 32745,
-     "population": 40517421,
-     "weight": 14.5,
+     "areaKm2": 39973,
+     "population": 43345921,
+     "weight": 15.2,
      "namedAfter": "city",
+     "cut": "adm2",
      "bbox": [
-      71.1,
-      30.9,
-      77.4,
-      31.8
+      70.72,
+      30.53,
+      74.69,
+      32.17
      ]
     },
     {
      "name": "Punjab (Multan)",
-     "areaKm2": 63608,
-     "population": 37019333,
-     "weight": 14.7,
+     "areaKm2": 61701,
+     "population": 36399102,
+     "weight": 14.6,
      "namedAfter": "city",
+     "cut": "adm2",
      "bbox": [
-      71.1,
-      25.7,
-      77.4,
-      30.9
+      70.88,
+      27.8,
+      74.96,
+      32.05
      ]
     }
    ]
@@ -2951,41 +3127,44 @@
    "parts": [
     {
      "name": "Punjab (Amritsar)",
-     "areaKm2": 9239,
-     "population": 6969676,
-     "weight": 6.2,
+     "areaKm2": 17627,
+     "population": 11963157,
+     "weight": 8.2,
      "namedAfter": "city",
+     "cut": "mosaic",
      "bbox": [
-      71.8,
-      31.5,
-      79,
-      34.6
+      74.49,
+      30.42,
+      76.77,
+      32.52
      ]
     },
     {
      "name": "Punjab (Jullundur)",
-     "areaKm2": 23721,
-     "population": 11787585,
-     "weight": 8.4,
+     "areaKm2": 22694,
+     "population": 11043390,
+     "weight": 8.2,
      "namedAfter": "city",
+     "cut": "mosaic",
      "bbox": [
-      71.8,
-      27.5,
-      75.6,
-      31.5
+      73.84,
+      29.56,
+      75.98,
+      31.74
      ]
     },
     {
      "name": "Punjab (Ludhiana)",
-     "areaKm2": 17466,
-     "population": 13281806,
-     "weight": 8.6,
+     "areaKm2": 10105,
+     "population": 9032520,
+     "weight": 7,
      "namedAfter": "city",
+     "cut": "mosaic",
      "bbox": [
-      75.6,
-      27.5,
-      79,
-      31.5
+      75.46,
+      29.75,
+      76.91,
+      31.16
      ]
     }
    ]
@@ -3000,67 +3179,72 @@
    "parts": [
     {
      "name": "Rajasthan (Jodhpur)",
-     "areaKm2": 99476,
-     "population": 10041438,
-     "weight": 9.5,
+     "areaKm2": 98052,
+     "population": 13242282,
+     "weight": 10.4,
      "namedAfter": "city",
+     "cut": "mosaic",
      "bbox": [
-      67.4,
-      26.2,
-      73.8,
-      32.3
+      69.47,
+      24.52,
+      74.76,
+      30.2
      ]
     },
     {
      "name": "Rajasthan (Udaipur)",
-     "areaKm2": 63928,
-     "population": 12104171,
-     "weight": 9.5,
+     "areaKm2": 80750,
+     "population": 14755789,
+     "weight": 10.5,
      "namedAfter": "city",
+     "cut": "mosaic",
      "bbox": [
-      67.4,
-      21,
-      73.8,
-      26.2
+      69.71,
+      23.4,
+      75.41,
+      28.12
      ]
     },
     {
      "name": "Rajasthan (North-east)",
-     "areaKm2": 43378,
-     "population": 11915576,
-     "weight": 9,
-     "namedAfter": "compass",
+     "areaKm2": 60115,
+     "population": 14821545,
+     "weight": 10.2,
+     "namedAfter": "city",
+     "cut": "mosaic",
      "bbox": [
-      73.8,
-      27.7,
-      80.3,
-      32.3
+      72.41,
+      25.54,
+      78.25,
+      29.92
      ]
     },
     {
      "name": "Rajasthan (Jaipur)",
-     "areaKm2": 55193,
-     "population": 26802125,
-     "weight": 12.7,
+     "areaKm2": 44754,
+     "population": 22300546,
+     "weight": 11.6,
      "namedAfter": "city",
+     "cut": "mosaic",
      "bbox": [
-      73.8,
-      26.4,
-      80.3,
-      27.7
+      73.58,
+      24.68,
+      78.06,
+      28.23
      ]
     },
     {
      "name": "Rajasthan (Kota)",
-     "areaKm2": 81723,
-     "population": 23964895,
-     "weight": 12.6,
+     "areaKm2": 63892,
+     "population": 19708044,
+     "weight": 11.4,
      "namedAfter": "city",
+     "cut": "mosaic",
      "bbox": [
-      73.8,
-      21,
-      80.3,
-      26.4
+      71.75,
+      23.04,
+      77.4,
+      27.36
      ]
     }
    ]
@@ -3075,54 +3259,58 @@
    "parts": [
     {
      "name": "Sindh (Larkana)",
-     "areaKm2": 36588,
-     "population": 12587342,
-     "weight": 9,
+     "areaKm2": 50038,
+     "population": 14294170,
+     "weight": 9.8,
      "namedAfter": "city",
+     "cut": "mosaic",
      "bbox": [
-      64.7,
-      25.4,
-      68.5,
-      30.6
+      67.13,
+      24.55,
+      69.48,
+      28.33
      ]
     },
     {
      "name": "Sindh (Sukkur)",
-     "areaKm2": 50078,
-     "population": 13134229,
-     "weight": 9.5,
+     "areaKm2": 31525,
+     "population": 9026443,
+     "weight": 7.8,
      "namedAfter": "city",
+     "cut": "mosaic",
      "bbox": [
-      68.5,
-      25.4,
-      73.1,
-      30.6
+      68.23,
+      24.45,
+      70.66,
+      28.53
      ]
     },
     {
      "name": "Sindh (Karachi)",
-     "areaKm2": 1591,
-     "population": 19963877,
-     "weight": 9.3,
+     "areaKm2": 4468,
+     "population": 21003092,
+     "weight": 9.8,
      "namedAfter": "city",
+     "cut": "mosaic",
      "bbox": [
-      64.7,
-      21.7,
-      67.2,
+      66.65,
+      23.79,
+      67.74,
       25.4
      ]
     },
     {
      "name": "Sindh (Hyderabad)",
-     "areaKm2": 52659,
-     "population": 11847171,
-     "weight": 9.2,
+     "areaKm2": 54885,
+     "population": 13208913,
+     "weight": 9.6,
      "namedAfter": "city",
+     "cut": "mosaic",
      "bbox": [
-      67.2,
-      21.7,
-      73.1,
-      25.4
+      67.32,
+      23.69,
+      71.08,
+      26.5
      ]
     }
    ]
@@ -3137,54 +3325,58 @@
    "parts": [
     {
      "name": "Gujarat (Rajkot)",
-     "areaKm2": 85981,
-     "population": 15320503,
+     "areaKm2": 86117,
+     "population": 15602905,
      "weight": 10.8,
      "namedAfter": "city",
+     "cut": "mosaic",
      "bbox": [
-      66.1,
-      18,
-      71.4,
-      26.8
+      68.14,
+      20.7,
+      72,
+      24.67
      ]
     },
     {
      "name": "Gujarat (Ahmedabad)",
-     "areaKm2": 43504,
-     "population": 18126636,
-     "weight": 10.6,
+     "areaKm2": 42107,
+     "population": 17631669,
+     "weight": 10.5,
      "namedAfter": "city",
+     "cut": "mosaic",
      "bbox": [
-      71.4,
-      18,
-      72.6,
-      26.8
+      71.02,
+      21.14,
+      72.82,
+      24.71
      ]
     },
     {
      "name": "Gujarat (Gandhinagar)",
-     "areaKm2": 27487,
-     "population": 18999799,
-     "weight": 10.4,
+     "areaKm2": 27745,
+     "population": 19626911,
+     "weight": 10.5,
      "namedAfter": "city",
+     "cut": "mosaic",
      "bbox": [
-      72.6,
-      22.4,
-      76.5,
-      26.8
+      72.03,
+      22.15,
+      74.46,
+      24.51
      ]
     },
     {
      "name": "Gujarat (Surat)",
-     "areaKm2": 27914,
-     "population": 19594957,
+     "areaKm2": 28918,
+     "population": 19180410,
      "weight": 10.5,
      "namedAfter": "city",
+     "cut": "mosaic",
      "bbox": [
       72.6,
-      18,
-      76.5,
-      22.4
+      20.07,
+      74.3,
+      22.85
      ]
     }
    ]
@@ -3199,41 +3391,44 @@
    "parts": [
     {
      "name": "Alaska (Bethel)",
-     "areaKm2": 338268,
-     "population": 46478,
+     "areaKm2": 335703,
+     "population": 46688,
      "weight": 6.2,
      "namedAfter": "city",
+     "cut": "adm2",
      "bbox": [
-      -180.3,
-      49.3,
-      -159.2,
-      73.4
+      -179.14,
+      51.22,
+      179.78,
+      68.29
      ]
     },
     {
      "name": "Alaska (Kodiak)",
-     "areaKm2": 612756,
-     "population": 162460,
-     "weight": 8.6,
+     "areaKm2": 821867,
+     "population": 99864,
+     "weight": 9.7,
      "namedAfter": "city",
+     "cut": "adm2",
      "bbox": [
-      -159.2,
-      49.3,
-      -149.9,
-      73.4
+      -166.83,
+      55.65,
+      -141,
+      71.38
      ]
     },
     {
      "name": "Alaska (Anchorage)",
-     "areaKm2": 544881,
-     "population": 574067,
-     "weight": 8.9,
+     "areaKm2": 338334,
+     "population": 636453,
+     "weight": 7.4,
      "namedAfter": "city",
+     "cut": "adm2",
      "bbox": [
-      -149.9,
-      49.3,
-      181.8,
-      73.4
+      -170.13,
+      52.87,
+      172.68,
+      71.41
      ]
     }
    ]
@@ -3248,67 +3443,72 @@
    "parts": [
     {
      "name": "Guangdong (Qingyuan)",
-     "areaKm2": 45936,
-     "population": 16121141,
-     "weight": 10.2,
+     "areaKm2": 43267,
+     "population": 16984341,
+     "weight": 10.3,
      "namedAfter": "city",
+     "cut": "adm2",
      "bbox": [
-      107.6,
-      22.4,
-      113.1,
-      27.6
+      110.68,
+      22.11,
+      113.36,
+      25.51
      ]
     },
     {
      "name": "Guangdong (Zhanjiang)",
-     "areaKm2": 34004,
-     "population": 18244903,
+     "areaKm2": 33908,
+     "population": 18223351,
      "weight": 10.4,
      "namedAfter": "city",
+     "cut": "adm2",
      "bbox": [
-      107.6,
-      18.2,
-      113.1,
-      22.4
+      109.66,
+      20.24,
+      113.03,
+      22.7
      ]
     },
     {
      "name": "Guangdong (Guangzhou)",
-     "areaKm2": 11339,
-     "population": 20439150,
-     "weight": 10.1,
+     "areaKm2": 15482,
+     "population": 20566226,
+     "weight": 10.3,
      "namedAfter": "city",
+     "cut": "adm2",
      "bbox": [
-      113.1,
-      18.2,
-      113.4,
-      27.6
+      112.75,
+      22.03,
+      113.9,
+      25.51
      ]
     },
     {
      "name": "Guangdong (Shenzhen)",
-     "areaKm2": 31065,
-     "population": 33455640,
+     "areaKm2": 30261,
+     "population": 33415924,
      "weight": 13.3,
      "namedAfter": "city",
+     "cut": "adm2",
      "bbox": [
-      113.4,
-      18.2,
-      114.4,
-      27.6
+      113.12,
+      22.08,
+      114.71,
+      25.52
      ]
     },
     {
      "name": "Guangdong (Shantou)",
-     "areaKm2": 53563,
-     "population": 31638245,
-     "weight": 13.6,
+     "areaKm2": 52988,
+     "population": 30709236,
+     "weight": 13.4,
      "namedAfter": "city",
+     "cut": "adm2",
      "bbox": [
-      114.4,
-      18.2,
-      119.2,
-      27.6
+      110.25,
+      20.59,
+      117.17,
+      25.41
      ]
     }
    ]
@@ -3323,28 +3523,30 @@
    "parts": [
     {
      "name": "Jammu and Kashmir (Srinagar)",
-     "areaKm2": 17678,
-     "population": 9380300,
-     "weight": 7.5,
+     "areaKm2": 10769,
+     "population": 7799923,
+     "weight": 6.6,
      "namedAfter": "city",
+     "cut": "mosaic",
      "bbox": [
-      71.7,
-      30.3,
-      74.9,
-      36.8
+      73.77,
+      32.3,
+      76.1,
+      34.77
      ]
     },
     {
      "name": "Jammu and Kashmir (East)",
-     "areaKm2": 24891,
-     "population": 6246536,
-     "weight": 6.6,
+     "areaKm2": 31800,
+     "population": 7826913,
+     "weight": 7.4,
      "namedAfter": "compass",
+     "cut": "mosaic",
      "bbox": [
-      74.9,
-      30.3,
-      78.8,
-      36.8
+      73.83,
+      32.3,
+      76.74,
+      34.77
      ]
     }
    ]
@@ -3359,67 +3561,72 @@
    "parts": [
     {
      "name": "Bihar (North-west)",
-     "areaKm2": 14602,
-     "population": 20743279,
-     "weight": 10.3,
+     "areaKm2": 15574,
+     "population": 22992897,
+     "weight": 10.8,
      "namedAfter": "compass",
+     "cut": "mosaic",
      "bbox": [
-      81.3,
-      25.7,
-      85,
-      29.6
+      83.83,
+      25.61,
+      85.62,
+      27.52
      ]
     },
     {
      "name": "Bihar (Aurangabad)",
-     "areaKm2": 19850,
-     "population": 20887573,
-     "weight": 10.5,
+     "areaKm2": 17692,
+     "population": 21610641,
+     "weight": 10.6,
      "namedAfter": "city",
+     "cut": "mosaic",
      "bbox": [
-      81.3,
-      22.3,
-      85,
-      25.7
+      83.32,
+      24.3,
+      85.62,
+      26.17
      ]
     },
     {
      "name": "Bihar (Patna)",
-     "areaKm2": 10545,
-     "population": 20159414,
-     "weight": 10,
+     "areaKm2": 16074,
+     "population": 30227492,
+     "weight": 12.3,
      "namedAfter": "city",
+     "cut": "mosaic",
      "bbox": [
-      85,
-      22.3,
-      85.4,
-      29.6
+      84.26,
+      24.3,
+      87.05,
+      27.35
      ]
     },
     {
      "name": "Bihar (East)",
-     "areaKm2": 20563,
-     "population": 34784262,
-     "weight": 13.2,
+     "areaKm2": 22984,
+     "population": 28444804,
+     "weight": 12.2,
      "namedAfter": "compass",
+     "cut": "mosaic",
      "bbox": [
-      85.4,
-      22.3,
-      86.3,
-      29.6
+      84.13,
+      24.34,
+      87.06,
+      26.85
      ]
     },
     {
      "name": "Bihar (Bhagalpur)",
-     "areaKm2": 29317,
-     "population": 35942736,
-     "weight": 13.7,
+     "areaKm2": 22552,
+     "population": 29241429,
+     "weight": 12.3,
      "namedAfter": "city",
+     "cut": "mosaic",
      "bbox": [
-      86.3,
-      22.3,
-      90.3,
-      29.6
+      85.96,
+      24.35,
+      88.3,
+      26.63
      ]
     }
    ]
@@ -3434,80 +3641,86 @@
    "parts": [
     {
      "name": "Uttar Pradesh (Meerut)",
-     "areaKm2": 21670,
-     "population": 26070438,
-     "weight": 11.7,
+     "areaKm2": 30214,
+     "population": 37076704,
+     "weight": 13.9,
      "namedAfter": "city",
+     "cut": "mosaic",
      "bbox": [
-      75,
-      28.8,
-      80.6,
-      32.4
+      77.06,
+      28,
+      80.16,
+      30.4
      ]
     },
     {
      "name": "Uttar Pradesh (Ghaziabad)",
-     "areaKm2": 44656,
-     "population": 48630383,
-     "weight": 16.1,
+     "areaKm2": 43130,
+     "population": 44068070,
+     "weight": 15.4,
      "namedAfter": "city",
+     "cut": "mosaic",
      "bbox": [
-      75,
-      27.5,
-      80.6,
-      28.8
+      77.13,
+      27,
+      81.06,
+      29.53
      ]
     },
     {
      "name": "Uttar Pradesh (Kanpur)",
-     "areaKm2": 59178,
-     "population": 44259693,
-     "weight": 15.7,
+     "areaKm2": 55074,
+     "population": 43850773,
+     "weight": 15.6,
      "namedAfter": "city",
+     "cut": "mosaic",
      "bbox": [
-      75,
-      21.9,
-      80.6,
-      27.5
+      77.32,
+      24.22,
+      81.33,
+      27.9
      ]
     },
     {
      "name": "Uttar Pradesh (Bahraich)",
-     "areaKm2": 26561,
-     "population": 23885392,
-     "weight": 11.4,
+     "areaKm2": 30053,
+     "population": 29937164,
+     "weight": 12.7,
      "namedAfter": "city",
+     "cut": "mosaic",
      "bbox": [
-      80.6,
-      27.1,
-      86.7,
-      32.4
+      80.77,
+      26.4,
+      84.06,
+      28.5
      ]
     },
     {
      "name": "Uttar Pradesh (Lucknow)",
-     "areaKm2": 47634,
-     "population": 50400416,
-     "weight": 16.4,
+     "areaKm2": 44428,
+     "population": 42717335,
+     "weight": 15.2,
      "namedAfter": "city",
+     "cut": "mosaic",
      "bbox": [
-      80.6,
-      21.9,
-      82.6,
-      27.1
+      79.48,
+      24.01,
+      82.97,
+      27.07
      ]
     },
     {
      "name": "Uttar Pradesh (Varanasi)",
-     "areaKm2": 40977,
-     "population": 48931986,
-     "weight": 16,
+     "areaKm2": 37778,
+     "population": 44528262,
+     "weight": 15.3,
      "namedAfter": "city",
+     "cut": "mosaic",
      "bbox": [
-      82.6,
-      21.9,
-      86.7,
-      27.1
+      81.95,
+      23.91,
+      84.61,
+      27.22
      ]
     }
    ]
@@ -3522,41 +3735,44 @@
    "parts": [
     {
      "name": "Buenos Aires (San Nicolas)",
-     "areaKm2": 31818,
-     "population": 4695366,
-     "weight": 6.1,
+     "areaKm2": 28433,
+     "population": 4688096,
+     "weight": 6,
      "namedAfter": "city",
+     "cut": "adm2",
      "bbox": [
-      -65.4,
-      -34.6,
-      -54.6,
-      -31.2
+      -63.34,
+      -34.81,
+      -58.38,
+      -33.26
      ]
     },
     {
      "name": "Buenos Aires (La Plata)",
-     "areaKm2": 46139,
-     "population": 8799771,
+     "areaKm2": 45895,
+     "population": 8771306,
      "weight": 8.1,
      "namedAfter": "city",
+     "cut": "adm2",
      "bbox": [
-      -65.4,
-      -35.4,
-      -54.6,
-      -34.6
+      -63.39,
+      -35.78,
+      -57.28,
+      -34.38
      ]
     },
     {
      "name": "Buenos Aires (Mar del Plata)",
-     "areaKm2": 228049,
-     "population": 2952147,
-     "weight": 8.2,
+     "areaKm2": 231679,
+     "population": 2987882,
+     "weight": 8.3,
      "namedAfter": "city",
+     "cut": "adm2",
      "bbox": [
-      -65.4,
-      -43.1,
-      -54.6,
-      -35.4
+      -63.39,
+      -41.05,
+      -56.66,
+      -35.11
      ]
     }
    ]
@@ -3571,28 +3787,30 @@
    "parts": [
     {
      "name": "Maranhão (São Luís)",
-     "areaKm2": 127006,
-     "population": 4690757,
+     "areaKm2": 127987,
+     "population": 4630550,
      "weight": 7.9,
      "namedAfter": "city",
+     "cut": "adm2",
      "bbox": [
-      -50.8,
-      -4.4,
-      -39.8,
-      0.9
+      -47.82,
+      -4.85,
+      -41.81,
+      -1.06
      ]
     },
     {
      "name": "Maranhão (Imperatriz)",
-     "areaKm2": 200555,
-     "population": 2806636,
-     "weight": 7.8,
+     "areaKm2": 199573,
+     "population": 2866843,
+     "weight": 7.9,
      "namedAfter": "city",
+     "cut": "adm2",
      "bbox": [
-      -50.8,
-      -12.4,
-      -39.8,
-      -4.4
+      -48.74,
+      -10.32,
+      -42.8,
+      -3.99
      ]
     }
    ]
@@ -3607,28 +3825,30 @@
    "parts": [
     {
      "name": "Ceará (Fortaleza)",
-     "areaKm2": 44109,
-     "population": 6078536,
-     "weight": 7,
+     "areaKm2": 41027,
+     "population": 5987434,
+     "weight": 6.9,
      "namedAfter": "city",
+     "cut": "adm2",
      "bbox": [
-      -43.5,
-      -4.3,
-      -35.2,
-      -0.7
+      -41.45,
+      -4.5,
+      -38.13,
+      -2.79
      ]
     },
     {
      "name": "Ceará (Crato)",
-     "areaKm2": 106777,
-     "population": 3497591,
-     "weight": 7,
+     "areaKm2": 109858,
+     "population": 3588693,
+     "weight": 7.1,
      "namedAfter": "city",
+     "cut": "adm2",
      "bbox": [
-      -43.5,
-      -9.9,
-      -35.2,
-      -4.3
+      -41.24,
+      -7.85,
+      -37.24,
+      -3.38
      ]
     }
    ]
@@ -3643,28 +3863,30 @@
    "parts": [
     {
      "name": "Pernambuco (Petrolina)",
-     "areaKm2": 80912,
-     "population": 3247642,
-     "weight": 6.4,
+     "areaKm2": 81406,
+     "population": 3563026,
+     "weight": 6.6,
      "namedAfter": "city",
+     "cut": "adm2",
      "bbox": [
-      -43.4,
-      -11.5,
-      -36,
-      -5.2
+      -41.37,
+      -9.49,
+      -35.85,
+      -7.27
      ]
     },
     {
      "name": "Pernambuco (Recife)",
-     "areaKm2": 17129,
-     "population": 6867653,
-     "weight": 6.6,
+     "areaKm2": 16635,
+     "population": 6552269,
+     "weight": 6.4,
      "namedAfter": "city",
+     "cut": "adm2",
      "bbox": [
-      -36,
-      -11.5,
-      -32.8,
-      -5.2
+      -36.07,
+      -8.92,
+      -34.81,
+      -7.38
      ]
     }
    ]
@@ -3679,41 +3901,44 @@
    "parts": [
     {
      "name": "Bahia (Juazeiro)",
-     "areaKm2": 156187,
-     "population": 1925826,
-     "weight": 6.7,
+     "areaKm2": 169761,
+     "population": 1928220,
+     "weight": 6.9,
      "namedAfter": "city",
+     "cut": "adm2",
      "bbox": [
-      -48.6,
-      -11.1,
-      -35.4,
-      -6.5
+      -46.57,
+      -11.93,
+      -37.77,
+      -8.53
      ]
     },
     {
      "name": "Bahia (Vitória da Conquista)",
-     "areaKm2": 291798,
-     "population": 3794456,
-     "weight": 9.3,
+     "areaKm2": 280366,
+     "population": 3845532,
+     "weight": 9.2,
      "namedAfter": "city",
+     "cut": "adm2",
      "bbox": [
-      -48.6,
-      -20.4,
-      -40.1,
-      -11.1
+      -46.57,
+      -17.9,
+      -39.71,
+      -10.59
      ]
     },
     {
      "name": "Bahia (Salvador)",
-     "areaKm2": 114219,
-     "population": 9370886,
+     "areaKm2": 112076,
+     "population": 9317416,
      "weight": 9.5,
      "namedAfter": "city",
+     "cut": "adm2",
      "bbox": [
-      -40.1,
-      -20.4,
-      -35.4,
-      -11.1
+      -40.42,
+      -18.32,
+      -37.36,
+      -10.92
      ]
     }
    ]
@@ -3728,28 +3953,30 @@
    "parts": [
     {
      "name": "Rio de Janeiro (Nova Iguaçu)",
-     "areaKm2": 12918,
-     "population": 8613279,
-     "weight": 7,
+     "areaKm2": 11982,
+     "population": 4490458,
+     "weight": 5.3,
      "namedAfter": "city",
+     "cut": "adm2",
      "bbox": [
-      -46.9,
-      -25.4,
-      -43.3,
-      -18.7
+      -44.87,
+      -23.35,
+      -43.16,
+      -22
      ]
     },
     {
      "name": "Rio de Janeiro (East)",
-     "areaKm2": 31173,
-     "population": 8537187,
-     "weight": 7.6,
+     "areaKm2": 32109,
+     "population": 12660009,
+     "weight": 8.9,
      "namedAfter": "city",
+     "cut": "adm2",
      "bbox": [
-      -43.3,
-      -25.4,
-      -38.9,
-      -18.7
+      -43.8,
+      -23.07,
+      -40.96,
+      -20.78
      ]
     }
    ]
@@ -3764,54 +3991,58 @@
    "parts": [
     {
      "name": "São Paulo (São José do Rio Preto)",
-     "areaKm2": 138177,
-     "population": 7143436,
+     "areaKm2": 138998,
+     "population": 7244715,
      "weight": 9.1,
      "namedAfter": "city",
+     "cut": "adm2",
      "bbox": [
-      -55.2,
-      -27.4,
-      -48.4,
-      -17.7
+      -53.17,
+      -25.08,
+      -48.19,
+      -19.78
      ]
     },
     {
      "name": "São Paulo (Sorocaba)",
-     "areaKm2": 70207,
-     "population": 9657037,
-     "weight": 8.9,
+     "areaKm2": 68455,
+     "population": 8870076,
+     "weight": 8.6,
      "namedAfter": "city",
+     "cut": "adm2",
      "bbox": [
-      -48.4,
-      -27.4,
-      -47.1,
-      -17.7
+      -48.65,
+      -25.31,
+      -46.97,
+      -19.96
      ]
     },
     {
      "name": "São Paulo (Campinas)",
-     "areaKm2": 31007,
-     "population": 11162528,
-     "weight": 8.4,
+     "areaKm2": 32340,
+     "population": 10124806,
+     "weight": 8.2,
      "namedAfter": "city",
+     "cut": "adm2",
      "bbox": [
-      -47.1,
-      -23.5,
-      -42.1,
-      -17.7
+      -47.25,
+      -23.66,
+      -44.16,
+      -20.56
      ]
     },
     {
      "name": "São Paulo (South-east)",
-     "areaKm2": 9883,
-     "population": 17041439,
-     "weight": 9.3,
+     "areaKm2": 9481,
+     "population": 18764843,
+     "weight": 9.6,
      "namedAfter": "city",
+     "cut": "adm2",
      "bbox": [
-      -47.1,
-      -27.4,
-      -42.1,
-      -23.5
+      -48.39,
+      -24.45,
+      -45.21,
+      -23.34
      ]
     }
    ]
@@ -3826,54 +4057,58 @@
    "parts": [
     {
      "name": "Western Australia (Roebourne)",
-     "areaKm2": 741394,
-     "population": 124386,
-     "weight": 9.3,
+     "areaKm2": 652660,
+     "population": 100377,
+     "weight": 8.7,
      "namedAfter": "city",
+     "cut": "adm2",
      "bbox": [
-      110.9,
-      -27,
-      123.2,
-      -11.7
+      112.92,
+      -28.43,
+      124.67,
+      -16.37
      ]
     },
     {
      "name": "Western Australia (Kununurra)",
-     "areaKm2": 802820,
-     "population": 26385,
-     "weight": 9.3,
+     "areaKm2": 899446,
+     "population": 50916,
+     "weight": 9.9,
      "namedAfter": "city",
+     "cut": "adm2",
      "bbox": [
-      123.2,
-      -27,
-      131.1,
-      -11.7
+      118.43,
+      -26.75,
+      129,
+      -13.72
      ]
     },
     {
      "name": "Western Australia (Perth)",
-     "areaKm2": 306200,
-     "population": 2531665,
-     "weight": 8.7,
+     "areaKm2": 282219,
+     "population": 2530786,
+     "weight": 8.5,
      "namedAfter": "city",
+     "cut": "adm2",
      "bbox": [
-      110.9,
-      -37.1,
-      118.7,
-      -27
+      113.68,
+      -35.14,
+      119.7,
+      -26.63
      ]
     },
     {
      "name": "Western Australia (Kalgoorlie)",
-     "areaKm2": 682724,
-     "population": 63316,
-     "weight": 8.8,
+     "areaKm2": 698813,
+     "population": 63674,
+     "weight": 8.9,
      "namedAfter": "city",
+     "cut": "adm2",
      "bbox": [
-      118.7,
-      -37.1,
-      131.1,
-      -27
+      117.77,
+      -34.53,
+      129,
+      -26.65
      ]
     }
    ]
@@ -3888,41 +4123,44 @@
    "parts": [
     {
      "name": "Northern Territory (Darwin)",
-     "areaKm2": 222632,
-     "population": 172863,
-     "weight": 5.5,
+     "areaKm2": 137309,
+     "population": 168530,
+     "weight": 4.5,
      "namedAfter": "city",
+     "cut": "adm2",
      "bbox": [
-      127,
-      -14.9,
-      140.1,
-      -9
+      129.36,
+      -25.27,
+      136.98,
+      -10.97
      ]
     },
     {
      "name": "Northern Territory (Tennant Creek)",
-     "areaKm2": 578146,
-     "population": 11542,
-     "weight": 7.8,
+     "areaKm2": 663545,
+     "population": 18664,
+     "weight": 8.4,
      "namedAfter": "city",
+     "cut": "adm2",
      "bbox": [
-      127,
-      -20.6,
-      140.1,
-      -14.9
+      129,
+      -22.58,
+      138,
+      -13
      ]
     },
     {
      "name": "Northern Territory (Alice Springs)",
-     "areaKm2": 551692,
-     "population": 40660,
+     "areaKm2": 551617,
+     "population": 37870,
      "weight": 7.8,
      "namedAfter": "city",
+     "cut": "adm2",
      "bbox": [
-      127,
-      -28,
-      140.1,
-      -20.6
+      129,
+      -26,
+      138,
+      -17.95
      ]
     }
    ]
@@ -3937,41 +4175,44 @@
    "parts": [
     {
      "name": "South Australia (North)",
-     "areaKm2": 290576,
-     "population": 3072,
-     "weight": 5.5,
+     "areaKm2": 102479,
+     "population": 2540,
+     "weight": 3.3,
      "namedAfter": "compass",
+     "cut": "adm2",
      "bbox": [
-      127,
-      -28.2,
-      143.1,
-      -23.9
+      129,
+      -29.03,
+      141,
+      -26
      ]
     },
     {
      "name": "South Australia (Whyalla)",
-     "areaKm2": 452879,
-     "population": 127531,
-     "weight": 7.4,
+     "areaKm2": 787703,
+     "population": 127643,
+     "weight": 9.6,
      "namedAfter": "city",
+     "cut": "adm2",
      "bbox": [
-      127,
-      -40.1,
-      138.2,
-      -28.2
+      129,
+      -36.08,
+      141,
+      -26
      ]
     },
     {
      "name": "South Australia (Adelaide)",
-     "areaKm2": 241513,
-     "population": 1648234,
-     "weight": 7.5,
+     "areaKm2": 94786,
+     "population": 1648653,
+     "weight": 5.6,
      "namedAfter": "city",
+     "cut": "adm2",
      "bbox": [
-      138.2,
-      -40.1,
-      143.1,
-      -28.2
+      137.91,
+      -38.07,
+      141,
+      -29
      ]
     }
    ]
@@ -3986,41 +4227,44 @@
    "parts": [
     {
      "name": "Queensland (Cairns)",
-     "areaKm2": 421288,
-     "population": 509361,
-     "weight": 7.9,
+     "areaKm2": 386391,
+     "population": 508880,
+     "weight": 7.6,
      "namedAfter": "city",
+     "cut": "adm2",
      "bbox": [
-      136,
-      -19.5,
-      155.6,
-      -7.3
+      138,
+      -19.78,
+      147.15,
+      -9.24
      ]
     },
     {
      "name": "Queensland (Mount Isa)",
-     "areaKm2": 959263,
-     "population": 87464,
-     "weight": 10.4,
+     "areaKm2": 983780,
+     "population": 132772,
+     "weight": 10.6,
      "namedAfter": "city",
+     "cut": "adm2",
      "bbox": [
-      136,
-      -31.2,
-      147.9,
-      -19.5
+      138,
+      -29,
+      150.37,
+      -18.18
      ]
     },
     {
      "name": "Queensland (Brisbane)",
-     "areaKm2": 353874,
-     "population": 4797272,
-     "weight": 10.3,
+     "areaKm2": 364255,
+     "population": 4752445,
+     "weight": 10.4,
      "namedAfter": "city",
+     "cut": "adm2",
      "bbox": [
-      147.9,
-      -31.2,
-      155.6,
-      -19.5
+      146.57,
+      -29.17,
+      153.55,
+      -20.42
      ]
     }
    ]
@@ -4035,41 +4279,44 @@
    "parts": [
     {
      "name": "New South Wales (Echuca)",
-     "areaKm2": 327023,
-     "population": 101820,
-     "weight": 6.4,
+     "areaKm2": 344030,
+     "population": 103052,
+     "weight": 6.5,
      "namedAfter": "city",
+     "cut": "adm2",
      "bbox": [
-      139,
-      -39.6,
-      146.1,
-      -26.1
+      141,
+      -36.14,
+      151.23,
+      -29
      ]
     },
     {
      "name": "New South Wales (Newcastle)",
-     "areaKm2": 336115,
-     "population": 2077220,
-     "weight": 8.7,
+     "areaKm2": 325400,
+     "population": 2163707,
+     "weight": 8.6,
      "namedAfter": "city",
+     "cut": "adm2",
      "bbox": [
-      146.1,
-      -33.5,
-      155.7,
-      -26.1
+      146.05,
+      -34,
+      153.63,
+      -28.15
      ]
     },
     {
      "name": "New South Wales (Sydney)",
-     "areaKm2": 139345,
-     "population": 6153380,
-     "weight": 8.7,
+     "areaKm2": 133053,
+     "population": 6065661,
+     "weight": 8.6,
      "namedAfter": "city",
+     "cut": "adm2",
      "bbox": [
-      146.1,
-      -39.6,
-      155.7,
-      -33.5
+      145.94,
+      -37.51,
+      151.34,
+      -33.36
      ]
     }
    ]
@@ -4084,28 +4331,30 @@
    "parts": [
     {
      "name": "Victoria (Geelong)",
-     "areaKm2": 138487,
-     "population": 2367735,
-     "weight": 6.8,
+     "areaKm2": 138808,
+     "population": 2556473,
+     "weight": 6.9,
      "namedAfter": "city",
+     "cut": "adm2",
      "bbox": [
-      138.9,
-      -41.1,
-      144.9,
-      -31.9
+      140.97,
+      -38.86,
+      145.16,
+      -33.99
      ]
     },
     {
      "name": "Victoria (Melbourne)",
-     "areaKm2": 89380,
-     "population": 4618711,
-     "weight": 7.3,
+     "areaKm2": 89059,
+     "population": 4429973,
+     "weight": 7.2,
      "namedAfter": "city",
+     "cut": "adm2",
      "bbox": [
-      144.9,
-      -41.1,
-      152,
-      -31.9
+      144.53,
+      -39.14,
+      149.97,
+      -35.83
      ]
     }
    ]
@@ -4120,28 +4369,30 @@
    "parts": [
     {
      "name": "Western Cape (Paarl)",
-     "areaKm2": 106284,
-     "population": 2617488,
+     "areaKm2": 114872,
+     "population": 2481157,
      "weight": 6.5,
      "namedAfter": "city",
+     "cut": "adm2",
      "bbox": [
-      15.7,
-      -33.9,
-      39.9,
-      -28.4
+      17.77,
+      -34.42,
+      24.18,
+      -30.47
      ]
     },
     {
      "name": "Western Cape (Cape Town)",
-     "areaKm2": 23456,
-     "population": 5199206,
-     "weight": 6.1,
+     "areaKm2": 14867,
+     "population": 5335536,
+     "weight": 5.8,
      "namedAfter": "city",
+     "cut": "adm2",
      "bbox": [
-      15.7,
-      -49,
-      39.9,
-      -33.9
+      18.31,
+      -46.97,
+      37.98,
+      -33.47
      ]
     }
    ]
@@ -4156,41 +4407,44 @@
    "parts": [
     {
      "name": "East Java (Madiun)",
-     "areaKm2": 12864,
-     "population": 7719954,
-     "weight": 6.7,
+     "areaKm2": 13861,
+     "population": 8470640,
+     "weight": 7,
      "namedAfter": "city",
+     "cut": "adm2",
      "bbox": [
-      108.9,
-      -10.8,
-      112,
-      -3.7
+      110.94,
+      -8.37,
+      112.22,
+      -6.73
      ]
     },
     {
      "name": "East Java (Malang)",
-     "areaKm2": 12435,
-     "population": 13846358,
-     "weight": 8.6,
+     "areaKm2": 12139,
+     "population": 12205559,
+     "weight": 8.1,
      "namedAfter": "city",
+     "cut": "adm2",
      "bbox": [
-      112,
-      -10.8,
-      112.7,
-      -3.7
+      111.8,
+      -8.45,
+      112.98,
+      -5.73
      ]
     },
     {
      "name": "East Java (Surabaya)",
-     "areaKm2": 22150,
-     "population": 16170678,
-     "weight": 9.5,
+     "areaKm2": 21450,
+     "population": 17060790,
+     "weight": 9.7,
      "namedAfter": "city",
+     "cut": "adm2",
      "bbox": [
-      112.7,
-      -10.8,
-      117.6,
-      -3.7
+      112.46,
+      -8.78,
+      115.9,
+      -6.83
      ]
     }
    ]
@@ -4205,41 +4459,44 @@
    "parts": [
     {
      "name": "Central Java (Cilacap)",
-     "areaKm2": 6202,
-     "population": 6027900,
+     "areaKm2": 6297,
+     "population": 6082116,
      "weight": 5.7,
      "namedAfter": "city",
+     "cut": "adm2",
      "bbox": [
-      106.5,
-      -10.3,
-      109.3,
-      -4.4
+      108.55,
+      -7.78,
+      109.45,
+      -6.79
      ]
     },
     {
      "name": "Central Java (Semarang)",
-     "areaKm2": 12676,
-     "population": 13200895,
+     "areaKm2": 12809,
+     "population": 13346966,
      "weight": 8.4,
      "namedAfter": "city",
+     "cut": "adm2",
      "bbox": [
-      109.3,
-      -10.3,
-      110.5,
-      -4.4
+      109.19,
+      -7.89,
+      110.66,
+      -6.8
      ]
     },
     {
      "name": "Central Java (Surakarta)",
-     "areaKm2": 15325,
-     "population": 12524098,
-     "weight": 8.3,
+     "areaKm2": 15098,
+     "population": 12323811,
+     "weight": 8.2,
      "namedAfter": "city",
+     "cut": "adm2",
      "bbox": [
-      110.5,
-      -10.3,
-      113.7,
-      -4.4
+      110.38,
+      -8.23,
+      111.67,
+      -5.83
      ]
     }
    ]
@@ -4254,41 +4511,44 @@
    "parts": [
     {
      "name": "West Java (Bogor)",
-     "areaKm2": 5971,
-     "population": 10466808,
-     "weight": 7.2,
+     "areaKm2": 7438,
+     "population": 12331440,
+     "weight": 7.9,
      "namedAfter": "city",
+     "cut": "adm2",
      "bbox": [
-      104.3,
-      -9.9,
-      106.9,
-      -3.9
+      106.38,
+      -7.44,
+      107.23,
+      -6.08
      ]
     },
     {
      "name": "West Java (Cirebon)",
-     "areaKm2": 12460,
-     "population": 18646090,
-     "weight": 9.8,
+     "areaKm2": 9787,
+     "population": 16012594,
+     "weight": 9,
      "namedAfter": "city",
+     "cut": "adm2",
      "bbox": [
-      106.9,
-      -6.8,
-      110.9,
-      -3.9
+      106.84,
+      -7.01,
+      108.83,
+      -5.91
      ]
     },
     {
      "name": "West Java (Bandung)",
-     "areaKm2": 18825,
-     "population": 23257292,
-     "weight": 11,
+     "areaKm2": 20031,
+     "population": 24026156,
+     "weight": 11.2,
      "namedAfter": "city",
+     "cut": "adm2",
      "bbox": [
-      106.9,
-      -9.9,
-      110.9,
-      -6.8
+      106.78,
+      -7.82,
+      108.9,
+      -6.54
      ]
     }
    ]
@@ -4303,28 +4563,30 @@
    "parts": [
     {
      "name": "North Sumatra (Medan)",
-     "areaKm2": 17289,
-     "population": 7990243,
-     "weight": 7,
+     "areaKm2": 14892,
+     "population": 7446668,
+     "weight": 6.7,
      "namedAfter": "city",
+     "cut": "adm2",
      "bbox": [
-      95,
-      3,
-      102.5,
-      6.3
+      97.78,
+      2.87,
+      99.77,
+      4.29
      ]
     },
     {
      "name": "North Sumatra (Pematangsiantar)",
-     "areaKm2": 56162,
-     "population": 6348853,
-     "weight": 7.4,
+     "areaKm2": 58559,
+     "population": 6892428,
+     "weight": 7.7,
      "namedAfter": "city",
+     "cut": "adm2",
      "bbox": [
-      95,
-      -2.6,
-      102.5,
-      3
+      97.06,
+      -0.59,
+      100.44,
+      3.3
      ]
     }
    ]
@@ -4339,54 +4601,58 @@
    "parts": [
     {
      "name": "Andhra Pradesh (Kurnool)",
-     "areaKm2": 55336,
-     "population": 12245905,
-     "weight": 9.4,
+     "areaKm2": 50945,
+     "population": 14105310,
+     "weight": 9.8,
      "namedAfter": "city",
+     "cut": "mosaic",
      "bbox": [
-      74.7,
-      14.7,
-      80.1,
-      21.2
+      76.72,
+      13.69,
+      81.04,
+      16.4
      ]
     },
     {
      "name": "Andhra Pradesh (Nellore)",
-     "areaKm2": 47018,
-     "population": 12103321,
-     "weight": 9.1,
+     "areaKm2": 33956,
+     "population": 7899824,
+     "weight": 7.5,
      "namedAfter": "city",
+     "cut": "mosaic",
      "bbox": [
-      74.7,
-      10.6,
-      80.1,
-      14.7
+      76.97,
+      12.63,
+      80.29,
+      15.76
      ]
     },
     {
      "name": "Andhra Pradesh (Vishakhapatnam)",
-     "areaKm2": 34508,
-     "population": 13619140,
-     "weight": 9.2,
+     "areaKm2": 40727,
+     "population": 15665881,
+     "weight": 9.9,
      "namedAfter": "city",
+     "cut": "mosaic",
      "bbox": [
-      80.1,
-      17,
-      86.8,
-      21.2
+      78.84,
+      15.96,
+      84.78,
+      19.16
      ]
     },
     {
      "name": "Andhra Pradesh (Amaravati)",
-     "areaKm2": 24280,
-     "population": 15551180,
-     "weight": 9.4,
+     "areaKm2": 35514,
+     "population": 15848532,
+     "weight": 9.8,
      "namedAfter": "city",
+     "cut": "mosaic",
      "bbox": [
-      80.1,
-      10.6,
-      86.8,
-      17
+      78.94,
+      13.24,
+      82.37,
+      17.51
      ]
     }
    ]
@@ -4401,41 +4667,44 @@
    "parts": [
     {
      "name": "Fujian (Ninde)",
-     "areaKm2": 45224,
-     "population": 5664546,
+     "areaKm2": 44838,
+     "population": 5747989,
      "weight": 6.9,
      "namedAfter": "city",
+     "cut": "adm2",
      "bbox": [
-      113.8,
-      26.5,
-      122.5,
-      30.4
+      116.5,
+      26.31,
+      120.43,
+      28.33
      ]
     },
     {
      "name": "Fujian (Zhangzhou)",
-     "areaKm2": 52041,
-     "population": 12770725,
-     "weight": 9.4,
+     "areaKm2": 51732,
+     "population": 13449537,
+     "weight": 9.6,
      "namedAfter": "city",
+     "cut": "adm2",
      "bbox": [
-      113.8,
-      21.6,
-      118.2,
-      26.5
+      115.84,
+      23.57,
+      118.51,
+      26.69
      ]
     },
     {
      "name": "Fujian (Fuzhou)",
-     "areaKm2": 23688,
-     "population": 16727922,
-     "weight": 9.7,
+     "areaKm2": 24381,
+     "population": 15965668,
+     "weight": 9.6,
      "namedAfter": "city",
+     "cut": "adm2",
      "bbox": [
-      118.2,
-      21.6,
-      122.5,
-      26.5
+      117.59,
+      23.81,
+      120.39,
+      26.97
      ]
     }
    ]
@@ -4450,28 +4719,30 @@
    "parts": [
     {
      "name": "Makkah (Jeddah)",
-     "areaKm2": 78922,
-     "population": 4086642,
-     "weight": 6.9,
+     "areaKm2": 79891,
+     "population": 5185853,
+     "weight": 7.4,
      "namedAfter": "city",
+     "cut": "mosaic",
      "bbox": [
-      36.6,
-      21.5,
-      45.7,
-      26
+      38.64,
+      20.67,
+      43.49,
+      23.97
      ]
     },
     {
      "name": "Makkah (South)",
-     "areaKm2": 59708,
-     "population": 6090317,
-     "weight": 7.4,
+     "areaKm2": 58739,
+     "population": 4991106,
+     "weight": 6.9,
      "namedAfter": "city",
+     "cut": "mosaic",
      "bbox": [
-      36.6,
-      16.1,
-      45.7,
-      21.5
+      38.95,
+      18.12,
+      43.67,
+      22.91
      ]
     }
    ]
@@ -4486,41 +4757,44 @@
    "parts": [
     {
      "name": "Florida (St. Petersburg)",
-     "areaKm2": 47019,
-     "population": 3034806,
-     "weight": 5.7,
+     "areaKm2": 47432,
+     "population": 2806092,
+     "weight": 5.5,
      "namedAfter": "city",
+     "cut": "adm2",
      "bbox": [
-      -89.7,
-      23.1,
-      -82.6,
-      33.1
+      -87.63,
+      27.66,
+      -82.4,
+      31
      ]
     },
     {
      "name": "Florida (Tampa)",
-     "areaKm2": 51533,
-     "population": 9417136,
-     "weight": 8.4,
+     "areaKm2": 51372,
+     "population": 9606154,
+     "weight": 8.5,
      "namedAfter": "city",
+     "cut": "adm2",
      "bbox": [
-      -82.6,
-      27.7,
-      -78,
-      33.1
+      -82.79,
+      27.64,
+      -80.43,
+      30.82
      ]
     },
     {
      "name": "Florida (Miami)",
-     "areaKm2": 48371,
-     "population": 9387818,
+     "areaKm2": 48119,
+     "population": 9427514,
      "weight": 8.3,
      "namedAfter": "city",
+     "cut": "adm2",
      "bbox": [
-      -82.6,
-      23.1,
-      -78,
-      27.7
+      -82.73,
+      24.54,
+      -80.03,
+      27.97
      ]
     }
    ]
@@ -4535,28 +4809,30 @@
    "parts": [
     {
      "name": "Georgia (Atlanta)",
-     "areaKm2": 41247,
-     "population": 7406200,
-     "weight": 7.5,
+     "areaKm2": 41777,
+     "population": 7282560,
+     "weight": 7.4,
      "namedAfter": "city",
+     "cut": "adm2",
      "bbox": [
-      -87.7,
-      33.5,
-      -78.8,
-      37.1
+      -85.61,
+      33.21,
+      -81.78,
+      35
      ]
     },
     {
      "name": "Georgia (Augusta)",
-     "areaKm2": 111006,
-     "population": 3735695,
-     "weight": 7.2,
+     "areaKm2": 110475,
+     "population": 3859335,
+     "weight": 7.3,
      "namedAfter": "city",
+     "cut": "adm2",
      "bbox": [
-      -87.7,
-      28.3,
-      -78.8,
-      33.5
+      -85.3,
+      30.36,
+      -80.84,
+      33.66
      ]
     }
    ]
@@ -4571,28 +4847,30 @@
    "parts": [
     {
      "name": "North Carolina (Charlotte)",
-     "areaKm2": 57161,
-     "population": 5968615,
-     "weight": 7.3,
+     "areaKm2": 56337,
+     "population": 5883720,
+     "weight": 7.2,
      "namedAfter": "city",
+     "cut": "adm2",
      "bbox": [
-      -86.4,
-      31.8,
-      -79.4,
-      38.7
+      -84.32,
+      34.63,
+      -79.1,
+      36.61
      ]
     },
     {
      "name": "North Carolina (Raleigh)",
-     "areaKm2": 70494,
-     "population": 5386035,
+     "areaKm2": 71318,
+     "population": 5470930,
      "weight": 7.3,
      "namedAfter": "city",
+     "cut": "adm2",
      "bbox": [
-      -79.4,
-      31.8,
-      -73.7,
-      38.7
+      -79.57,
+      33.85,
+      -75.45,
+      36.55
      ]
     }
    ]
@@ -4607,28 +4885,30 @@
    "parts": [
     {
      "name": "Virginia (Roanoke)",
-     "areaKm2": 77705,
-     "population": 2940033,
-     "weight": 6.2,
+     "areaKm2": 77688,
+     "population": 3208662,
+     "weight": 6.4,
      "namedAfter": "city",
+     "cut": "adm2",
      "bbox": [
-      -85.7,
-      34.5,
-      -77.6,
-      41.5
+      -83.67,
+      36.54,
+      -77.33,
+      39.45
      ]
     },
     {
      "name": "Virginia (Virginia Beach)",
-     "areaKm2": 25969,
-     "population": 5823817,
-     "weight": 6.4,
+     "areaKm2": 25986,
+     "population": 5555188,
+     "weight": 6.3,
      "namedAfter": "city",
+     "cut": "adm2",
      "bbox": [
-      -77.6,
-      34.5,
-      -73.3,
-      41.5
+      -77.9,
+      36.54,
+      -75.24,
+      39.32
      ]
     }
    ]
@@ -4643,54 +4923,58 @@
    "parts": [
     {
      "name": "Zhejiang (Hangzhou)",
-     "areaKm2": 23098,
-     "population": 13960512,
-     "weight": 9,
+     "areaKm2": 24177,
+     "population": 14236124,
+     "weight": 9.1,
      "namedAfter": "city",
+     "cut": "adm2",
      "bbox": [
-      116,
-      29.5,
-      120.5,
-      33.2
+      118.32,
+      29.19,
+      120.66,
+      31.18
      ]
     },
     {
      "name": "Zhejiang (Ningbo)",
-     "areaKm2": 14824,
-     "population": 16378347,
+     "areaKm2": 14296,
+     "population": 16373951,
      "weight": 9.3,
      "namedAfter": "city",
+     "cut": "adm2",
      "bbox": [
-      120.5,
-      29.5,
-      124.4,
-      33.2
+      120.3,
+      29.32,
+      122.53,
+      31.01
      ]
     },
     {
      "name": "Zhejiang (Jinhua)",
-     "areaKm2": 42385,
-     "population": 12890215,
+     "areaKm2": 40759,
+     "population": 12847262,
      "weight": 9.2,
      "namedAfter": "city",
+     "cut": "adm2",
      "bbox": [
-      116,
-      25.2,
-      120.4,
-      29.5
+      118,
+      27.31,
+      120.75,
+      29.75
      ]
     },
     {
      "name": "Zhejiang (Wenzhou)",
-     "areaKm2": 21161,
-     "population": 15785578,
+     "areaKm2": 22236,
+     "population": 15557316,
      "weight": 9.4,
      "namedAfter": "city",
+     "cut": "adm2",
      "bbox": [
-      120.4,
-      25.2,
-      124.4,
-      29.5
+      120.05,
+      27.18,
+      122.42,
+      30.48
      ]
     }
    ]
@@ -4705,41 +4989,44 @@
    "parts": [
     {
      "name": "Shanghai (North)",
-     "areaKm2": 2081,
-     "population": 6196193,
-     "weight": 5.4,
+     "areaKm2": 1112,
+     "population": 1151361,
+     "weight": 2.5,
      "namedAfter": "compass",
+     "cut": "adm2",
      "bbox": [
-      118.8,
-      31.3,
-      124,
-      33.9
+      120.86,
+      31.11,
+      121.9,
+      31.84
      ]
     },
     {
      "name": "Shanghai (South-west)",
-     "areaKm2": 2300,
-     "population": 9363559,
-     "weight": 6.6,
+     "areaKm2": 1810,
+     "population": 4077305,
+     "weight": 4.5,
      "namedAfter": "compass",
+     "cut": "adm2",
      "bbox": [
-      118.8,
-      28.6,
-      121.4,
-      31.3
+      120.87,
+      30.69,
+      121.47,
+      31.26
      ]
     },
     {
      "name": "Shanghai (South-east)",
-     "areaKm2": 2370,
-     "population": 17708190,
-     "weight": 8.9,
+     "areaKm2": 3830,
+     "population": 28039276,
+     "weight": 11.2,
      "namedAfter": "city",
+     "cut": "adm2",
      "bbox": [
-      121.4,
-      28.6,
-      124,
-      31.3
+      121.06,
+      30.78,
+      121.99,
+      31.8
      ]
     }
    ]
@@ -4754,54 +5041,58 @@
    "parts": [
     {
      "name": "Jiangsu (Xuzhou)",
-     "areaKm2": 29695,
-     "population": 22890138,
-     "weight": 11.3,
+     "areaKm2": 28865,
+     "population": 20893090,
+     "weight": 10.8,
      "namedAfter": "city",
+     "cut": "adm2",
      "bbox": [
-      114.3,
-      33.5,
-      119.7,
-      37.2
+      116.38,
+      33.3,
+      119.95,
+      35.11
      ]
     },
     {
      "name": "Jiangsu (Nanjing)",
-     "areaKm2": 27464,
-     "population": 21465097,
-     "weight": 10.9,
+     "areaKm2": 28481,
+     "population": 23860174,
+     "weight": 11.5,
      "namedAfter": "city",
+     "cut": "adm2",
      "bbox": [
-      114.3,
-      28.7,
-      119.7,
-      33.5
+      117.93,
+      31.15,
+      119.88,
+      33.77
      ]
     },
     {
      "name": "Jiangsu (Nantong)",
-     "areaKm2": 28739,
-     "population": 21055914,
-     "weight": 10.9,
+     "areaKm2": 26800,
+     "population": 19691496,
+     "weight": 10.5,
      "namedAfter": "city",
+     "cut": "adm2",
      "bbox": [
-      119.7,
-      31.9,
-      124,
-      37.2
+      119.48,
+      31.81,
+      121.56,
+      34.49
      ]
     },
     {
      "name": "Jiangsu (Wuxi)",
-     "areaKm2": 14244,
-     "population": 25506252,
-     "weight": 11.3,
+     "areaKm2": 15997,
+     "population": 26472642,
+     "weight": 11.6,
      "namedAfter": "city",
+     "cut": "adm2",
      "bbox": [
-      119.7,
-      28.7,
-      124,
-      31.9
+      119.18,
+      30.76,
+      121.93,
+      34.86
      ]
     }
    ]
@@ -4816,28 +5107,30 @@
    "parts": [
     {
      "name": "Oregon (Portland)",
-     "areaKm2": 60763,
-     "population": 3690488,
-     "weight": 6.3,
+     "areaKm2": 71949,
+     "population": 3379865,
+     "weight": 6.4,
      "namedAfter": "city",
+     "cut": "adm2",
      "bbox": [
-      -126.6,
-      39.9,
-      -122.5,
-      48.3
+      -124.57,
+      42,
+      -121.64,
+      46.26
      ]
     },
     {
      "name": "Oregon (Bend)",
-     "areaKm2": 190628,
-     "population": 931461,
-     "weight": 6.3,
+     "areaKm2": 179442,
+     "population": 1242084,
+     "weight": 6.5,
      "namedAfter": "city",
+     "cut": "adm2",
      "bbox": [
-      -122.5,
-      39.9,
-      -114.4,
-      48.3
+      -122.87,
+      42,
+      -116.45,
+      46
      ]
     }
    ]
@@ -4852,41 +5145,44 @@
    "parts": [
     {
      "name": "Nunavut (Resolute)",
-     "areaKm2": 415529,
-     "population": 434,
-     "weight": 6.5,
+     "areaKm2": 522093,
+     "population": 1477,
+     "weight": 7.3,
      "namedAfter": "city",
+     "cut": "mosaic",
      "bbox": [
-      -122.7,
-      73.1,
-      -59,
-      85.2
+      -110,
+      70.15,
+      -61.09,
+      83.12
      ]
     },
     {
-     "name": "Nunavut (Arviat)",
-     "areaKm2": 838833,
-     "population": 6458,
-     "weight": 9.3,
+     "name": "Nunavut (Baker Lake)",
+     "areaKm2": 772613,
+     "population": 5302,
+     "weight": 8.9,
      "namedAfter": "city",
+     "cut": "mosaic",
      "bbox": [
-      -122.7,
-      49.9,
-      -92.9,
-      73.1
+      -120.68,
+      60,
+      -86.94,
+      72.86
      ]
     },
     {
      "name": "Nunavut (Iqaluit)",
-     "areaKm2": 810736,
-     "population": 18909,
-     "weight": 9.3,
+     "areaKm2": 770392,
+     "population": 19022,
+     "weight": 9.1,
      "namedAfter": "city",
+     "cut": "mosaic",
      "bbox": [
-      -92.9,
-      49.9,
-      -59,
-      73.1
+      -99.2,
+      51.92,
+      -61.27,
+      77.21
      ]
     }
    ]
@@ -4901,41 +5197,44 @@
    "parts": [
     {
      "name": "Odisha (West)",
-     "areaKm2": 40667,
-     "population": 8183775,
-     "weight": 7.7,
-     "namedAfter": "compass",
+     "areaKm2": 50862,
+     "population": 11136109,
+     "weight": 8.9,
+     "namedAfter": "city",
+     "cut": "mosaic",
      "bbox": [
-      79.3,
-      15.7,
-      83.4,
-      24.6
+      81.39,
+      17.79,
+      85.34,
+      22.09
      ]
     },
     {
      "name": "Odisha (Raurkela)",
-     "areaKm2": 61449,
-     "population": 18580783,
-     "weight": 11.1,
+     "areaKm2": 54044,
+     "population": 17162572,
+     "weight": 10.6,
      "namedAfter": "city",
+     "cut": "mosaic",
      "bbox": [
-      83.4,
-      20.8,
-      89.5,
-      24.6
+      82.34,
+      19.21,
+      87.48,
+      22.56
      ]
     },
     {
      "name": "Odisha (Bhubaneswar)",
-     "areaKm2": 53512,
-     "population": 20805205,
-     "weight": 11.4,
+     "areaKm2": 50722,
+     "population": 19271082,
+     "weight": 11,
      "namedAfter": "city",
+     "cut": "mosaic",
      "bbox": [
-      83.4,
-      15.7,
-      89.5,
-      20.8
+      83.16,
+      18.81,
+      87.04,
+      22.54
      ]
     }
    ]
@@ -4950,54 +5249,58 @@
    "parts": [
     {
      "name": "Shandong (Jinan)",
-     "areaKm2": 36691,
-     "population": 24031439,
-     "weight": 11.7,
+     "areaKm2": 37627,
+     "population": 24641954,
+     "weight": 11.9,
      "namedAfter": "city",
+     "cut": "adm2",
      "bbox": [
-      112.8,
-      36,
-      117.8,
-      40.3
+      115.28,
+      35.78,
+      118.05,
+      38.25
      ]
     },
     {
      "name": "Shandong (Zaozhuang)",
-     "areaKm2": 34165,
-     "population": 24393106,
-     "weight": 11.7,
+     "areaKm2": 33706,
+     "population": 23962794,
+     "weight": 11.6,
      "namedAfter": "city",
+     "cut": "adm2",
      "bbox": [
-      112.8,
-      32.3,
-      117.8,
-      36
+      114.83,
+      34.44,
+      117.98,
+      36.16
      ]
     },
     {
      "name": "Shandong (Zibo)",
-     "areaKm2": 45884,
-     "population": 24575672,
+     "areaKm2": 43890,
+     "population": 24990437,
      "weight": 12.1,
      "namedAfter": "city",
+     "cut": "adm2",
      "bbox": [
-      117.8,
-      32.3,
-      119.2,
-      40.3
+      117.54,
+      34.4,
+      119.44,
+      38.15
      ]
     },
     {
      "name": "Shandong (Qingdao)",
-     "areaKm2": 39139,
-     "population": 23956235,
-     "weight": 11.8,
+     "areaKm2": 40657,
+     "population": 23361268,
+     "weight": 11.7,
      "namedAfter": "city",
+     "cut": "adm2",
      "bbox": [
-      119.2,
-      32.3,
-      124.7,
-      40.3
+      117.79,
+      35.08,
+      122.69,
+      38.4
      ]
     }
    ]
@@ -5012,54 +5315,58 @@
    "parts": [
     {
      "name": "Hebei (Baoding)",
-     "areaKm2": 69478,
-     "population": 17191209,
-     "weight": 10.9,
+     "areaKm2": 71610,
+     "population": 17549764,
+     "weight": 11.1,
      "namedAfter": "city",
+     "cut": "adm2",
      "bbox": [
-      111.4,
-      38.6,
-      116.8,
-      44.6
+      113.6,
+      38.46,
+      117.37,
+      42.41
      ]
     },
     {
      "name": "Hebei (Tangshan)",
-     "areaKm2": 56657,
-     "population": 17783730,
-     "weight": 10.8,
+     "areaKm2": 54048,
+     "population": 17684092,
+     "weight": 10.7,
      "namedAfter": "city",
+     "cut": "adm2",
      "bbox": [
-      116.8,
-      38.6,
-      121.9,
-      44.6
+      116.65,
+      38.55,
+      119.85,
+      42.62
      ]
     },
     {
      "name": "Hebei (Shijiazhuang)",
-     "areaKm2": 28905,
-     "population": 22288963,
-     "weight": 11.1,
+     "areaKm2": 28091,
+     "population": 21162229,
+     "weight": 10.9,
      "namedAfter": "city",
+     "cut": "adm2",
      "bbox": [
-      111.4,
-      34,
-      115,
-      38.6
+      113.44,
+      36.06,
+      115.13,
+      38.76
      ]
     },
     {
      "name": "Hebei (Cangzhou)",
-     "areaKm2": 33749,
-     "population": 19726684,
-     "weight": 10.7,
+     "areaKm2": 35041,
+     "population": 20594501,
+     "weight": 10.9,
      "namedAfter": "city",
+     "cut": "adm2",
      "bbox": [
-      115,
-      34,
-      121.9,
-      38.6
+      114.76,
+      36.06,
+      119.53,
+      39.86
      ]
     }
    ]
@@ -5073,29 +5380,31 @@
    "weight": 9.1,
    "parts": [
     {
-     "name": "Tianjin (Hangu)",
-     "areaKm2": 7449,
-     "population": 10619792,
-     "weight": 7.4,
-     "namedAfter": "city",
+     "name": "Tianjin (North)",
+     "areaKm2": 6232,
+     "population": 4080037,
+     "weight": 4.8,
+     "namedAfter": "compass",
+     "cut": "adm2",
      "bbox": [
-      114.6,
-      39.1,
-      120.1,
-      42.3
+      116.79,
+      39.13,
+      118.01,
+      40.26
      ]
     },
     {
      "name": "Tianjin (South)",
-     "areaKm2": 4016,
-     "population": 5317619,
-     "weight": 5.2,
+     "areaKm2": 5233,
+     "population": 11857375,
+     "weight": 7.6,
      "namedAfter": "city",
+     "cut": "adm2",
      "bbox": [
-      114.6,
-      36.5,
-      120.1,
-      39.1
+      116.68,
+      38.56,
+      118.01,
+      39.33
      ]
     }
    ]
@@ -5110,67 +5419,72 @@
    "parts": [
     {
      "name": "Maharashtra (Kalyan)",
-     "areaKm2": 20565,
-     "population": 25733626,
-     "weight": 11.6,
+     "areaKm2": 43992,
+     "population": 31999955,
+     "weight": 13.4,
      "namedAfter": "city",
+     "cut": "mosaic",
      "bbox": [
-      70.6,
-      19.1,
-      74,
-      24.1
+      72.71,
+      18.05,
+      77.11,
+      21.66
      ]
     },
     {
      "name": "Maharashtra (Mumbai)",
-     "areaKm2": 32685,
-     "population": 19400590,
-     "weight": 10.6,
+     "areaKm2": 36084,
+     "population": 24044447,
+     "weight": 11.7,
      "namedAfter": "city",
+     "cut": "mosaic",
      "bbox": [
-      70.6,
-      13.6,
-      74,
-      19.1
+      72.77,
+      15.63,
+      74.69,
+      20.43
      ]
     },
     {
      "name": "Maharashtra (Kolhapur)",
-     "areaKm2": 40842,
-     "population": 17112356,
-     "weight": 10.3,
+     "areaKm2": 51162,
+     "population": 18375730,
+     "weight": 10.8,
      "namedAfter": "city",
+     "cut": "mosaic",
      "bbox": [
-      74,
-      13.6,
-      74.6,
-      24.1
+      72.65,
+      16.07,
+      76.46,
+      22.02
      ]
     },
     {
      "name": "Maharashtra (Aurangabad)",
-     "areaKm2": 98087,
-     "population": 32868191,
-     "weight": 14.6,
+     "areaKm2": 82889,
+     "population": 26141009,
+     "weight": 13.1,
      "namedAfter": "city",
+     "cut": "mosaic",
      "bbox": [
-      74.6,
-      13.6,
-      76.6,
-      24.1
+      73.86,
+      15.61,
+      79.11,
+      22.01
      ]
     },
     {
      "name": "Maharashtra (Nagpur)",
-     "areaKm2": 115302,
-     "population": 32617638,
-     "weight": 14.8,
+     "areaKm2": 93354,
+     "population": 27171261,
+     "weight": 13.5,
      "namedAfter": "city",
+     "cut": "mosaic",
      "bbox": [
-      76.6,
-      13.6,
-      82.9,
-      24.1
+      75.63,
+      17.69,
+      80.9,
+      21.77
      ]
     }
    ]
@@ -5185,54 +5499,58 @@
    "parts": [
     {
      "name": "Karnataka (Belagavi)",
-     "areaKm2": 58234,
-     "population": 17692956,
-     "weight": 10.8,
+     "areaKm2": 56424,
+     "population": 18180876,
+     "weight": 10.9,
      "namedAfter": "city",
+     "cut": "mosaic",
      "bbox": [
-      72,
-      15.8,
-      80.6,
-      20.5
+      74.12,
+      14.91,
+      77.69,
+      18.46
      ]
     },
     {
      "name": "Karnataka (Hubballi)",
-     "areaKm2": 61099,
-     "population": 17551203,
-     "weight": 10.9,
+     "areaKm2": 70660,
+     "population": 19374664,
+     "weight": 11.5,
      "namedAfter": "city",
+     "cut": "mosaic",
      "bbox": [
-      72,
-      13.9,
-      80.6,
-      15.8
+      74.09,
+      12.83,
+      77.87,
+      16.88
      ]
     },
     {
      "name": "Karnataka (Mysuru)",
-     "areaKm2": 54088,
-     "population": 17057824,
-     "weight": 10.6,
+     "areaKm2": 53848,
+     "population": 17991474,
+     "weight": 10.8,
      "namedAfter": "city",
+     "cut": "mosaic",
      "bbox": [
-      72,
-      9.6,
-      77.2,
-      13.9
+      74.27,
+      11.63,
+      77.5,
+      14.76
      ]
     },
     {
      "name": "Karnataka (Bengaluru)",
-     "areaKm2": 19113,
-     "population": 21451137,
-     "weight": 10.6,
+     "areaKm2": 14707,
+     "population": 18206106,
+     "weight": 9.7,
      "namedAfter": "city",
+     "cut": "mosaic",
      "bbox": [
-      77.2,
-      9.6,
-      80.6,
-      13.9
+      74.09,
+      11.78,
+      78.57,
+      16.2
      ]
     }
    ]
@@ -5246,42 +5564,45 @@
    "weight": 15.5,
    "parts": [
     {
-     "name": "Kerala (North)",
-     "areaKm2": 9269,
-     "population": 7274335,
-     "weight": 6.4,
-     "namedAfter": "compass",
+     "name": "Kerala (Kochi)",
+     "areaKm2": 10852,
+     "population": 15692147,
+     "weight": 9,
+     "namedAfter": "city",
+     "cut": "mosaic",
      "bbox": [
-      72.8,
-      11.3,
-      79.4,
-      14.8
+      74.85,
+      9.84,
+      76.89,
+      12.78
      ]
     },
     {
      "name": "Kerala (Kozhikode)",
-     "areaKm2": 12692,
-     "population": 18966740,
-     "weight": 9.8,
+     "areaKm2": 12032,
+     "population": 12341356,
+     "weight": 8.1,
      "namedAfter": "city",
+     "cut": "mosaic",
      "bbox": [
-      72.8,
-      10.1,
-      79.4,
-      11.3
+      75.03,
+      9.48,
+      77.4,
+      12.42
      ]
     },
     {
-     "name": "Kerala (Kochi)",
-     "areaKm2": 15917,
-     "population": 17783411,
-     "weight": 9.7,
+     "name": "Kerala (Thiruvananthapuram)",
+     "areaKm2": 14993,
+     "population": 15990983,
+     "weight": 9.2,
      "namedAfter": "city",
+     "cut": "mosaic",
      "bbox": [
-      72.8,
-      6.2,
-      79.4,
-      10.1
+      76,
+      8.29,
+      77.4,
+      10.6
      ]
     }
    ]
@@ -5296,54 +5617,58 @@
    "parts": [
     {
      "name": "Tamil Nadu (Salem)",
-     "areaKm2": 39084,
-     "population": 19807136,
-     "weight": 10.9,
+     "areaKm2": 43286,
+     "population": 21992568,
+     "weight": 11.5,
      "namedAfter": "city",
+     "cut": "mosaic",
      "bbox": [
-      74.2,
-      11.3,
-      79.3,
-      15.5
+      76.23,
+      10.84,
+      80.25,
+      13.08
      ]
     },
     {
      "name": "Tamil Nadu (Chennai)",
-     "areaKm2": 18132,
-     "population": 22916327,
-     "weight": 10.9,
+     "areaKm2": 17664,
+     "population": 22267616,
+     "weight": 10.8,
      "namedAfter": "city",
+     "cut": "mosaic",
      "bbox": [
-      79.3,
-      11.3,
-      82.4,
-      15.5
+      78.72,
+      11.6,
+      80.35,
+      13.54
      ]
     },
     {
      "name": "Tamil Nadu (Coimbatore)",
-     "areaKm2": 34702,
-     "population": 20188893,
-     "weight": 10.8,
+     "areaKm2": 42343,
+     "population": 23847738,
+     "weight": 11.8,
      "namedAfter": "city",
+     "cut": "mosaic",
      "bbox": [
-      74.2,
-      6,
-      78,
-      11.3
+      76.44,
+      8.08,
+      78.85,
+      11.58
      ]
     },
     {
      "name": "Tamil Nadu (Madurai)",
-     "areaKm2": 39288,
-     "population": 21617082,
-     "weight": 11.3,
+     "areaKm2": 27913,
+     "population": 16421515,
+     "weight": 9.8,
      "namedAfter": "city",
+     "cut": "mosaic",
      "bbox": [
-      78,
-      6,
-      82.4,
-      11.3
+      77.24,
+      8.26,
+      79.86,
+      11.44
      ]
     }
    ]
@@ -5358,28 +5683,30 @@
    "parts": [
     {
      "name": "Yamalo-Nenets Autonomous Okrug (Nakhodka)",
-     "areaKm2": 354885,
-     "population": 187834,
-     "weight": 6.8,
+     "areaKm2": 323580,
+     "population": 202503,
+     "weight": 6.6,
      "namedAfter": "city",
+     "cut": "mosaic",
      "bbox": [
-      60,
-      66.2,
-      88.1,
-      75.6
+      63.73,
+      63.61,
+      86.03,
+      73.58
      ]
     },
     {
      "name": "Yamalo-Nenets Autonomous Okrug (Noyabrsk)",
-     "areaKm2": 326895,
-     "population": 387162,
-     "weight": 7,
+     "areaKm2": 358199,
+     "population": 372493,
+     "weight": 7.2,
      "namedAfter": "city",
+     "cut": "mosaic",
      "bbox": [
-      60,
-      60.1,
-      88.1,
-      66.2
+      62.02,
+      62.18,
+      85.67,
+      68.53
      ]
     }
    ]
@@ -5394,28 +5721,30 @@
    "parts": [
     {
      "name": "Northwest Territories (Inuvik)",
-     "areaKm2": 678630,
-     "population": 9161,
+     "areaKm2": 667428,
+     "population": 17103,
      "weight": 8.4,
      "namedAfter": "city",
+     "cut": "mosaic",
      "bbox": [
-      -138.5,
-      64.4,
-      -99.9,
-      80.8
+      -136.45,
+      60,
+      -110,
+      78.77
      ]
     },
     {
      "name": "Northwest Territories (Yellowknife)",
-     "areaKm2": 660883,
-     "population": 33198,
+     "areaKm2": 672085,
+     "population": 25256,
      "weight": 8.5,
      "namedAfter": "city",
+     "cut": "mosaic",
      "bbox": [
-      -138.5,
-      58,
-      -99.9,
-      64.4
+      -130.81,
+      60,
+      -101.99,
+      68.99
      ]
     }
    ]
@@ -5430,54 +5759,58 @@
    "parts": [
     {
      "name": "Sakha Republic (Udachny)",
-     "areaKm2": 846832,
-     "population": 32800,
-     "weight": 9.6,
+     "areaKm2": 984712,
+     "population": 26095,
+     "weight": 10.2,
      "namedAfter": "city",
+     "cut": "mosaic",
      "bbox": [
-      103.5,
-      64.1,
-      128.3,
-      78.8
+      105.54,
+      58.98,
+      134.25,
+      74.55
      ]
     },
     {
      "name": "Sakha Republic (Neryungri)",
-     "areaKm2": 689208,
-     "population": 389423,
-     "weight": 9.5,
+     "areaKm2": 622055,
+     "population": 347250,
+     "weight": 9.1,
      "namedAfter": "city",
+     "cut": "mosaic",
      "bbox": [
-      103.5,
-      53.4,
-      128.3,
-      64.1
+      105.72,
+      55.55,
+      131.58,
+      66.44
      ]
     },
     {
      "name": "Sakha Republic (Tiksi)",
-     "areaKm2": 830594,
-     "population": 51038,
-     "weight": 9.6,
+     "areaKm2": 539628,
+     "population": 394482,
+     "weight": 8.6,
      "namedAfter": "city",
+     "cut": "mosaic",
      "bbox": [
-      128.3,
-      66,
-      164.9,
-      78.8
+      120.07,
+      59.12,
+      162.85,
+      77.13
      ]
     },
     {
      "name": "Sakha Republic (Yakutsk)",
-     "areaKm2": 686538,
-     "population": 433587,
-     "weight": 9.6,
+     "areaKm2": 906778,
+     "population": 139021,
+     "weight": 10.3,
      "namedAfter": "city",
+     "cut": "mosaic",
      "bbox": [
-      128.3,
-      53.4,
-      164.9,
-      66
+      124.73,
+      55.47,
+      158.91,
+      73.7
      ]
     }
    ]
@@ -5492,54 +5825,58 @@
    "parts": [
     {
      "name": "Krasnoyarsk Krai (Boyarka)",
-     "areaKm2": 744163,
-     "population": 20326,
+     "areaKm2": 764044,
+     "population": 8186,
      "weight": 8.9,
      "namedAfter": "city",
+     "cut": "mosaic",
      "bbox": [
-      74.1,
-      69.5,
-      115.9,
-      83.3
+      76.05,
+      67.17,
+      113.89,
+      81.29
      ]
     },
     {
      "name": "Krasnoyarsk Krai (Noginsk)",
-     "areaKm2": 690483,
-     "population": 113934,
-     "weight": 9,
+     "areaKm2": 626250,
+     "population": 118806,
+     "weight": 8.6,
      "namedAfter": "city",
+     "cut": "mosaic",
      "bbox": [
-      74.1,
-      63.4,
-      115.9,
-      69.5
+      78.44,
+      56.31,
+      112,
+      73.89
      ]
     },
     {
      "name": "Krasnoyarsk Krai (Krasnoyarsk)",
-     "areaKm2": 357930,
-     "population": 2024676,
-     "weight": 8.8,
+     "areaKm2": 493831,
+     "population": 1631987,
+     "weight": 9.6,
      "namedAfter": "city",
+     "cut": "mosaic",
      "bbox": [
-      74.1,
-      49.7,
-      93.1,
-      63.4
+      78.88,
+      51.78,
+      96.39,
+      71.36
      ]
     },
     {
      "name": "Krasnoyarsk Krai (Kansk)",
-     "areaKm2": 521376,
-     "population": 690800,
-     "weight": 8.9,
+     "areaKm2": 429827,
+     "population": 1090757,
+     "weight": 8.6,
      "namedAfter": "city",
+     "cut": "mosaic",
      "bbox": [
-      93.1,
-      49.7,
-      115.9,
-      63.4
+      88.95,
+      52.89,
+      106.42,
+      66.3
      ]
     }
    ]
@@ -5554,28 +5891,30 @@
    "parts": [
     {
      "name": "Northeast Greenland National Park (Nord)",
-     "areaKm2": 437604,
+     "areaKm2": 496489,
      "population": 0,
-     "weight": 6.6,
+     "weight": 7,
      "namedAfter": "city",
+     "cut": "mosaic",
      "bbox": [
-      -63.9,
-      76.8,
-      -9.3,
-      85.7
+      -61.85,
+      72.89,
+      -11.38,
+      83.63
      ]
     },
     {
      "name": "Northeast Greenland National Park (South)",
-     "areaKm2": 431676,
+     "areaKm2": 372791,
      "population": 0,
-     "weight": 6.6,
+     "weight": 6.1,
      "namedAfter": "compass",
+     "cut": "mosaic",
      "bbox": [
-      -63.9,
-      68.9,
-      -9.3,
-      76.8
+      -53.45,
+      71,
+      -17.32,
+      80.51
      ]
     }
    ]
@@ -5590,41 +5929,44 @@
    "parts": [
     {
      "name": "Jharkhand (West)",
-     "areaKm2": 22258,
-     "population": 7253838,
-     "weight": 6.9,
+     "areaKm2": 26075,
+     "population": 9212110,
+     "weight": 7.7,
      "namedAfter": "compass",
+     "cut": "mosaic",
      "bbox": [
-      81.3,
-      19.9,
-      84.8,
-      27.4
+      83.34,
+      22.36,
+      85.8,
+      24.64
      ]
     },
     {
      "name": "Jharkhand (Dhanbad)",
-     "areaKm2": 28031,
-     "population": 16414958,
-     "weight": 9.8,
+     "areaKm2": 21226,
+     "population": 16162477,
+     "weight": 9.5,
      "namedAfter": "city",
+     "cut": "mosaic",
      "bbox": [
-      84.8,
-      23.8,
-      89.9,
-      27.4
+      85.1,
+      23.33,
+      87.9,
+      25.32
      ]
     },
     {
      "name": "Jharkhand (Jamshedpur)",
-     "areaKm2": 27840,
-     "population": 16289598,
-     "weight": 9.7,
+     "areaKm2": 30829,
+     "population": 14583806,
+     "weight": 9.4,
      "namedAfter": "city",
+     "cut": "mosaic",
      "bbox": [
-      84.8,
-      19.9,
-      89.9,
-      23.8
+      84.21,
+      21.99,
+      87.76,
+      24.66
      ]
     }
    ]
@@ -5639,28 +5981,30 @@
    "parts": [
     {
      "name": "Delhi (New Delhi)",
-     "areaKm2": 1127,
-     "population": 12780968,
-     "weight": 7.5,
+     "areaKm2": 1005,
+     "population": 13978986,
+     "weight": 7.8,
      "namedAfter": "city",
+     "cut": "mosaic",
      "bbox": [
-      74.8,
-      26.4,
-      77.2,
-      30.9
+      76.93,
+      28.43,
+      77.31,
+      28.83
      ]
     },
     {
      "name": "Delhi (East)",
-     "areaKm2": 357,
-     "population": 9191417,
-     "weight": 6.3,
+     "areaKm2": 479,
+     "population": 7993399,
+     "weight": 5.9,
      "namedAfter": "city",
+     "cut": "mosaic",
      "bbox": [
-      77.2,
-      26.4,
-      79.4,
-      30.9
+      76.83,
+      28.52,
+      77.34,
+      28.88
      ]
     }
    ]
@@ -5674,68 +6018,73 @@
    "weight": 24.4,
    "parts": [
     {
-     "name": "Madhya Pradesh (Ujjain)",
-     "areaKm2": 43532,
-     "population": 12917591,
-     "weight": 9.3,
-     "namedAfter": "city",
+     "name": "Madhya Pradesh (West)",
+     "areaKm2": 35563,
+     "population": 9309374,
+     "weight": 8,
+     "namedAfter": "compass",
+     "cut": "mosaic",
      "bbox": [
-      72,
-      22.8,
-      76.9,
-      28.9
+      74.52,
+      22.58,
+      77.31,
+      25.35
      ]
     },
     {
      "name": "Madhya Pradesh (Indore)",
-     "areaKm2": 41517,
-     "population": 15120745,
-     "weight": 9.8,
+     "areaKm2": 54301,
+     "population": 20556848,
+     "weight": 11.4,
      "namedAfter": "city",
+     "cut": "mosaic",
      "bbox": [
-      72,
-      19,
-      76.9,
-      22.8
+      74.02,
+      21.07,
+      77.3,
+      23.97
      ]
     },
     {
      "name": "Madhya Pradesh (Gwalior)",
-     "areaKm2": 36544,
-     "population": 12088942,
-     "weight": 8.9,
+     "areaKm2": 64533,
+     "population": 20448995,
+     "weight": 11.6,
      "namedAfter": "city",
+     "cut": "mosaic",
      "bbox": [
-      76.9,
-      25,
-      84.9,
-      28.9
+      76.48,
+      22.76,
+      82.82,
+      26.86
      ]
     },
     {
      "name": "Madhya Pradesh (Bhopal)",
-     "areaKm2": 92814,
-     "population": 23785529,
-     "weight": 12.8,
+     "areaKm2": 75631,
+     "population": 19105961,
+     "weight": 11.5,
      "namedAfter": "city",
+     "cut": "mosaic",
      "bbox": [
-      76.9,
-      19,
-      79.4,
-      25
+      76.48,
+      21.37,
+      81.14,
+      26.03
      ]
     },
     {
      "name": "Madhya Pradesh (Jabalpur)",
-     "areaKm2": 95837,
-     "population": 24672491,
-     "weight": 13,
+     "areaKm2": 80216,
+     "population": 19164121,
+     "weight": 11.6,
      "namedAfter": "city",
+     "cut": "mosaic",
      "bbox": [
-      79.4,
-      19,
-      84.9,
-      25
+      77.68,
+      21.33,
+      82.8,
+      26.62
      ]
     }
    ]
@@ -5750,28 +6099,30 @@
    "parts": [
     {
      "name": "Colorado (Fort Collins)",
-     "areaKm2": 155500,
-     "population": 2692372,
-     "weight": 7.2,
+     "areaKm2": 152296,
+     "population": 1960714,
+     "weight": 6.7,
      "namedAfter": "city",
+     "cut": "adm2",
      "bbox": [
-      -111.1,
-      34.9,
-      -105,
-      43
+      -109.05,
+      37,
+      -104.94,
+      41
      ]
     },
     {
      "name": "Colorado (Denver)",
-     "areaKm2": 113480,
-     "population": 3327266,
-     "weight": 7,
+     "areaKm2": 116684,
+     "population": 4058924,
+     "weight": 7.4,
      "namedAfter": "city",
+     "cut": "adm2",
      "bbox": [
-      -105,
-      34.9,
-      -100,
-      43
+      -105.5,
+      37,
+      -102.04,
+      41
      ]
     }
    ]
@@ -5786,28 +6137,30 @@
    "parts": [
     {
      "name": "Missouri (Kansas City)",
-     "areaKm2": 95724,
-     "population": 3049515,
-     "weight": 6.6,
+     "areaKm2": 99340,
+     "population": 3060861,
+     "weight": 6.7,
      "namedAfter": "city",
+     "cut": "adm2",
      "bbox": [
-      -97.8,
-      33.9,
-      -92.4,
-      42.7
+      -95.77,
+      36.5,
+      -92.09,
+      40.6
      ]
     },
     {
      "name": "Missouri (St. Louis)",
-     "areaKm2": 84629,
-     "population": 3392828,
-     "weight": 6.6,
+     "areaKm2": 81013,
+     "population": 3381482,
+     "weight": 6.5,
      "namedAfter": "city",
+     "cut": "adm2",
      "bbox": [
-      -92.4,
-      33.9,
-      -87.1,
-      42.7
+      -92.57,
+      35.99,
+      -89.12,
+      40.62
      ]
     }
    ]
@@ -5822,28 +6175,30 @@
    "parts": [
     {
      "name": "North Kordofan (North)",
-     "areaKm2": 167699,
-     "population": 1515832,
-     "weight": 6.6,
+     "areaKm2": 164044,
+     "population": 1526990,
+     "weight": 6.5,
      "namedAfter": "compass",
+     "cut": "adm2",
      "bbox": [
-      24.9,
-      13.6,
-      34.4,
-      18.7
+      26.92,
+      13.3,
+      32.31,
+      16.68
      ]
     },
     {
      "name": "North Kordofan (Al-Ubayyid)",
-     "areaKm2": 76481,
-     "population": 3257081,
+     "areaKm2": 80135,
+     "population": 3245923,
      "weight": 6.4,
      "namedAfter": "city",
+     "cut": "adm2",
      "bbox": [
-      24.9,
-      9.3,
-      34.4,
-      13.6
+      27.02,
+      11.34,
+      32.06,
+      14.12
      ]
     }
    ]
@@ -5858,28 +6213,30 @@
    "parts": [
     {
      "name": "Gauteng (Johannesburg)",
-     "areaKm2": 9994,
-     "population": 9548676,
-     "weight": 7.2,
+     "areaKm2": 10018,
+     "population": 14680460,
+     "weight": 8.7,
      "namedAfter": "city",
+     "cut": "adm2",
      "bbox": [
-      25.1,
-      -26.2,
-      31,
-      -23.1
+      27.4,
+      -26.53,
+      29.09,
+      -25.11
      ]
     },
     {
      "name": "Gauteng (Vereeniging)",
-     "areaKm2": 8254,
-     "population": 7262323,
-     "weight": 6.3,
+     "areaKm2": 8230,
+     "population": 2130539,
+     "weight": 3.8,
      "namedAfter": "city",
+     "cut": "adm2",
      "bbox": [
-      25.1,
-      -28.9,
-      31,
-      -26.2
+      27.16,
+      -26.9,
+      28.86,
+      -25.8
      ]
     }
    ]
@@ -5894,41 +6251,44 @@
    "parts": [
     {
      "name": "Riyadh (North)",
-     "areaKm2": 76543,
-     "population": 1847323,
-     "weight": 5.5,
-     "namedAfter": "compass",
+     "areaKm2": 96654,
+     "population": 1500160,
+     "weight": 5.6,
+     "namedAfter": "city",
+     "cut": "mosaic",
      "bbox": [
-      39.9,
-      24.8,
-      50.4,
-      29.6
+      42.47,
+      19.44,
+      48.3,
+      27.53
      ]
     },
     {
      "name": "Riyadh (As Sulayyil)",
-     "areaKm2": 214066,
-     "population": 1589448,
-     "weight": 7.1,
+     "areaKm2": 267804,
+     "population": 767094,
+     "weight": 6.9,
      "namedAfter": "city",
+     "cut": "mosaic",
      "bbox": [
-      39.9,
-      17.2,
-      46.6,
-      24.8
+      41.98,
+      19.26,
+      47.95,
+      26.7
      ]
     },
     {
      "name": "Riyadh (South-east)",
-     "areaKm2": 87391,
-     "population": 7352199,
-     "weight": 8.4,
+     "areaKm2": 13530,
+     "population": 8521715,
+     "weight": 7,
      "namedAfter": "city",
+     "cut": "mosaic",
      "bbox": [
-      46.6,
-      17.2,
-      50.4,
-      24.8
+      46.23,
+      19.53,
+      48.3,
+      25.14
      ]
     }
    ]
@@ -5943,28 +6303,30 @@
    "parts": [
     {
      "name": "Beijing (Changping)",
-     "areaKm2": 10500,
-     "population": 7811960,
-     "weight": 6.6,
+     "areaKm2": 9696,
+     "population": 7075237,
+     "weight": 6.3,
      "namedAfter": "city",
+     "cut": "adm2",
      "bbox": [
-      113.4,
-      40,
-      119.5,
-      43.1
+      115.49,
+      39.98,
+      117.49,
+      41.05
      ]
     },
     {
      "name": "Beijing (South)",
-     "areaKm2": 5734,
-     "population": 16378361,
-     "weight": 8.9,
+     "areaKm2": 6539,
+     "population": 17115084,
+     "weight": 9.1,
      "namedAfter": "city",
+     "cut": "adm2",
      "bbox": [
-      113.4,
-      37.4,
-      119.5,
-      40
+      115.42,
+      39.44,
+      117.37,
+      40.19
      ]
     }
    ]
@@ -5979,28 +6341,30 @@
    "parts": [
     {
      "name": "Kasaï-Oriental (Lodja)",
-     "areaKm2": 135692,
-     "population": 1624027,
-     "weight": 6.2,
+     "areaKm2": 133010,
+     "population": 3484322,
+     "weight": 7.4,
      "namedAfter": "city",
+     "cut": "adm2",
      "bbox": [
-      19.8,
-      -6.1,
-      28.3,
-      0.3
+      21.9,
+      -6.42,
+      26.27,
+      -1.75
      ]
     },
     {
      "name": "Kasaï-Oriental (Mbuji-Mayi)",
-     "areaKm2": 33908,
-     "population": 6956502,
-     "weight": 7.1,
+     "areaKm2": 36590,
+     "population": 5096208,
+     "weight": 6.4,
      "namedAfter": "city",
+     "cut": "adm2",
      "bbox": [
-      19.8,
-      -10,
-      28.3,
-      -6.1
+      22.93,
+      -7.94,
+      26.17,
+      -5.34
      ]
     }
    ]
@@ -6015,67 +6379,72 @@
    "parts": [
     {
      "name": "Sichuan (Yaan)",
-     "areaKm2": 199444,
-     "population": 5327118,
-     "weight": 9.1,
+     "areaKm2": 218453,
+     "population": 5384634,
+     "weight": 9.3,
      "namedAfter": "city",
+     "cut": "adm2",
      "bbox": [
-      95.3,
-      29.8,
-      103.7,
-      36.3
+      97.36,
+      28.77,
+      104.25,
+      34.3
      ]
     },
     {
      "name": "Sichuan (Panzhihua)",
-     "areaKm2": 122315,
-     "population": 7842327,
-     "weight": 9.1,
+     "areaKm2": 106419,
+     "population": 7821336,
+     "weight": 8.9,
      "namedAfter": "city",
+     "cut": "adm2",
      "bbox": [
-      95.3,
-      24,
-      103.7,
-      29.8
+      98.99,
+      26.03,
+      103.88,
+      30.07
      ]
     },
     {
      "name": "Sichuan (Guangyuan)",
-     "areaKm2": 60316,
-     "population": 9230826,
-     "weight": 8.5,
+     "areaKm2": 58170,
+     "population": 9671962,
+     "weight": 8.6,
      "namedAfter": "city",
+     "cut": "adm2",
      "bbox": [
-      103.7,
-      31.5,
-      110.6,
-      36.3
+      103.48,
+      31.1,
+      108.52,
+      33.7
      ]
     },
     {
      "name": "Sichuan (Chengdu)",
-     "areaKm2": 45650,
-     "population": 27746385,
-     "weight": 12.7,
+     "areaKm2": 45441,
+     "population": 27577133,
+     "weight": 12.6,
      "namedAfter": "city",
+     "cut": "adm2",
      "bbox": [
-      103.7,
-      24,
-      105,
-      31.5
+      103.43,
+      27.85,
+      105.18,
+      31.73
      ]
     },
     {
      "name": "Sichuan (Nanchong)",
-     "areaKm2": 57580,
-     "population": 24750891,
+     "areaKm2": 56821,
+     "population": 24442482,
      "weight": 12.3,
      "namedAfter": "city",
+     "cut": "adm2",
      "bbox": [
-      105,
-      24,
-      110.6,
-      31.5
+      104.71,
+      27.68,
+      108.43,
+      31.66
      ]
     }
    ]
@@ -6090,41 +6459,44 @@
    "parts": [
     {
      "name": "Chongqing (West)",
-     "areaKm2": 11024,
-     "population": 6547264,
+     "areaKm2": 11365,
+     "population": 6569869,
      "weight": 6.2,
      "namedAfter": "compass",
+     "cut": "adm2",
      "bbox": [
-      103.2,
-      26.1,
-      106.3,
-      34.2
+      105.29,
+      28.54,
+      106.59,
+      30.44
      ]
     },
     {
      "name": "Chongqing (Wanzhou)",
-     "areaKm2": 45301,
-     "population": 13589316,
-     "weight": 9.5,
+     "areaKm2": 45740,
+     "population": 12801035,
+     "weight": 9.3,
      "namedAfter": "city",
+     "cut": "adm2",
      "bbox": [
-      106.3,
-      29.6,
-      112.2,
-      34.2
+      105.97,
+      29.33,
+      110.18,
+      32.2
      ]
     },
     {
      "name": "Chongqing (South-east)",
-     "areaKm2": 26130,
-     "population": 12880115,
-     "weight": 8.8,
+     "areaKm2": 25349,
+     "population": 13645792,
+     "weight": 9,
      "namedAfter": "city",
+     "cut": "adm2",
      "bbox": [
-      106.3,
-      26.1,
-      112.2,
-      29.6
+      106.25,
+      28.19,
+      109.29,
+      29.91
      ]
     }
    ]
@@ -6139,41 +6511,44 @@
    "parts": [
     {
      "name": "Guizhou (Liupanshui)",
-     "areaKm2": 28175,
-     "population": 7321726,
-     "weight": 7.1,
+     "areaKm2": 27336,
+     "population": 6776566,
+     "weight": 6.9,
      "namedAfter": "city",
+     "cut": "adm2",
      "bbox": [
-      101.5,
-      22.6,
-      105.3,
-      31.3
+      103.6,
+      24.63,
+      105.62,
+      27.72
      ]
     },
     {
      "name": "Guizhou (Zunyi)",
-     "areaKm2": 72145,
-     "population": 12827802,
-     "weight": 9.8,
+     "areaKm2": 76407,
+     "population": 13974241,
+     "weight": 10.2,
      "namedAfter": "city",
+     "cut": "adm2",
      "bbox": [
-      105.3,
-      26.9,
-      111.6,
-      31.3
+      104.86,
+      26.68,
+      109.52,
+      29.25
      ]
     },
     {
      "name": "Guizhou (Guiyang)",
-     "areaKm2": 75144,
-     "population": 13535680,
-     "weight": 10.1,
+     "areaKm2": 71721,
+     "population": 12934400,
+     "weight": 9.9,
      "namedAfter": "city",
+     "cut": "adm2",
      "bbox": [
-      105.3,
-      22.6,
-      111.6,
-      26.9
+      104.96,
+      24.64,
+      109.46,
+      27.03
      ]
     }
    ]
@@ -6188,54 +6563,58 @@
    "parts": [
     {
      "name": "Hunan (Changde)",
-     "areaKm2": 69273,
-     "population": 15588138,
+     "areaKm2": 69493,
+     "population": 15606176,
      "weight": 10.5,
      "namedAfter": "city",
+     "cut": "adm2",
      "bbox": [
-      106.7,
-      27.7,
-      112.3,
-      32.1
+      109.21,
+      27.28,
+      112.34,
+      30.1
      ]
     },
     {
      "name": "Hunan (Changsha)",
-     "areaKm2": 33689,
-     "population": 19375252,
-     "weight": 10.6,
+     "areaKm2": 34911,
+     "population": 19633194,
+     "weight": 10.7,
      "namedAfter": "city",
+     "cut": "adm2",
      "bbox": [
-      112.3,
-      27.7,
-      116.3,
-      32.1
+      111.87,
+      27.48,
+      114.23,
+      29.88
      ]
     },
     {
      "name": "Hunan (Yongzhou)",
-     "areaKm2": 60216,
-     "population": 16382931,
-     "weight": 10.5,
+     "areaKm2": 56660,
+     "population": 15295934,
+     "weight": 10.2,
      "namedAfter": "city",
+     "cut": "adm2",
      "bbox": [
-      106.7,
-      22.6,
-      112.1,
-      27.7
+      108.79,
+      24.64,
+      112.31,
+      27.83
      ]
     },
     {
      "name": "Hunan (Hengyang)",
-     "areaKm2": 48512,
-     "population": 16343468,
-     "weight": 10.3,
+     "areaKm2": 50626,
+     "population": 17154485,
+     "weight": 10.5,
      "namedAfter": "city",
+     "cut": "adm2",
      "bbox": [
-      112.1,
-      22.6,
-      116.3,
-      27.7
+      111.86,
+      24.8,
+      114.22,
+      28.06
      ]
     }
    ]
@@ -6250,41 +6629,44 @@
    "parts": [
     {
      "name": "Shaanxi (Yulin)",
-     "areaKm2": 73948,
-     "population": 5736820,
+     "areaKm2": 73006,
+     "population": 5719835,
      "weight": 7.5,
      "namedAfter": "city",
+     "cut": "adm2",
      "bbox": [
-      103.4,
-      35.8,
-      113.3,
-      41.6
+      107.24,
+      35.69,
+      111.23,
+      39.58
      ]
     },
     {
      "name": "Shaanxi (Xian)",
-     "areaKm2": 75868,
-     "population": 14973887,
-     "weight": 10.5,
+     "areaKm2": 72296,
+     "population": 18506868,
+     "weight": 11.3,
      "namedAfter": "city",
+     "cut": "adm2",
      "bbox": [
-      103.4,
-      29.7,
-      108.9,
-      35.8
+      105.5,
+      31.94,
+      109.17,
+      35.5
      ]
     },
     {
      "name": "Shaanxi (Ankang)",
-     "areaKm2": 55922,
-     "population": 17323360,
-     "weight": 10.7,
+     "areaKm2": 60437,
+     "population": 13807364,
+     "weight": 9.9,
      "namedAfter": "city",
+     "cut": "adm2",
      "bbox": [
-      108.9,
-      29.7,
-      113.3,
-      35.8
+      108.5,
+      31.71,
+      111.02,
+      36.07
      ]
     }
    ]
@@ -6299,41 +6681,44 @@
    "parts": [
     {
      "name": "Qinghai (West)",
-     "areaKm2": 275429,
-     "population": 69415,
-     "weight": 5.8,
-     "namedAfter": "compass",
+     "areaKm2": 329339,
+     "population": 484710,
+     "weight": 7.1,
+     "namedAfter": "city",
+     "cut": "adm2",
      "bbox": [
-      87.4,
-      29.5,
-      94.7,
-      41.4
+      89.44,
+      32.23,
+      96.41,
+      39.32
      ]
     },
     {
      "name": "Qinghai (Xining)",
-     "areaKm2": 164121,
-     "population": 4096130,
-     "weight": 8.1,
+     "areaKm2": 121645,
+     "population": 3922866,
+     "weight": 7.4,
      "namedAfter": "city",
+     "cut": "adm2",
      "bbox": [
-      94.7,
-      36.4,
-      105.1,
-      41.4
+      94.61,
+      35.77,
+      102.79,
+      39.3
      ]
     },
     {
      "name": "Qinghai (Jyekundo)",
-     "areaKm2": 274850,
-     "population": 2310752,
-     "weight": 8.3,
+     "areaKm2": 263415,
+     "population": 2068720,
+     "weight": 8,
      "namedAfter": "city",
+     "cut": "adm2",
      "bbox": [
-      94.7,
-      29.5,
-      105.1,
-      36.4
+      92.94,
+      31.53,
+      103.04,
+      37.44
      ]
     }
    ]
@@ -6348,41 +6733,44 @@
    "parts": [
     {
      "name": "Shanxi (Datong)",
-     "areaKm2": 41965,
-     "population": 7311456,
-     "weight": 7.5,
+     "areaKm2": 44972,
+     "population": 7592519,
+     "weight": 7.6,
      "namedAfter": "city",
+     "cut": "adm2",
      "bbox": [
-      108.2,
-      38.7,
-      116.6,
-      42.8
+      110.51,
+      38.2,
+      114.54,
+      40.74
      ]
     },
     {
      "name": "Shanxi (Taiyuan)",
-     "areaKm2": 61998,
-     "population": 16028213,
-     "weight": 10.5,
+     "areaKm2": 56520,
+     "population": 15544613,
+     "weight": 10.3,
      "namedAfter": "city",
+     "cut": "adm2",
      "bbox": [
-      108.2,
-      36.7,
-      116.6,
-      38.7
+      110.37,
+      36.51,
+      114.11,
+      38.71
      ]
     },
     {
      "name": "Shanxi (Linfen)",
-     "areaKm2": 52052,
-     "population": 16340294,
-     "weight": 10.4,
+     "areaKm2": 54525,
+     "population": 16542831,
+     "weight": 10.5,
      "namedAfter": "city",
+     "cut": "adm2",
      "bbox": [
-      108.2,
-      32.5,
-      116.6,
-      36.7
+      110.24,
+      34.58,
+      113.72,
+      37.01
      ]
     }
    ]
@@ -6397,54 +6785,58 @@
    "parts": [
     {
      "name": "Jiangxi (Nanchang)",
-     "areaKm2": 34374,
-     "population": 13413809,
-     "weight": 9.2,
+     "areaKm2": 34570,
+     "population": 12721295,
+     "weight": 9,
      "namedAfter": "city",
+     "cut": "adm2",
      "bbox": [
-      111.5,
-      28,
-      116.1,
-      32.1
+      113.71,
+      27.72,
+      116.34,
+      29.86
      ]
     },
     {
      "name": "Jiangxi (Shangrao)",
-     "areaKm2": 40664,
-     "population": 13360117,
+     "areaKm2": 40565,
+     "population": 13179158,
      "weight": 9.3,
      "namedAfter": "city",
+     "cut": "adm2",
      "bbox": [
-      116.1,
-      28,
-      120.5,
-      32.1
+      115.86,
+      27.84,
+      118.48,
+      30.06
      ]
     },
     {
      "name": "Jiangxi (Ganzhou)",
-     "areaKm2": 37807,
-     "population": 12624506,
-     "weight": 9.1,
+     "areaKm2": 40434,
+     "population": 13337534,
+     "weight": 9.3,
      "namedAfter": "city",
+     "cut": "adm2",
      "bbox": [
-      111.5,
-      22.4,
-      115,
-      28
+      113.56,
+      24.5,
+      115.49,
+      28.08
      ]
     },
     {
      "name": "Jiangxi (Linchuan)",
-     "areaKm2": 55223,
-     "population": 11264890,
+     "areaKm2": 52498,
+     "population": 11425335,
      "weight": 9.1,
      "namedAfter": "city",
+     "cut": "adm2",
      "bbox": [
-      115,
-      22.4,
-      120.5,
-      28
+      114.7,
+      24.55,
+      118.4,
+      28.28
      ]
     }
    ]
@@ -6459,54 +6851,58 @@
    "parts": [
     {
      "name": "Henan (Zhengzhou)",
-     "areaKm2": 34169,
-     "population": 25464448,
+     "areaKm2": 33403,
+     "population": 25464352,
      "weight": 11.9,
      "namedAfter": "city",
+     "cut": "adm2",
      "bbox": [
-      108.3,
-      34.2,
-      113.9,
-      38.4
+      110.33,
+      34.01,
+      114.08,
+      36.37
      ]
     },
     {
      "name": "Henan (Nanyang)",
-     "areaKm2": 53347,
-     "population": 22243374,
-     "weight": 11.7,
+     "areaKm2": 51551,
+     "population": 21458641,
+     "weight": 11.5,
      "namedAfter": "city",
+     "cut": "adm2",
      "bbox": [
-      108.3,
-      29.3,
-      113.9,
-      34.2
+      110.38,
+      31.75,
+      114.18,
+      34.41
      ]
     },
     {
      "name": "Henan (Shangqiu)",
-     "areaKm2": 34934,
-     "population": 26154359,
-     "weight": 12.1,
+     "areaKm2": 35377,
+     "population": 26457884,
+     "weight": 12.2,
      "namedAfter": "city",
+     "cut": "adm2",
      "bbox": [
-      113.9,
-      34.1,
-      118.7,
-      38.4
+      113.55,
+      33.87,
+      116.59,
+      36.36
      ]
     },
     {
      "name": "Henan (Xinyang)",
-     "areaKm2": 43750,
-     "population": 23548452,
-     "weight": 11.8,
+     "areaKm2": 45867,
+     "population": 24029756,
+     "weight": 11.9,
      "namedAfter": "city",
+     "cut": "adm2",
      "bbox": [
-      113.9,
-      29.3,
-      118.7,
-      34.1
+      113.58,
+      31.4,
+      116.64,
+      34.29
      ]
     }
    ]
@@ -6521,54 +6917,58 @@
    "parts": [
     {
      "name": "Hubei (Xiangyang)",
-     "areaKm2": 69958,
-     "population": 11626211,
-     "weight": 9.5,
+     "areaKm2": 74079,
+     "population": 13160877,
+     "weight": 10,
      "namedAfter": "city",
+     "cut": "adm2",
      "bbox": [
-      106.3,
-      30.8,
-      113.2,
-      35.3
+      109.08,
+      30.24,
+      113.5,
+      33.27
      ]
     },
     {
      "name": "Hubei (Jianmen)",
-     "areaKm2": 51399,
-     "population": 12872174,
-     "weight": 9.4,
+     "areaKm2": 45671,
+     "population": 11415332,
+     "weight": 8.9,
      "namedAfter": "city",
+     "cut": "adm2",
      "bbox": [
-      106.3,
-      27,
-      113.2,
-      30.8
+      108.38,
+      29.07,
+      113.71,
+      30.92
      ]
     },
     {
      "name": "Hubei (Xiaogan)",
-     "areaKm2": 31636,
-     "population": 13194700,
-     "weight": 9,
+     "areaKm2": 32976,
+     "population": 11176507,
+     "weight": 8.5,
      "namedAfter": "city",
+     "cut": "adm2",
      "bbox": [
-      113.2,
-      30.6,
-      118.2,
-      35.3
+      112.71,
+      30.38,
+      116.04,
+      32.43
      ]
     },
     {
      "name": "Hubei (Wuhan)",
-     "areaKm2": 32779,
-     "population": 16711139,
-     "weight": 10,
+     "areaKm2": 33046,
+     "population": 18651507,
+     "weight": 10.5,
      "namedAfter": "city",
+     "cut": "adm2",
      "bbox": [
-      113.2,
-      27,
-      118.2,
-      30.6
+      112.92,
+      29.07,
+      116.15,
+      30.8
      ]
     }
    ]
@@ -6583,54 +6983,58 @@
    "parts": [
     {
      "name": "Anhui (Fuyang)",
-     "areaKm2": 26181,
-     "population": 15226716,
-     "weight": 9.4,
+     "areaKm2": 24485,
+     "population": 14427426,
+     "weight": 9.2,
      "namedAfter": "city",
+     "cut": "adm2",
      "bbox": [
-      112.8,
-      32,
-      116.7,
-      36.7
+      114.88,
+      31.76,
+      116.81,
+      34.64
      ]
     },
     {
      "name": "Anhui (Suzhou)",
-     "areaKm2": 35684,
-     "population": 15896525,
-     "weight": 9.9,
+     "areaKm2": 39787,
+     "population": 17968389,
+     "weight": 10.5,
      "namedAfter": "city",
+     "cut": "adm2",
      "bbox": [
-      116.7,
-      32,
-      121.7,
-      36.7
+      116.39,
+      31.57,
+      119.2,
+      34.47
      ]
     },
     {
      "name": "Anhui (Hefei)",
-     "areaKm2": 36633,
-     "population": 16269929,
-     "weight": 10,
+     "areaKm2": 35152,
+     "population": 15761010,
+     "weight": 9.8,
      "namedAfter": "city",
+     "cut": "adm2",
      "bbox": [
-      112.8,
-      27.4,
-      117.4,
-      32
+      115.37,
+      29.54,
+      117.73,
+      32.06
      ]
     },
     {
      "name": "Anhui (Maanshan)",
-     "areaKm2": 41802,
-     "population": 14464812,
-     "weight": 9.7,
+     "areaKm2": 40875,
+     "population": 13701156,
+     "weight": 9.4,
      "namedAfter": "city",
+     "cut": "adm2",
      "bbox": [
-      117.4,
-      27.4,
-      121.7,
-      32
+      117.11,
+      29.41,
+      119.63,
+      32.02
      ]
     }
    ]
@@ -6645,28 +7049,30 @@
    "parts": [
     {
      "name": "Goiás (Goiânia)",
-     "areaKm2": 191607,
-     "population": 3153107,
-     "weight": 7.9,
+     "areaKm2": 191874,
+     "population": 3780642,
+     "weight": 8.3,
      "namedAfter": "city",
+     "cut": "adm2",
      "bbox": [
-      -55.3,
-      -21.5,
-      -49.3,
-      -10.3
+      -53.24,
+      -19.49,
+      -48.89,
+      -12.4
      ]
     },
     {
      "name": "Goiás (Anápolis)",
-     "areaKm2": 150820,
-     "population": 4651674,
-     "weight": 8.2,
+     "areaKm2": 150553,
+     "population": 4024140,
+     "weight": 7.9,
      "namedAfter": "city",
+     "cut": "adm2",
      "bbox": [
-      -49.3,
-      -21.5,
-      -43.9,
-      -10.3
+      -49.72,
+      -18.63,
+      -45.91,
+      -12.65
      ]
     }
    ]
@@ -6681,41 +7087,44 @@
    "parts": [
     {
      "name": "Minas Gerais (Uberlândia)",
-     "areaKm2": 146555,
-     "population": 3659243,
-     "weight": 7.7,
+     "areaKm2": 172951,
+     "population": 4921943,
+     "weight": 8.6,
      "namedAfter": "city",
+     "cut": "mosaic",
      "bbox": [
-      -53.1,
-      -24.9,
-      -46.2,
-      -12.2
+      -51.03,
+      -22.35,
+      -44.12,
+      -15.96
      ]
     },
     {
      "name": "Minas Gerais (Ipatinga)",
-     "areaKm2": 315073,
-     "population": 5889644,
-     "weight": 10.5,
+     "areaKm2": 287988,
+     "population": 6104329,
+     "weight": 10.3,
      "namedAfter": "city",
+     "cut": "mosaic",
      "bbox": [
-      -46.2,
-      -19.7,
-      -37.8,
-      -12.2
+      -47.16,
+      -21.8,
+      -39.86,
+      -14.24
      ]
     },
     {
      "name": "Minas Gerais (Belo Horizonte)",
-     "areaKm2": 126582,
-     "population": 12402032,
-     "weight": 10.6,
+     "areaKm2": 127272,
+     "population": 10924647,
+     "weight": 10.2,
      "namedAfter": "city",
+     "cut": "mosaic",
      "bbox": [
-      -46.2,
-      -24.9,
-      -37.8,
-      -19.7
+      -46.69,
+      -22.89,
+      -40.97,
+      -18.03
      ]
     }
    ]
@@ -6730,28 +7139,30 @@
    "parts": [
     {
      "name": "Khanty-Mansi Autonomous Okrug (Khanty Mansiysk)",
-     "areaKm2": 290872,
-     "population": 616992,
+     "areaKm2": 299822,
+     "population": 576738,
      "weight": 7,
      "namedAfter": "city",
+     "cut": "mosaic",
      "bbox": [
-      57.2,
-      56.5,
-      70.6,
-      67.8
+      59.22,
+      58.59,
+      76.85,
+      65.72
      ]
     },
     {
      "name": "Khanty-Mansi Autonomous Okrug (Surgut)",
-     "areaKm2": 239677,
-     "population": 1073314,
-     "weight": 7,
+     "areaKm2": 230726,
+     "population": 1113568,
+     "weight": 6.9,
      "namedAfter": "city",
+     "cut": "mosaic",
      "bbox": [
-      70.6,
-      56.5,
-      88,
-      67.8
+      64.84,
+      58.74,
+      85.97,
+      64.59
      ]
     }
    ]
@@ -6766,28 +7177,30 @@
    "parts": [
     {
      "name": "Irkutsk (Bratsk)",
-     "areaKm2": 464171,
-     "population": 508823,
-     "weight": 8.2,
+     "areaKm2": 500566,
+     "population": 791192,
+     "weight": 8.9,
      "namedAfter": "city",
+     "cut": "mosaic",
      "bbox": [
-      93.6,
-      56.1,
-      121.2,
-      66.3
+      98.4,
+      51.13,
+      119.13,
+      64.3
      ]
     },
     {
      "name": "Irkutsk (South)",
-     "areaKm2": 305629,
-     "population": 1773846,
-     "weight": 8.2,
+     "areaKm2": 269234,
+     "population": 1491476,
+     "weight": 7.6,
      "namedAfter": "city",
+     "cut": "mosaic",
      "bbox": [
-      93.6,
-      49.1,
-      121.2,
-      56.1
+      95.65,
+      51.57,
+      116.8,
+      60.22
      ]
     }
    ]
@@ -6802,28 +7215,30 @@
    "parts": [
     {
      "name": "Kano State (Kano)",
-     "areaKm2": 7574,
-     "population": 9131725,
-     "weight": 6.9,
+     "areaKm2": 7820,
+     "population": 9287761,
+     "weight": 7,
      "namedAfter": "city",
+     "cut": "adm2",
      "bbox": [
-      5.6,
-      11.9,
-      11.4,
-      14.6
+      7.83,
+      11.78,
+      9.21,
+      12.57
      ]
     },
     {
      "name": "Kano State (South)",
-     "areaKm2": 12591,
-     "population": 6604185,
-     "weight": 6.3,
+     "areaKm2": 12345,
+     "population": 6448149,
+     "weight": 6.2,
      "namedAfter": "compass",
+     "cut": "adm2",
      "bbox": [
-      5.6,
-      8.5,
-      11.4,
-      11.9
+      7.69,
+      10.54,
+      9.35,
+      12.02
      ]
     }
    ]
@@ -6838,28 +7253,30 @@
    "parts": [
     {
      "name": "State of Mexico (Zumpango)",
-     "areaKm2": 8995,
-     "population": 8361316,
-     "weight": 6.7,
+     "areaKm2": 8751,
+     "population": 8112516,
+     "weight": 6.6,
      "namedAfter": "city",
+     "cut": "adm2",
      "bbox": [
-      -102.7,
-      19.5,
-      -96.6,
-      22.4
+      -100.21,
+      19.44,
+      -98.6,
+      20.31
      ]
     },
     {
      "name": "State of Mexico (Toluca)",
-     "areaKm2": 12896,
-     "population": 9390037,
-     "weight": 7.3,
+     "areaKm2": 13140,
+     "population": 9638837,
+     "weight": 7.4,
      "namedAfter": "city",
+     "cut": "adm2",
      "bbox": [
-      -102.7,
-      16.3,
-      -96.6,
-      19.5
+      -100.62,
+      18.39,
+      -98.63,
+      19.58
      ]
     }
    ]
@@ -6874,28 +7291,30 @@
    "parts": [
     {
      "name": "Fars (Shiraz)",
-     "areaKm2": 61099,
-     "population": 4391748,
-     "weight": 6.7,
+     "areaKm2": 72282,
+     "population": 4383022,
+     "weight": 6.9,
      "namedAfter": "city",
+     "cut": "mosaic",
      "bbox": [
-      48.6,
-      29.3,
-      57.6,
-      33.8
+      50.6,
+      27.74,
+      55.38,
+      31.71
      ]
     },
     {
      "name": "Fars (Fasa)",
-     "areaKm2": 64778,
-     "population": 4976012,
-     "weight": 7,
+     "areaKm2": 53596,
+     "population": 4984738,
+     "weight": 6.8,
      "namedAfter": "city",
+     "cut": "mosaic",
      "bbox": [
-      48.6,
-      25.1,
-      57.6,
-      29.3
+      51.28,
+      27.14,
+      55.56,
+      30.23
      ]
     }
    ]
@@ -6910,41 +7329,44 @@
    "parts": [
     {
      "name": "Chhattisgarh (North)",
-     "areaKm2": 37476,
-     "population": 5730496,
-     "weight": 6.7,
+     "areaKm2": 38809,
+     "population": 6960771,
+     "weight": 7.2,
      "namedAfter": "compass",
+     "cut": "mosaic",
      "bbox": [
-      78.2,
-      22.4,
-      86.4,
-      26.2
+      80.68,
+      21.31,
+      84.17,
+      24.14
      ]
     },
     {
      "name": "Chhattisgarh (Bilaspur)",
-     "areaKm2": 33558,
-     "population": 12644526,
-     "weight": 8.9,
+     "areaKm2": 32675,
+     "population": 13440259,
+     "weight": 9.1,
      "namedAfter": "city",
+     "cut": "mosaic",
      "bbox": [
-      78.2,
-      21.3,
-      86.4,
-      22.4
+      80.43,
+      20.85,
+      84.35,
+      23.34
      ]
     },
     {
      "name": "Chhattisgarh (Bhilai)",
-     "areaKm2": 63842,
-     "population": 12605644,
-     "weight": 9.6,
+     "areaKm2": 63392,
+     "population": 10579636,
+     "weight": 9,
      "namedAfter": "city",
+     "cut": "mosaic",
      "bbox": [
-      78.2,
-      15.7,
-      86.4,
-      21.3
+      80.26,
+      17.78,
+      82.9,
+      21.83
      ]
     }
    ]
@@ -6959,41 +7381,44 @@
    "parts": [
     {
      "name": "Haryana (Ambala)",
-     "areaKm2": 8626,
-     "population": 5894781,
-     "weight": 5.8,
+     "areaKm2": 11556,
+     "population": 7532644,
+     "weight": 6.6,
      "namedAfter": "city",
+     "cut": "mosaic",
      "bbox": [
-      72.4,
-      29.8,
-      79.6,
-      33
+      75.48,
+      29.08,
+      77.59,
+      30.93
      ]
     },
     {
      "name": "Haryana (Hisar)",
-     "areaKm2": 23254,
-     "population": 11073091,
-     "weight": 8.2,
+     "areaKm2": 21151,
+     "population": 10670706,
+     "weight": 8,
      "namedAfter": "city",
+     "cut": "mosaic",
      "bbox": [
-      72.4,
-      25.6,
-      76.6,
-      29.8
+      74.46,
+      27.84,
+      77.19,
+      29.99
      ]
     },
     {
      "name": "Haryana (Faridabad)",
-     "areaKm2": 12122,
-     "population": 13774089,
-     "weight": 8.5,
+     "areaKm2": 11295,
+     "population": 12538611,
+     "weight": 8.1,
      "namedAfter": "city",
+     "cut": "mosaic",
      "bbox": [
-      76.6,
-      25.6,
-      79.6,
-      29.8
+      76,
+      27.67,
+      77.54,
+      29.48
      ]
     }
    ]
@@ -7008,41 +7433,44 @@
    "parts": [
     {
      "name": "Telangana (Nizamabad)",
-     "areaKm2": 25795,
-     "population": 8081543,
-     "weight": 7.3,
+     "areaKm2": 30417,
+     "population": 12157007,
+     "weight": 8.7,
      "namedAfter": "city",
+     "cut": "mosaic",
      "bbox": [
-      75.2,
-      13.8,
-      78.2,
-      21.9
+      77.26,
+      15.83,
+      79.06,
+      19.89
      ]
     },
     {
      "name": "Telangana (Warangal)",
-     "areaKm2": 57885,
-     "population": 16047810,
-     "weight": 10.4,
+     "areaKm2": 44991,
+     "population": 13111054,
+     "weight": 9.4,
      "namedAfter": "city",
+     "cut": "mosaic",
      "bbox": [
-      78.2,
-      17.5,
-      83.8,
-      21.9
+      77.61,
+      16.46,
+      81.79,
+      19.6
      ]
     },
     {
      "name": "Telangana (Hyderabad)",
-     "areaKm2": 31508,
-     "population": 15779218,
-     "weight": 9.7,
+     "areaKm2": 39780,
+     "population": 14640510,
+     "weight": 9.6,
      "namedAfter": "city",
+     "cut": "mosaic",
      "bbox": [
-      78.2,
-      13.8,
-      83.8,
-      17.5
+      78.08,
+      16.03,
+      81.69,
+      18.5
      ]
     }
    ]
@@ -7057,28 +7485,30 @@
    "parts": [
     {
      "name": "Illinois (Chicago)",
-     "areaKm2": 25777,
-     "population": 8649872,
-     "weight": 7.5,
+     "areaKm2": 21479,
+     "population": 8616003,
+     "weight": 7.3,
      "namedAfter": "city",
+     "cut": "adm2",
      "bbox": [
-      -93.6,
-      41.6,
-      -85,
-      44.6
+      -90.66,
+      41.46,
+      -87.5,
+      42.51
      ]
     },
     {
      "name": "Illinois (Joliet)",
-     "areaKm2": 124213,
-     "population": 4315916,
-     "weight": 7.7,
+     "areaKm2": 128512,
+     "population": 4349785,
+     "weight": 7.8,
      "namedAfter": "city",
+     "cut": "adm2",
      "bbox": [
-      -93.6,
-      34.9,
-      -85,
-      41.6
+      -91.52,
+      36.98,
+      -87.02,
+      42.5
      ]
     }
    ]

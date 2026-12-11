@@ -23,7 +23,7 @@ describe('sea links', () => {
       ['ESP', 'MAR'],
     ])
       expect(seaLinked(s, a, b), `${a}-${b}`).toBe(true);
-    const florida = provIdx(s, 'USA', 'Florida');
+    const florida = provIdx(s, 'USA', 'Florida (Miami)'); // 4c: the Tampa part is now slightly more populous
     expect(s.military!.map.nb[florida].some(([q, , sea]) => sea === 1 && s.provinces[q].owner === 'CUB')).toBe(true);
   });
   it('every country has a link to some other country (except two remote Pacific islands)', () => {
