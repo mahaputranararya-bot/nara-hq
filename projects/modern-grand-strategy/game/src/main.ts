@@ -7,8 +7,8 @@ import { MapView } from './map/MapView';
 import { buildScenario, diplomacy, navair, research, resources, rentsFromInput, clockStep, createClock, DEFAULT_SPEED, createInitialState, dayToDate, formatDate, tick, type ClockState, type GameState, type Speed } from './sim';
 import { CountryPicker } from './ui/picker';
 import { GameUi } from './ui/game';
-import { showError, showLoading, showMenu } from './ui/menu';
-import { loadGame, savedSpeed, saveInfo, storeGame } from './ui/save';
+import { showError, showLoading, showMenu, type MenuHandle } from './ui/menu';
+import { loadGame, OLD_SAVE_MESSAGE, savedSpeed, saveInfo, saveInfoLoadable, storeGame } from './ui/save';
 import { HELP_KEYS, panelForKey } from './ui/keys';
 import { Tutorial } from './ui/tutorial';
 import { TUTORIAL_COUNTRY, readTutorialStatus, type TutorialCtx } from './ui/tutorialSteps';
@@ -71,7 +71,7 @@ async function boot() {
   requestAnimationFrame(gameLoop);
 }
 
-function goMenu() {
+function goMenu(): MenuHandle {
   stopTutorial();
   app.screen = 'menu';
   app.game = null;
@@ -92,17 +92,24 @@ function goMenu() {
   // Enable "Continue" when a saved game exists (storage errors just leave it disabled).
   saveInfo().then((info) => {
     if (!info || app.screen !== 'menu') return;
+    // Rework 4b: saves from before the fair province map (save version 3) cannot load.
+    if (!saveInfoLoadable(info)) {
+      menu.markOldSave(OLD_SAVE_MESSAGE);
+      return;
+    }
     const name = app.world.countryById.get(info.player)?.name ?? info.player;
     menu.enableContinue(`${name} · ${formatDate(dayToDate(info.day))}`);
   });
+  return menu;
 }
 
 async function continueGame() {
   showLoading(ui, 'Loading your saved game…');
   await nextFrame();
-  const save = await loadGame();
-  if (!save) {
-    goMenu();
+  const save = await loadGame(app.world.provinces.length);
+  if (!save || 'error' in save) {
+    const menu = goMenu();
+    if (save && menu) menu.notice(save.error);
     return;
   }
   // Saves from before Stage 5 switch diplomacy on from the saved date.

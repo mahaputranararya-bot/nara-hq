@@ -35,6 +35,10 @@ export interface MenuActions {
 export interface MenuHandle {
   /** Turns on the Continue button once a saved game is found. */
   enableContinue(label: string): void;
+  /** Rework 4b: a save exists but cannot load (made before the new province map): say so on the button. */
+  markOldSave(message: string): void;
+  /** Shows a short message under the menu buttons (e.g. why a save could not load). */
+  notice(message: string): void;
 }
 
 /**
@@ -61,6 +65,7 @@ export function showMenu(root: HTMLElement, world: WorldData, actions: MenuActio
           <button class="btn menu-btn" data-action="credits"><span>Data &amp; credits</span><i class="menu-chev"></i></button>
           <button class="btn menu-btn" data-action="about"><span>About</span><i class="menu-chev"></i></button>
         </nav>
+        <div class="menu-notice" role="status" hidden></div>
       </div>
       <div class="menu-version">${GAME_VERSION}</div>
       <div class="menu-caption">The world on 1 January 2025</div>
@@ -80,6 +85,18 @@ export function showMenu(root: HTMLElement, world: WorldData, actions: MenuActio
       cont.disabled = false;
       cont.title = `Continue your saved game (${label})`;
       cont.innerHTML = `<span>Continue</span><small class="menu-save-label">${escapeHtml(label)}</small>`;
+    },
+    markOldSave(message: string) {
+      cont.disabled = true;
+      cont.title = message;
+      cont.innerHTML = `<span>Continue</span><small class="menu-soon">Old save: new map</small>`;
+      this.notice(message);
+    },
+    notice(message: string) {
+      const n = root.querySelector<HTMLElement>('.menu-notice');
+      if (!n) return;
+      n.textContent = message;
+      n.hidden = false;
     },
   };
 }

@@ -1,4 +1,5 @@
 // Stage 6 step 2: navy and air force — sea zones, starting fleets and air wings, naval supremacy, landings that
+import { findProv } from './helpers/names';
 // need it, the air superiority bonus, blockades, orders, the AI, a 10-year AI-only world, determinism and save/load.
 import { describe, expect, it } from 'vitest';
 import { createInitialState, navair, queueOrder, runDays, tick, type GameState } from '../src/sim';
@@ -17,7 +18,7 @@ function badNumbers(x: unknown, path = 'state', out: string[] = []): string[] {
 
 const fresh = (seed = 1, player: string | null = null, opts: Record<string, boolean> = {}) =>
   createInitialState({ ...realWarScenario(), options: { diplomacy: true, research: true, navy: true, ...opts } }, seed, player);
-const provIdx = (s: GameState, owner: string, name: string) => s.provinces.findIndex((p) => p.owner === owner && p.econ?.name === name);
+const provIdx = (s: GameState, owner: string, name: string) => findProv(s, owner, name);
 const zoneId = (s: GameState, id: string) => s.navair!.zones.findIndex((z) => z.id === id);
 const points = (s: GameState, c: string, kind: 'fleets' | 'wings') => s.navair![kind].filter((x) => x.country === c).reduce((a, x) => a + x.str, 0);
 

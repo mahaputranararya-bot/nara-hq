@@ -1,4 +1,5 @@
-// Rework item 4a: province size spread, live set (public/data) vs fair set (data/fair).
+// Rework item 4a/4b: province size spread of the live (fair) set in public/data, and of the old set in
+// data/legacy when it was built with `npx tsx scripts/build-data.ts --legacy` (not committed).
 // Usage: npx tsx scripts/province-stats.ts
 import { readFileSync, existsSync } from 'node:fs';
 import path from 'node:path';
@@ -20,8 +21,8 @@ function load(file: string) {
   });
 }
 const sets: [string, string][] = [
-  ['live', path.join(ROOT, 'public', 'data', 'provinces.topo.json')],
-  ['fair', path.join(ROOT, 'data', 'fair', 'provinces.topo.json')],
+  ['old (legacy)', path.join(ROOT, 'data', 'legacy', 'provinces.topo.json')],
+  ['live (fair)', path.join(ROOT, 'public', 'data', 'provinces.topo.json')],
 ];
 const P = [0.05, 0.25, 0.5, 0.75, 0.95, 0.99, 1];
 for (const [label, file] of sets) {

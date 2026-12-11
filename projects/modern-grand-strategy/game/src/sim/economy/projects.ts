@@ -11,6 +11,7 @@ import { addMine, hasDeposit } from '../resources';
 import { hasTech } from '../research';
 import { TECH_BY_ID } from '../research/data';
 import { addKindPoints, provinceSlots, usedSlotTypes } from './infra';
+import { nameInList } from '../provinceNames';
 
 const DAYS_PER_MONTH = 365.25 / 12;
 
@@ -93,7 +94,7 @@ export function canStartProject(state: GameState, country: string, type: string,
   if (building.length >= nationalCapacity(econ)) return `National limit reached (${nationalCapacity(econ)} under construction)`;
   const r = def.requirements;
   if (r.countries && !r.countries.includes(country)) return 'Not available to this country';
-  if (r.provinceNames && !r.provinceNames.includes(pe.name)) return `Only in ${r.provinceNames[0]}`;
+  if (r.provinceNames && !nameInList(pe.name, r.provinceNames)) return `Only in ${r.provinceNames[0]}`;
   if (r.oncePerGame && state.projects.some((p) => p.country === country && p.type === type)) return 'Only once per game';
   if (r.coastal && !pe.coastal) return 'Needs a coastal province';
   if (r.onePerProvince && active.some((p) => p.type === type && p.province === province)) return 'Only one per province';

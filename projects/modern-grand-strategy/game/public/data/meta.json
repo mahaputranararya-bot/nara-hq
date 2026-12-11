@@ -1,10 +1,10 @@
 {
-  "builtAt": "2026-12-03T09:57:31.825Z",
+  "builtAt": "2026-12-10T20:23:29.918Z",
   "startDate": "2025-01-01",
   "counts": {
     "countries": 200,
-    "provinces": 2476,
-    "admin1Units": 4593,
+    "provinces": 2711,
+    "admin1Units": 4874,
     "leadersNamed": 199,
     "leadersUnnamed": 1
   },
@@ -37,15 +37,15 @@
     "infrastructure": "ESTIMATED 1-10 score: 1 + 9 x (0.65 x GDP-per-person score + 0.35 x urban share); GDP score = (log10(PPP GDP per person) - 3) / 2, clamped to 0-1.",
     "counts": {
       "gdpBasis": {
-        "subnational": 1551,
-        "modelled": 858,
+        "subnational": 1790,
+        "modelled": 854,
         "population": 26,
         "national": 26,
         "none": 15
       },
       "populationBasis": {
-        "grid": 2413,
-        "official": 33,
+        "grid": 2640,
+        "official": 41,
         "area": 0,
         "national": 30
       },
@@ -55,7 +55,8 @@
         "AUS:Coral Sea Islands",
         "AUS:Heard Island and McDonald Islands",
         "CHN:Paracel Islands",
-        "DNK:Northeast Greenland National Park (Greenland)",
+        "DNK:Northeast Greenland National Park (Nord) (Greenland)",
+        "DNK:Northeast Greenland National Park (South) (Greenland)",
         "FRA:French Southern and Antarctic Lands",
         "FRA:Clipperton Island",
         "GBR:British Indian Ocean Territory",
@@ -67,7 +68,7 @@
         "USA:United States Minor Outlying Islands",
         "VEN:Unnamed"
       ],
-      "coastal": 1065
+      "coastal": 1130
     }
   },
   "taxRateCounts": {

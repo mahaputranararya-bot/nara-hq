@@ -36,12 +36,13 @@ const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const CACHE = path.join(ROOT, 'scripts', '.cache');
 const REFRESH = process.argv.includes('--refresh');
 /**
- * Rework item 4a: `--fair` builds the fairer province set (split very large units, merge very light
- * ones; design v0.3 §8) from scripts/.cache/admin1_fair.geojson (made by build-fair-split.ts) into
- * data/fair/ instead of public/data/, so the live game keeps the old set until item 4b wires it in.
+ * Rework item 4a/4b: the fairer province set (split very large units, merge very light ones; design
+ * v0.3 §8) from scripts/.cache/admin1_fair.geojson (made by build-fair-split.ts) is the live set since
+ * item 4b and goes to public/data/. `--legacy` builds the old Natural Earth admin-1 set into data/legacy/
+ * (for comparison only; the game no longer reads it). `--fair` is accepted and means the default.
  */
-const FAIR = process.argv.includes('--fair');
-const OUT = FAIR ? path.join(ROOT, 'data', 'fair') : path.join(ROOT, 'public', 'data');
+const FAIR = !process.argv.includes('--legacy');
+const OUT = FAIR ? path.join(ROOT, 'public', 'data') : path.join(ROOT, 'data', 'legacy');
 
 /** Simplification: percentage of points kept by mapshaper (Visvalingam, weighted). */
 const SIMPLIFY_PERCENT = 12;
@@ -627,7 +628,7 @@ async function main() {
   if (FAIR) {
     console.log(`  fair set: ${lightMerges.length} light merges`);
     await writeFile(
-      path.join(OUT, 'merge-log.json'),
+      path.join(ROOT, 'data', 'fair', 'merge-log.json'),
       JSON.stringify({ _about: 'Rework item 4a: very light provinces (weight < 1.2) joined to a land neighbour (scripts/lib/merge.ts mergeLight).', merges: lightMerges }, null, 1),
     );
   }

@@ -14,7 +14,7 @@ import {
 } from '../src/ui/actions';
 import { modeColours } from '../src/ui/mapModes';
 import { buildReport, takeSnapshot } from '../src/ui/report';
-import { makeSave, savedSpeed, saveFromJson, saveToJson } from '../src/ui/save';
+import { makeSave, SAVE_VERSION, savedSpeed, saveFromJson, saveInfoLoadable, saveToJson } from '../src/ui/save';
 import { realScenario } from './helpers/realWorld';
 
 const P = 'IDN';
@@ -54,7 +54,19 @@ describe('save and load', () => {
   it('rejects files that are not Daulat saves', () => {
     expect(() => saveFromJson('{"format":"other"}')).toThrow(/Not a Daulat save/);
     expect(() => saveFromJson(JSON.stringify({ format: 'daulat-save', version: 99 }))).toThrow(/newer version/);
-    expect(() => saveFromJson(JSON.stringify({ format: 'daulat-save', version: 1, state: { version: 2 } }))).toThrow(/damaged/);
+    expect(() => saveFromJson(JSON.stringify({ format: 'daulat-save', version: 3, state: { version: 2 } }))).toThrow(/damaged/);
+  });
+
+  // Rework 4b: province ids changed with the fair province map, so saves before version 3 cannot load.
+  it('turns away saves from before the new province map with a friendly message', () => {
+    expect(() => saveFromJson(JSON.stringify({ format: 'daulat-save', version: 2, state: { version: 2 } }))).toThrow(/new province map/);
+    expect(() => saveFromJson(JSON.stringify({ format: 'daulat-save', version: 1 }))).toThrow(/start a new game/);
+    const s = newGame();
+    const json = JSON.stringify({ ...makeSave(s, 'x'), version: 3 });
+    expect(() => saveFromJson(json, s.provinces.length + 5)).toThrow(/new province map/);
+    expect(saveFromJson(json, s.provinces.length).player).toBe(s.player);
+    expect(saveInfoLoadable({ savedAt: 'x', player: 'IDN', day: 0 })).toBe(false);
+    expect(saveInfoLoadable({ savedAt: 'x', player: 'IDN', day: 0, version: SAVE_VERSION })).toBe(true);
   });
 });
 

@@ -1,4 +1,5 @@
 // Stage 3 politics engine tests (design §3.16): elections, laws, events, data schema, 10-year run.
+import { nameMatches } from '../src/sim/provinceNames';
 import { describe, expect, it } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
@@ -277,7 +278,7 @@ describe('data schema: events, laws, elections', () => {
       const own = e.trigger.countries?.[0];
       if (target && typeof target === 'object') {
         if (!own) errs.push(`${w}: named provinces need a country`);
-        else for (const n of target.names) if (!provNames(own).has(n)) errs.push(`${w}: province ${n} not in ${own}`);
+        else for (const n of target.names) if (![...provNames(own)].some((x) => nameMatches(x ?? '', n))) errs.push(`${w}: province ${n} not in ${own}`);
       } else if (target && !['random', 'random_coastal', 'random_rural', 'capital', 'largest_city'].includes(target)) errs.push(`${w}: province ${target}`);
       if (e.options.length < 2 || e.options.length > 3) errs.push(`${w}: ${e.options.length} options`);
       if (new Set(e.options.map((o) => o.id)).size !== e.options.length) errs.push(`${w}: duplicate option ids`);

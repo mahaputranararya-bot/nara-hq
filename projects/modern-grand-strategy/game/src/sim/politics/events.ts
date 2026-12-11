@@ -14,6 +14,7 @@ import { EVENTS, EVENT_BY_ID, type EventDef, type EventOption } from './data';
 import { setLeader } from './elections';
 import { addMod } from './mods';
 import type { EventMemory, PendingEvent } from './types';
+import { nameInList } from '../provinceNames';
 
 const SAME_CATEGORY_MONTHS = 3;
 const DEFAULT_COOLDOWN = 24;
@@ -131,7 +132,7 @@ function pickProvince(state: GameState, id: string, e: EventDef, rng: RngState):
   const econ = state.countries[id].econ!;
   let list = econ.provinces.filter((i) => state.provinces[i].econ);
   const pe = (i: number) => state.provinces[i].econ!;
-  if (typeof t === 'object') list = list.filter((i) => t.names.includes(pe(i).name));
+  if (typeof t === 'object') list = list.filter((i) => nameInList(pe(i).name, t.names));
   else if (t === 'random_coastal') list = list.filter((i) => pe(i).coastal);
   else if (t === 'random_rural') list = list.filter((i) => pe(i).urban < 0.5);
   else if (t === 'capital' || t === 'largest_city') {

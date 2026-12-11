@@ -1,4 +1,5 @@
 // Stage 6 step 3: resources and trade — real-looking start, world balance, prices that react to lost supply
+import { findProv } from './helpers/names';
 // (sanctions, blockades, export bans, war), shortages that hurt, mines, the AI, determinism, save/load, 10 years.
 import { describe, expect, it, vi } from 'vitest';
 import { createInitialState, queueOrder, resources as RS, runDays, tick, canStartProject, type GameState } from '../src/sim';
@@ -21,7 +22,7 @@ function badNumbers(x: unknown, path = 'state', out: string[] = []): string[] {
 const fresh = (seed = 1, player: string | null = null, opts: Record<string, boolean> = {}) =>
   createInitialState({ ...realWarScenario(), options: { diplomacy: true, research: true, navy: true, resources: true, ...opts } }, seed, player);
 const R = (id: RS.ResourceId) => RS.RES_INDEX[id];
-const provIdx = (s: GameState, owner: string, name: string) => s.provinces.findIndex((p) => p.owner === owner && p.econ?.name === name);
+const provIdx = (s: GameState, owner: string, name: string) => findProv(s, owner, name);
 /** Runs the monthly resource step on its own (walk fixed at the start price) n times. */
 const months = (s: GameState, n: number) => {
   for (let i = 0; i < n; i++) RS.resourcesMonthly(s, i + 1, s.resources!.walk);

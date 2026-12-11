@@ -241,7 +241,7 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
   const ids = await game(() => {
     const a = window.__daulat;
     const g = a.game;
-    const fl = g.provinces.findIndex((p) => p.owner === 'USA' && p.econ && p.econ.name === 'Florida');
+    const fl = g.provinces.findIndex((p) => p.owner === 'USA' && p.econ && p.econ.name === 'Florida (Miami)');
     const ds = g.military.divisions.filter((d) => d.country === 'USA' && d.path.length === 0).slice(0, 6);
     for (const d of ds) d.prov = fl;
     a.gameUi.syncMilitary(true);

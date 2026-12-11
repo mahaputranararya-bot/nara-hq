@@ -1,4 +1,5 @@
 // Rework item 3a: one building system (design v0.3 §2). Five infrastructure kinds grown by buildings,
+import { findProv } from './helpers/names';
 // levels 1-5 with a level step, slots, maintenance through the budget, the full preview, old saves, AI.
 import { describe, expect, it } from 'vitest';
 import {
@@ -25,7 +26,7 @@ const fresh = (seed = 1, player: string | null = 'IDN') => {
   if (s.politics) s.politics.settings.maxEventsPlayer = 0;
   return s;
 };
-const prov = (s: GameState, name: string) => s.countries.IDN.econ!.provinces.find((i) => s.provinces[i].econ!.name === name)!;
+const prov = (s: GameState, name: string) => findProv(s, 'IDN', name);
 
 /** Finishes the player's project of `type` in `p` (skips the build time). */
 function finish(s: GameState, type: string, p: number) {
@@ -144,7 +145,7 @@ describe('full preview (design v0.3 §2.5)', () => {
     expect(pv.paybackGdpYears).toBeGreaterThan(0);
     expect(pv.needs.every((n) => n.ok)).toBe(true);
     const text = previewText(pv);
-    expect(text).toMatch(/RAILWAY LEVEL 1 → West Java/);
+    expect(text).toMatch(/RAILWAY LEVEL 1 → West Java \(Bandung\)/);
     expect(text).not.toMatch(/NaN|undefined/);
     // Build it: the opening gives what the preview said (same formulas).
     queueOrder(s, { kind: 'start_project', country: 'IDN', type: 'railway', province: wj });
@@ -183,7 +184,7 @@ describe('old saves', () => {
       delete (p.econ as Partial<typeof p.econ>).buildings;
     }
     for (const p of old.projects) delete (p as Partial<typeof p>).level;
-    const loaded = saveFromJson(JSON.stringify({ format: 'daulat-save', version: 1, savedAt: 'x', player: 'IDN', day: old.day, state: old })).state;
+    const loaded = saveFromJson(JSON.stringify({ format: 'daulat-save', version: 3, savedAt: 'x', player: 'IDN', day: old.day, state: old })).state;
     const pe = loaded.provinces[wj].econ!;
     expect(pe.buildings.toll_road).toBe(1);
     expect(Math.abs(INFRA_KINDS.reduce((a, k) => a + pe.kinds[k], 0) / 5 - infra)).toBeLessThan(0.35);

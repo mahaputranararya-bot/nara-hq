@@ -1,4 +1,5 @@
 // Stage 2 engine tests: design §3.14 sanity targets and the §3.15 worked example.
+import { findProv } from './helpers/names';
 import { describe, expect, it } from 'vitest';
 import {
   createInitialState,
@@ -307,7 +308,7 @@ describe('determinism (design §3.14 item 8)', () => {
       const s = createInitialState(realScenario(), 42, 'IDN');
       queueOrder(s, { kind: 'set_tax', country: 'IDN', tax: 'vat', rate: 12 });
       queueOrder(s, { kind: 'set_entitlement', country: 'IDN', line: 'en_fuel_subsidy', setting: 0.2 });
-      const wj = s.countries.IDN.econ!.provinces.find((i) => s.provinces[i].econ!.name === 'West Java')!;
+      const wj = findProv(s, 'IDN', 'West Java');
       queueOrder(s, { kind: 'start_project', country: 'IDN', type: 'toll_road', province: wj });
       runDays(s, 400);
       queueOrder(s, { kind: 'set_line', country: 'IDN', line: 'edu_schools', share: 1.5 });

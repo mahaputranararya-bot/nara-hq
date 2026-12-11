@@ -14,7 +14,7 @@
 // Needs the caches of `npm run data` (simplified admin-1 shapes, grid statistics, GHSL grid).
 // Writes:  scripts/.cache/admin1_fair.geojson   (Natural Earth admin-1 with the parts; not committed)
 //          data/fair/split-plan.json            (which units were cut, how, and the part names)
-// Then:    npx tsx scripts/build-data.ts --fair   (builds the new province set into data/fair/)
+// Then:    npx tsx scripts/build-data.ts          (builds the live province set into public/data/)
 
 import { existsSync, readdirSync } from 'node:fs';
 import { mkdir, readFile, writeFile } from 'node:fs/promises';

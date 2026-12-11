@@ -1,4 +1,5 @@
 // Stage 5 diplomacy + AI nations (design §3.5, §3.8).
+import { findProv } from './helpers/names';
 import { describe, expect, it } from 'vitest';
 import { createInitialState, diplomacy, military, queueOrder, runDays, tick, type GameState } from '../src/sim';
 import { formAlliance } from '../src/sim/diplomacy/proposals';
@@ -6,7 +7,7 @@ import { makeSave, saveFromJson, saveToJson } from '../src/ui/save';
 import { realWarScenario } from './helpers/realWorld';
 
 const fresh = (seed = 1, player: string | null = null) => createInitialState({ ...realWarScenario(), options: { diplomacy: true } }, seed, player);
-const provIdx = (s: GameState, owner: string, name: string) => s.provinces.findIndex((p) => p.owner === owner && p.econ?.name === name);
+const provIdx = (s: GameState, owner: string, name: string) => findProv(s, owner, name);
 const toNextMonth = (s: GameState) => {
   while (!tick(s).newMonth);
 };

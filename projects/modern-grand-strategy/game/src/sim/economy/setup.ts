@@ -23,6 +23,7 @@ import { startProject } from './projects';
 import { kindRecord, setupInfraKinds } from './infra';
 import type { EconomyState, IndicatorState, LineState, ProvinceEconomy, TaxState } from './types';
 import { setupPolitics } from '../politics/approval';
+import { nameInList } from '../provinceNames';
 
 const E = RULES.economy;
 const CA = RULES.coderAdditions;
@@ -72,7 +73,7 @@ export function setupEconomy(state: GameState, input: ScenarioInput): void {
       if (!econ) continue;
       for (const i of econ.provinces) {
         const pe = state.provinces[i].econ;
-        if (pe && z.provinces.includes(pe.name)) pe.warZone = true;
+        if (pe && nameInList(pe.name, z.provinces)) pe.warZone = true;
       }
     }
   }
@@ -93,7 +94,7 @@ export function setupEconomy(state: GameState, input: ScenarioInput): void {
     const econ = state.countries[sp.country]?.econ;
     if (!econ) continue;
     const names = def.requirements.provinceNames ?? [];
-    const prov = econ.provinces.find((i) => names.includes(state.provinces[i].econ?.name ?? ''));
+    const prov = econ.provinces.find((i) => nameInList(state.provinces[i].econ?.name ?? '', names));
     if (prov === undefined) continue;
     startProject(state, sp.country, def.id, prov, progress);
   }

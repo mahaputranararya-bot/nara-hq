@@ -2,6 +2,7 @@
 // and the gain of each level of a railway in West Java. Part 2: 10 years with AI countries only (who
 // builds how much, the GDP it adds, maintenance share of spending, indicator bonuses, condition).
 // Usage: npx tsx scripts/buildings-report.ts [seed] [years]
+import { findProv } from '../tests/helpers/names';
 import { realScenario } from '../tests/helpers/realWorld';
 import { createInitialState, previewBuilding, tick, PROJECTS, INFRA_KINDS } from '../src/sim';
 import { addKindPoints } from '../src/sim/economy/infra';
@@ -13,7 +14,7 @@ const yrs = (v: number | null) => (v === null ? 'never' : v.toFixed(1));
 // ---- Part 1: previews
 {
   const s = createInitialState(realScenario(), seed, 'IDN');
-  const prov = (n: string) => s.provinces.findIndex((p) => p.econ?.name === n && p.owner === 'IDN');
+  const prov = (n: string) => findProv(s, 'IDN', n);
   for (const name of ['West Java', 'Central Java', 'East Nusa Tenggara']) {
     const i = prov(name);
     console.log(`\n== ${name} (GDP $${bn(s.provinces[i].econ!.gdp)} bn) type: cost bn | gain bn/yr | GDP payback | tax payback | upkeep M/yr | indicators`);

@@ -35,6 +35,8 @@ interface Props {
   population?: number;
   urbanShare?: number;
   coastal?: boolean;
+  /** Rework 4b: the admin-1 unit a fair-set part was cut from ("Western Australia (Perth)" -> "Western Australia"). */
+  splitOf?: string;
 }
 interface Geom {
   type: string;
@@ -99,11 +101,27 @@ const STRAITS: [string, string][] = [
   ['South Sinai', 'Tabuk'],
   ['Apulia', 'Vlorë'],
 ];
+/**
+ * Rework 4b: all provinces that stand for a named admin-1 unit in the fair set: the province itself, the
+ * parts cut from it ("Texas (Houston)"), or a light merge that includes it ("Vlorë–Gjirokastër").
+ */
+const namesOf = (p: Props) => [p.name, ...(p.splitOf ? [p.splitOf] : []), ...p.name.split('–')];
+const findAll = (x: string) => props.map((p, i) => (namesOf(p).includes(x) ? i : -1)).filter((i) => i >= 0);
+/** The closest pair of provinces standing for units x and y (or [-1, -1]). */
+function closestPair(x: string, y: string): [number, number] {
+  let out: [number, number] = [-1, -1];
+  let bestD = Infinity;
+  for (const a of findAll(x))
+    for (const b of findAll(y)) {
+      const d = Math.hypot(props[a].lx - props[b].lx, props[a].ly - props[b].ly);
+      if (d < bestD) ((bestD = d), (out = [a, b]));
+    }
+  return out;
+}
 // Fixed links the shapes miss: the Kerch Strait bridge (road and rail since 2018–2019) counts as land.
 const EXTRA_LAND: [string, string][] = [['Crimea', 'Krasnodar Krai']];
 for (const [x, y] of EXTRA_LAND) {
-  const a = props.findIndex((p) => p.name === x);
-  const b = props.findIndex((p) => p.name === y);
+  const [a, b] = closestPair(x, y);
   if (a >= 0 && b >= 0) (adj[a].add(b), adj[b].add(a));
 }
 
@@ -194,8 +212,7 @@ const addSea = (k2: string, d: number, force: boolean): boolean => {
 const byDist = (m: Map<string, number>) => [...m].sort((x, y) => x[1] - y[1] || (x[0] < y[0] ? -1 : 1));
 for (const [k2, d] of byDist(best)) addSea(k2, d, d <= SEA_KM);
 for (const [x, y] of STRAITS) {
-  const a = props.findIndex((p) => p.name === x);
-  const b = props.findIndex((p) => p.name === y);
+  const [a, b] = closestPair(x, y);
   if (a < 0 || b < 0) {
     console.warn('strait not found', x, y);
     continue;
@@ -259,8 +276,8 @@ const terrain: string[] = props.map((p, i) => {
   const dens = (p.population ?? 0) / Math.max(1, p.area);
   const urban = p.urbanShare ?? 0;
   if (dens >= 1000 || (urban >= 0.9 && p.area < 3000)) return 'urban';
-  if (MARSH_PROVINCES.has(p.name)) return 'marsh';
-  if (MOUNTAIN_PROVINCES.has(p.name) || MOUNTAIN_COUNTRIES.has(p.owner)) return 'mountains';
+  if (namesOf(p).some((n) => MARSH_PROVINCES.has(n))) return 'marsh';
+  if (namesOf(p).some((n) => MOUNTAIN_PROVINCES.has(n)) || MOUNTAIN_COUNTRIES.has(p.owner)) return 'mountains';
   const alat = Math.abs(lat);
   if ((alat >= 15 && alat <= 35 && dens < 15) || (lat >= 38 && lat <= 48 && lon >= 90 && lon <= 115 && dens < 10)) return 'desert';
   if (alat < 12 && dens < 120) return 'jungle';

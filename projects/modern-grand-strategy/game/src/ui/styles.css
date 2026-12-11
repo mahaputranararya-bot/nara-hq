@@ -4352,3 +4352,16 @@ kbd {
   background: var(--panel-solid);
   border: 1px solid var(--line);
 }
+
+/* Rework 4b: a message under the menu buttons (e.g. an old save that cannot load). */
+.menu-notice {
+  margin-top: 14px;
+  max-width: 340px;
+  padding: 10px 12px;
+  border: 1px solid rgba(232, 182, 88, 0.45);
+  border-radius: 8px;
+  background: rgba(40, 30, 10, 0.6);
+  color: #f1dcae;
+  font-size: 13px;
+  line-height: 1.45;
+}

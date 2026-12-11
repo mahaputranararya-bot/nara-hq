@@ -1,4 +1,5 @@
 // Checks the processed data files in public/data (run `npm run data` to rebuild them).
+import { findProps } from './helpers/names';
 import { readFileSync, statSync } from 'node:fs';
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
@@ -12,9 +13,10 @@ const provinces: ProvinceProps[] = topo.objects.provinces.geometries.map((g: any
 const byId = new Map(countries.map((c) => [c.id, c]));
 
 describe('provinces', () => {
-  it('has roughly 1,500-2,500 provinces', () => {
-    expect(provinces.length).toBeGreaterThanOrEqual(1500);
-    expect(provinces.length).toBeLessThanOrEqual(2500);
+  // Rework 4b: the fair set (big units cut into parts, tiny ones joined) is live: 2,711 provinces.
+  it('has roughly 2,500-3,500 provinces (fair set, design v0.3 §8)', () => {
+    expect(provinces.length).toBeGreaterThanOrEqual(2500);
+    expect(provinces.length).toBeLessThanOrEqual(3500);
   });
 
   it('every province has an owner that is a real country in the data', () => {
@@ -262,12 +264,18 @@ describe('province population, GDP and attributes', () => {
   it('Indonesian provinces are within 10% of the BPS mid-2024 figures', () => {
     const idn = provinces.filter((p) => p.owner === 'IDN');
     expect(idn.every((p) => p.populationBasis === 'official')).toBe(true);
-    expect(idn.length).toBe(Object.keys(IDN_REFERENCE_MID_2024).length);
+    // Rework 4b: cut provinces ("West Java (Bandung)") are added back up to their BPS province.
+    const byUnit = new Map<string, number>();
     for (const p of idn) {
-      const ref = IDN_REFERENCE_MID_2024[p.name];
-      expect(ref, `reference for ${p.name}`).toBeDefined();
-      const diff = Math.abs(p.population! - ref) / ref;
-      expect(diff, `${p.name}: game ${p.population}, BPS ${ref}`).toBeLessThanOrEqual(0.1);
+      const unit = (p as { splitOf?: string }).splitOf ?? p.name;
+      byUnit.set(unit, (byUnit.get(unit) ?? 0) + p.population!);
+    }
+    expect(byUnit.size).toBe(Object.keys(IDN_REFERENCE_MID_2024).length);
+    for (const [unit, pop] of byUnit) {
+      const ref = IDN_REFERENCE_MID_2024[unit];
+      expect(ref, `reference for ${unit}`).toBeDefined();
+      const diff = Math.abs(pop - ref) / ref;
+      expect(diff, `${unit}: game ${pop}, BPS ${ref}`).toBeLessThanOrEqual(0.1);
     }
   });
 
@@ -284,7 +292,7 @@ describe('province population, GDP and attributes', () => {
   });
 
   it('coasts look right (ports need a coast)', () => {
-    const named = (owner: string, name: string) => provinces.find((p) => p.owner === owner && p.name === name)!;
+    const named = (owner: string, name: string) => findProps(provinces, owner, name)!;
     for (const id of ['CHE', 'AUT', 'PRY', 'BOL', 'MLI', 'NPL', 'MNG', 'LAO'])
       for (const i of byId.get(id)!.provinces) expect(provinces[i].coastal, `${id} ${provinces[i].name}`).toBe(false);
     expect(provinces.filter((p) => p.owner === 'IDN').every((p) => p.coastal)).toBe(true);
@@ -295,7 +303,7 @@ describe('province population, GDP and attributes', () => {
   });
 
   it('cities are more urban and better connected than remote regions', () => {
-    const named = (owner: string, name: string) => provinces.find((p) => p.owner === owner && p.name === name)!;
+    const named = (owner: string, name: string) => findProps(provinces, owner, name)!;
     expect(named('IDN', 'Jakarta').urbanShare!).toBeGreaterThan(0.9);
     expect(named('IDN', 'Jakarta').infrastructure!).toBeGreaterThan(named('IDN', 'Papua').infrastructure!);
     // GDP per person: Jakarta well above the national average.

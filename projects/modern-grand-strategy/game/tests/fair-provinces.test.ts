@@ -1,4 +1,4 @@
-// Rework item 4a: the fairer province set built into data/fair/ (not live yet; item 4b wires it in).
+// Rework item 4a/4b: the fairer province set (live in public/data since 4b).
 import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
@@ -9,22 +9,23 @@ const load = (f: string) => JSON.parse(readFileSync(path.join(root, f), 'utf8'))
 const props = (t: any) => t.objects.provinces.geometries.map((g: any) => g.properties);
 const weight = (p: any) => Math.sqrt(p.area / 1e4) + 2 * Math.sqrt((p.population ?? 0) / 1e6);
 
-describe('fair province set (data/fair)', () => {
-  const live = props(load('public/data/provinces.topo.json'));
-  const fair = props(load('data/fair/provinces.topo.json'));
-  const fairCountries = load('data/fair/countries.json');
+// Rework 4b: the fair set is live (public/data); the old set's figures are kept here as numbers.
+describe('fair province set (live since 4b)', () => {
+  const fair = props(load('public/data/provinces.topo.json'));
+  const fairCountries = load('public/data/countries.json');
+  const pop = new Map<string, number>(fairCountries.countries.map((c: any) => [c.id, c.economy.population]));
 
-  it('has more, more even provinces than the live set', () => {
-    expect(fair.length).toBeGreaterThan(live.length);
+  it('has more, more even provinces than the old set (2,476 provinces, 56 with weight > 15)', () => {
+    expect(fair.length).toBeGreaterThan(2476);
     expect(Math.max(...fair.map(weight))).toBeLessThan(17);
-    expect(fair.filter((p: any) => weight(p) > 15).length).toBeLessThan(live.filter((p: any) => weight(p) > 15).length / 5);
+    expect(fair.filter((p: any) => weight(p) > 15).length).toBeLessThan(56 / 5);
     expect(Math.max(...fair.map((p: any) => p.area))).toBeLessThan(1_000_000);
   });
 
-  it('keeps country totals: same countries, same population', () => {
+  it('keeps country totals: province people add up to the national figure', () => {
     const sum = (ps: any[], c: string) => ps.filter((p) => p.owner === c).reduce((s, p) => s + (p.population ?? 0), 0);
-    for (const c of ['AUS', 'RUS', 'IDN', 'IND', 'CHN', 'USA', 'DEU']) expect(Math.abs(sum(fair, c) - sum(live, c)) / sum(live, c)).toBeLessThan(0.001);
-    expect(new Set(fair.map((p: any) => p.owner))).toEqual(new Set(live.map((p: any) => p.owner)));
+    for (const c of ['AUS', 'RUS', 'IDN', 'IND', 'CHN', 'USA', 'DEU']) expect(Math.abs(sum(fair, c) - pop.get(c)!) / pop.get(c)!).toBeLessThan(0.005);
+    expect(new Set(fair.map((p: any) => p.owner)).size).toBe(fairCountries.countries.length);
   });
 
   it('names parts after the unit they come from, unique inside each country', () => {
@@ -36,12 +37,11 @@ describe('fair province set (data/fair)', () => {
     expect(fair.some((p: any) => p.name === 'Western Australia (Perth)')).toBe(true);
   });
 
-  it('does not change war-front, Crimea and new-capital provinces', () => {
+  it('keeps war-front, Crimea and new-capital provinces whole', () => {
     for (const [owner, name] of [['UKR', 'Donetsk'], ['UKR', 'Crimea'], ['RUS', 'Kursk'], ['PSE', 'Gaza'], ['IDN', 'East Kalimantan']]) {
-      const a = live.find((p: any) => p.owner === owner && p.name === name);
       const b = fair.find((p: any) => p.owner === owner && p.name === name);
       expect(b, `${owner} ${name}`).toBeTruthy();
-      expect(Math.abs(b.area - a.area) / a.area).toBeLessThan(0.02);
+      expect(b.splitOf).toBeUndefined();
     }
     const listed = fairCountries.countries.reduce((s: number, c: any) => s + c.provinces.length, 0);
     expect(listed).toBe(fair.length);

@@ -1,11 +1,13 @@
 // Stage 4 playtest fixes (test-report-stage4.md): sea links, player auto-defend, balance, starting fronts.
+import { nameInList } from '../src/sim/provinceNames';
+import { findProv } from './helpers/names';
 import { describe, expect, it } from 'vitest';
 import { createInitialState, queueOrder, runDays, type GameState } from '../src/sim';
 import { findPath } from '../src/sim/military/map';
 import { realWarScenario } from './helpers/realWorld';
 
 const fresh = (seed = 1, player: string | null = null) => createInitialState(realWarScenario(), seed, player);
-const provIdx = (s: GameState, owner: string, name: string) => s.provinces.findIndex((p) => p.owner === owner && p.econ?.name === name);
+const provIdx = (s: GameState, owner: string, name: string) => findProv(s, owner, name);
 const seaLinked = (s: GameState, a: string, b: string) =>
   s.military!.map.nb.some((list, p) => s.provinces[p].owner === a && list.some(([q, , sea]) => sea === 1 && s.provinces[q].owner === b));
 
@@ -62,7 +64,7 @@ describe('player auto-defend and balance', () => {
     let maxLost = 0;
     for (let mo = 0; mo < 12; mo++) {
       runDays(s, 30);
-      javaLost += JAVA.filter((n) => s.provinces[provIdx(s, 'IDN', n)].controller !== 'IDN').length;
+      javaLost += s.provinces.filter((p) => p.owner === 'IDN' && nameInList(p.econ?.name ?? '', JAVA) && p.controller !== 'IDN').length;
       maxLost = Math.max(maxLost, s.provinces.filter((p) => p.owner === 'IDN' && p.controller !== 'IDN').length);
     }
     return { s, javaLost, maxLost };

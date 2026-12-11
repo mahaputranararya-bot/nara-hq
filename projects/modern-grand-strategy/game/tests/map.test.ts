@@ -73,7 +73,7 @@ describe('province picking on the real map', () => {
 
   it('finds the right province for well-known places', () => {
     expect(at(106.85, -6.2)).toMatchObject({ owner: 'IDN', name: 'Jakarta' });
-    expect(at(107.6, -6.9)).toMatchObject({ owner: 'IDN', name: 'West Java' });
+    expect(at(107.6, -6.9)).toMatchObject({ owner: 'IDN', name: 'West Java (Bandung)' });
     expect(at(2.35, 48.85)).toMatchObject({ owner: 'FRA' });
     expect(at(30.52, 50.45)?.owner).toBe('UKR');
     expect(at(139.7, 35.7)?.owner).toBe('JPN');

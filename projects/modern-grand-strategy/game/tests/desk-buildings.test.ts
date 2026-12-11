@@ -1,4 +1,5 @@
 // Rework 3c: building milestone Desk cards (condition below 60% "fund repairs?", building opened, top
+import { findProv } from './helpers/names';
 // level reached) and the diminishing returns of Desk gestures on approval.
 import { describe, expect, it } from 'vitest';
 import { createInitialState, desk as D, previewBuilding, valueText } from '../src/sim';
@@ -7,7 +8,7 @@ import { deskCapped, DESK_MOOD_CAP } from '../src/sim/politics/mods';
 import { realWarScenario } from './helpers/realWorld';
 
 const fresh = () => createInitialState({ ...realWarScenario(), options: { diplomacy: true, research: true, navy: true, resources: true } }, 3, 'IDN');
-const idOf = (s: ReturnType<typeof fresh>, name: string) => s.provinces.findIndex((p) => p.econ?.name === name && p.owner === 'IDN');
+const idOf = (s: ReturnType<typeof fresh>, name: string) => findProv(s, 'IDN', name);
 
 describe('building milestone Desk cards', () => {
   it('a worn-out kind brings a repair card whose options repair and preview the condition', () => {

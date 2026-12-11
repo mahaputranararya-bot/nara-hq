@@ -4,6 +4,7 @@ import { buildMilMap, capitalOf, computeSupply, enemyMap } from './map';
 import { warScore } from './war';
 import { MIL, START_MIX, UNITS } from './rules';
 import type { CountryMil, Division, MilitaryState, UnitType, WarMil } from './types';
+import { nameInList, nameMatches } from '../provinceNames';
 
 export function newDivision(state: GameState, country: string, type: UnitType, prov: number): Division {
   const mil = state.military!;
@@ -44,7 +45,14 @@ function startMix(n: number, income: string): UnitType[] {
 }
 
 function provByName(state: GameState, owner: string, name: string): number {
-  return state.provinces.findIndex((p) => p.owner === owner && p.econ?.name === name);
+  const exact = state.provinces.findIndex((p) => p.owner === owner && p.econ?.name === name);
+  if (exact >= 0) return exact;
+  // Rework 4b: a unit cut into parts in the fair set -> its most populous part.
+  let best = -1;
+  state.provinces.forEach((p, i) => {
+    if (p.owner === owner && p.econ && nameMatches(p.econ.name, name) && (best < 0 || p.econ.pop0 > state.provinces[best].econ!.pop0)) best = i;
+  });
+  return best;
 }
 
 /** Fronts of the starting wars (Games CEO choices, logged in status.md "Decisions to review"). */
@@ -170,7 +178,7 @@ export function setupMilitary(state: GameState, input: ScenarioInput): void {
       sideA: [...sideA, ...participants.filter((c) => !sideA.includes(c) && !sideB.includes(c))].filter((c) => state.countries[c]?.econ),
       sideB: sideB.filter((c) => state.countries[c]?.econ),
       startDay: 0,
-      goalsA: f.goalsA.map((n) => state.provinces.findIndex((p) => p.econ?.name === n && sideB.includes(p.owner))).filter((i) => i >= 0),
+      goalsA: state.provinces.map((p, i) => (p.econ && sideB.includes(p.owner) && nameInList(p.econ.name, f.goalsA) ? i : -1)).filter((i) => i >= 0),
       goalsB: state.provinces.map((p, i) => (sideB.includes(p.owner) ? i : -1)).filter((i) => i >= 0),
       battlesA: 0,
       battlesB: 0,
@@ -186,8 +194,9 @@ export function setupMilitary(state: GameState, input: ScenarioInput): void {
       }
     }
     for (const [name, r] of Object.entries(f.occupationResistance ?? {})) {
-      const i = state.provinces.findIndex((p) => p.econ?.name === name && sideB.includes(p.owner));
-      if (i >= 0 && mil.occupation[i]) mil.occupation[i].resistance = r;
+      state.provinces.forEach((p, i) => {
+        if (p.econ && sideB.includes(p.owner) && nameMatches(p.econ.name, name) && mil.occupation[i]) mil.occupation[i].resistance = r;
+      });
     }
     for (const fo of f.forts) {
       const i = provByName(state, fo.owner, fo.name);

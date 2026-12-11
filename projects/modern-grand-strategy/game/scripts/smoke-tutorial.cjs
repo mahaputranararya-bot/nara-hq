@@ -146,7 +146,7 @@ const SHOTS = {
     pause: () => press('Space'),
     zoom: () => page.click('[data-zoom-in]'),
     modes: () => page.click('[data-mode="gdp"]'),
-    'province-click': () => clickProvince('IDN', 'West Java'),
+    'province-click': () => clickProvince('IDN', 'West Java (Bandung)'),
     'province-panel': next,
     'budget-open': () => page.click('.rail-btn[data-panel="budget"]'),
     'budget-read': next,

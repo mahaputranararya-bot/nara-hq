@@ -1,4 +1,5 @@
 // Stage 5 step 4: fixes for the playtest bugs (test-report-stage5.md, M1–M5 and some minors).
+import { findProv } from './helpers/names';
 import { describe, expect, it } from 'vitest';
 import { createInitialState, diplomacy, military, queueOrder, runDays, tick, type GameState } from '../src/sim';
 import type { WorldData } from '../src/data/world';
@@ -10,7 +11,7 @@ import { peaceOptions } from '../src/ui/military';
 import { realWarScenario } from './helpers/realWorld';
 
 const fresh = (seed = 1, player: string | null = null) => createInitialState({ ...realWarScenario(), options: { diplomacy: true } }, seed, player);
-const provIdx = (s: GameState, owner: string, name: string) => s.provinces.findIndex((p) => p.owner === owner && p.econ?.name === name);
+const provIdx = (s: GameState, owner: string, name: string) => findProv(s, owner, name);
 const toNextMonth = (s: GameState) => {
   while (!tick(s).newMonth);
 };

@@ -19,6 +19,7 @@ import { changeRelationValue, sanction, tradeDeal } from '../diplomacy/relations
 import { evaluateProposal, liftSanctions, propose } from '../diplomacy/proposals';
 import { DIPLO } from '../diplomacy/rules';
 import { RULES } from '../defs';
+import { nameMatches } from '../provinceNames';
 
 export * from './data';
 export type * from './types';
@@ -83,23 +84,29 @@ function geo(state: GameState): Geo {
     const ls = new Float64Array(n);
     for (const [c, provs] of byOwner) {
       const named = def.provinces[c] ?? {};
-      let used = 0;
-      for (const i of provs) {
-        const v = named[state.provinces[i].econ?.name ?? ''];
-        if (v) {
-          ls[i] = v;
-          sh[i] = v;
-          used += v;
-        }
-      }
-      const rest = Math.max(0, 1 - used);
-      if (rest <= 0) continue;
       // The rest of the output: rural people (food, minerals, energy) or the economy (chips).
       const w = provs.map((i) => {
         const pe = state.provinces[i].econ;
         if (!pe) return 0;
         return def.id === 'chips' ? pe.gdp0 : pe.pop0 * (1 - pe.urban) + 1e-6 * pe.areaKm2;
       });
+      let used = 0;
+      for (const [unit, v] of Object.entries(named)) {
+        if (!v) continue;
+        // Rework 4b: a unit named in the data may be cut into parts (fair set): its share is spread over
+        // the parts by the same weights as the rest.
+        const parts = provs.map((i, j) => [i, j] as const).filter(([i]) => nameMatches(state.provinces[i].econ?.name ?? '', unit));
+        if (parts.length === 0) continue;
+        const pw = parts.reduce((a, [, j]) => a + w[j], 0);
+        for (const [i, j] of parts) {
+          const x = pw > 0 ? (v * w[j]) / pw : v / parts.length;
+          ls[i] += x;
+          sh[i] += x;
+        }
+        used += v;
+      }
+      const rest = Math.max(0, 1 - used);
+      if (rest <= 0) continue;
       const sum = w.reduce((a, b) => a + b, 0);
       provs.forEach((i, j) => (sh[i] += sum > 0 ? (rest * w[j]) / sum : rest / provs.length));
     }

@@ -115,7 +115,7 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
   await page.waitForSelector('.side-panel:not(.hidden) [data-bd-root]');
   const prov = await page.evaluate(() => document.querySelector('[data-bd-prov]')?.selectedOptions[0]?.textContent);
   console.log('build panel province:', prov);
-  if (prov !== 'West Java') problems.push(`Build panel opened on ${prov}, not West Java`);
+  if (!String(prov).startsWith('West Java')) problems.push(`Build panel opened on ${prov}, not West Java`);
   await page.click('[data-bd-type="railway"]');
   await page.waitForSelector('.bp-card[data-bp="railway"]');
   await scrollTo('[data-bd-type="railway"]');
@@ -130,7 +130,7 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
   if (!(await page.evaluate(() => window.__daulat.game.orders.some((o) => o.kind === 'start_project' && o.type === 'railway')))) problems.push('railway order not queued');
 
   // 3. Hospital in another province (picked from the list).
-  await page.selectOption('[data-bd-prov]', { label: 'Central Java' });
+  await page.selectOption('[data-bd-prov]', { label: 'Central Java (Semarang)' });
   await sleep(150);
   await page.click('[data-bd-type="hospital"]');
   await page.waitForSelector('.bp-card[data-bp="hospital"]');

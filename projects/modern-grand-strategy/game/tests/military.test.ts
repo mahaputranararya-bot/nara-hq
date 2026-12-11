@@ -1,11 +1,13 @@
 // Stage 4 land war engine tests (design §3.6, §3.11).
+import { nameMatches } from '../src/sim/provinceNames';
+import { findProv } from './helpers/names';
 import { describe, expect, it } from 'vitest';
 import { createInitialState, military, queueOrder, runDays, tick, taxRevenueYear, type GameState } from '../src/sim';
 import { isProtectedCapital, type Fighter } from '../src/sim/military/combat';
 import { realWarScenario } from './helpers/realWorld';
 
 const fresh = (seed = 1, player: string | null = null) => createInitialState(realWarScenario(), seed, player);
-const provIdx = (s: GameState, owner: string, name: string) => s.provinces.findIndex((p) => p.owner === owner && p.econ?.name === name);
+const provIdx = (s: GameState, owner: string, name: string) => findProv(s, owner, name);
 
 function badNumbers(x: unknown, path = 'state', out: string[] = []): string[] {
   if (typeof x === 'number') {
@@ -21,8 +23,8 @@ const fighter = (type: Fighter['type'], n: number, extra: Partial<Fighter> = {})
 describe('province graph', () => {
   const s = fresh();
   const map = s.military!.map;
-  it('is symmetric (land and sea links) and has the 2,476 provinces', () => {
-    expect(map.nb.length).toBe(2476);
+  it('is symmetric (land and sea links) and has the 2,711 provinces (fair set)', () => {
+    expect(map.nb.length).toBe(2711);
     const bad: string[] = [];
     map.nb.forEach((list, a) => {
       for (const [b, km, sea] of list) if (!map.nb[b].some(([x, k2, s2]) => x === a && k2 === km && s2 === sea)) bad.push(`${a}-${b}`);
@@ -33,9 +35,11 @@ describe('province graph', () => {
     const lampung = provIdx(s, 'IDN', 'Lampung');
     const banten = provIdx(s, 'IDN', 'Banten');
     const bali = provIdx(s, 'IDN', 'Bali');
-    const eastJava = provIdx(s, 'IDN', 'East Java');
+    // Rework 4b: East Java is cut into parts; one of them links to Bali.
+    const eastJava = s.provinces.map((p, i) => (p.owner === 'IDN' && nameMatches(p.econ?.name ?? '', 'East Java') ? i : -1)).filter((i) => i >= 0);
+    expect(eastJava.length).toBeGreaterThan(1);
     expect(map.nb[lampung].some(([q, , sea]) => q === banten && sea === 1)).toBe(true);
-    expect(map.nb[bali].some(([q, , sea]) => q === eastJava && sea === 1)).toBe(true);
+    expect(map.nb[bali].some(([q, , sea]) => eastJava.includes(q) && sea === 1)).toBe(true);
     expect(map.terrain.every((t) => Object.keys(military.TERRAIN).includes(t))).toBe(true);
     expect(map.terrain[provIdx(s, 'PSE', 'Gaza')]).toBe('urban');
   });

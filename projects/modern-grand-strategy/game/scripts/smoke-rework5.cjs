@@ -100,14 +100,14 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
   // Test setup: West Java's transport is worn (45%), so a "fund repairs?" card can come.
   await page.evaluate(() => {
     const g = window.__daulat.game;
-    const i = g.provinces.findIndex((p) => p.econ && p.econ.name === 'West Java' && p.owner === 'IDN');
+    const i = g.provinces.findIndex((p) => p.econ && p.econ.name === 'West Java (Bandung)' && p.owner === 'IDN');
     g.provinces[i].econ.cond.transport = 0.45;
   });
 
   // 1. Build a railway in West Java: the card shows GDP payback, the budget side, saving instead.
   await page.keyboard.press('p');
   await page.waitForSelector('.side-panel:not(.hidden) [data-bd-root]');
-  await page.selectOption('[data-bd-prov]', { label: 'West Java' });
+  await page.selectOption('[data-bd-prov]', { label: 'West Java (Bandung)' });
   await sleep(150);
   await page.click('[data-bd-type="railway"]');
   await page.waitForSelector('.bp-card[data-bp="railway"]');
@@ -119,7 +119,7 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
   for (const want of ['Payback', 'of extra national output', 'Budget', 'If you save', 'interest'])
     if (!rc.includes(want)) problems.push(`railway card has no "${want}"`);
   await page.click('.bp-card [data-build="railway"]');
-  await page.selectOption('[data-bd-prov]', { label: 'Central Java' });
+  await page.selectOption('[data-bd-prov]', { label: 'Central Java (Semarang)' });
   await sleep(150);
   await page.click('[data-bd-type="hospital"]');
   await page.waitForSelector('.bp-card[data-bp="hospital"]');

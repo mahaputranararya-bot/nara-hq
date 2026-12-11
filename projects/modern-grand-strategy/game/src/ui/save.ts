@@ -5,8 +5,20 @@
 import { migrateBuildings, type GameState } from '../sim';
 
 export const SAVE_FORMAT = 'daulat-save';
-/** 2 = rework 3a buildings (version 1 saves are migrated on load). */
-export const SAVE_VERSION = 2;
+/**
+ * 2 = rework 3a buildings (version 1 saves are migrated on load).
+ * 3 = rework 4b fair provinces (2,711 provinces with new ids): saves before version 3 cannot load.
+ */
+export const SAVE_VERSION = 3;
+/** Oldest save version this game can still read (province ids changed in version 3). */
+export const MIN_SAVE_VERSION = 3;
+
+/** Shown in the menu when the saved game comes from before the new province map. */
+export const OLD_SAVE_MESSAGE =
+  'Your saved game was made before the new province map (December 2026). Provinces were split and joined, so it cannot be loaded. Please start a new game.';
+
+/** The save cannot be read by this version of the game (the message is for the player). */
+export class SaveLoadError extends Error {}
 
 export interface SaveFile {
   format: typeof SAVE_FORMAT;
@@ -18,11 +30,13 @@ export interface SaveFile {
   /** Game speed (1-5) when saved; restored on Continue. Older saves do not have it. */
   speed?: number;
   state: GameState;
+  /** Number of provinces in the map the game was saved with (version 3+). */
+  provinces?: number;
 }
 
 export function makeSave(state: GameState, savedAt = new Date().toISOString(), speed?: number): SaveFile {
   if (!state.player) throw new Error('Only a game with a player can be saved');
-  const save: SaveFile = { format: SAVE_FORMAT, version: SAVE_VERSION, savedAt, player: state.player, day: state.day, state };
+  const save: SaveFile = { format: SAVE_FORMAT, version: SAVE_VERSION, savedAt, player: state.player, day: state.day, state, provinces: state.provinces.length };
   if (speed !== undefined) save.speed = speed;
   return save;
 }
@@ -39,10 +53,13 @@ export function saveToJson(save: SaveFile): string {
 }
 
 /** Reads a save back; throws a readable error when the file is not a Daulat save. */
-export function saveFromJson(json: string): SaveFile {
+export function saveFromJson(json: string, provinceCount?: number): SaveFile {
   const data = JSON.parse(json) as Partial<SaveFile>;
-  if (!data || data.format !== SAVE_FORMAT) throw new Error('Not a Daulat save');
-  if (typeof data.version !== 'number' || data.version > SAVE_VERSION) throw new Error('This save comes from a newer version of the game');
+  if (!data || data.format !== SAVE_FORMAT) throw new SaveLoadError('Not a Daulat save');
+  if (typeof data.version !== 'number' || data.version > SAVE_VERSION) throw new SaveLoadError('This save comes from a newer version of the game');
+  if (data.version < MIN_SAVE_VERSION) throw new SaveLoadError(OLD_SAVE_MESSAGE);
+  if (provinceCount !== undefined && Array.isArray(data.state?.provinces) && data.state.provinces.length !== provinceCount)
+    throw new SaveLoadError(OLD_SAVE_MESSAGE);
   const s = data.state as GameState | undefined;
   if (!s || s.version !== 2 || typeof s.day !== 'number' || !s.countries || !Array.isArray(s.provinces)) throw new Error('The save is damaged');
   if (!s.player || !s.countries[s.player]) throw new Error('The save has no player country');
@@ -91,7 +108,7 @@ export async function storeGame(state: GameState, speed?: number): Promise<strin
   try {
     const save = makeSave(state, undefined, speed);
     const json = saveToJson(save);
-    const info: SaveInfo = { savedAt: save.savedAt, player: save.player, day: save.day };
+    const info: SaveInfo = { savedAt: save.savedAt, player: save.player, day: save.day, version: save.version };
     await run('readwrite', (s) => {
       s.put(info, SLOT + ':info');
       return s.put(json, SLOT);
@@ -106,6 +123,13 @@ export interface SaveInfo {
   savedAt: string;
   player: string;
   day: number;
+  /** Save version (missing in saves before version 3). */
+  version?: number;
+}
+
+/** True when the saved game can be loaded by this version (false = made before the new province map). */
+export function saveInfoLoadable(info: SaveInfo): boolean {
+  return typeof info.version === 'number' && info.version >= MIN_SAVE_VERSION && info.version <= SAVE_VERSION;
 }
 
 /** Small header of the saved game (for the menu), or null when there is none. */
@@ -117,13 +141,23 @@ export async function saveInfo(): Promise<SaveInfo | null> {
   }
 }
 
-/** Loads the saved game, or null when there is none (or storage is blocked or the save is damaged). */
-export async function loadGame(): Promise<SaveFile | null> {
+/**
+ * Loads the saved game: the save, or null when there is none or storage is blocked, or `{ error }` with a
+ * message for the player when the save cannot be read (old map, newer version, damaged).
+ */
+export async function loadGame(provinceCount?: number): Promise<SaveFile | { error: string } | null> {
+  let json: string | undefined;
   try {
-    const json = await run<string | undefined>('readonly', (s) => s.get(SLOT));
-    return json ? saveFromJson(json) : null;
+    json = await run<string | undefined>('readonly', (s) => s.get(SLOT));
+  } catch (err) {
+    console.warn('Could not open the saved game:', err);
+    return null;
+  }
+  if (!json) return null;
+  try {
+    return saveFromJson(json, provinceCount);
   } catch (err) {
     console.warn('Could not load the saved game:', err);
-    return null;
+    return { error: err instanceof SaveLoadError ? err.message : 'The saved game is damaged and cannot be loaded. Please start a new game.' };
   }
 }
