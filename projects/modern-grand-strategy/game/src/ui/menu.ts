@@ -56,6 +56,7 @@ export function showMenu(root: HTMLElement, world: WorldData, actions: MenuActio
         <div class="menu-facts">
           Modern-world grand strategy · ${world.countries.length} nations · ${world.provinces.length.toLocaleString('en-US')} provinces
         </div>
+        <div class="menu-notice" role="status" hidden></div>
         <nav class="menu-buttons" aria-label="Main menu">
           <button class="btn btn-primary menu-btn" data-action="new"><span>New Game</span><i class="menu-chev"></i></button>
           <button class="btn menu-btn" data-action="continue" disabled title="No saved game yet">
@@ -65,7 +66,6 @@ export function showMenu(root: HTMLElement, world: WorldData, actions: MenuActio
           <button class="btn menu-btn" data-action="credits"><span>Data &amp; credits</span><i class="menu-chev"></i></button>
           <button class="btn menu-btn" data-action="about"><span>About</span><i class="menu-chev"></i></button>
         </nav>
-        <div class="menu-notice" role="status" hidden></div>
       </div>
       <div class="menu-version">${GAME_VERSION}</div>
       <div class="menu-caption">The world on 1 January 2025</div>

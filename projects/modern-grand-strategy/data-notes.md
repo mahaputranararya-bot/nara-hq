@@ -313,10 +313,10 @@ before anything is published. Seven resources:
 - **Known simplifications:** one world price per resource (no regional gas or coal prices); New Caledonia's nickel
   counts for France (dependencies belong to their country); the World Bank rents series ends in 2021.
 
-## 10. Fairer provinces (rework item 4a, 10 Dec 2026; data in `game/data/fair/`, not live yet)
+## 10. Fairer provinces (rework item 4a, 10 Dec 2026; live in `game/public/data/` since item 4b, 11 Dec)
 
-How: `npx tsx scripts/build-fair-split.ts` then `npx tsx scripts/build-data.ts --fair` (needs the caches of
-`npm run data`; the split pass reads the GHSL grid, ~4 minutes, the first `--fair` build ~6 minutes).
+How: `npx tsx scripts/build-fair-split.ts` then `npm run data` (since 4b the fair set is the default and goes to
+`public/data/`; `--legacy` builds the old set into `data/legacy/`; needs the caches of `npm run data`; the split pass reads the GHSL grid, ~4 minutes, the first `--fair` build ~6 minutes).
 Weight of a province = √(area ÷ 10,000 km²) + 2 × √(people in millions) (design v0.3 §8.2).
 
 - **Split:** 149 Natural Earth admin-1 units with weight > 9 → 430 parts (ceil(weight ÷ 6), max 6). Cut

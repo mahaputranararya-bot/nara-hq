@@ -15,7 +15,7 @@ export const MIN_SAVE_VERSION = 3;
 
 /** Shown in the menu when the saved game comes from before the new province map. */
 export const OLD_SAVE_MESSAGE =
-  'Your saved game was made before the new province map (December 2026). Provinces were split and joined, so it cannot be loaded. Please start a new game.';
+  'Your saved game is from before the new province map (Dec 2026), so it cannot load. Please start a new game.';
 
 /** The save cannot be read by this version of the game (the message is for the player). */
 export class SaveLoadError extends Error {}
