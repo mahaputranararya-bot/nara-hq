@@ -973,3 +973,4 @@ Made without Nara during the automatic runs. Say if any should change.
   - A 3 km buffer fills small gaps where geoBoundaries and Natural Earth coastlines differ; it never takes land from a neighbouring part.
   - Province borders with other provinces and countries stay exactly Natural Earth; only the inside cut lines change.
 
+- Decision to review (rework, Azalea, 11 Dec): district borders that use share-alike data (ODbL for India, Russia, Iran and Ethiopia; CC BY-SA for Saudi Arabia) are left out until Nara decides. Those countries get irregular made-up cut lines instead.
