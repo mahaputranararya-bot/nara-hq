@@ -655,20 +655,21 @@
     },
     {
       "id": "mine",
-      "name": "Mine",
+      "name": "Mine or oil/gas wells",
       "category": "resource",
       "paidFrom": "en_grid",
       "baseCostBn": 1.5,
       "buildMonths": 30,
       "upkeepPctPerYear": 3,
-      "yield": 0.35,
+      "yield": 0,
       "infraPoints": 0,
       "indicatorBonus": {
         "energy_security": 0.5
       },
       "special": {
-        "depositOutput": 0.2
+        "site": true
       },
+      "note": "Rework 5b: builds the next level on the province's best resource site (cost, build time and output from the site, src/sim/resources/sites.ts). Its value comes from the extra output through trade, so the generic GDP yield is 0.",
       "approval": {
         "workers": 1,
         "business": 0.5
@@ -690,13 +691,16 @@
       "upkeepPctPerYear": 10,
       "yield": 0.05,
       "infraPoints": 0,
-      "maxLevel": 3,
+      "maxLevel": 5,
       "indicatorBonus": {},
+      "special": {
+        "survey": true
+      },
       "approval": {
         "business": 0.5
       },
       "requirements": {},
-      "later": "Finds new deposits (item 5)"
+      "note": "Rework 5b: each level that opens is one survey: hidden sites in this province and its land neighbours are found with chance 40% + 5% x digital level, halved for each earlier survey of the same site."
     },
     {
       "id": "oil_gas_well",

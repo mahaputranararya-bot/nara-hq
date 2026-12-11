@@ -332,6 +332,8 @@ export interface ProjectSim {
   repeat: number;
   indicatorBonus: Partial<Record<IndicatorId, number>>;
   approvalMonthsLeft: number;
+  /** Rework 5b: id of the resource site this project builds on (data/sites.json); its level is the site level. */
+  site?: string;
 }
 
 export interface SimEvent {

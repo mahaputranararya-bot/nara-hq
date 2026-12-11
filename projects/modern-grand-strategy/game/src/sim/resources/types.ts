@@ -62,7 +62,7 @@ export interface ResNewsItem {
   day: number;
   country: string;
   resource: string;
-  kind: 'ban' | 'lift' | 'tariff' | 'shortage' | 'deal' | 'lift_sanctions';
+  kind: 'ban' | 'lift' | 'tariff' | 'shortage' | 'deal' | 'lift_sanctions' | 'site_low' | 'site_found';
   text: string;
   ai: boolean;
 }
@@ -85,8 +85,10 @@ export interface ResourcesState {
   /** Monthly price index history (oldest first) and the month index of each entry. */
   hist: number[][];
   histT: number[];
-  /** Mines and wells: extra output share per province (0.2 per mine). */
-  mine: Record<string, number>;
+  /** Before rework 5b: mines and wells as extra output share per province (0.2 per mine). Old saves only; folded into `k` on load. */
+  mine?: Record<string, number>;
+  /** Rework 5b: resource sites, same order as data/sites.json (SITES). Missing = an old save before migration. */
+  sites?: SiteState[];
   countries: Record<string, CountryRes>;
   news: ResNewsItem[];
   newsSeq: number;
@@ -94,4 +96,27 @@ export interface ResourcesState {
   rents: Record<string, [number, number]>;
   /** Owner of each province on the day resources started (deposits belong to the land, shares of that owner's output). */
   owner0: string[];
+}
+
+/** Rework 5b: the changing part of one resource site (the fixed part is SITES[i] from data/sites.json). */
+export interface SiteState {
+  id: string;
+  /** Extraction level 0–5 (0 = found but not built). */
+  level: number;
+  /** Reserve left and at the start, in the resource's reserve unit (null = food, no reserve). */
+  reserve: number | null;
+  startReserve: number | null;
+  /** 0.6–1.4: how cheap the site is to work (higher = more output per level, lower cost). */
+  quality: number;
+  discovered: boolean;
+  /** 0–1: damage (strikes, item 9); 1 for now. */
+  condition: number;
+  /** Base rate: output of one level at quality 1 and full transport and power (calibrated at the start). */
+  rate: number;
+  /** Times a survey looked for it (each halves the next chance). */
+  surveys: number;
+  /** The "10 years left" warning was given. */
+  warned?: boolean;
+  /** Day a survey found it. */
+  foundDay?: number;
 }

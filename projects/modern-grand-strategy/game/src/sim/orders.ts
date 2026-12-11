@@ -142,6 +142,7 @@ export function applyOrder(state: GameState, o: Order): string | null {
     case 'build_wing':
       return applyNavAirOrder(state, o);
     case 'set_trade_policy':
+    case 'build_site':
       return applyResourceOrder(state, o);
     default:
       return applyMilitaryOrder(state, o);

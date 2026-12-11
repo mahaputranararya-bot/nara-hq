@@ -86,7 +86,7 @@ export function usedSlotTypes(state: GameState, country: string, province: numbe
   const pe = state.provinces[province].econ;
   const set = new Set<string>();
   if (pe) for (const [t, l] of Object.entries(pe.buildings)) if (l > 0) set.add(t);
-  for (const p of state.projects) if (p.province === province && p.country === country && p.status === 'building') set.add(p.type);
+  for (const p of state.projects) if (p.province === province && p.country === country && p.status === 'building' && !p.site) set.add(p.type);
   return set;
 }
 

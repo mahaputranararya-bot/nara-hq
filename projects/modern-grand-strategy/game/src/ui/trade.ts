@@ -359,8 +359,8 @@ export function tradeLines(state: GameState, world: WorldData, player: string): 
 export function provinceResourcesHtml(state: GameState, p: number): string {
   if (!state.resources) return '';
   const deps = RS.provinceDeposits(state, p).filter((d) => d.listed);
-  const mine = state.resources.mine[p];
+  const sites = state.resources.sites ? RS.sitesIn(p).filter((i) => state.resources!.sites![i].discovered) : [];
   if (!deps.length) return '';
   const parts = deps.map((d) => `${escapeHtml(RS.RESOURCES[d.r].name)} ${Math.round(d.share * 100)}% <span class="muted">(${amount(d.r, d.units)})</span>`).join(', ');
-  return `<div class="mil-row tr-prov"><b>Deposits:</b> <span>${parts}${mine ? ` <span class="good">· mines +${Math.round(mine * 100)}%</span>` : ''} <span class="muted">· share of national output, estimated</span></span></div>`;
+  return `<div class="mil-row tr-prov"><b>Deposits:</b> <span>${parts}${sites.length ? ` <span class="good">· ${sites.length} site${sites.length === 1 ? '' : 's'}</span>` : ''} <span class="muted">· share of national output, estimated</span></span></div>`;
 }

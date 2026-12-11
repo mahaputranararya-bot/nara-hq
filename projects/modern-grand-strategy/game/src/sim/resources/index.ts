@@ -20,8 +20,10 @@ import { evaluateProposal, liftSanctions, propose } from '../diplomacy/proposals
 import { DIPLO } from '../diplomacy/rules';
 import { RULES } from '../defs';
 import { nameMatches } from '../provinceNames';
+import { addSiteProduction, canBuildSite, sited, sitesIn, siteOutput, sitesMonthly, setupSites, startSiteProject, warFactor, SITES, SITE_INDEX } from './sites';
 
 export * from './data';
+export * from './sites';
 export type * from './types';
 
 const R = RES_RULES;
@@ -32,8 +34,11 @@ const GAS = RES_INDEX.gas;
 const MAX_NEWS = 60;
 const HIST_MAX = 240;
 
-export type ResourceOrder = { kind: 'set_trade_policy'; country: string; resource: ResourceId; ban?: boolean; tariff?: number };
-export const RESOURCE_ORDER_KINDS = ['set_trade_policy'] as const;
+export type ResourceOrder =
+  | { kind: 'set_trade_policy'; country: string; resource: ResourceId; ban?: boolean; tariff?: number }
+  /** Rework 5b: build the next extraction level on a site (data/sites.json id). */
+  | { kind: 'build_site'; country: string; site: string };
+export const RESOURCE_ORDER_KINDS = ['set_trade_policy', 'build_site'] as const;
 
 const zeros = () => new Array(NR).fill(0) as number[];
 const unitValue = (r: number) => RESOURCES[r].valuePerUnitBn * 1e9;
@@ -118,17 +123,23 @@ function geo(state: GameState): Geo {
   return out;
 }
 
-/** Output factor of a province: occupied land and war zones produce less; mines add output. */
+/** Output factor of a province: occupied land and war zones produce less; old-save mines add output. */
 function provFactor(state: GameState, i: number, owner0: string): number {
-  const p = state.provinces[i];
-  let f = 1;
-  if (p.controller !== owner0) f *= R.occupiedOutput;
-  if (p.econ?.warZone) f *= R.warZoneOutput;
-  return f * (1 + (state.resources!.mine[i] ?? 0));
+  return warFactor(state, i, owner0) * (1 + (state.resources!.mine?.[i] ?? 0));
 }
 
-/** Raw production by controller (units a year, before capacity and price), per resource. */
-function rawProduction(state: GameState): Record<string, number[]> {
+/** Does this start owner's output of resource r come from sites (true) or from province shares (fallback)? */
+function fromSites(state: GameState, owner0: string, r: number): boolean {
+  return !!state.resources!.sites && sited(owner0, r);
+}
+
+/**
+ * Raw production by controller (units a year, before capacity and price), per resource.
+ * Rework 5b: sites produce for the country that controls their province. The old province-share rule stays only
+ * as the fallback for (country, resource) pairs without sites in the data: chips (made in fabs) and producers
+ * estimated from oil/gas rents or food estimates. `legacy` = the old rule for everything (old-save migration).
+ */
+function rawProduction(state: GameState, legacy = false): Record<string, number[]> {
   const res = state.resources!;
   const g = geo(state);
   const out: Record<string, number[]> = {};
@@ -142,12 +153,14 @@ function rawProduction(state: GameState): Record<string, number[]> {
     let f = -1;
     for (let r = 0; r < NR; r++) {
       if (!base[r]) continue;
+      if (!legacy && fromSites(state, o, r)) continue;
       const s = g.share[r][i];
       if (!s) continue;
       if (f < 0) f = provFactor(state, i, o);
       (out[ctrl] ??= zeros())[r] += base[r] * s * f;
     }
   }
+  if (!legacy) addSiteProduction(state, out, zeros);
   return out;
 }
 
@@ -205,7 +218,6 @@ export function setupResources(state: GameState, rents: Record<string, [number, 
     worldShort: zeros(),
     hist: RES_IDS.map(() => []),
     histT: [],
-    mine: {},
     countries: {},
     news: [],
     newsSeq: 0,
@@ -257,6 +269,8 @@ export function setupResources(state: GameState, rents: Record<string, [number, 
     const f = D > 0 ? P / D : 1;
     for (const c of ids) res.countries[c].dem0[r] *= f;
   });
+  // Rework 5b: resource sites (base rates calibrated so each site starts at its data output).
+  setupSites(state);
   // Calibration: production at the start equals the data (occupied land and war zones already inside it).
   const raw = rawProduction(state);
   for (const c of ids) {
@@ -298,9 +312,37 @@ export function setupResources(state: GameState, rents: Record<string, [number, 
   for (const c of ids) applyEffects(state, c, true);
 }
 
+/** Production per country before capacity and price: k + raw (tests: `legacy` = the old province-share rule). */
+export function baseProduction(state: GameState, legacy = false): Record<string, number[]> {
+  const raw = rawProduction(state, legacy);
+  const out: Record<string, number[]> = {};
+  for (const [c, cr] of Object.entries(state.resources!.countries)) out[c] = cr.k.map((k, r) => k + (raw[c]?.[r] ?? 0));
+  return out;
+}
+
 /** Saves from before this step: resources and trade start from the loaded date (that day is neutral). */
 export function ensureResources(state: GameState, rents: Record<string, [number, number]> = {}): void {
   if (!state.resources) setupResources(state, rents);
+  else ensureSites(state);
+}
+
+/**
+ * Rework 5b: saves from before resource sites. Sites start at their data levels and reserves, and the
+ * calibration `k` takes the difference, so production on the loaded day is unchanged (old mines included).
+ */
+export function ensureSites(state: GameState): void {
+  const res = state.resources;
+  if (!res || res.sites) return;
+  const old = rawProduction(state, true);
+  setupSites(state);
+  res.mine = {};
+  const now = rawProduction(state);
+  for (const [c, cr] of Object.entries(res.countries)) {
+    const a = old[c] ?? zeros();
+    const b = now[c] ?? zeros();
+    for (let r = 0; r < NR; r++) cr.k[r] += a[r] - b[r];
+  }
+  delete res.mine;
 }
 
 // ---------------------------------------------------------------- the trade step
@@ -775,6 +817,8 @@ export function resourcesMonthly(state: GameState, mi: number, walkNext: number,
   const O = RULES.economy.oil;
   state.world.oil = forcedOil ?? clamp(res.walk * res.idx[OIL], O.min, O.max);
   computeTrade(state);
+  // Rework 5b: reserves fall by what each site produced this month (§3.4).
+  sitesMonthly(state);
   recordHistory(state, mi);
   for (const c of Object.keys(res.countries).sort()) applyEffects(state, c);
   aiResources(state);
@@ -839,6 +883,14 @@ export function setPolicy(state: GameState, c: string, r: number, ban: boolean |
 }
 
 export function applyResourceOrder(state: GameState, o: ResourceOrder): string | null {
+  if (o.kind === 'build_site') {
+    const i = SITE_INDEX.get(o.site);
+    if (i === undefined || !state.resources?.sites) return 'No such site';
+    const why = canBuildSite(state, o.country, i);
+    if (why) return why;
+    startSiteProject(state, o.country, i);
+    return null;
+  }
   const r = RES_INDEX[o.resource];
   if (r === undefined) return 'Unknown resource';
   return setPolicy(state, o.country, r, o.ban, o.tariff, false);
@@ -906,7 +958,11 @@ export function aiResources(state: GameState): void {
 
 // ---------------------------------------------------------------- helpers for projects and screens
 
-/** Deposits named in the data for a province (shares of the start owner's national output). */
+/**
+ * Deposits of a province: per resource, its share of the start owner's national output and the output now.
+ * Rework 5b: from the province's sites where the country has sites (`listed` = a discovered site here); the old
+ * province shares only for the fallback pairs (chips, producers without sites).
+ */
 export function provinceDeposits(state: GameState, prov: number): { r: number; share: number; listed: boolean; units: number }[] {
   const res = state.resources;
   if (!res) return [];
@@ -915,7 +971,16 @@ export function provinceDeposits(state: GameState, prov: number): { r: number; s
   const base = res.countries[o]?.prod0;
   if (!base) return [];
   const out: { r: number; share: number; listed: boolean; units: number }[] = [];
+  const here = res.sites ? sitesIn(prov).filter((i) => res.sites![i].discovered) : [];
   for (let r = 0; r < NR; r++) {
+    if (fromSites(state, o, r)) {
+      const mine = here.filter((i) => RES_INDEX[SITES[i].resource] === r);
+      if (!mine.length) continue;
+      let u = 0;
+      for (const i of mine) u += siteOutput(state, i);
+      out.push({ r, share: base[r] > 0 ? u / base[r] : 0, listed: true, units: u * warFactor(state, prov, o) * res.cap[r] });
+      continue;
+    }
     const s = g.share[r][prov];
     if (!s || !base[r]) continue;
     out.push({ r, share: s, listed: g.listed[r][prov] > 0, units: base[r] * s * provFactor(state, prov, o) * res.cap[r] });
@@ -923,21 +988,11 @@ export function provinceDeposits(state: GameState, prov: number): { r: number; s
   return out.sort((a, b) => b.units * unitValue(b.r) - a.units * unitValue(a.r));
 }
 
-/** A mine or wells project needs a named oil, gas, coal, iron or mineral deposit in the province. */
+/** A mine or wells project needs a discovered oil, gas, coal, iron or mineral site in the province. */
 export function hasDeposit(state: GameState, prov: number): boolean {
-  if (!state.resources) return false;
-  const g = geo(state);
-  for (let r = 0; r < NR; r++) if (RESOURCES[r].extractive && g.listed[r][prov] > 0) return true;
-  return false;
-}
-
-/** Mines: +share output in the province (all its deposits). Negative to undo. */
-export function addMine(state: GameState, prov: number, share: number): void {
   const res = state.resources;
-  if (!res) return;
-  const v = (res.mine[prov] ?? 0) + share;
-  if (Math.abs(v) < 1e-9) delete res.mine[prov];
-  else res.mine[prov] = v;
+  if (!res?.sites) return false;
+  return sitesIn(prov).some((i) => res.sites![i].discovered && RESOURCES[RES_INDEX[SITES[i].resource]].extractive && SITES[i].resource !== 'food');
 }
 
 /** The main resource of a province for the map mode: named deposit (strong) or the country's main product (faint). */

@@ -10,7 +10,7 @@ import type { GameState } from '../state';
 import { clamp, hashSeeds, hashString } from '../util';
 import { TECH_BY_ID } from '../research/data';
 import { hasTech } from '../research';
-import { hasDeposit } from '../resources';
+import { bestSiteIn, hasDeposit, previewSite, RES_INDEX, RES_RULES, RESOURCES, surveyChance, surveyTargets, type SitePreview } from '../resources';
 import { effectiveKind, provinceInfraFromKinds, provinceSlots, setupInfraKinds, usedSlotTypes } from './infra';
 import { buildingLabel, canStartProject, gapFactor, nationalCapacity, nextLevel, projectCost, startProject, gdpGain, indicatorGain } from './projects';
 import type { ProvinceEconomy } from './types';
@@ -82,10 +82,18 @@ export function previewBuilding(state: GameState, country: string, type: string,
   const econ = state.countries[country]?.econ;
   const pe = state.provinces[province]?.econ;
   if (!def || !econ || !pe) return null;
-  const level = Math.min(nextLevel(state, type, province), def.maxLevel ?? 5);
-  const cost = projectCost(state, country, type, province, level);
+  let level = Math.min(nextLevel(state, type, province), def.maxLevel ?? 5);
+  let cost = projectCost(state, country, type, province, level);
+  let buildMonthsSite: number | null = null;
+  // Rework 5b: a mine or wells costs what its site costs.
+  let site: SitePreview | null = null;
+  if (def.special?.site && state.resources?.sites) {
+    const i = bestSiteIn(state, country, province);
+    site = i >= 0 ? previewSite(state, country, i) : null;
+    if (site) ((cost = site.cost), (level = site.toLevel), (buildMonthsSite = site.buildMonths));
+  }
   const overrunMax = 0.4 * (1 - econ.efficiency);
-  const buildMonths = def.buildMonths;
+  const buildMonths = buildMonthsSite ?? def.buildMonths;
   const monthlyPay = cost / buildMonths;
   const line = econ.lines[def.paidFrom];
   const lineMonthly = line?.money ?? 0;
@@ -94,10 +102,12 @@ export function previewBuilding(state: GameState, country: string, type: string,
 
   // GDP gain (§3.10.3, gap by kind).
   const gap = gapFactor(state, type, province);
-  const gain = gdpGain(cost * def.yield * gap, pe.gdp);
-  const capped = gain < cost * def.yield * gap - 1;
+  // Rework 5b: a site's GDP gain is the export-earnings rule of resources (share of the extra output's value).
+  const gain = site ? RES_RULES.termsOfTradeLevel * Math.max(0, site.valuePerYear) : gdpGain(cost * def.yield * gap, pe.gdp);
+  const capped = !site && gain < cost * def.yield * gap - 1;
   const effects: PreviewEffect[] = [];
-  effects.push({ label: 'Province GDP', text: `${gain >= 0 ? '+' : ''}${money(gain)} a year (${signed((gain / Math.max(1, pe.gdp)) * 100, 2)}% of ${pe.name}), arriving over ${PROJECT_RULES.gainRampMonths} months${capped ? ' (capped at 10% of the province)' : ''}`, value: gain, tone: gain > 0 ? 1 : 0 });
+  if (site) effects.push({ label: 'National GDP', text: `+${money(gain)} a year (${Math.round(RES_RULES.termsOfTradeLevel * 100)}% of the extra output's value: more exports or fewer imports)`, value: gain, tone: gain > 0 ? 1 : 0 });
+  else effects.push({ label: 'Province GDP', text: `${gain >= 0 ? '+' : ''}${money(gain)} a year (${signed((gain / Math.max(1, pe.gdp)) * 100, 2)}% of ${pe.name}), arriving over ${PROJECT_RULES.gainRampMonths} months${capped ? ' (capped at 10% of the province)' : ''}`, value: gain, tone: gain > 0 ? 1 : 0 });
 
   // Infrastructure kind and province infrastructure.
   const kind = def.kind;
@@ -145,7 +155,23 @@ export function previewBuilding(state: GameState, country: string, type: string,
     const d = -Math.min(room, Math.abs(sp.naturalUnemploymentPts));
     effects.push({ label: 'Unemployment', text: d < 0 ? `${signed(d, 2)} pts (natural rate, lasting)` : 'no further effect (national cap of all zones reached)', value: d, tone: d < 0 ? 1 : 0 });
   }
-  if (sp?.depositOutput) effects.push({ label: 'Resource output', text: `+${Math.round(sp.depositOutput * 100)}% output of the deposits in ${pe.name}`, value: sp.depositOutput, tone: 1 });
+  // Rework 5b: a mine or wells builds on the province's best site; a survey office looks for hidden sites.
+  if (sp?.site && site) {
+    const sv = site;
+    {
+      const u = RESOURCES[RES_INDEX[sv.resource]].unit;
+      const yl = (v: number | null) => (v === null ? 'no limit' : `${Math.round(v)} years`);
+      effects.push({ label: 'Site', text: `${sv.building} level ${sv.level} → ${sv.toLevel} at ${sv.name}`, value: sv.toLevel, tone: 0 });
+      effects.push({ label: 'Resource output', text: `${sv.outputNow.toPrecision(3)} → ${sv.outputAfter.toPrecision(3)} ${u} (+${money(sv.valuePerYear)} a year at today's price)`, value: sv.outputAfter - sv.outputNow, tone: 1 });
+      effects.push({ label: 'Years left', text: `${yl(sv.yearsLeftNow)} → ${yl(sv.yearsLeftAfter)} at the new output`, value: 0, tone: 0 });
+      effects.push({ label: 'State revenue', text: `+${money(sv.revenuePerYear)} a year (royalties and taxes)`, value: sv.revenuePerYear, tone: 1 });
+    }
+  }
+  if (sp?.survey && state.resources?.sites) {
+    const n = surveyTargets(state, country, province).length;
+    const dig = pe.kinds ? effectiveKind(pe, 'digital') : 0;
+    effects.push({ label: 'Survey', text: n ? `${n} unexplored prospect${n === 1 ? '' : 's'} in ${pe.name} and next door; each found with ${Math.round(surveyChance(dig, 0) * 100)}% chance (less on repeat surveys)` : 'no known prospects nearby (may still find nothing)', value: n, tone: n ? 1 : 0 });
+  }
   if (sp?.movesCapital) effects.push({ label: 'Capital', text: `the capital moves to ${pe.name}`, value: 0, tone: 0 });
   if (def.later) effects.push({ label: 'Later', text: def.later, value: 0, tone: 0, later: true });
   effects.push({ label: 'Upkeep', text: `${money(upkeepPerYear)} a year (${def.upkeepPctPerYear}% of cost) from the ${LINE_BY_ID[def.paidFrom]?.name ?? def.paidFrom} line`, value: -upkeepPerYear, tone: -1 });
@@ -153,12 +179,12 @@ export function previewBuilding(state: GameState, country: string, type: string,
   // Payback.
   const taxShare = econ.gdp > 0 ? (econ.revenue.total * 12) / econ.gdp : 0;
   const paybackGdpYears = gain > 0 ? cost / gain : null;
-  const taxGain = gain * taxShare - upkeepPerYear;
+  const taxGain = (site ? site.revenuePerYear : gain * taxShare) - upkeepPerYear;
   const paybackTaxYears = taxGain > 0 ? cost / taxGain : null;
   // Rework 3c: the budget side in plain numbers, and what the same money would save if not spent.
   const welfare = effects.filter((e) => e.tone > 0 && (/ index points/.test(e.text) || / approval$/.test(e.label) || e.label === 'Unemployment')).map((e) => e.label);
   const value = {
-    taxPerYear: gain * taxShare,
+    taxPerYear: site ? site.revenuePerYear : gain * taxShare,
     netBudgetPerYear: taxGain,
     interestSavedPerYear: (cost * Math.max(0.5, econ.interestRateNew)) / 100,
     welfare,

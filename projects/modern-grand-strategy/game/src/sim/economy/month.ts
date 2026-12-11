@@ -15,7 +15,7 @@ import { aiBuildMonthly } from './buildings';
 import { warGrowth } from './setup';
 import type { EconomyState } from './types';
 import { baseResearchPoints } from '../research';
-import { resourcesMonthly } from '../resources';
+import { aiSitesMonthly, resourcesMonthly } from '../resources';
 
 const E = RULES.economy;
 
@@ -57,6 +57,8 @@ export function stepMonth(state: GameState, year: number, month: number, hooks?:
   }
   projectsMonthly(state);
   aiBuildMonthly(state, mi);
+  // Rework 5b: AI countries build on their resource sites (rule in resources/sites.ts).
+  aiSitesMonthly(state, mi);
 
   if (month === 1) {
     for (const id of ids) {

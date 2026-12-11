@@ -96,8 +96,12 @@ export interface ProjectDef {
     naturalUnemploymentPts?: number;
     naturalUnemploymentCapAllZones?: number;
     movesCapital?: boolean;
-    /** Stage 6 step 3: extra output share for the province's deposits (mines and wells). */
+    /** Stage 6 step 3 (until rework 5b): extra output share for the province's deposits. No longer used. */
     depositOutput?: number;
+    /** Rework 5b: builds a level on the province's best resource site. */
+    site?: boolean;
+    /** Rework 5b: each opened level runs a survey for hidden sites (design v0.3 §3.5). */
+    survey?: boolean;
     startsInProgress?: { country: string; progress: number; progressNote?: string };
   };
   approval: Partial<Record<GroupId, number>>;

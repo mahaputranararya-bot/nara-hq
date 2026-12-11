@@ -2,14 +2,16 @@
 // is the state plus a small header, stored in IndexedDB. Every storage call is wrapped in try/catch:
 // if the browser blocks storage, the game still runs, it just cannot save.
 
-import { migrateBuildings, type GameState } from '../sim';
+import { migrateBuildings, resources, type GameState } from '../sim';
 
 export const SAVE_FORMAT = 'daulat-save';
 /**
  * 2 = rework 3a buildings (version 1 saves are migrated on load).
  * 3 = rework 4b fair provinces (2,711 provinces with new ids): saves before version 3 cannot load.
+ * 4 = rework 5b resource sites (version 3 saves are migrated on load: sites start at their data levels and
+ *     production on the loaded day stays the same).
  */
-export const SAVE_VERSION = 3;
+export const SAVE_VERSION = 4;
 /** Oldest save version this game can still read (province ids changed in version 3). */
 export const MIN_SAVE_VERSION = 3;
 
@@ -66,6 +68,8 @@ export function saveFromJson(json: string, provinceCount?: number): SaveFile {
   if (!Array.isArray(s.orders)) s.orders = [];
   // Rework 3a: five infrastructure kinds, building levels and project levels for older saves.
   migrateBuildings(s);
+  // Rework 5b: resource sites for saves from before them.
+  resources.ensureSites(s);
   return data as SaveFile;
 }
 

@@ -372,6 +372,9 @@ Known limits: mosaic cut lines in IND/RUS/IRN/ETH/SAU/GRL are not real borders; 
 
 ## 11. Resource sites (rework item 5a, 11 Dec 2026; data only, the engine reads it from item 5b)
 
+*Since item 5b (run 12) the engine reads this file (`src/sim/resources/sites.ts`): each site's base rate is calibrated so
+its start output = `output`; `reserve`, `quality`, `discovered` and `startLevel` become the site's starting state.*
+
 How: `npx tsx scripts/build-sites.ts` (from `game/`) builds `game/data/sites.json` from the committed Wikidata snapshot in
 `game/data/site-sources/` in a few seconds; `--fetch` first refreshes the snapshot (two SPARQL queries, ~20 s). Check:
 `tests/sites-data.test.ts`.

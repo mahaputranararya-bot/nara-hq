@@ -191,21 +191,24 @@ describe('shortages hurt; export bans', () => {
     expect(b.countries.IDN.econ!.res!.duties).toBeGreaterThan(0);
   });
 
-  it('mines and wells: allowed only on a named deposit; opening raises output there', () => {
+  it('mines and wells (rework 5b): allowed only where there is a site; opening raises that site one level and its output', () => {
     const s = fresh(9, 'IDN');
     const cs = provIdx(s, 'IDN', 'Central Sulawesi');
-    expect(canStartProject(s, 'IDN', 'mine', provIdx(s, 'IDN', 'Jakarta'))).toMatch(/deposit/);
+    expect(canStartProject(s, 'IDN', 'mine', provIdx(s, 'IDN', 'Jakarta'))).toMatch(/site/);
     expect(canStartProject(s, 'IDN', 'mine', cs)).toBeNull();
-    const m = R('minerals');
-    const before = RS.provinceDeposits(s, cs).find((d) => d.r === m)!.units;
     queueOrder(s, { kind: 'start_project', country: 'IDN', type: 'mine', province: cs });
     runDays(s, 2);
     const p = s.projects.find((x) => x.type === 'mine')!;
+    expect(p.site).toBeTruthy();
+    const i = RS.SITE_INDEX.get(p.site!)!;
+    const r = RS.RES_INDEX[RS.SITES[i].resource];
+    const lvl = s.resources!.sites![i].level;
+    const before = RS.provinceDeposits(s, cs).find((d) => d.r === r)!.units;
     p.daysBuilt = p.buildDays - 1;
     runDays(s, 2);
     expect(p.status).toBe('open');
-    expect(s.resources!.mine[cs]).toBeCloseTo(0.2, 6);
-    expect(RS.provinceDeposits(s, cs).find((d) => d.r === m)!.units).toBeGreaterThan(before * 1.15);
+    expect(s.resources!.sites![i].level).toBe(lvl + 1);
+    expect(RS.provinceDeposits(s, cs).find((d) => d.r === r)!.units).toBeGreaterThan(before * 1.1);
   });
 });
 
