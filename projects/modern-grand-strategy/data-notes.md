@@ -357,5 +357,16 @@ Worst cases:
 | Tiny pieces | e.g. Fujairah 14 km², Mount Athos, Sejong, Pointe-Noire as provinces | joined: Emirate of Fujairah, Centre Macedonia–Mount Athos, Daejeon–Sejong, Kouilou–Pointe-Noire |
 | City-states | Singapore 461 km² (weight 5.1), Monaco, Vatican | unchanged (one-province countries are never merged) |
 
-Known limits: straight cut lines (not district borders); big empty areas stay large because weight uses
+**Natural cut lines (item 4c, WIP, not live yet):** `npx tsx scripts/build-fair-split.ts --organic` cuts along
+admin-2 borders from geoBoundaries gbOpen (simplified, API `https://www.geoboundaries.org/api/current/gbOpen/<ISO>/ADM2/`,
+reachable from cloud sessions; cached in `scripts/.cache/gb/`). Used only where the licence is attribution-only:
+AUS, MLI, MMR, NGA, MEX (CC BY 4.0, sources ABS, DNCT, MAP/USAID, GRID3, World Bank), KEN, COD, BRA, BGD, ZAF, IDN, SDN, ARG
+(CC BY 3.0 IGO; OCHA/IEBC, RGC, IBGE, BBS, BPS, IGN), NER (CC BY 3.0), USA, BOL, PAK (public domain: Census TIGER,
+GeoBolivia, Wikipedia), CHN (ODC PDDL), CAN (Open Government Canada 2.0, StatCan), DEU (DL-DE-BY 2.0, BKG). Not used:
+IND, RUS, IRN, ETH (ODbL 1.0, share-alike database licence), SAU (CC BY-SA 2.0), GRL (no ADM2) - these get a seeded
+Voronoi mosaic (~320 cells, grouped with a smooth wobble), which looks organic but is **not** a real border. Per-country
+record: `game/data/fair/cut-sources.json`. When this goes live, add geoBoundaries (Runfola et al. 2020, PLoS ONE 15(4))
+and the per-country sources to design.md §6 and the in-game credits.
+
+Known limits: straight cut lines (not district borders; see the WIP above); big empty areas stay large because weight uses
 √area; most of Europe was already even and is unchanged (France 26, UK 33, Netherlands 15 provinces).

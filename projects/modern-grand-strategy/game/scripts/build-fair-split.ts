@@ -26,6 +26,7 @@ import type { Topology, GeometryCollection } from 'topojson-specification';
 import mapshaper from 'mapshaper';
 import { multiPolygonAreaKm2, pointInRings, type Polygon, type Ring } from './lib/geo';
 import { unitBinsFromGrid, type UnitBins } from './lib/raster';
+import { adm2In, bboxOf, centreOf, hashString, loadAdm2, polysOf, voronoiMosaic, wobble, type Adm2Source } from './lib/districts';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const CACHE = path.join(ROOT, 'scripts', '.cache');
@@ -35,6 +36,8 @@ export const SPLIT_WEIGHT = 9;
 export const PART_WEIGHT = 6;
 export const MAX_PARTS = 6;
 const BIN_DEG = 0.1;
+/** Rework item 4c (WIP, not live yet): `--organic` cuts along admin-2 districts / a Voronoi mosaic instead of rectangles. */
+const ORGANIC = process.argv.includes('--organic');
 
 /** Provinces that must not change without a Games CEO check (design §8.2 rule 3): war fronts, Crimea, new capital. */
 export const PROTECTED_ENTITIES = new Set(['UKR', 'PSE', 'ISR']);
@@ -152,6 +155,10 @@ async function main() {
   const places = JSON.parse(await readFile(path.join(CACHE, 'ne_10m_populated_places_simple.geojson'), 'utf8')).features as any[];
   const replaced = new Map<string, any[]>();
   const plan: any[] = [];
+  const adm2 = new Map<string, Adm2Source>();
+  const methods: Record<string, number> = { adm2: 0, mosaic: 0, rect: 0 };
+  const renamed: string[] = [];
+  const rectPolysHas = (polys: Polygon[], x: number, y: number) => polys.some((poly) => pointInRings(x, y, poly as Ring[]));
   for (let k = 0; k < cands.length; k++) {
     const c = cands[k];
     const b = bins[k];
@@ -162,33 +169,158 @@ async function main() {
     const margin = 2;
     const unitCx = b.x0 + (b.nx / 2) * b.bin;
     const unitCy = b.y0 - (b.ny / 2) * b.bin;
-    for (const r of rects) {
+    const fullBox = [b.x0 - margin, b.y0 - b.ny * b.bin - margin, b.x0 + b.nx * b.bin + margin, b.y0 + margin];
+    const rectOf = (x: number, y: number) => {
+      const i = Math.min(b.nx - 1e-6, Math.max(0, (x - b.x0) / b.bin));
+      const j = Math.min(b.ny - 1e-6, Math.max(0, (b.y0 - y) / b.bin));
+      const k = rects.findIndex((r) => i >= r.i0 && i < r.i1 && j >= r.j0 && j < r.j1);
+      return k < 0 ? 0 : k;
+    };
+    const inUnit = (x: number, y: number) => {
+      const i = Math.floor((x - b.x0) / b.bin);
+      const j = Math.floor((b.y0 - y) / b.bin);
+      return i >= 0 && j >= 0 && i < b.nx && j < b.ny && b.area[j * b.nx + i] > 0;
+    };
+    // Districts: real admin-2 borders where the licence allows, else a wobbly Voronoi mosaic.
+    if (ORGANIC && !adm2.has(c.entity)) adm2.set(c.entity, await loadAdm2(c.entity, CACHE, console.log));
+    const gb = adm2.get(c.entity) ?? { iso: c.entity, ok: false, licence: "", source: "", year: "", features: [] };
+    const seed = hashString(c.code);
+    // The biggest listed place of each rectangle (the part's name) keeps its district in that part.
+    const rectBox = (r: Rect) => [
+      r.i0 === 0 ? b.x0 - margin : b.x0 + r.i0 * b.bin,
+      r.j1 === b.ny ? b.y0 - b.ny * b.bin - margin : b.y0 - r.j1 * b.bin,
+      r.i1 === b.nx ? b.x0 + b.nx * b.bin + margin : b.x0 + r.i1 * b.bin,
+      r.j0 === 0 ? b.y0 + margin : b.y0 - r.j0 * b.bin,
+    ];
+    const anchors = rects.map((r) => {
+      const [minX, minY, maxX, maxY] = rectBox(r);
+      let best: { x: number; y: number; pop: number } | null = null;
+      for (const pl of places) {
+        const [x, y] = pl.geometry.coordinates;
+        const pp = pl.properties.pop_max ?? 0;
+        if (x >= minX && x < maxX && y >= minY && y < maxY && (!best || pp > best.pop) && rectPolysHas(c.polys, x, y)) best = { x, y, pop: pp };
+      }
+      return best;
+    });
+    const group = (districts: Polygon[][], bend: boolean) => {
+      const span = Math.max(fullBox[2] - fullBox[0], fullBox[3] - fullBox[1]) / Math.sqrt(c.n);
+      const wob = wobble(seed, span);
+      const gs = districts.map((d) => {
+        const [x, y] = centreOf(d);
+        const [dx, dy] = bend ? wob(x, y) : [0, 0];
+        return rectOf(x + dx, y + dy);
+      });
+      anchors.forEach((a, k) => {
+        if (!a) return;
+        const di = districts.findIndex((d) => d.some((poly) => pointInRings(a.x, a.y, poly as Ring[])));
+        if (di >= 0) gs[di] = k;
+      });
+      return gs;
+    };
+    const allUsed = (districts: Polygon[][], groups: number[]) =>
+      rects.every((_, k) => districts.some((d, di) => groups[di] === k && inUnit(...centreOf(d))));
+    let method: 'adm2' | 'mosaic' = 'adm2';
+    let districts = gb.ok ? adm2In(gb, fullBox) : [];
+    let groups = group(districts, false);
+    if (ORGANIC && (!gb.ok || districts.length < c.n * 3 || !allUsed(districts, groups))) {
+      method = 'mosaic';
+      districts = voronoiMosaic(fullBox, 320, seed);
+      groups = group(districts, true);
+      if (!allUsed(districts, groups)) groups = group(districts, false);
+    }
+    const distFc = {
+      type: 'FeatureCollection',
+      features: districts.map((d, di) => ({ type: 'Feature', properties: { g: groups[di] }, geometry: { type: 'MultiPolygon', coordinates: d } })),
+    };
+    const clipOut = !ORGANIC ? { 'c.json': '{"features":[]}' } : await mapshaper.applyCommands(
+      `-i d.json snap -dissolve g ${method === 'adm2' ? '-buffer 3km' : ''} -o c.json format=geojson`,
+      { 'd.json': distFc },
+    );
+    const clips = new Map<number, any>();
+    for (const f of JSON.parse(String(clipOut['c.json'])).features) clips.set(f.properties.g, f);
+    if (ORGANIC && method === 'adm2') {
+      // The 3 km buffer only fills gaps along the outer border (geoBoundaries vs Natural Earth lines);
+      // it must not eat a neighbouring group (small city districts such as the City of Sydney).
+      const plainOut = await mapshaper.applyCommands('-i d.json snap -dissolve g -o c.json format=geojson', { 'd.json': distFc });
+      const plain = JSON.parse(String(plainOut['c.json'])).features as any[];
+      for (const [g, f] of [...clips]) {
+        const others = { type: 'FeatureCollection', features: plain.filter((o) => o.properties.g !== g) };
+        if (!others.features.length) continue;
+        const e = await mapshaper.applyCommands('-i a.json -erase b.json -o o.json format=geojson', { 'a.json': { type: 'FeatureCollection', features: [f] }, 'b.json': others });
+        const ef = JSON.parse(String(e['o.json'])).features?.[0];
+        if (ef?.geometry) clips.set(g, ef);
+      }
+    }
+    let rem: any = { type: 'FeatureCollection', features: [src] };
+    const geomsOut: any[] = [];
+    if (!ORGANIC) {
+      // Live set (4a/4b): straight cuts, each part is the unit clipped by its rectangle.
+      for (const r of rects) {
+        const [minX, minY, maxX, maxY] = rectBox(r);
+        const out = await mapshaper.applyCommands(`-i in.json -clip bbox=${minX},${minY},${maxX},${maxY} -o out.json format=geojson`, { 'in.json': rem });
+        geomsOut.push(JSON.parse(String(out['out.json'])).features?.[0]?.geometry ?? null);
+      }
+      method = 'rect' as any;
+    }
+    for (let k = 0; k < rects.length && ORGANIC; k++) {
+      if (k === rects.length - 1) {
+        geomsOut.push(rem.features?.[0]?.geometry ?? null);
+        break;
+      }
+      const clip = clips.get(k);
+      if (!clip) {
+        geomsOut.push(null);
+        continue;
+      }
+      const cfc = { type: 'FeatureCollection', features: [clip] };
+      const a = await mapshaper.applyCommands('-i r.json -clip c.json -o o.json format=geojson', { 'r.json': rem, 'c.json': cfc });
+      const e = await mapshaper.applyCommands('-i r.json -erase c.json -o o.json format=geojson', { 'r.json': rem, 'c.json': cfc });
+      geomsOut.push(JSON.parse(String(a['o.json'])).features?.[0]?.geometry ?? null);
+      rem = JSON.parse(String(e['o.json']));
+    }
+    methods[method]++;
+    // People per part: GHSL bins by bin centre.
+    const partPolys = geomsOut.map((g) => polysOf(g));
+    const partBoxes = partPolys.map((ps) => (ps.length ? bboxOf(ps) : [0, 0, -1, -1]));
+    const partPop = new Array(rects.length).fill(0);
+    for (let j = 0; j < b.ny; j++)
+      for (let i = 0; i < b.nx; i++) {
+        const v = b.pop[j * b.nx + i];
+        if (!v) continue;
+        const x = b.x0 + (i + 0.5) * b.bin;
+        const y = b.y0 - (j + 0.5) * b.bin;
+        let k = partPolys.findIndex((ps, pk) => x >= partBoxes[pk][0] && x <= partBoxes[pk][2] && y >= partBoxes[pk][1] && y <= partBoxes[pk][3] && ps.some((poly) => pointInRings(x, y, poly as Ring[])));
+        if (k < 0) k = rectOf(x, y);
+        partPop[k] += v;
+      }
+    for (let k = 0; k < rects.length; k++) {
+      const r = rects[k];
+      const polys = partPolys[k];
+      if (!polys.length) continue;
       const minX = r.i0 === 0 ? b.x0 - margin : b.x0 + r.i0 * b.bin;
       const maxX = r.i1 === b.nx ? b.x0 + b.nx * b.bin + margin : b.x0 + r.i1 * b.bin;
       const maxY = r.j0 === 0 ? b.y0 + margin : b.y0 - r.j0 * b.bin;
       const minY = r.j1 === b.ny ? b.y0 - b.ny * b.bin - margin : b.y0 - r.j1 * b.bin;
-      const out = await mapshaper.applyCommands(`-i in.json -clip bbox=${minX},${minY},${maxX},${maxY} -o out.json format=geojson`, {
-        'in.json': { type: 'FeatureCollection', features: [src] },
-      });
-      const fc = JSON.parse(String(out['out.json']));
-      const f = fc.features?.[0];
-      if (!f?.geometry) continue;
-      const polys: Polygon[] = f.geometry.type === 'Polygon' ? [f.geometry.coordinates] : f.geometry.coordinates;
       const area = multiPolygonAreaKm2(polys);
-      let pop = 0;
-      for (let j = r.j0; j < r.j1; j++) for (let i = r.i0; i < r.i1; i++) pop += b.pop[j * b.nx + i];
-      // Biggest listed place inside this part.
+      // Name: the biggest listed place of the old rectangle if it is still inside, else the biggest inside the new part.
+      let oldCity: { name: string; pop: number; x: number; y: number } | null = null;
       let city: { name: string; pop: number } | null = null;
+      const pb = partBoxes[k];
       for (const pl of places) {
         const [x, y] = pl.geometry.coordinates;
-        if (x < minX || x >= maxX || y < minY || y >= maxY) continue;
         const pp = pl.properties.pop_max ?? 0;
+        if (x >= minX && x < maxX && y >= minY && y < maxY && (!oldCity || pp > oldCity.pop) && rectPolysHas(c.polys, x, y)) oldCity = { name: pl.properties.name, pop: pp, x, y };
+        if (x < pb[0] || x > pb[2] || y < pb[1] || y > pb[3]) continue;
         if (city && pp <= city.pop) continue;
         if (polys.some((poly) => pointInRings(x, y, poly as Ring[]))) city = { name: pl.properties.name, pop: pp };
       }
+      // Keep the old name unless the old city now lies inside another part (e.g. a coastal city just outside the full-detail shape).
+      const inOther = (x: number, y: number) => partPolys.some((ps, pk) => pk !== k && ps.some((poly) => pointInRings(x, y, poly as Ring[])));
+      if (oldCity && !inOther(oldCity.x, oldCity.y)) city = { name: oldCity.name, pop: oldCity.pop };
+      else if (oldCity?.name !== city?.name) renamed.push(`${c.name}: ${oldCity?.name ?? '(compass)'} -> ${city?.name ?? '(compass)'}`);
       const cx = (Math.max(minX, b.x0) + Math.min(maxX, b.x0 + b.nx * b.bin)) / 2;
       const cy = (Math.min(maxY, b.y0) + Math.max(minY, b.y0 - b.ny * b.bin)) / 2;
-      parts.push({ f, area, pop, city, dir: compass(cx - unitCx, cy - unitCy), bbox: [minX, minY, maxX, maxY].map((v) => Math.round(v * 100) / 100) });
+      parts.push({ f: { geometry: geomsOut[k] }, area, pop: partPop[k], city, method, dir: compass(cx - unitCx, cy - unitCy), bbox: pb.map((v) => Math.round(v * 100) / 100) });
     }
     // Names: biggest city, else compass; make unique inside the unit.
     const used = new Set<string>();
@@ -228,6 +360,7 @@ async function main() {
         population: Math.round(p.pop),
         weight: Math.round(provinceWeight(p.area, p.pop) * 10) / 10,
         namedAfter: p.city ? 'city' : 'compass',
+        cut: p.method,
         bbox: p.bbox,
       })),
     });
@@ -253,6 +386,10 @@ async function main() {
       1,
     ),
   );
+  console.log(`cut lines: ${methods.adm2} units along geoBoundaries admin-2, ${methods.mosaic} along a Voronoi mosaic`);
+  console.log(`renamed parts (${renamed.length}): ${renamed.join('; ')}`);
+  const licences = [...adm2.values()].map((s) => ({ iso: s.iso, used: s.ok, licence: s.licence, source: s.source, year: s.year }));
+  if (ORGANIC) await writeFile(path.join(OUT_DIR, 'cut-sources.json'), JSON.stringify({ _about: 'Rework item 4c: admin-2 sources per country for the cut lines of split provinces (geoBoundaries gbOpen, simplified). used=false: licence not reusable without share-alike (or no data), Voronoi mosaic instead.', methods, licences }, null, 1));
   console.log(`wrote ${features.length} features (${raw.features.length} before), ${plan.length} units split`);
 }
 

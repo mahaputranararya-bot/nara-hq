@@ -1,0 +1,191 @@
+{
+ "_about": "Rework item 4c: admin-2 sources per country for the cut lines of split provinces (geoBoundaries gbOpen, simplified). used=false: licence not reusable without share-alike (or no data), Voronoi mosaic instead.",
+ "methods": {
+  "adm2": 110,
+  "mosaic": 39
+ },
+ "licences": [
+  {
+   "iso": "CHN",
+   "used": true,
+   "licence": "Open Data Commons Public Domain Dedication and License (PDDL) v1.0",
+   "source": "National Administration of Surveying, Mapping and Geoinformation of China, Revolutionary GIS",
+   "year": "2017"
+  },
+  {
+   "iso": "ETH",
+   "used": false,
+   "licence": "Open Data Commons Open Database License 1.0",
+   "source": "Open Africa, Code for Ethiopia",
+   "year": "2016"
+  },
+  {
+   "iso": "KEN",
+   "used": true,
+   "licence": "Creative Commons Attribution 3.0 Intergovernmental Organisations (CC BY 3.0 IGO)",
+   "source": "IEBC, OCHA ROSEA",
+   "year": "2020"
+  },
+  {
+   "iso": "COD",
+   "used": true,
+   "licence": "Creative Commons Attribution 3.0 Intergovernmental Organisations (CC BY 3.0 IGO)",
+   "source": "Referenciel Géographique Commun, OCHA DR Congo",
+   "year": "2019"
+  },
+  {
+   "iso": "BRA",
+   "used": true,
+   "licence": "Creative Commons Attribution 3.0 Intergovernmental Organisations (CC BY 3.0 IGO)",
+   "source": "Instituto Brasileiro de Geografia e Estatística (IBGE), OCHA ROLAC",
+   "year": "2020"
+  },
+  {
+   "iso": "DEU",
+   "used": true,
+   "licence": "Data license Germany - Attribution - Version 2.0",
+   "source": "Federal Agency for Cartography and Geodesy",
+   "year": "2021"
+  },
+  {
+   "iso": "SAU",
+   "used": false,
+   "licence": "Creative Commons Attribution-ShareAlike 2.0",
+   "source": "geoBoundaries, OpenStreetMap",
+   "year": "2021"
+  },
+  {
+   "iso": "IND",
+   "used": false,
+   "licence": "Open Data Commons Open Database License 1.0",
+   "source": "Pathways Data Pvt. Ltd., lgdirectory.gov.in",
+   "year": "2021"
+  },
+  {
+   "iso": "MLI",
+   "used": true,
+   "licence": "Creative Commons Attribution 4.0 International (CC BY 4.0)",
+   "source": "DNCT - Direction Nationale des Colelctivités Territorielles, DNP - Direction Nationale de la Population, United Nations Office for the Coordination of Humanitarian Affairs, Mali",
+   "year": "2017"
+  },
+  {
+   "iso": "BGD",
+   "used": true,
+   "licence": "Creative Commons Attribution 3.0 Intergovernmental Organisations (CC BY 3.0 IGO)",
+   "source": "Bangladesh Bureau of Statistics (BBS), OCHA ROAP",
+   "year": "2020"
+  },
+  {
+   "iso": "BOL",
+   "used": true,
+   "licence": "Public Domain",
+   "source": "GeoBolivia, Derived from ADM3 layer",
+   "year": "2015"
+  },
+  {
+   "iso": "RUS",
+   "used": false,
+   "licence": "Open Data Commons Open Database License 1.0",
+   "source": "OpenStreetMap, Wambacher",
+   "year": "2017"
+  },
+  {
+   "iso": "MMR",
+   "used": true,
+   "licence": "Creative Commons Attribution 4.0 (CC BY 4.0)",
+   "source": "Myanmar Analytics Project, USAID/Burma",
+   "year": "2019"
+  },
+  {
+   "iso": "ZAF",
+   "used": true,
+   "licence": "Creative Commons Attribution 3.0 Intergovernmental Organisations (CC BY 3.0 IGO)",
+   "source": "OCHA ROSEA, South African Municipal Demarcation Board",
+   "year": "2020"
+  },
+  {
+   "iso": "USA",
+   "used": true,
+   "licence": "Public Domain",
+   "source": "United States Census Bureau, MAF/TIGER Database",
+   "year": "2018"
+  },
+  {
+   "iso": "CAN",
+   "used": true,
+   "licence": "Open Government Canada 2.0",
+   "source": "Statistics Canada (StatCan)",
+   "year": "2022"
+  },
+  {
+   "iso": "IDN",
+   "used": true,
+   "licence": "Creative Commons Attribution 3.0 Intergovernmental Organisations (CC BY 3.0 IGO)",
+   "source": "Badan Pusat Statistik (BPS - Statistics Indonesia), World Food Programme, OCHA ROAP",
+   "year": "2020"
+  },
+  {
+   "iso": "IRN",
+   "used": false,
+   "licence": "Open Data Commons Open Database License 1.0",
+   "source": "OpenStreetMap, Wambacher",
+   "year": "2017"
+  },
+  {
+   "iso": "PAK",
+   "used": true,
+   "licence": "Public Domain",
+   "source": "Wikipedia",
+   "year": "2019"
+  },
+  {
+   "iso": "NER",
+   "used": true,
+   "licence": "Creative Commons Attribution 3.0 License",
+   "source": "geoBoundaries, City Population",
+   "year": "2018"
+  },
+  {
+   "iso": "SDN",
+   "used": true,
+   "licence": "Creative Commons Attribution 3.0 Intergovernmental Organisations (CC BY 3.0 IGO)",
+   "source": "OCHA ROSEA, Information Management Working Group",
+   "year": "2020"
+  },
+  {
+   "iso": "ARG",
+   "used": true,
+   "licence": "Creative Commons Attribution 3.0 Intergovernmental Organisations (CC BY 3.0 IGO)",
+   "source": "Instituto Geografico Nacional and UNHCR, OCHA ROLAC",
+   "year": "2020"
+  },
+  {
+   "iso": "AUS",
+   "used": true,
+   "licence": "Creative Commons Attribution 4.0 International (CC BY 4.0)",
+   "source": "Australian Bureau of Statistics",
+   "year": "2022"
+  },
+  {
+   "iso": "GRL",
+   "used": false,
+   "licence": "none",
+   "source": "",
+   "year": ""
+  },
+  {
+   "iso": "NGA",
+   "used": true,
+   "licence": "Creative Commons Attribution 4.0 International (CC BY 4.0)",
+   "source": "GRID3",
+   "year": "2022"
+  },
+  {
+   "iso": "MEX",
+   "used": true,
+   "licence": "Creative Commons Attribution 4.0 (CC BY 4.0)",
+   "source": "World Bank",
+   "year": "2012"
+  }
+ ]
+}
