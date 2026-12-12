@@ -8,6 +8,8 @@ export interface EconomyScenarioInput {
   name?: string;
   /** Government type from the leaders data (decides approval vs stability as the main score). */
   govType?: string | null;
+  /** Gini index (World Bank), for small faction position adjustments (rework 6a). */
+  gini?: number | null;
   population?: number | null;
   gdpUsd?: number | null;
   gdpGrowthPct?: number | null;

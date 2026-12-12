@@ -155,6 +155,9 @@ function pickProvince(state: GameState, id: string, e: EventDef, rng: RngState):
   return list[list.length - 1];
 }
 
+/** Rework 6a: events whose options run engine code (coup, revolution), keyed by event id. */
+export const SPECIAL_HANDLERS: Record<string, (state: GameState, id: string, optionId: string) => void> = {};
+
 /** Applies one option's effects (events.md §7) with the engine's ids. */
 export function applyOption(state: GameState, id: string, pol: PoliticsState, e: EventDef, o: EventOption, province: number | null, labelPrefix = 'Event'): void {
   const econ = state.countries[id].econ!;
@@ -218,6 +221,7 @@ export function applyOption(state: GameState, id: string, pol: PoliticsState, e:
   if (fx.newLeader) setLeader(state, id, pol, { name: null, title: null, party: null }, e.title);
   const name = econ.name;
   pushEvent(state, { day: state.day, country: id, kind: 'event', text: `${name}: ${e.title} - "${o.text}".` });
+  SPECIAL_HANDLERS[e.id]?.(state, id, o.id);
 }
 
 /** The player's answer (an order). Returns the reason when it cannot be applied. */

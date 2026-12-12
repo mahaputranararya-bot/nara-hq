@@ -6,6 +6,7 @@ import type { GameState } from '../state';
 import { checkCondition } from './conditions';
 import { LAWS, LAWS_FILE, LAW_BY_ID, type LawLevel } from './data';
 import { addMod } from './mods';
+import { DEPTH, GOV_TYPE } from './depth';
 import type { LawEffects, LawState } from './types';
 
 /** Start level: country list (estimated) > first matching rule > default. */
@@ -65,7 +66,17 @@ export function canChangeLaw(state: GameState, id: string, lawId: string, level:
   const s = pol.laws[lawId];
   if (s.level === level) return 'Already at that level';
   if (mi < s.lockedUntil) return `Changed recently: locked for ${s.lockedUntil - mi} more months`;
-  return null;
+  return lawGateReason(pol, lawId, level);
+}
+
+/** Rework 6a: levels the government type does not allow (politics-depth.json lawGates). */
+export function lawGateReason(pol: PoliticsState, lawId: string, level: number): string | null {
+  const type = pol.gov?.type;
+  const gates = type ? DEPTH.lawGates[type] : undefined;
+  if (!type || !gates || typeof gates === 'string') return null;
+  const allowed = gates[lawId];
+  if (!allowed || allowed.includes(level)) return null;
+  return `Not allowed under a ${(GOV_TYPE[type]?.name ?? type).toLowerCase()}`;
 }
 
 /** Starts a change: phase-in, one-off cost, losers feel it twice at first, then a cooldown. */

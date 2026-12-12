@@ -8,11 +8,12 @@ import type { Condition, EventEffects } from '../politics/data';
 import { relationValue } from '../diplomacy/relations';
 import { dayToDate } from '../calendar';
 import { monthIndex } from '../economy/month';
-import { BUILDING_RULES, INFRA_KINDS, PROJECT_BY_ID, type InfraKind } from '../defs';
+import { BUILDING_RULES, GROUP_IDS, GROUP_RULES, INFRA_KINDS, PROJECT_BY_ID, type GroupId, type InfraKind } from '../defs';
 import { buildingLabel } from '../economy/projects';
 import { SITES, SITE_BUILDING, yearsLeft } from '../resources/sites';
 import { CHAIN_BY_BUILDING, CHAIN_RULES } from '../resources/chains';
 import { RES_INDEX, RESOURCES } from '../resources/data';
+import { markCarded, openDemand } from '../politics/depth';
 
 export type DeskSource = 'ministry' | 'faction' | 'regional' | 'diplomacy' | 'trade' | 'war' | 'parliament' | 'building' | 'resources';
 
@@ -46,6 +47,8 @@ export interface DeskExtra {
   siteCut?: number;
   /** Rework 5d: imports for the card's processing building count as available for a year (+25% price). */
   chainHelp?: boolean;
+  /** Rework 6a: this option answers a faction demand (loyalty +10 met / -12 refused; the law step if any). */
+  demand?: { faction: GroupId; id: string; action: 'meet' | 'refuse' };
 }
 
 export interface DeskOptionDef {
@@ -86,6 +89,10 @@ export interface DeskCardDef {
   /** Urgent cards slow the game down at speeds 3-5 (auto-slow). */
   urgent?: boolean;
   options: DeskOptionDef[];
+  /** Rework 6a: title, text and options built when the card is drawn (faction demands). */
+  dynamic?: (state: GameState, id: string) => { title: string; text: string; options: DeskOptionDef[] } | null;
+  /** Called when the card is drawn. */
+  onDraw?: (state: GameState, id: string) => void;
 }
 
 // ---------------------------------------------------------------- pickers
@@ -375,66 +382,6 @@ export const DESK_CARDS: DeskCardDef[] = [
     ],
   },
   {
-    id: 'desk_union_wage',
-    source: 'faction',
-    title: 'Unions want a minimum-wage rise',
-    text: 'Workers’ unions say prices have risen faster than pay. They want a 6% minimum-wage rise and threaten strikes.',
-    trigger: { groups: { workers: { below: 60 } } },
-    weight: 1.2,
-    cooldownMonths: 8,
-    deadlineDays: 45,
-    options: [
-      { id: 'full', text: 'Raise it 6%', effects: { mood: { workers: 6, business: -4 }, inflation: 0.3, unemployment: 0.1 } },
-      { id: 'half', text: 'Raise it 3%', effects: { mood: { workers: 2, business: -1 }, inflation: 0.1 } },
-      { id: 'no', text: 'Not this year', effects: { mood: { workers: -5 }, stability: -1 }, default: true },
-    ],
-  },
-  {
-    id: 'desk_farmers_fertiliser',
-    source: 'faction',
-    title: 'Farmers ask for cheaper fertiliser',
-    text: 'Farm groups say fertiliser prices are eating their income before the planting season.',
-    trigger: { groups: { farmers: { below: 65 } } },
-    weight: 1,
-    cooldownMonths: 6,
-    deadlineDays: 30,
-    options: [
-      { id: 'subsidy', text: 'Raise farm support 10%', effects: { lines: { agr_farm: 10 }, mood: { farmers: 2 }, indicators: { food_security: 1 } } },
-      { id: 'loans', text: 'Cheap loans this season', effects: { costPctGdp: 0.01, mood: { farmers: 2 } }, fadeMonths: 6 },
-      { id: 'no', text: 'Prices are the market’s business', effects: { mood: { farmers: -5, business: 1 } }, default: true },
-    ],
-  },
-  {
-    id: 'desk_youth_jobs',
-    source: 'faction',
-    title: 'Young people cannot find jobs',
-    text: 'Student groups protest that graduates wait more than a year for a first job.',
-    trigger: { groups: { youth: { below: 60 } } },
-    weight: 1,
-    cooldownMonths: 7,
-    deadlineDays: 45,
-    options: [
-      { id: 'training', text: 'Raise vocational training 15%', effects: { lines: { edu_vocational: 15 }, mood: { youth: 2 }, unemployment: -0.1 } },
-      { id: 'interns', text: 'Pay firms to take interns', effects: { costPctGdp: 0.015, mood: { youth: 2, business: 2 } }, fadeMonths: 9 },
-      { id: 'no', text: 'The economy will create jobs', effects: { mood: { youth: -4 } }, default: true },
-    ],
-  },
-  {
-    id: 'desk_business_tax',
-    source: 'faction',
-    title: 'Business wants a tax cut',
-    text: 'The chamber of commerce says firms are moving to cheaper neighbours. It asks for a 1-point cut in corporate tax.',
-    trigger: { groups: { business: { below: 60 } } },
-    weight: 0.9,
-    cooldownMonths: 9,
-    deadlineDays: 45,
-    options: [
-      { id: 'cut', text: 'Cut corporate tax 1 point', effects: { taxes: { corporate: -1 }, mood: { business: 3, workers: -1 } } },
-      { id: 'permits', text: 'Faster permits instead', effects: { lines: { adm_civil: 5 }, mood: { business: 2 } } },
-      { id: 'no', text: 'No tax cut', effects: { mood: { business: -4 } }, default: true },
-    ],
-  },
-  {
     id: 'desk_deficit',
     source: 'ministry',
     title: 'The deficit is over target',
@@ -655,36 +602,6 @@ export const DESK_CARDS: DeskCardDef[] = [
     ],
   },
   {
-    id: 'desk_officer_pay',
-    source: 'faction',
-    title: 'Officers want better pay',
-    text: 'Senior officers complain that soldiers\u2019 pay has fallen behind prices. Some grumbling reaches the press.',
-    trigger: { groups: { military: { below: 60 } } },
-    weight: 0.8,
-    cooldownMonths: 8,
-    deadlineDays: 45,
-    options: [
-      { id: 'raise', text: 'Raise army pay (army budget +5%)', effects: { lines: { def_army: 5 }, mood: { military: 2 }, indicators: { military_readiness: 1 } } },
-      { id: 'bonus', text: 'A one-off bonus', effects: { costPctGdp: 0.01, mood: { military: 2 } }, fadeMonths: 6 },
-      { id: 'no', text: 'No rise this year', effects: { mood: { military: -4 }, stability: -1 }, default: true },
-    ],
-  },
-  {
-    id: 'desk_pensions',
-    source: 'faction',
-    title: 'Pensioners want a rise',
-    text: 'Retirees\u2019 groups say pensions have not kept up with food prices.',
-    trigger: { groups: { retirees: { below: 60 } } },
-    weight: 0.8,
-    cooldownMonths: 9,
-    deadlineDays: 45,
-    options: [
-      { id: 'raise', text: 'Raise pensions 3%', effects: { lines: { soc_pensions: 3 }, mood: { retirees: 2, youth: -1 } } },
-      { id: 'bonus', text: 'A one-off holiday bonus', effects: { costPctGdp: 0.01, mood: { retirees: 2 } }, fadeMonths: 6 },
-      { id: 'no', text: 'Not this year', effects: { mood: { retirees: -4 } }, default: true },
-    ],
-  },
-  {
     id: 'desk_dock_strike',
     source: 'trade',
     title: 'Dock workers strike',
@@ -798,6 +715,35 @@ export const DESK_CARDS: DeskCardDef[] = [
       { id: 'wait', text: 'Wait and hope supply returns', effects: { mood: { workers: -2, business: -1 } }, default: true },
     ],
   },
+  // Rework 6a: faction demands (design v0.3 §4.5) replace the six fixed group-demand cards. One card per
+  // open demand; the demand lasts 6 months whatever happens to the card.
+  ...GROUP_IDS.map((g): DeskCardDef => ({
+    id: `desk_demand_${g}`,
+    source: 'faction',
+    title: `${GROUP_RULES[g].name} demand`,
+    text: '',
+    trigger: {},
+    pick: (state, id) => (openDemand(state, id, g) ? {} : null),
+    weight: 1.1,
+    cooldownMonths: 0,
+    deadlineDays: 45,
+    options: [],
+    dynamic: (state, id) => {
+      const d = openDemand(state, id, g);
+      if (!d) return null;
+      const f = state.countries[id].pol!.gov!.factions[g];
+      return {
+        title: d.title,
+        text: `${d.text} (${GROUP_RULES[g].name}: ${Math.round(f.power * 100)}% of power, loyalty ${Math.round(f.loyalty)}. The demand stands for 6 months.)`,
+        options: [
+          { id: 'meet', text: d.meetText, effects: d.meet, extra: { demand: { faction: g, id: d.id, action: 'meet' } } },
+          { id: 'refuse', text: 'Refuse openly', effects: {}, extra: { demand: { faction: g, id: d.id, action: 'refuse' } } },
+          { id: 'later', text: 'Not now (ignored if still unmet after 6 months)', effects: {}, default: true },
+        ],
+      };
+    },
+    onDraw: (state, id) => markCarded(state, id, g),
+  })),
 ];
 
 export const DESK_CARD_BY_ID: Record<string, DeskCardDef> = Object.fromEntries(DESK_CARDS.map((c) => [c.id, c]));

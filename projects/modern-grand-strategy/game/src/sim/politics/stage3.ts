@@ -9,6 +9,7 @@ import { electionsMonthly, setupElection } from './elections';
 import { emptyMemory, eventsDaily, eventsMonthly } from './events';
 import { lawsMonthly, pushLawFx, setupLaws } from './laws';
 import { decayMods } from './mods';
+import { depthMonthly, ensureDepth, setupGov } from './depth';
 import type { PoliticsSettings } from './types';
 
 export const DEFAULT_SETTINGS: PoliticsSettings = { enabled: true, historicalEvents: false, maxEventsPlayer: 8, maxEventsAi: 2 };
@@ -21,15 +22,16 @@ export function setupStage3(state: GameState, input?: ScenarioInput): void {
     nextUid: 1,
     historicalDone: [],
     stats: { elections: 0, leaderChanges: 0, events: 0 },
+    depth: { coupAttempts: 0, coups: 0, revolutions: 0, reforms: 0, typeChanges: 0, log: [] },
   };
   const byId = new Map((input?.countries ?? []).map((c) => [c.id, c]));
   for (const id of Object.keys(state.countries).sort()) {
     const ci = byId.get(id);
-    setupCountry(state, id, ci?.econ?.govType ?? null, ci?.econ?.resourceRentsPctGdp ?? 0, ci?.leader ?? null);
+    setupCountry(state, id, ci?.econ?.govType ?? null, ci?.econ?.resourceRentsPctGdp ?? 0, ci?.leader ?? null, ci?.econ?.gini ?? null);
   }
 }
 
-function setupCountry(state: GameState, id: string, govType: string | null, rents: number | null, leader: ScenarioInput['countries'][number]['leader']): void {
+function setupCountry(state: GameState, id: string, govType: string | null, rents: number | null, leader: ScenarioInput['countries'][number]['leader'], gini: number | null = null): void {
   const c = state.countries[id];
   const pol = c.pol;
   if (!c.econ || !pol) return;
@@ -42,6 +44,7 @@ function setupCountry(state: GameState, id: string, govType: string | null, rent
   pol.ev = emptyMemory(2025);
   pol.laws = setupLaws(state, id);
   pushLawFx(state, id, pol);
+  setupGov(state, id, govType, gini);
 }
 
 /** Saves from before Stage 3: fill in what is missing (no leader names; politics on). */
@@ -51,6 +54,7 @@ export function ensureStage3(state: GameState): void {
     return;
   }
   for (const [id, c] of Object.entries(state.countries)) if (c.econ && c.pol && !c.pol.laws) setupCountry(state, id, null, 0, null);
+  ensureDepth(state);
 }
 
 /** Runs on the 1st of each month, after the economy and approval update. */
@@ -66,6 +70,7 @@ export function stage3Monthly(state: GameState, year: number, mi: number): void 
     const rng = seedRng(hashSeeds(state.seed, mi, c.aiSeed, 11));
     electionsMonthly(state, id, pol, mi, rng);
     eventsMonthly(state, id, pol, mi, year, rng);
+    depthMonthly(state, id, pol, mi);
   }
 }
 

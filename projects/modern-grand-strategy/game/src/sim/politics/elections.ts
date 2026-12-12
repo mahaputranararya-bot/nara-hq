@@ -8,7 +8,7 @@ import { pushEvent } from '../orders';
 import { nextFloat, type RngState } from '../rng';
 import type { GameState } from '../state';
 import { ELECTIONS, LAWS } from './data';
-import { changeLaw } from './laws';
+import { changeLaw, lawGateReason } from './laws';
 import { addMod } from './mods';
 import type { ElectionState, Leader } from './types';
 
@@ -75,7 +75,7 @@ export function electionsMonthly(state: GameState, id: string, pol: PoliticsStat
   el.held += 1;
   if (state.politics) state.politics.stats.elections += 1;
   const data = ELECTIONS.countries[id];
-  if (data?.competitive === false) {
+  if ((el.competitive ?? data?.competitive) === false) {
     // Electoral autocracy: the vote is held, but it is not a free contest (the ruling side always wins).
     pushEvent(state, { day: state.day, country: id, kind: 'election', text: `${name}: the ruling side wins an election that was not a free contest.` });
     return true;
@@ -129,7 +129,7 @@ export function policyShift(state: GameState, id: string, pol: PoliticsState, mi
     if (!s || mi < s.lockedUntil || def.id === 'religion_state') continue;
     const now = def.levels[s.level].effects;
     for (const to of [s.level - 1, s.level + 1]) {
-      if (to < 0 || to >= def.levels.length) continue;
+      if (to < 0 || to >= def.levels.length || lawGateReason(pol, def.id, to)) continue;
       const next = def.levels[to].effects;
       let score = 0.3 * ((next.stability ?? 0) - (now.stability ?? 0));
       for (const g of GROUP_IDS) score += pol.groups[g].weight * ((next.mood?.[g] ?? 0) - (now.mood?.[g] ?? 0));

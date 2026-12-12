@@ -26,6 +26,8 @@ export interface ElectionState {
   parties?: string[];
   held: number;
   lost: number;
+  /** Rework 6a: set when the government type changed (false = the ruling side always wins). Missing = elections.json. */
+  competitive?: boolean;
 }
 
 /** A fading term on a group's approval target (or on the stability target). Fades in a straight line. */
@@ -82,6 +84,91 @@ export interface PoliticsExtra {
   lawFx?: LawEffects;
   mods?: MoodMod[];
   ev?: EventMemory;
+  /** Rework 6a: government type, factions, ideology positions, reform, coups and revolutions. */
+  gov?: GovState;
+}
+
+/** A fading term on a faction's loyalty (rework 6a). */
+export interface LoyaltyTerm {
+  key: string;
+  label: string;
+  value: number;
+  months: number;
+  left: number;
+}
+
+export interface FactionDemandState {
+  id: string;
+  /** Month index it started and ends. */
+  since: number;
+  until: number;
+  /** The player saw it as a Desk card (only then does ignoring it cost loyalty). */
+  carded?: boolean;
+}
+
+export interface FactionState {
+  /** Share of power (0-1, all factions sum to 1). */
+  power: number;
+  /** 0-100: the group's approval plus fading terms. */
+  loyalty: number;
+  terms: LoyaltyTerm[];
+  demand: FactionDemandState | null;
+  /** Month index of the next demand. */
+  nextDemand: number;
+  lastDemand?: string;
+  /** Position [economy, authority], -100..100. */
+  pos: [number, number];
+}
+
+export interface ReformState {
+  target: string;
+  /** Month index it started. */
+  start: number;
+  months: number;
+  done: number;
+  /** Started by conceding to a revolution (no checks, no cancel). */
+  forced?: boolean;
+}
+
+export interface GovChange {
+  day: number;
+  kind: 'reform' | 'coup' | 'revolution';
+  from: string;
+  to: string;
+}
+
+export interface GovState {
+  /** Government type id (data/politics-depth.json govTypes). */
+  type: string;
+  /** The country has a monarch (monarchy types allowed). */
+  monarch: boolean;
+  factions: Record<GroupId, FactionState>;
+  govPos: [number, number];
+  socPos: [number, number];
+  strain: number;
+  /** Strain at the start (the stability term is measured against it). */
+  strain0: number;
+  /** Months in a row with stability under the revolution line. */
+  lowStab: number;
+  reform: ReformState | null;
+  coupUntil: number;
+  revoUntil: number;
+  /** Faction behind the revolution waiting for the player's answer. */
+  revoFaction?: GroupId;
+  /** Monthly coup chance last computed (for the UI and tests). */
+  coupChance: number;
+  history: GovChange[];
+}
+
+export interface DepthStats {
+  coupAttempts: number;
+  coups: number;
+  revolutions: number;
+  reforms: number;
+  typeChanges: number;
+  log: { day: number; country: string; kind: 'reform' | 'coup' | 'coup_failed' | 'revolution' | 'revolution_crushed' | 'revolution_deal' | 'revolution_concede'; from: string; to: string }[];
+  /** The player fled after a coup: the country now runs on autopilot (game over screen in 6c). */
+  gameOver?: { country: string; day: number; reason: string };
 }
 
 export interface PendingEvent {
@@ -133,4 +220,6 @@ export interface WorldPolitics {
   news?: NewsItem[];
   /** Number of news items ever added (monotonic; the list itself is capped). Missing in early saves. */
   newsSeq?: number;
+  /** Rework 6a: counters of coups, revolutions and type changes worldwide. Missing in older saves. */
+  depth?: DepthStats;
 }

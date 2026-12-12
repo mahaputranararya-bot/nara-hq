@@ -22,6 +22,8 @@ import { canBuildSite, previewSite, SITE_INDEX, SITES, siteOutput, startSiteProj
 import { CHAIN_BY_BUILDING, CHAIN_RULES, chainPlant, feedChain, chainLevels } from '../resources/chains';
 import { RES_INDEX, RESOURCES } from '../resources/data';
 import { canStartProject, projectCost, startProject } from '../economy/projects';
+import { DEPTH, demandLawText, resolveDemand } from '../politics/depth';
+import { DEMAND_BY_ID } from '../politics/demands';
 
 export { DESK_CARDS, SOURCE_NAMES, type DeskSource, type DeskCardDef };
 
@@ -136,22 +138,25 @@ export function drawCard(state: GameState, rng: RngState): DeskCard | null {
   const fill = (s: string) =>
     s.replace(/\{province\}/g, pname).replace(/\{country\}/g, cname).replace(/\{project\}/g, lab ?? '').replace(/\{n\}/g, n ?? '').replace(/\{input\}/g, input ?? '');
   const d = dayToDate(state.day);
+  const dyn = def.dynamic ? def.dynamic(state, id) : null;
+  if (def.dynamic && !dyn) return null;
   const card: DeskCard = {
     uid: desk.nextUid++,
     def: def.id,
     source: def.source,
-    title: fill(def.title),
-    text: fill(def.text),
+    title: fill(dyn?.title ?? def.title),
+    text: fill(dyn?.text ?? def.text),
     day: state.day,
     deadline: state.day + def.deadlineDays,
     province: pick.province ?? null,
     country: pick.country ?? null,
-    options: def.options.map((o) => ({ id: o.id, text: fill(o.text), effects: o.effects, extra: o.extra, fadeMonths: o.fadeMonths, default: o.default })),
+    options: (dyn?.options ?? def.options).map((o) => ({ id: o.id, text: fill(o.text), effects: o.effects, extra: o.extra, fadeMonths: o.fadeMonths, default: o.default })),
   };
   if (def.urgent) card.urgent = true;
   if (pick.site) card.site = pick.site;
   if (pick.building) card.building = pick.building;
   desk.cards.push(card);
+  def.onDraw?.(state, id);
   desk.last[def.id] = monthIndex(d.year, d.month);
   desk.stats.arrived += 1;
   return card;
@@ -212,6 +217,7 @@ export function applyDeskOption(state: GameState, id: string, c: DeskCard, o: De
   const pseudo: EventDef = { id: c.def, title: c.title, text: c.text, category: 'desk', trigger: {}, mtthMonths: 1, options: [], historical: false, file: 'desk' };
   applyOption(state, id, pol, pseudo, { id: o.id, text: o.text, aiWeight: 0, effects: o.effects, fadeMonths: o.fadeMonths }, c.province, 'Desk');
   if (o.extra?.relation && c.country) changeRelationValue(state, id, c.country, o.extra.relation);
+  if (o.extra?.demand) resolveDemand(state, id, o.extra.demand.faction, o.extra.demand.action, o.extra.demand.id);
   if (o.extra?.repair && c.province !== null) {
     const p = state.provinces[c.province].econ;
     if (p?.cond) {
@@ -320,6 +326,14 @@ export function describeOption(state: GameState, id: string, c: Pick<DeskCard, '
     out.push({ text: `${p.name}: ${BUILDING_RULES.kindNames[k].toLowerCase()} condition ${Math.round(from * 100)}% → ${Math.round(Math.min(1, from + o.extra.repair.pts) * 100)}% (keeps falling while maintenance is short)`, tone: 1 });
   }
   out.push(...describeResourceExtra(state, id, c, o.extra));
+  if (o.extra?.demand) {
+    const dm = o.extra.demand;
+    const d = DEMAND_BY_ID[dm.id];
+    const lawText = d && dm.action === 'meet' ? demandLawText(state, id, d) : null;
+    if (lawText) out.push({ text: `Law: ${lawText}`, tone: 0 });
+    const v = dm.action === 'meet' ? DEPTH.loyalty.met : DEPTH.loyalty.refused;
+    out.push({ text: `${GROUP_RULES[dm.faction].name} loyalty ${num(v, 0)} (fades over ${DEPTH.loyalty.fadeMonths} months)`, tone: v > 0 ? 1 : -1 });
+  }
   if (c.country && o.extra?.relation) {
     const name = state.countries[c.country]?.econ?.name ?? c.country;
     out.push({ text: `Relations with ${name} ${num(o.extra.relation, 0)}`, tone: tone(o.extra.relation) });

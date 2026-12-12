@@ -2,7 +2,7 @@
 // is the state plus a small header, stored in IndexedDB. Every storage call is wrapped in try/catch:
 // if the browser blocks storage, the game still runs, it just cannot save.
 
-import { migrateBuildings, resources, type GameState } from '../sim';
+import { migrateBuildings, politicsDepth, resources, type GameState } from '../sim';
 
 export const SAVE_FORMAT = 'daulat-save';
 /**
@@ -10,8 +10,10 @@ export const SAVE_FORMAT = 'daulat-save';
  * 3 = rework 4b fair provinces (2,711 provinces with new ids): saves before version 3 cannot load.
  * 4 = rework 5b resource sites (version 3 saves are migrated on load: sites start at their data levels and
  *     production on the loaded day stays the same).
+ * 5 = rework 6a politics depth (government types, factions, demands; version 3-4 saves are migrated on
+ *     load: each country gets its start type from its old government type).
  */
-export const SAVE_VERSION = 4;
+export const SAVE_VERSION = 5;
 /** Oldest save version this game can still read (province ids changed in version 3). */
 export const MIN_SAVE_VERSION = 3;
 
@@ -70,6 +72,8 @@ export function saveFromJson(json: string, provinceCount?: number): SaveFile {
   migrateBuildings(s);
   // Rework 5b: resource sites for saves from before them.
   resources.ensureSites(s);
+  // Rework 6a: government types and factions for saves from before them.
+  politicsDepth.ensureDepth(s);
   return data as SaveFile;
 }
 

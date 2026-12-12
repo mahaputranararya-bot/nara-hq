@@ -223,7 +223,7 @@ describe('determinism, saves and a 10-year world run', () => {
     const loaded = saveFromJson(json).state;
     expect(loaded.resources!.sites!.length).toBe(RS.SITES.length);
     expect(loaded.resources!.mine).toBeUndefined();
-    expect(SAVE_VERSION).toBe(4);
+    expect(SAVE_VERSION).toBeGreaterThanOrEqual(4);
     // What the old rule produced on that day (old mines included) = what the migrated game produces.
     const cs = findProv(old, 'IDN', 'Central Sulawesi');
     const old2 = JSON.parse(JSON.stringify(old)) as GameState;

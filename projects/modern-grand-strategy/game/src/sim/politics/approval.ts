@@ -6,6 +6,7 @@ import type { GameState } from '../state';
 import { clamp, pushTerm, smoothLn, sumTerms, type Term } from '../util';
 import { extraTerms } from './mods';
 import { techMoodTerms } from '../research';
+import { strainTerms } from './depth';
 
 const A = RULES.approvalRules;
 const GS = RULES.groupSizes;
@@ -199,6 +200,7 @@ export function politicsMonthly(state: GameState, countryId: string, econ: Econo
     pushTerm(st, 'rentier', 'Oil and gas income cushion', -share * loss);
   }
   st.push(...extraTerms(pol, 'stability'));
+  st.push(...strainTerms(pol));
   st.push(...techMoodTerms(econ, 'stability'));
   if (econ.res) pushTerm(st, 'shortages', 'Shortages of food and fuel', econ.res.stab);
   pol.stabilityTarget = clamp(sumTerms(st), 0, 100);

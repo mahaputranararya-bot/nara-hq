@@ -10,6 +10,7 @@ import { canChangeLaw, changeLaw } from './politics/laws';
 import { chooseEventOption } from './politics/events';
 import { chooseDeskOption } from './desk';
 import { ensureStage3 } from './politics/stage3';
+import { cancelReform, startReform } from './politics/depth';
 import { dayToDate } from './calendar';
 import { LAW_BY_ID } from './politics/data';
 import { applyMilitaryOrder, type MilitaryOrder } from './military/orders';
@@ -29,6 +30,9 @@ export type Order =
   | { kind: 'set_autopilot'; country: string; on: boolean }
   /** Stage 3: change a law to a level (index into laws.json levels). */
   | { kind: 'set_law'; country: string; law: string; level: number }
+  /** Rework 6a: start a constitutional reform toward a neighbouring government type, or call it off. */
+  | { kind: 'reform_government'; country: string; target: string }
+  | { kind: 'cancel_reform'; country: string }
   /** Stage 3: the player's answer to a pending event. */
   | { kind: 'choose_event_option'; country: string; uid: number; option: string }
   /** Rework item 2: the player's answer to a Desk card. */
@@ -112,6 +116,11 @@ export function applyOrder(state: GameState, o: Order): string | null {
     case 'set_autopilot':
       c.autopilot = o.on;
       return null;
+    case 'reform_government':
+      ensureStage3(state);
+      return startReform(state, o.country, o.target);
+    case 'cancel_reform':
+      return cancelReform(state, o.country);
     case 'set_law': {
       ensureStage3(state);
       const d = dayToDate(state.day);

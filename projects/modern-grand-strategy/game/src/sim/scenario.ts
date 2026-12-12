@@ -29,6 +29,7 @@ export function countryEconomyInput(c: CountryData): EconomyScenarioInput {
   return {
     name: c.name,
     govType: c.leader?.govType ?? null,
+    gini: e.gini,
     population: e.population,
     gdpUsd: e.gdpUsd,
     gdpGrowthPct: e.gdpGrowthPct,

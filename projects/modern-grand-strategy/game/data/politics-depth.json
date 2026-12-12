@@ -1,0 +1,119 @@
+{
+  "about": "Rework item 6a (design v0.3 §4): two ideology axes, government types, faction voices and positions, how each country's start type is mapped, and the minimal law gating used by reforms. All numbers are first-pass game values (not measured facts) to balance in 6d. Axes: economy -100 state-led ... +100 market-led; authority -100 open/individual freedom ... +100 order/central authority.",
+  "lawPositions": {
+    "about": "[economy, authority] for each law level, in the order of laws.json. The government's position = average over the laws that move that axis, times axisStretch.",
+    "axisStretch": 1.6,
+    "conscription": [[0, -15], [0, 5], [0, 30]],
+    "trade_openness": [[-45, 10], [0, 0], [45, -10]],
+    "emergency_powers": [[0, -30], [0, 15], [0, 70]],
+    "press_freedom": [[0, -55], [0, 20], [0, 75]],
+    "minimum_wage": [[45, 0], [0, 0], [-45, 0]],
+    "environment": [[35, 0], [0, 0], [-35, 5]],
+    "foreign_investment": [[-45, 10], [-5, 0], [45, -10]],
+    "internet_control": [[0, -45], [0, 25], [0, 70]],
+    "retirement_age": [[-25, 0], [0, 0], [25, 0]],
+    "labour_rights": [[45, 10], [0, 0], [-45, -10]],
+    "central_bank": [[-45, 30], [-10, 5], [25, -10]],
+    "religion_state": [[0, -25], [0, 0], [0, 25], [-10, 65]]
+  },
+  "strain": {
+    "about": "ideology strain = distance(government, society) / 10, stability target -strain (max -8). Measured against each country's start strain so the start stays neutral (Azalea default, Run 15): moving laws away from society costs up to 8, moving toward it wins back up to the start strain.",
+    "divisor": 10,
+    "max": 8
+  },
+  "govTypes": [
+    { "id": "parliamentary", "name": "Parliamentary democracy", "elections": "free", "mainScore": "approval", "reform": "slow", "coupRisk": 0.2, "legacy": "parliamentary", "voices": "democracy" },
+    { "id": "presidential", "name": "Presidential democracy", "elections": "free", "mainScore": "approval", "reform": "medium", "coupRisk": 0.4, "legacy": "presidential", "voices": "democracy" },
+    { "id": "constitutional_monarchy", "name": "Constitutional monarchy", "elections": "free", "mainScore": "approval", "reform": "slow", "coupRisk": 0.2, "legacy": "constitutional_monarchy", "voices": "democracy", "monarchy": true },
+    { "id": "dominant_party", "name": "Dominant-party system", "elections": "limited", "mainScore": "stability", "reform": "medium", "coupRisk": 0.6, "legacy": "presidential", "voices": "dominant" },
+    { "id": "single_party", "name": "Single-party state", "elections": "none", "mainScore": "stability", "reform": "fast", "coupRisk": 0.6, "legacy": "one_party", "voices": "single" },
+    { "id": "military", "name": "Military government", "elections": "none", "mainScore": "stability", "reform": "fast", "coupRisk": 1.5, "legacy": "military", "voices": "military" },
+    { "id": "ruling_monarchy", "name": "Monarchy (ruling)", "elections": "none", "mainScore": "stability", "reform": "fast", "coupRisk": 0.5, "legacy": "absolute_monarchy", "voices": "monarchy", "monarchy": true },
+    { "id": "religious_republic", "name": "Religious-led republic", "elections": "limited", "mainScore": "stability", "reform": "slow", "coupRisk": 0.6, "legacy": "theocracy", "voices": "religious" },
+    { "id": "interim", "name": "Interim government", "elections": "none", "mainScore": "stability", "reform": "fast", "coupRisk": 1.2, "legacy": "transitional", "voices": "interim", "note": "Not in the design table: added for the 6 countries the data lists as transitional (Bangladesh, Haiti, Libya, Syria, Yemen, Western Sahara). Promises elections." }
+  ],
+  "reformMonths": { "fast": 12, "medium": 18, "slow": 24 },
+  "neighbours": {
+    "about": "The reform ladder: a reform can only go to a neighbouring type. Monarchy types can only be reached by countries that have a monarch.",
+    "parliamentary": ["presidential", "constitutional_monarchy", "interim"],
+    "presidential": ["parliamentary", "dominant_party", "interim"],
+    "constitutional_monarchy": ["parliamentary", "ruling_monarchy"],
+    "dominant_party": ["presidential", "single_party", "military", "religious_republic"],
+    "single_party": ["dominant_party", "military"],
+    "military": ["dominant_party", "single_party", "interim"],
+    "ruling_monarchy": ["constitutional_monarchy"],
+    "religious_republic": ["dominant_party", "military"],
+    "interim": ["presidential", "parliamentary", "military"]
+  },
+  "voices": {
+    "about": "Faction power share = group size x voice, normalised. 'democracy' is the existing democracy voice table (economy-rules.json).",
+    "democracy": { "workers": 1, "business": 2, "farmers": 1, "youth": 0.8, "retirees": 1.3, "military": 1 },
+    "dominant": { "workers": 0.8, "business": 2.5, "farmers": 0.7, "youth": 0.7, "retirees": 0.8, "military": 8 },
+    "single": { "workers": 0.6, "business": 2, "farmers": 0.5, "youth": 0.6, "retirees": 0.4, "military": 12 },
+    "military": { "workers": 0.5, "business": 3, "farmers": 0.4, "youth": 0.6, "retirees": 0.3, "military": 30 },
+    "monarchy": { "workers": 0.4, "business": 3, "farmers": 0.4, "youth": 0.6, "retirees": 0.3, "military": 12 },
+    "religious": { "workers": 0.6, "business": 2, "farmers": 0.6, "youth": 0.6, "retirees": 0.6, "military": 12 },
+    "interim": { "workers": 0.8, "business": 2, "farmers": 0.6, "youth": 1, "retirees": 0.5, "military": 10 }
+  },
+  "factions": {
+    "about": "Base positions [economy, authority] and the government types each faction prefers (first = most). Country adjustments: workers -10 economy where gini >= 40 (World Bank data); farmers and retirees +10 authority where the start 'Religion and state' level is official or religious law.",
+    "workers": { "pos": [-40, -5], "prefers": ["parliamentary", "presidential"] },
+    "business": { "pos": [50, 10], "prefers": ["presidential", "dominant_party", "parliamentary"] },
+    "farmers": { "pos": [-15, 30], "prefers": ["presidential", "dominant_party"] },
+    "youth": { "pos": [-10, -45], "prefers": ["parliamentary", "presidential"] },
+    "retirees": { "pos": [-25, 25], "prefers": ["constitutional_monarchy", "parliamentary", "presidential"] },
+    "military": { "pos": [-10, 65], "prefers": ["military", "single_party", "dominant_party"] }
+  },
+  "loyalty": { "met": 10, "ignored": -8, "refused": -12, "fadeMonths": 24, "reformLoser": -15 },
+  "demands": { "months": 6, "gapMin": 2, "gapMax": 6, "aiMeet": 0.25, "aiMeetPerPower": 0.6, "aiMeetUnhappy": 0.2, "aiMeetMax": 0.9, "aiRefuse": 0.1, "about": "AI meets a demand with chance 0.25 + 0.6 x power (+0.2 if loyalty < 40), at most 0.9; refuses with 0.1 x (1 - power); otherwise ignores it." },
+  "calm": { "about": "Loyalty term from stability (Azalea default, Run 15): under 35 every faction loses 0.6 per point (max -20); over 60 it gains 0.25 per point (max +8). Makes coups and revolutions come mostly in fragile states.", "turmoilBelow": 35, "turmoilPerPoint": 0.6, "turmoilMax": 20, "calmAbove": 60, "calmPerPoint": 0.25, "calmMax": 8 },
+  "reform": { "minStability": 40, "minSupport": 0.5, "minSupportDemocracy": 0.6667, "cancelBelow": 0.4, "stabilityCost": 10, "cancelStability": -5, "supportLoyalty": 50 },
+  "revolution": { "stabilityBelow": 20, "months": 3, "minPower": 0.35, "loyaltyBelow": 25, "crackdownMilitaryLoyalty": 50, "cooldownMonths": 36 },
+  "coup": { "base": 0.04, "loyaltyLine": 40, "cooldownMonths": 24 },
+  "lawGates": {
+    "about": "Minimal gating for 6a (allowed levels per type). The full 5 constitution laws come in 6b. A type change moves laws outside these to the nearest allowed level.",
+    "parliamentary": { "press_freedom": [0, 1], "internet_control": [0, 1], "emergency_powers": [0, 1] },
+    "presidential": { "press_freedom": [0, 1], "internet_control": [0, 1], "emergency_powers": [0, 1] },
+    "constitutional_monarchy": { "press_freedom": [0, 1], "internet_control": [0, 1], "emergency_powers": [0, 1] },
+    "dominant_party": { "press_freedom": [1, 2], "emergency_powers": [0, 1, 2] },
+    "single_party": { "press_freedom": [1, 2], "internet_control": [1, 2] },
+    "military": { "press_freedom": [1, 2], "emergency_powers": [1, 2] },
+    "ruling_monarchy": { "press_freedom": [1, 2] },
+    "religious_republic": { "press_freedom": [1, 2], "religion_state": [2, 3] },
+    "interim": { "emergency_powers": [1, 2] }
+  },
+  "startTypes": {
+    "about": "How each country's start type comes from the existing leader data (govType) and elections.json (competitive = false: the ruling side always wins). Uncertain cases are in 'uncertain' with the reason; see status.md Run 15.",
+    "byLegacy": {
+      "parliamentary": "parliamentary",
+      "presidential": "presidential",
+      "semi_presidential": "presidential",
+      "directorial": "parliamentary",
+      "constitutional_monarchy": "constitutional_monarchy",
+      "absolute_monarchy": "ruling_monarchy",
+      "one_party": "single_party",
+      "military": "military",
+      "theocracy": "religious_republic",
+      "transitional": "interim"
+    },
+    "notCompetitive": "dominant_party",
+    "countries": {
+      "KHM": "dominant_party",
+      "AFG": "religious_republic"
+    },
+    "uncertain": {
+      "CHE": "Directorial (Federal Council): mapped to parliamentary democracy.",
+      "KHM": "Constitutional monarchy with one ruling party (elections not competitive): mapped to dominant-party; it keeps its monarch.",
+      "AFG": "Taliban emirate: data says theocracy, mapped to religious-led republic although it is an emirate with no elections at all.",
+      "VAT": "Holy See: elective monarchy, mapped to religious-led republic.",
+      "BGD": "Interim government (2024-2026) before elections.",
+      "HTI": "Transitional council.",
+      "LBY": "Divided country, two rival governments.",
+      "SYR": "Transitional authorities after December 2024.",
+      "YEM": "Presidential Leadership Council at war.",
+      "ESH": "Disputed territory.",
+      "RUS": "Semi-presidential with a not-competitive election: dominant-party.",
+      "SGP": "Parliamentary with one party always winning, but elections are listed as competitive: left parliamentary."
+    }
+  }
+}

@@ -19,6 +19,8 @@ export type * from './politics/types';
 export { LAWS, LAW_BY_ID, EVENTS, EVENT_BY_ID, ELECTIONS } from './politics/data';
 export { canChangeLaw, lawEffects } from './politics/laws';
 export { incumbentWinChance } from './politics/elections';
+export * as politicsDepth from './politics/depth';
+export { DEMANDS, DEMAND_BY_ID, type DemandDef } from './politics/demands';
 export type * from './military/types';
 export * as military from './military';
 export type * from './diplomacy/types';

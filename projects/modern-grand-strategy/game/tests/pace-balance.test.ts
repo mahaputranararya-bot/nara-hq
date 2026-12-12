@@ -14,7 +14,8 @@ function playYear(s: GameState, mode: 'skip' | 'middle' | 'full') {
   for (let i = 0; i < 365; i++) {
     if (mode !== 'skip')
       for (const c of s.desk?.cards ?? []) {
-        const nd = c.options.filter((o) => !o.default);
+        // Rework 6a: a player who answers never refuses a faction demand openly (that costs more loyalty than ignoring it).
+        const nd = c.options.filter((o) => !o.default && o.id !== 'refuse');
         const o = mode === 'full' ? nd[0] : nd[nd.length - 1];
         queueOrder(s, { kind: 'choose_desk_option', country: 'IDN', uid: c.uid, option: o.id });
       }
