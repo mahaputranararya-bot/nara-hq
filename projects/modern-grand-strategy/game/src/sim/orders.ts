@@ -8,9 +8,11 @@ import type { GameState } from './state';
 import { clamp } from './util';
 import { canChangeLaw, changeLaw } from './politics/laws';
 import { chooseEventOption } from './politics/events';
-import { chooseDeskOption } from './desk';
+import { addCardNow, chooseDeskOption } from './desk';
+import { budgetSupport, checkText, hasParliament, lawSupport, offerDeal, PARTY_RULES, partyName, reformParliament, type ParliamentCheck } from './politics/parties';
+import { lawGateReason } from './politics/laws';
 import { ensureStage3 } from './politics/stage3';
-import { cancelReform, startReform } from './politics/depth';
+import { cancelReform, previewReform, startReform } from './politics/depth';
 import { dayToDate } from './calendar';
 import { LAW_BY_ID } from './politics/data';
 import { applyMilitaryOrder, type MilitaryOrder } from './military/orders';
@@ -20,18 +22,19 @@ import { applyNavAirOrder, type NavAirOrder } from './navair';
 import { applyResourceOrder, type ResourceOrder } from './resources';
 
 export type Order =
-  | { kind: 'set_tax'; country: string; tax: TaxId; rate: number }
+  // Rework 6b: `deal` = parliament's support was bought by a Desk deal (skips the parliament check).
+  | { kind: 'set_tax'; country: string; tax: TaxId; rate: number; deal?: boolean }
   /** Discretionary line: share of GDP in %. */
-  | { kind: 'set_line'; country: string; line: string; share: number }
+  | { kind: 'set_line'; country: string; line: string; share: number; deal?: boolean }
   /** Entitlement line: pension/benefit level 0.5–1.5, or fuel subsidy share 0–0.6. */
-  | { kind: 'set_entitlement'; country: string; line: string; setting: number }
+  | { kind: 'set_entitlement'; country: string; line: string; setting: number; deal?: boolean }
   | { kind: 'start_project'; country: string; type: string; province: number }
   | { kind: 'cancel_project'; country: string; projectId: number }
   | { kind: 'set_autopilot'; country: string; on: boolean }
   /** Stage 3: change a law to a level (index into laws.json levels). */
-  | { kind: 'set_law'; country: string; law: string; level: number }
+  | { kind: 'set_law'; country: string; law: string; level: number; deal?: boolean }
   /** Rework 6a: start a constitutional reform toward a neighbouring government type, or call it off. */
-  | { kind: 'reform_government'; country: string; target: string }
+  | { kind: 'reform_government'; country: string; target: string; deal?: boolean }
   | { kind: 'cancel_reform'; country: string }
   /** Stage 3: the player's answer to a pending event. */
   | { kind: 'choose_event_option'; country: string; uid: number; option: string }
@@ -76,11 +79,82 @@ export function pushEvent(state: GameState, e: GameState['events'][number]): voi
 
 export const NEWS_MAX = 120;
 
+/**
+ * Rework 6b: parliament. In democracies with parties, law changes need more than half of the seats (constitution
+ * laws two thirds) and big budget changes need the coalition's majority (thresholds: politics-depth.json
+ * parties.budgetThreshold). Returns the reason when blocked; for the player a "make a deal" Desk card is added
+ * when one more party could tip the vote.
+ */
+export function parliamentGate(state: GameState, o: Order): string | null {
+  if (!(o.kind === 'set_law' || o.kind === 'set_tax' || o.kind === 'set_line' || o.kind === 'set_entitlement' || o.kind === 'reform_government')) return null;
+  if ((o as { deal?: boolean }).deal) return null;
+  const c = state.countries[o.country];
+  const pol = c?.pol;
+  const econ = c?.econ;
+  if (!pol || !econ || !hasParliament(pol)) return null;
+  const T = PARTY_RULES.budgetThreshold;
+  let chk: ParliamentCheck | null = null;
+  let what = '';
+  let except: string | null = null;
+  switch (o.kind) {
+    case 'set_law': {
+      const def = LAW_BY_ID[o.law];
+      if (!def || !def.levels[o.level] || pol.laws?.[o.law]?.level === o.level) return null;
+      chk = lawSupport(pol, o.law, o.level);
+      what = `${def.name}: ${def.levels[o.level].name}`;
+      except = o.law;
+      break;
+    }
+    case 'set_tax': {
+      const t = econ.taxes[o.tax];
+      if (!t || !Number.isFinite(o.rate) || Math.abs(o.rate - t.rate) < T.taxPoints) return null;
+      chk = budgetSupport(pol);
+      what = `${TAX_NAMES[o.tax]} ${t.rate.toFixed(0)}% → ${o.rate.toFixed(0)}%`;
+      break;
+    }
+    case 'set_line': {
+      const l = econ.lines[o.line];
+      if (!l || !Number.isFinite(o.share) || Math.abs(o.share - l.share) < Math.max(T.lineMinShare, T.lineRelative * l.share)) return null;
+      chk = budgetSupport(pol);
+      what = `${LINE_BY_ID[o.line]?.name ?? o.line} budget ${l.share.toFixed(2)}% → ${o.share.toFixed(2)}% of GDP`;
+      break;
+    }
+    case 'set_entitlement': {
+      const l = econ.lines[o.line];
+      if (!l || !Number.isFinite(o.setting) || Math.abs(o.setting - l.setting) < T.entitlement) return null;
+      chk = budgetSupport(pol);
+      what = `${LINE_BY_ID[o.line]?.name ?? o.line} ${l.setting.toFixed(2)} → ${o.setting.toFixed(2)}`;
+      break;
+    }
+    case 'reform_government':
+      chk = reformParliament(pol, o.target);
+      what = 'the constitutional reform';
+      break;
+  }
+  if (!chk || chk.ok) return null;
+  const why = checkText(chk, what);
+  const isPlayer = o.country === state.player && !c.autopilot;
+  if (isPlayer && chk.dealParty) {
+    const d = dayToDate(state.day);
+    const mi = (d.year - 2025) * 12 + d.month - 1;
+    if (offerDeal(state, pol, chk, o, what, except, (law, lv) => !lawGateReason(pol, law, lv), mi)) {
+      if (addCardNow(state, 'desk_parliament_deal')) {
+        const p = pol.parties!.list.find((x) => x.id === chk!.dealParty)!;
+        return `${why}. ${partyName(p)} could tip it: see the deal on the Desk`;
+      }
+      pol.parties!.deal = null;
+    }
+  }
+  return chk.dealParty ? `${why}. The Desk is full, so no deal can be offered now` : `${why}. No single party can tip it`;
+}
+
 /** Applies one order. Returns null when applied, or the reason it was rejected. */
 export function applyOrder(state: GameState, o: Order): string | null {
   const c = state.countries[o.country];
   const econ = c?.econ;
   if (!c || !econ) return `${o.country}: no simulated economy`;
+  const blocked = o.kind !== 'reform_government' ? parliamentGate(state, o) : null;
+  if (blocked) return blocked;
   switch (o.kind) {
     case 'set_tax': {
       const r = RULES.economy.taxes[o.tax];
@@ -116,9 +190,16 @@ export function applyOrder(state: GameState, o: Order): string | null {
     case 'set_autopilot':
       c.autopilot = o.on;
       return null;
-    case 'reform_government':
+    case 'reform_government': {
       ensureStage3(state);
-      return startReform(state, o.country, o.target);
+      // Other checks first (their reasons matter more); then the 2/3 vote, which may offer a deal.
+      const pv = previewReform(state, o.country, o.target, true);
+      if (!pv) return 'No politics for this country';
+      if (!pv.allowed) return pv.reasons[0];
+      const blockedReform = parliamentGate(state, o);
+      if (blockedReform) return blockedReform;
+      return startReform(state, o.country, o.target, true);
+    }
     case 'cancel_reform':
       return cancelReform(state, o.country);
     case 'set_law': {

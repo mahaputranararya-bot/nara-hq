@@ -31,6 +31,7 @@ function loseElection(s: GameState, id = P) {
 describe('Stage 3 playtest fixes', () => {
   it('B1: the player election result is found after the news list hits its cap', () => {
     const s = newGame();
+    s.countries[P].pol!.parties = null; // one try loses at approval 20 without parties (parties move monthly)
     for (let i = 0; i < NEWS_MAX + 30; i++) pushEvent(s, { day: s.day, country: 'USA', kind: 'election', text: `United States: filler ${i}` });
     const news = s.politics!.news!;
     expect(news.length).toBe(NEWS_MAX);
@@ -46,6 +47,7 @@ describe('Stage 3 playtest fixes', () => {
 
   it('B2: the new leader after a lost election is named after the opposition party', () => {
     const s = newGame();
+    s.countries[P].pol!.parties = null; // the fallback without parties (rework 6b: with parties the winner is a party)
     const p = loseElection(s);
     expect(p.leader!.name).toBe('President (PDI-P)');
     expect(p.leader!.party).toBe('PDI-P');

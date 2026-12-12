@@ -24,6 +24,9 @@ import { RES_INDEX, RESOURCES } from '../resources/data';
 import { canStartProject, projectCost, startProject } from '../economy/projects';
 import { DEPTH, demandLawText, resolveDemand } from '../politics/depth';
 import { DEMAND_BY_ID } from '../politics/demands';
+import { LAW_BY_ID } from '../politics/data';
+import { changeLaw } from '../politics/laws';
+import type { Order } from '../orders';
 
 export { DESK_CARDS, SOURCE_NAMES, type DeskSource, type DeskCardDef };
 
@@ -101,6 +104,7 @@ export function eligibleCards(state: GameState, id: string): { def: DeskCardDef;
   const mi = monthIndex(d.year, d.month);
   const out: { def: DeskCardDef; pick: DeskPick }[] = [];
   for (const def of DESK_CARDS) {
+    if (def.weight <= 0) continue; // only created directly (addCardNow)
     if (desk.cards.some((c) => c.def === def.id)) continue;
     const last = desk.last[def.id];
     if (last !== undefined && mi - last < def.cooldownMonths) continue;
@@ -130,7 +134,27 @@ export function drawCard(state: GameState, rng: RngState): DeskCard | null {
       break;
     }
   }
-  const { def, pick } = chosen;
+  return buildCard(state, id, chosen.def, chosen.pick);
+}
+
+/** Rework 6b: puts a specific card on the Desk now (parliament deals). Replaces one of the same kind. */
+export function addCardNow(state: GameState, defId: string): DeskCard | null {
+  const id = playerOf(state);
+  const def = DESK_CARD_BY_ID[defId];
+  if (!id || !def) return null;
+  const desk = (state.desk ??= emptyDesk());
+  desk.cards = desk.cards.filter((c) => c.def !== defId);
+  // The player asked for this (a blocked change), so a full Desk still takes it (one over the cap at most).
+  if (desk.cards.length > DESK_MAX_WAITING) return null;
+  const pick = def.pick ? def.pick(state, id) : {};
+  if (!pick) return null;
+  const c = buildCard(state, id, def, pick);
+  if (c) pushEvent(state, { day: state.day, country: id, kind: 'event_pending', text: `Desk: ${c.title}` });
+  return c;
+}
+
+function buildCard(state: GameState, id: string, def: DeskCardDef, pick: DeskPick): DeskCard | null {
+  const desk = state.desk!;
   const pname = pick.province !== undefined ? (state.provinces[pick.province]?.econ?.name ?? '') : '';
   const cname = pick.country ? (state.countries[pick.country]?.econ?.name ?? pick.country) : '';
   // Rework 5d: a label "a|b|c" fills {project}, {n} and {input}.
@@ -218,6 +242,19 @@ export function applyDeskOption(state: GameState, id: string, c: DeskCard, o: De
   applyOption(state, id, pol, pseudo, { id: o.id, text: o.text, aiWeight: 0, effects: o.effects, fadeMonths: o.fadeMonths }, c.province, 'Desk');
   if (o.extra?.relation && c.country) changeRelationValue(state, id, c.country, o.extra.relation);
   if (o.extra?.demand) resolveDemand(state, id, o.extra.demand.faction, o.extra.demand.action, o.extra.demand.id);
+  // Rework 6b: parliament deal and the long-ruling party's reform.
+  if (o.extra?.deal) {
+    const ps = pol.parties;
+    const d = ps?.deal;
+    if (ps && d) {
+      if (o.extra.deal !== 'drop') {
+        if (o.extra.deal === 'law' && d.law && pol.laws?.[d.law.id]) changeLaw(state, id, pol, d.law.id, d.law.to, monthIndex(dayToDate(state.day).year, dayToDate(state.day).month));
+        state.orders.push({ ...(d.order as Order), deal: true } as Order);
+      }
+      ps.deal = null;
+    }
+  }
+  if (o.extra?.reformTarget) state.orders.push({ kind: 'reform_government', country: id, target: o.extra.reformTarget });
   if (o.extra?.repair && c.province !== null) {
     const p = state.provinces[c.province].econ;
     if (p?.cond) {
@@ -326,6 +363,20 @@ export function describeOption(state: GameState, id: string, c: Pick<DeskCard, '
     out.push({ text: `${p.name}: ${BUILDING_RULES.kindNames[k].toLowerCase()} condition ${Math.round(from * 100)}% → ${Math.round(Math.min(1, from + o.extra.repair.pts) * 100)}% (keeps falling while maintenance is short)`, tone: 1 });
   }
   out.push(...describeResourceExtra(state, id, c, o.extra));
+  // Rework 6b: parliament deal and the reform proposal.
+  const deal = state.countries[id].pol?.parties?.deal;
+  if (o.extra?.deal && deal) {
+    if (o.extra.deal === 'drop') out.push({ text: `${deal.what}: stays blocked`, tone: 0 });
+    else {
+      if (o.extra.deal === 'law' && deal.law) {
+        const def = LAW_BY_ID[deal.law.id];
+        const now = state.countries[id].pol?.laws?.[deal.law.id]?.level ?? 0;
+        if (def) out.push({ text: `Law: ${def.name}: ${def.levels[now].name} → ${def.levels[deal.law.to].name} (phases in over ${def.phaseMonths} months)`, tone: 0 });
+      }
+      out.push({ text: `Parliament passes ${deal.what} (applied the next day)`, tone: 1 });
+    }
+  }
+  if (o.extra?.reformTarget) out.push({ text: `Starts the reform order (stability ≥ ${DEPTH.reform.minStability}, factions and two thirds of parliament are checked)`, tone: 0 });
   if (o.extra?.demand) {
     const dm = o.extra.demand;
     const d = DEMAND_BY_ID[dm.id];

@@ -151,6 +151,8 @@ export interface LawDef {
   name: string;
   description: string;
   phaseMonths: number;
+  /** Rework 6b: one of the five constitution laws (2/3 of parliament; levels gated by government type). */
+  constitution?: boolean;
   cooldownMonths: number;
   changeCost: { stability?: number; mood?: Partial<Record<GroupId, number>> };
   levels: LawLevel[];

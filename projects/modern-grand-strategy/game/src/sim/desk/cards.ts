@@ -13,7 +13,9 @@ import { buildingLabel } from '../economy/projects';
 import { SITES, SITE_BUILDING, yearsLeft } from '../resources/sites';
 import { CHAIN_BY_BUILDING, CHAIN_RULES } from '../resources/chains';
 import { RES_INDEX, RESOURCES } from '../resources/data';
-import { markCarded, openDemand } from '../politics/depth';
+import { GOV_TYPE, markCarded, openDemand } from '../politics/depth';
+import { coalitionSeats, partyName, rulingParty } from '../politics/parties';
+import { LAW_BY_ID } from '../politics/data';
 
 export type DeskSource = 'ministry' | 'faction' | 'regional' | 'diplomacy' | 'trade' | 'war' | 'parliament' | 'building' | 'resources';
 
@@ -49,6 +51,10 @@ export interface DeskExtra {
   chainHelp?: boolean;
   /** Rework 6a: this option answers a faction demand (loyalty +10 met / -12 refused; the law step if any). */
   demand?: { faction: GroupId; id: string; action: 'meet' | 'refuse' };
+  /** Rework 6b: answer to a parliament deal (pass the blocked change with a programme or a law step, or drop it). */
+  deal?: 'programme' | 'law' | 'drop';
+  /** Rework 6b: start a reform toward this type (an order: the usual checks apply). */
+  reformTarget?: string;
 }
 
 export interface DeskOptionDef {
@@ -717,6 +723,80 @@ export const DESK_CARDS: DeskCardDef[] = [
   },
   // Rework 6a: faction demands (design v0.3 §4.5) replace the six fixed group-demand cards. One card per
   // open demand; the demand lasts 6 months whatever happens to the card.
+  // Rework 6b: parliament deal (created at once when parliament blocks a change; never drawn at random).
+  {
+    id: 'desk_parliament_deal',
+    source: 'parliament',
+    title: 'Make a deal in parliament?',
+    text: '',
+    trigger: {},
+    pick: (state, id) => (state.countries[id].pol?.parties?.deal ? {} : null),
+    weight: 0,
+    cooldownMonths: 0,
+    deadlineDays: 30,
+    options: [],
+    dynamic: (state, id) => {
+      const pol = state.countries[id].pol!;
+      const ps = pol.parties;
+      const d = ps?.deal;
+      if (!ps || !d) return null;
+      const party = ps.list.find((p) => p.id === d.party);
+      if (!party) return null;
+      const need = d.needed > 0.6 ? 'two thirds' : 'more than half';
+      const options: DeskOptionDef[] = [
+        {
+          id: 'programme',
+          text: `Fund a programme for ${partyName(party)}'s voters (${GROUP_RULES[d.faction].name.toLowerCase()})`,
+          effects: { costPctGdp: 0.03, mood: { [d.faction]: 2 } },
+          extra: { deal: 'programme' },
+        },
+      ];
+      if (d.law) {
+        const def = LAW_BY_ID[d.law.id];
+        const now = pol.laws?.[d.law.id]?.level ?? 0;
+        options.push({ id: 'law', text: `Back their law: ${def.name} ${def.levels[now].name} → ${def.levels[d.law.to].name}`, effects: {}, extra: { deal: 'law' } });
+      }
+      options.push({ id: 'drop', text: 'No deal: drop the change', effects: {}, extra: { deal: 'drop' }, default: true });
+      return {
+        title: `Parliament: deal with ${partyName(party)}?`,
+        text: `Parliament blocked ${d.what}: only ${Math.round(d.support * 100)}% of seats back it and ${need} are needed. ${partyName(party)} (${party.seats} of ${ps.seats} seats) would vote for it in return for something.`,
+        options,
+      };
+    },
+  },
+  // Rework 6b (design §4.4 point 2): a party in power for 2 terms with a big majority proposes a reform.
+  {
+    id: 'desk_party_reform',
+    source: 'parliament',
+    title: 'Ruling party proposes a constitutional reform',
+    text: '',
+    trigger: {},
+    pick: (state, id) => (state.countries[id].pol?.parties?.reformOffer ? {} : null),
+    weight: 2,
+    cooldownMonths: 12,
+    deadlineDays: 45,
+    options: [],
+    dynamic: (state, id) => {
+      const pol = state.countries[id].pol!;
+      const ps = pol.parties;
+      const t = ps?.reformOffer;
+      const r = rulingParty(pol);
+      if (!ps || !t || !r || !pol.gov) return null;
+      const name = (x: string) => (GOV_TYPE[x]?.name ?? x).toLowerCase();
+      return {
+        title: `${partyName(r)} proposes a constitutional reform`,
+        text: `After ${ps.terms + 1} terms in power and ${coalitionSeats(ps)} of ${ps.seats} seats, ${partyName(r)} wants to turn the ${name(pol.gov.type)} into a ${name(t)}. The usual checks apply (stability, factions, two thirds of parliament).`,
+        options: [
+          { id: 'back', text: `Start the reform toward a ${name(t)}`, effects: {}, extra: { reformTarget: t } },
+          { id: 'decline', text: 'Decline: the system stays as it is', effects: {}, default: true },
+        ],
+      };
+    },
+    onDraw: (state, id) => {
+      const ps = state.countries[id].pol?.parties;
+      if (ps) ps.reformOffer = null;
+    },
+  },
   ...GROUP_IDS.map((g): DeskCardDef => ({
     id: `desk_demand_${g}`,
     source: 'faction',

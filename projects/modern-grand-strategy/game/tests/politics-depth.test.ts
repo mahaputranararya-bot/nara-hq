@@ -159,9 +159,10 @@ describe('roads of change', () => {
     expect(previewReform(s, 'IDN', 'military')!.allowed).toBe(false); // not a neighbour
     pol.stability = 70;
     for (const g of GROUP_IDS) addLoyalty(pol, g, 'test', 'Test', 40, 120);
-    const pv = previewReform(s, 'IDN', 'parliamentary')!;
+    // Rework 6b: the 2/3 vote of parliament is tested in politics-parties.test.ts (here it is taken as won).
+    const pv = previewReform(s, 'IDN', 'parliamentary', true)!;
     expect(pv.reasons).toEqual([]);
-    expect(startReform(s, 'IDN', 'parliamentary')).toBeNull();
+    expect(startReform(s, 'IDN', 'parliamentary', true)).toBeNull();
     const months = pol.gov!.reform!.months;
     expect(months).toBe(18);
     for (let m = 0; m < months; m++) {
@@ -179,7 +180,7 @@ describe('roads of change', () => {
     const pol = s.countries.IDN.pol!;
     pol.stability = 70;
     for (const g of GROUP_IDS) addLoyalty(pol, g, 'test', 'Test', 40, 2);
-    expect(startReform(s, 'IDN', 'parliamentary')).toBeNull();
+    expect(startReform(s, 'IDN', 'parliamentary', true)).toBeNull();
     for (const g of GROUP_IDS) addLoyalty(pol, g, 'test2', 'Test', -80, 24);
     depthMonthly(s, 'IDN', pol, mi(s));
     expect(pol.gov!.reform).toBeNull();

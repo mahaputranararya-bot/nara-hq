@@ -1,5 +1,5 @@
 {
- "about": "Daulat Stage 3 laws (design §3.16). Each level's effects are permanent while it is in force, measured against the country's starting level (so every country starts neutral). A change phases in over phaseMonths (effects blend from the old to the new level), costs changeCost at once (fading over changeFadeMonths), and groups that lose from the new level feel the loss twice at first. Then the law is locked for cooldownMonths. Start levels: countries (estimated, only where commonly known) > first matching rule (government type / income group / democracy) > default. All start levels are estimates.",
+ "about": "Daulat Stage 3 laws (design §3.16). Each level's effects are permanent while it is in force, measured against the country's starting level (so every country starts neutral). A change phases in over phaseMonths (effects blend from the old to the new level), costs changeCost at once (fading over changeFadeMonths), and groups that lose from the new level feel the loss twice at first. Then the law is locked for cooldownMonths. Start levels: countries (estimated, only where commonly known) > first matching rule (government type / income group / democracy) > default. All start levels are estimates. Rework 6b: five laws are 'constitution' laws (Elections, Press = press_freedom, Term limits, Courts, Regions): changing them needs 2/3 of parliament in democracies, and each government type allows only some levels (politics-depth.json constitution).",
  "changeFadeMonths": 12,
  "effectKeys": {
   "mood": "group approval target pts",
@@ -233,7 +233,7 @@
   {
    "id": "press_freedom",
    "name": "Press freedom",
-   "description": "How freely newspapers, TV and websites can report.",
+   "description": "How freely newspapers, TV and websites can report. Part of the constitution. Changing it needs two thirds of parliament in a democracy.",
    "phaseMonths": 6,
    "cooldownMonths": 24,
    "changeCost": {
@@ -290,7 +290,8 @@
       "level": 2
      }
     ]
-   }
+   },
+   "constitution": true
   },
   {
    "id": "minimum_wage",
@@ -764,6 +765,250 @@
       "level": 2
      }
     ]
+   }
+  },
+  {
+   "id": "elections",
+   "name": "Elections",
+   "constitution": true,
+   "description": "Part of the constitution: how free national elections are. Allowed levels depend on the government type. Changing it needs two thirds of parliament in a democracy.",
+   "phaseMonths": 12,
+   "cooldownMonths": 36,
+   "changeCost": {
+    "stability": -2
+   },
+   "levels": [
+    {
+     "id": "free",
+     "name": "Free elections",
+     "effects": {}
+    },
+    {
+     "id": "restricted",
+     "name": "Restricted elections",
+     "effects": {
+      "stability": 0.5,
+      "indicators": {
+       "clean_government": -2
+      },
+      "mood": {
+       "youth": -2,
+       "business": -1
+      }
+     }
+    },
+    {
+     "id": "none",
+     "name": "No national elections",
+     "effects": {
+      "stability": 1,
+      "indicators": {
+       "clean_government": -4
+      },
+      "mood": {
+       "youth": -4,
+       "business": -2,
+       "workers": -1
+      }
+     }
+    }
+   ],
+   "start": {
+    "default": 0,
+    "rules": [
+     {
+      "if": {
+       "govTypes": [
+        "absolute_monarchy",
+        "one_party",
+        "military",
+        "transitional"
+       ]
+      },
+      "level": 2
+     },
+     {
+      "if": {
+       "govTypes": [
+        "theocracy"
+       ]
+      },
+      "level": 1
+     }
+    ]
+   }
+  },
+  {
+   "id": "term_limits",
+   "name": "Term limits",
+   "constitution": true,
+   "description": "Part of the constitution: whether the head of government can stay in office without limit. Changing it needs two thirds of parliament in a democracy.",
+   "phaseMonths": 6,
+   "cooldownMonths": 36,
+   "changeCost": {
+    "stability": -2
+   },
+   "levels": [
+    {
+     "id": "yes",
+     "name": "Term limits",
+     "effects": {}
+    },
+    {
+     "id": "no",
+     "name": "No term limits",
+     "effects": {
+      "stability": 0.5,
+      "indicators": {
+       "clean_government": -2
+      },
+      "mood": {
+       "youth": -2,
+       "business": -1
+      }
+     }
+    }
+   ],
+   "start": {
+    "default": 1,
+    "rules": [
+     {
+      "if": {
+       "govTypes": [
+        "presidential",
+        "semi_presidential"
+       ]
+      },
+      "level": 0
+     }
+    ]
+   }
+  },
+  {
+   "id": "courts",
+   "name": "Courts",
+   "constitution": true,
+   "description": "Part of the constitution: whether judges are independent or appointed and steered by the government. Changing it needs two thirds of parliament in a democracy.",
+   "phaseMonths": 12,
+   "cooldownMonths": 36,
+   "changeCost": {
+    "stability": -2
+   },
+   "levels": [
+    {
+     "id": "independent",
+     "name": "Independent courts",
+     "effects": {}
+    },
+    {
+     "id": "appointed",
+     "name": "Government-appointed courts",
+     "effects": {
+      "stability": 0.5,
+      "growth": -0.1,
+      "indicators": {
+       "clean_government": -4
+      },
+      "mood": {
+       "business": -3
+      }
+     }
+    }
+   ],
+   "start": {
+    "default": 0,
+    "rules": [
+     {
+      "if": {
+       "govTypes": [
+        "absolute_monarchy",
+        "one_party",
+        "military",
+        "theocracy",
+        "transitional"
+       ]
+      },
+      "level": 1
+     }
+    ]
+   }
+  },
+  {
+   "id": "regions",
+   "name": "Regions",
+   "constitution": true,
+   "description": "Part of the constitution: how much power provinces have of their own. Changing it needs two thirds of parliament in a democracy.",
+   "phaseMonths": 18,
+   "cooldownMonths": 36,
+   "changeCost": {
+    "stability": -2
+   },
+   "levels": [
+    {
+     "id": "federal",
+     "name": "Federal states",
+     "effects": {
+      "stability": -0.5,
+      "mood": {
+       "farmers": 2
+      }
+     }
+    },
+    {
+     "id": "devolved",
+     "name": "Devolved regions",
+     "effects": {}
+    },
+    {
+     "id": "central",
+     "name": "Central rule",
+     "effects": {
+      "stability": 0.5,
+      "growth": -0.05,
+      "mood": {
+       "farmers": -2
+      }
+     }
+    }
+   ],
+   "start": {
+    "default": 2,
+    "rules": [
+     {
+      "if": {
+       "democracy": true
+      },
+      "level": 1
+     }
+    ],
+    "countries": {
+     "USA": 0,
+     "DEU": 0,
+     "IND": 0,
+     "BRA": 0,
+     "CAN": 0,
+     "AUS": 0,
+     "RUS": 0,
+     "MEX": 0,
+     "ARG": 0,
+     "NGA": 0,
+     "MYS": 0,
+     "PAK": 0,
+     "ETH": 0,
+     "AUT": 0,
+     "BEL": 0,
+     "CHE": 0,
+     "ARE": 0,
+     "IRQ": 0,
+     "NPL": 0,
+     "BIH": 0,
+     "VEN": 0,
+     "SSD": 0,
+     "SOM": 0,
+     "FSM": 0,
+     "KNA": 0,
+     "COM": 0
+    }
    }
   }
  ]

@@ -69,13 +69,11 @@ export function canChangeLaw(state: GameState, id: string, lawId: string, level:
   return lawGateReason(pol, lawId, level);
 }
 
-/** Rework 6a: levels the government type does not allow (politics-depth.json lawGates). */
+/** Rework 6a/6b: levels the government type does not allow (politics-depth.json constitution.allowed). */
 export function lawGateReason(pol: PoliticsState, lawId: string, level: number): string | null {
   const type = pol.gov?.type;
-  const gates = type ? DEPTH.lawGates[type] : undefined;
-  if (!type || !gates || typeof gates === 'string') return null;
-  const allowed = gates[lawId];
-  if (!allowed || allowed.includes(level)) return null;
+  const allowed = type ? DEPTH.constitution.allowed[type]?.[lawId] : undefined;
+  if (!type || !allowed || allowed.includes(level)) return null;
   return `Not allowed under a ${(GOV_TYPE[type]?.name ?? type).toLowerCase()}`;
 }
 

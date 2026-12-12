@@ -27,6 +27,8 @@ import { changeLaw, pushLawFx } from './laws';
 import { addMod } from './mods';
 import type { DepthStats, FactionState, GovState, PendingEvent } from './types';
 import { changeRelationValue } from '../diplomacy/relations';
+import { setupLaws } from './laws';
+import { lawSupport, partiesMonthly, partyKind, PARTY_RULES, reformParliament, setupParties, type ParliamentCheck } from './parties';
 
 // ---------------------------------------------------------------- data
 
@@ -41,6 +43,33 @@ export interface GovTypeDef {
   voices: string;
   monarchy?: boolean;
   note?: string;
+  /** Rework 6b: typical authority position of the type (reform card target). */
+  authority?: number;
+}
+
+export interface PartiesRules {
+  count: { free: [number, number]; twoParty: number; dominant_party: number; religious_republic: number };
+  twoPartyCountries: string[];
+  seats: number;
+  baseWeight: number;
+  closeness: number;
+  approvalScale: number;
+  approvalMin: number;
+  approvalMax: number;
+  follow: number;
+  swing: number;
+  minGap: number;
+  rulingBase: Record<string, number>;
+  labels: [number, string][];
+  colours: string[];
+  realNames: Record<string, string[]>;
+  partnerMaxDistance: number;
+  majority: number;
+  supermajority: number;
+  budgetThreshold: { taxPoints: number; lineRelative: number; lineMinShare: number; entitlement: number };
+  reformOffer: { terms: number; seatShare: number };
+  newGovernmentLaws: number;
+  deal: { costPctGdp: number; aiAccept: number };
 }
 
 interface DepthFile {
@@ -57,7 +86,9 @@ interface DepthFile {
   reform: { minStability: number; minSupport: number; minSupportDemocracy: number; cancelBelow: number; stabilityCost: number; cancelStability: number; supportLoyalty: number };
   revolution: { stabilityBelow: number; months: number; minPower: number; loyaltyBelow: number; crackdownMilitaryLoyalty: number; cooldownMonths: number };
   coup: { base: number; loyaltyLine: number; cooldownMonths: number };
-  lawGates: Record<string, Record<string, number[]> | string>;
+  /** Rework 6b: the five constitution laws and the levels each type allows (replaces the 6a lawGates). */
+  constitution: { laws: string[]; allowed: Record<string, Record<string, number[]>> };
+  parties: PartiesRules;
   startTypes: { byLegacy: Record<string, string>; notCompetitive: string; countries: Record<string, string>; uncertain: Record<string, string> };
 }
 
@@ -159,8 +190,11 @@ export function setupGov(state: GameState, id: string, legacy: string | null | u
     history: [],
   };
   pol.gov = gov;
+  fitStartLaws(pol, type);
+  pushLawFx(state, id, pol);
   updatePositions(state, id, pol);
   gov.strain0 = gov.strain;
+  setupParties(state, id, pol);
   return gov;
 }
 
@@ -171,7 +205,21 @@ export function ensureDepth(state: GameState): void {
   for (const id of Object.keys(state.countries).sort()) {
     const c = state.countries[id];
     if (c.econ && c.pol && c.pol.laws && !c.pol.gov) setupGov(state, id, c.pol.govType);
+    else if (c.econ && c.pol?.laws && c.pol.gov && c.pol.parties === undefined) migrate6b(state, id, c.pol);
   }
+}
+
+/** Rework 6b, saves from 6a: add the new constitution laws (start = level, so no effect), keep the strain neutral, add parties. */
+function migrate6b(state: GameState, id: string, pol: PoliticsState): void {
+  const gov = pol.gov!;
+  const before = gov.strain;
+  const fresh = setupLaws(state, id);
+  for (const [law, st] of Object.entries(fresh)) if (!pol.laws![law]) pol.laws![law] = st;
+  fitStartLaws(pol, gov.type);
+  pushLawFx(state, id, pol);
+  updatePositions(state, id, pol);
+  gov.strain0 += gov.strain - before;
+  setupParties(state, id, pol);
 }
 
 // ---------------------------------------------------------------- positions, power, loyalty
@@ -357,9 +405,20 @@ function demandsMonthly(state: GameState, id: string, pol: PoliticsState, mi: nu
     const pMeet = Math.min(D.aiMeetMax, D.aiMeet + D.aiMeetPerPower * f.power + (f.loyalty < 40 ? D.aiMeetUnhappy : 0));
     const r = nextFloat(rng);
     // AI does not take a law step that pulls its laws further from society (it ignores those).
-    if (r < pMeet && !(d.law && lawStepRaisesStrain(pol, d))) resolveDemand(state, id, g, 'meet', d.id, true);
+    if (r < pMeet && !(d.law && lawStepRaisesStrain(pol, d)) && aiParliamentPasses(state, id, pol, d, rng)) resolveDemand(state, id, g, 'meet', d.id, true);
     else if (r < pMeet + D.aiRefuse * (1 - f.power)) resolveDemand(state, id, g, 'refuse', d.id);
   }
+}
+
+/** Rework 6b: an AI law step needs parliament too; short of support the AI makes a deal half the time (one-off cost). */
+function aiParliamentPasses(state: GameState, id: string, pol: PoliticsState, d: DemandDef, rng: RngState): boolean {
+  const s = d.law ? pol.laws?.[d.law.id] : undefined;
+  if (!d.law || !s || s.level === d.law.level) return true;
+  const c = lawSupport(pol, d.law.id, s.level + Math.sign(d.law.level - s.level));
+  if (!c || c.ok) return true;
+  if (!c.dealParty || nextFloat(rng) >= PARTY_RULES.deal.aiAccept) return false;
+  applyOption(state, id, pol, pseudoDef('parliament_deal', 'Parliament deal'), { id: 'deal', text: 'Deal', aiWeight: 0, effects: { costPctGdp: PARTY_RULES.deal.costPctGdp } }, null, 'Demand');
+  return true;
 }
 
 /** The player's open demand of a faction that has not been shown yet (Desk picker). */
@@ -399,6 +458,8 @@ export interface ReformPreview {
   factions: { id: GroupId; power: number; powerAfter: number; loyalty: number; view: number; supports: boolean }[];
   /** Laws that will be forced to allowed levels. */
   forcedLaws: { law: string; from: number; to: number }[];
+  /** Rework 6b: the 2/3 vote in parliament (democracies with parties), null when there is none. */
+  parliament: ParliamentCheck | null;
 }
 
 /** How a faction sees a move to `target`: loyalty, +/- for power gained or lost, and its preferred types. */
@@ -414,18 +475,40 @@ function factionView(state: GameState, id: string, g: GroupId, target: string, p
   return v;
 }
 
+/** Rework 6b: allowed levels of a law under a type (null = any level). */
+export function allowedLevels(type: string, law: string): number[] | null {
+  return DEPTH.constitution.allowed[type]?.[law] ?? null;
+}
+
+/** Nearest allowed level (ties go to the lower index). */
+export function nearestAllowed(allowed: number[], level: number): number {
+  return [...allowed].sort((a, b) => Math.abs(a - level) - Math.abs(b - level) || a - b)[0];
+}
+
+/** Laws outside the target type's allowed levels and where they are forced to (reform preview, 6c shows it). */
 export function forcedLaws(state: GameState, id: string, target: string): { law: string; from: number; to: number }[] {
-  const gates = DEPTH.lawGates[target];
+  const gates = DEPTH.constitution.allowed[target];
   const pol = state.countries[id].pol!;
   const out: { law: string; from: number; to: number }[] = [];
-  if (!gates || typeof gates === 'string') return out;
+  if (!gates) return out;
   for (const [law, allowed] of Object.entries(gates)) {
     const s = pol.laws?.[law];
     if (!s || allowed.includes(s.level)) continue;
-    const to = [...allowed].sort((a, b) => Math.abs(a - s.level) - Math.abs(b - s.level) || a - b)[0];
-    out.push({ law, from: s.level, to });
+    out.push({ law, from: s.level, to: nearestAllowed(allowed, s.level) });
   }
   return out;
+}
+
+/** At the start (and for migrated saves): constitution laws start at the nearest level the type allows (effects stay neutral: start = level). */
+export function fitStartLaws(pol: PoliticsState, type: string): void {
+  for (const law of DEPTH.constitution.laws) {
+    const s = pol.laws?.[law];
+    const allowed = allowedLevels(type, law);
+    if (!s || !allowed || allowed.includes(s.level)) continue;
+    const to = nearestAllowed(allowed, s.level);
+    s.level = s.from = s.start = to;
+    s.progress = 1;
+  }
 }
 
 export function reformSupport(state: GameState, id: string, target: string): ReformPreview['factions'] {
@@ -438,7 +521,7 @@ export function reformSupport(state: GameState, id: string, target: string): Ref
   });
 }
 
-export function previewReform(state: GameState, id: string, target: string): ReformPreview | null {
+export function previewReform(state: GameState, id: string, target: string, skipParliament = false): ReformPreview | null {
   const pol = state.countries[id]?.pol;
   const gov = pol?.gov;
   if (!pol || !gov) return null;
@@ -450,10 +533,14 @@ export function previewReform(state: GameState, id: string, target: string): Ref
   if (pol.stability < DEPTH.reform.minStability) reasons.push(`Stability ${pol.stability.toFixed(0)} is under ${DEPTH.reform.minStability}`);
   const factions = GOV_TYPE[target] ? reformSupport(state, id, target) : [];
   const support = factions.reduce((s, f) => s + (f.supports ? f.power : 0), 0);
-  const needed = isDemocraticType(gov.type) && GOV_TYPE[gov.type].elections === 'free' ? DEPTH.reform.minSupportDemocracy : DEPTH.reform.minSupport;
+  // Rework 6b: with a parliament the 2/3 is a real vote of the parties, and factions need 50% of power
+  // (design §4.4); without parties the 6a stand-in (factions with 2/3 of power in free democracies) stays.
+  const parliament = GOV_TYPE[target] ? reformParliament(pol, target) : null;
+  const needed = parliament ? DEPTH.reform.minSupport : isDemocraticType(gov.type) && GOV_TYPE[gov.type].elections === 'free' ? DEPTH.reform.minSupportDemocracy : DEPTH.reform.minSupport;
   if (factions.length && support < needed) reasons.push(`Factions with ${Math.round(support * 100)}% of power support it; ${Math.round(needed * 100)}% needed`);
+  if (parliament && !parliament.ok && !skipParliament) reasons.push(`Parliament: ${Math.round(parliament.support * 100)}% of seats back it; two thirds needed`);
   const months = DEPTH.reformMonths[GOV_TYPE[gov.type]?.reform ?? 'medium'];
-  return { from: gov.type, to: target, allowed: reasons.length === 0, reasons, months, stabilityCost: DEPTH.reform.stabilityCost, support, needed, factions, forcedLaws: GOV_TYPE[target] ? forcedLaws(state, id, target) : [] };
+  return { from: gov.type, to: target, allowed: reasons.length === 0, reasons, months, stabilityCost: DEPTH.reform.stabilityCost, support, needed, factions, forcedLaws: GOV_TYPE[target] ? forcedLaws(state, id, target) : [], parliament };
 }
 
 function beginReform(state: GameState, id: string, target: string, forced: boolean): void {
@@ -469,8 +556,8 @@ function beginReform(state: GameState, id: string, target: string, forced: boole
 }
 
 /** Order "Constitutional reform -> target type". Returns the reason when it cannot start. */
-export function startReform(state: GameState, id: string, target: string): string | null {
-  const pv = previewReform(state, id, target);
+export function startReform(state: GameState, id: string, target: string, deal = false): string | null {
+  const pv = previewReform(state, id, target, deal);
   if (!pv) return 'No politics for this country';
   if (!pv.allowed) return pv.reasons[0];
   beginReform(state, id, target, false);
@@ -544,6 +631,11 @@ export function setGovType(state: GameState, id: string, to: string, kind: 'refo
   } else pol.election = null;
   for (const f of forcedLaws(state, id, to)) changeLaw(state, id, pol, f.law, f.to, mi);
   pushLawFx(state, id, pol);
+  // Rework 6b: parties follow the new type (rebuilt when the kind of party system changes; none without elections).
+  if (partyKind(to) !== partyKind(from) || (!pol.parties && partyKind(to))) {
+    updatePositions(state, id, pol);
+    setupParties(state, id, pol);
+  }
   gov.history.push({ day: state.day, kind, from, to });
   if (gov.history.length > 20) gov.history.shift();
   const st = depthStats(state);
@@ -778,6 +870,7 @@ export function depthMonthly(state: GameState, id: string, pol: PoliticsState, m
     f.loyalty = loyaltyOf(pol, g);
   }
   updatePositions(state, id, pol);
+  partiesMonthly(state, id, pol);
   demandsMonthly(state, id, pol, mi, rng);
   reformMonthly(state, id, pol);
   if (!isPlayer(state, id)) aiReform(state, id, pol, rng);

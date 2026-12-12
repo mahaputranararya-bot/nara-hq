@@ -86,6 +86,61 @@ export interface PoliticsExtra {
   ev?: EventMemory;
   /** Rework 6a: government type, factions, ideology positions, reform, coups and revolutions. */
   gov?: GovState;
+  /** Rework 6b: parties and parliament (null = no parties: no elections under this type; missing = older save). */
+  parties?: PartiesState | null;
+}
+
+/** Rework 6b: one party. */
+export interface Party {
+  id: string;
+  /** "A", "B"... (left to right on the economy axis). */
+  letter: string;
+  /** Neutral name, e.g. "Party A (centre-left)". */
+  name: string;
+  /** Real party name when Nara decides on real names (politics-depth.json parties.realNames). */
+  realName: string | null;
+  colour: string;
+  /** Position [economy, authority], -100..100. */
+  pos: [number, number];
+  /** Core vote (%), updated after each election. */
+  base: number;
+  /** Vote share now (%, all parties sum to 100). */
+  share: number;
+  seats: number;
+}
+
+/** A change parliament blocked, waiting for a deal with one more party (Desk card). */
+export interface PartyDeal {
+  party: string;
+  /** The blocked order (re-sent with deal: true when the deal is accepted). */
+  order: unknown;
+  what: string;
+  support: number;
+  needed: number;
+  /** Law step the party asks for (option 2), if any. */
+  law: { id: string; to: number } | null;
+  /** The faction closest to the party (its voters get the programme). */
+  faction: GroupId;
+  day: number;
+}
+
+export interface PartiesState {
+  list: Party[];
+  /** Ruling party id. */
+  ruling: string;
+  /** Ruling party + partners (holds > 50% of seats after an election when it can). */
+  coalition: string[];
+  /** Month index the ruling party took power. */
+  since: number;
+  /** Elections the ruling party has won in a row since taking power. */
+  terms: number;
+  /** Seats in parliament. */
+  seats: number;
+  /** Times the ruling party changed by election. */
+  changes: number;
+  /** Target type of a reform the long-ruling party proposes (Desk card), if any. */
+  reformOffer?: string | null;
+  deal?: PartyDeal | null;
 }
 
 /** A fading term on a faction's loyalty (rework 6a). */

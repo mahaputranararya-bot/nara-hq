@@ -14,23 +14,23 @@
     "retirement_age": [[-25, 0], [0, 0], [25, 0]],
     "labour_rights": [[45, 10], [0, 0], [-45, -10]],
     "central_bank": [[-45, 30], [-10, 5], [25, -10]],
-    "religion_state": [[0, -25], [0, 0], [0, 25], [-10, 65]]
+    "religion_state": [[0, -25], [0, 0], [0, 25], [-10, 65]],
+    "elections": [[0, -45], [0, 25], [0, 65]],
+    "term_limits": [[0, -25], [0, 30]],
+    "courts": [[0, -35], [0, 35]],
+    "regions": [[5, -25], [0, 0], [-5, 30]]
   },
-  "strain": {
-    "about": "ideology strain = distance(government, society) / 10, stability target -strain (max -8). Measured against each country's start strain so the start stays neutral (Azalea default, Run 15): moving laws away from society costs up to 8, moving toward it wins back up to the start strain.",
-    "divisor": 10,
-    "max": 8
-  },
+  "strain": { "about": "ideology strain = distance(government, society) / 10, stability target -strain (max -8). Measured against each country's start strain so the start stays neutral (Azalea default, Run 15): moving laws away from society costs up to 8, moving toward it wins back up to the start strain.", "divisor": 10, "max": 8 },
   "govTypes": [
-    { "id": "parliamentary", "name": "Parliamentary democracy", "elections": "free", "mainScore": "approval", "reform": "slow", "coupRisk": 0.2, "legacy": "parliamentary", "voices": "democracy" },
-    { "id": "presidential", "name": "Presidential democracy", "elections": "free", "mainScore": "approval", "reform": "medium", "coupRisk": 0.4, "legacy": "presidential", "voices": "democracy" },
-    { "id": "constitutional_monarchy", "name": "Constitutional monarchy", "elections": "free", "mainScore": "approval", "reform": "slow", "coupRisk": 0.2, "legacy": "constitutional_monarchy", "voices": "democracy", "monarchy": true },
-    { "id": "dominant_party", "name": "Dominant-party system", "elections": "limited", "mainScore": "stability", "reform": "medium", "coupRisk": 0.6, "legacy": "presidential", "voices": "dominant" },
-    { "id": "single_party", "name": "Single-party state", "elections": "none", "mainScore": "stability", "reform": "fast", "coupRisk": 0.6, "legacy": "one_party", "voices": "single" },
-    { "id": "military", "name": "Military government", "elections": "none", "mainScore": "stability", "reform": "fast", "coupRisk": 1.5, "legacy": "military", "voices": "military" },
-    { "id": "ruling_monarchy", "name": "Monarchy (ruling)", "elections": "none", "mainScore": "stability", "reform": "fast", "coupRisk": 0.5, "legacy": "absolute_monarchy", "voices": "monarchy", "monarchy": true },
-    { "id": "religious_republic", "name": "Religious-led republic", "elections": "limited", "mainScore": "stability", "reform": "slow", "coupRisk": 0.6, "legacy": "theocracy", "voices": "religious" },
-    { "id": "interim", "name": "Interim government", "elections": "none", "mainScore": "stability", "reform": "fast", "coupRisk": 1.2, "legacy": "transitional", "voices": "interim", "note": "Not in the design table: added for the 6 countries the data lists as transitional (Bangladesh, Haiti, Libya, Syria, Yemen, Western Sahara). Promises elections." }
+    { "id": "parliamentary", "name": "Parliamentary democracy", "elections": "free", "mainScore": "approval", "reform": "slow", "coupRisk": 0.2, "legacy": "parliamentary", "voices": "democracy", "authority": -30 },
+    { "id": "presidential", "name": "Presidential democracy", "elections": "free", "mainScore": "approval", "reform": "medium", "coupRisk": 0.4, "legacy": "presidential", "voices": "democracy", "authority": -15 },
+    { "id": "constitutional_monarchy", "name": "Constitutional monarchy", "elections": "free", "mainScore": "approval", "reform": "slow", "coupRisk": 0.2, "legacy": "constitutional_monarchy", "voices": "democracy", "monarchy": true, "authority": -20 },
+    { "id": "dominant_party", "name": "Dominant-party system", "elections": "limited", "mainScore": "stability", "reform": "medium", "coupRisk": 0.6, "legacy": "presidential", "voices": "dominant", "authority": 30 },
+    { "id": "single_party", "name": "Single-party state", "elections": "none", "mainScore": "stability", "reform": "fast", "coupRisk": 0.6, "legacy": "one_party", "voices": "single", "authority": 60 },
+    { "id": "military", "name": "Military government", "elections": "none", "mainScore": "stability", "reform": "fast", "coupRisk": 1.5, "legacy": "military", "voices": "military", "authority": 70 },
+    { "id": "ruling_monarchy", "name": "Monarchy (ruling)", "elections": "none", "mainScore": "stability", "reform": "fast", "coupRisk": 0.5, "legacy": "absolute_monarchy", "voices": "monarchy", "monarchy": true, "authority": 55 },
+    { "id": "religious_republic", "name": "Religious-led republic", "elections": "limited", "mainScore": "stability", "reform": "slow", "coupRisk": 0.6, "legacy": "theocracy", "voices": "religious", "authority": 60 },
+    { "id": "interim", "name": "Interim government", "elections": "none", "mainScore": "stability", "reform": "fast", "coupRisk": 1.2, "legacy": "transitional", "voices": "interim", "note": "Not in the design table: added for the 6 countries the data lists as transitional (Bangladesh, Haiti, Libya, Syria, Yemen, Western Sahara). Promises elections.", "authority": 20 }
   ],
   "reformMonths": { "fast": 12, "medium": 18, "slow": 24 },
   "neighbours": {
@@ -70,37 +70,11 @@
   "reform": { "minStability": 40, "minSupport": 0.5, "minSupportDemocracy": 0.6667, "cancelBelow": 0.4, "stabilityCost": 10, "cancelStability": -5, "supportLoyalty": 50 },
   "revolution": { "stabilityBelow": 20, "months": 3, "minPower": 0.35, "loyaltyBelow": 25, "crackdownMilitaryLoyalty": 50, "cooldownMonths": 36 },
   "coup": { "base": 0.04, "loyaltyLine": 40, "cooldownMonths": 24 },
-  "lawGates": {
-    "about": "Minimal gating for 6a (allowed levels per type). The full 5 constitution laws come in 6b. A type change moves laws outside these to the nearest allowed level.",
-    "parliamentary": { "press_freedom": [0, 1], "internet_control": [0, 1], "emergency_powers": [0, 1] },
-    "presidential": { "press_freedom": [0, 1], "internet_control": [0, 1], "emergency_powers": [0, 1] },
-    "constitutional_monarchy": { "press_freedom": [0, 1], "internet_control": [0, 1], "emergency_powers": [0, 1] },
-    "dominant_party": { "press_freedom": [1, 2], "emergency_powers": [0, 1, 2] },
-    "single_party": { "press_freedom": [1, 2], "internet_control": [1, 2] },
-    "military": { "press_freedom": [1, 2], "emergency_powers": [1, 2] },
-    "ruling_monarchy": { "press_freedom": [1, 2] },
-    "religious_republic": { "press_freedom": [1, 2], "religion_state": [2, 3] },
-    "interim": { "emergency_powers": [1, 2] }
-  },
   "startTypes": {
     "about": "How each country's start type comes from the existing leader data (govType) and elections.json (competitive = false: the ruling side always wins). Uncertain cases are in 'uncertain' with the reason; see status.md Run 15.",
-    "byLegacy": {
-      "parliamentary": "parliamentary",
-      "presidential": "presidential",
-      "semi_presidential": "presidential",
-      "directorial": "parliamentary",
-      "constitutional_monarchy": "constitutional_monarchy",
-      "absolute_monarchy": "ruling_monarchy",
-      "one_party": "single_party",
-      "military": "military",
-      "theocracy": "religious_republic",
-      "transitional": "interim"
-    },
+    "byLegacy": { "parliamentary": "parliamentary", "presidential": "presidential", "semi_presidential": "presidential", "directorial": "parliamentary", "constitutional_monarchy": "constitutional_monarchy", "absolute_monarchy": "ruling_monarchy", "one_party": "single_party", "military": "military", "theocracy": "religious_republic", "transitional": "interim" },
     "notCompetitive": "dominant_party",
-    "countries": {
-      "KHM": "dominant_party",
-      "AFG": "religious_republic"
-    },
+    "countries": { "KHM": "dominant_party", "AFG": "religious_republic" },
     "uncertain": {
       "CHE": "Directorial (Federal Council): mapped to parliamentary democracy.",
       "KHM": "Constitutional monarchy with one ruling party (elections not competitive): mapped to dominant-party; it keeps its monarch.",
@@ -115,5 +89,45 @@
       "RUS": "Semi-presidential with a not-competitive election: dominant-party.",
       "SGP": "Parliamentary with one party always winning, but elections are listed as competitive: left parliamentary."
     }
+  },
+  "constitution": {
+    "about": "Rework 6b (design v0.3 §4.7): the five constitution laws and the levels each government type allows (index into laws.json levels). Changing type forces laws outside the allowed set to the nearest allowed level (shown in the reform preview). Also keeps three gates from 6a for ordinary laws (internet control, emergency powers, religion and state). First-pass game values (Azalea default, Run 16).",
+    "laws": ["elections", "press_freedom", "term_limits", "courts", "regions"],
+    "allowed": {
+      "parliamentary": { "elections": [0], "press_freedom": [0, 1], "term_limits": [0, 1], "courts": [0, 1], "regions": [0, 1, 2], "internet_control": [0, 1], "emergency_powers": [0, 1] },
+      "presidential": { "elections": [0], "press_freedom": [0, 1], "term_limits": [0], "courts": [0, 1], "regions": [0, 1, 2], "internet_control": [0, 1], "emergency_powers": [0, 1] },
+      "constitutional_monarchy": { "elections": [0], "press_freedom": [0, 1], "term_limits": [0, 1], "courts": [0, 1], "regions": [0, 1, 2], "internet_control": [0, 1], "emergency_powers": [0, 1] },
+      "dominant_party": { "elections": [1], "press_freedom": [1, 2], "term_limits": [0, 1], "courts": [1], "regions": [0, 1, 2], "emergency_powers": [0, 1, 2] },
+      "single_party": { "elections": [2], "press_freedom": [1, 2], "term_limits": [0, 1], "courts": [1], "regions": [1, 2], "internet_control": [1, 2] },
+      "military": { "elections": [2], "press_freedom": [1, 2], "term_limits": [0, 1], "courts": [1], "regions": [1, 2], "emergency_powers": [1, 2] },
+      "ruling_monarchy": { "elections": [1, 2], "press_freedom": [1, 2], "term_limits": [1], "courts": [1], "regions": [1, 2] },
+      "religious_republic": { "elections": [1], "press_freedom": [1, 2], "term_limits": [0, 1], "courts": [1], "regions": [1, 2], "religion_state": [2, 3] },
+      "interim": { "elections": [1, 2], "press_freedom": [0, 1, 2], "term_limits": [0, 1], "courts": [0, 1], "regions": [0, 1, 2], "emergency_powers": [1, 2] }
+    }
+  },
+  "parties": {
+    "about": "Rework 6b (design v0.3 §4.6): parties in countries with elections. Generated from the country's factions and its government (the ruling party sits at the government's position). Neutral names 'Party A (centre-left)' until Nara decides on real names: realNames (country -> names in the order of the party letters) is empty for now. Vote share each month = baseWeight x the party's base + the rest from each faction's votes (faction size share), split by closeness (exp(-distance / closeness)), the ruling coalition's part scaled by that group's approval of the government. Shares move a third of the way each month. Seats are proportional (largest remainder). Elections: vote = shares x a random swing; the largest party leads the government and forms a coalition with its nearest parties until it holds more than half of the seats. Names: 'Party A (centre-left, open)': the letter goes left to right on the economy axis, the word after the comma shows the authority axis when it is 20 or more from the middle ('open' toward freedom, 'order' toward central authority). At the start the ruling party is the largest party (it won the last election). Approval: each group's approval scales the coalition's part of that group's vote (approval / 50, 0.35-1.7) and overall approval scales the coalition's core vote ((approval / 50)^1.5, 0.4-1.5). Two thirds means 200 of 300 seats or more; a majority means more than 150.",
+    "count": { "free": [3, 6], "twoParty": 2, "dominant_party": 3, "religious_republic": 2 },
+    "twoPartyCountries": ["USA", "JAM", "MLT", "BHS", "BRB"],
+    "seats": 300,
+    "baseWeight": 0.45,
+    "closeness": 35,
+    "approvalScale": 50,
+    "approvalMin": 0.35,
+    "approvalMax": 1.7,
+    "follow": 0.33,
+    "swing": 0.18,
+    "minGap": 18,
+    "rulingBase": { "free": 30, "dominant_party": 70, "religious_republic": 60 },
+    "labels": [[-50, "left"], [-15, "centre-left"], [15, "centre"], [50, "centre-right"], [101, "right"]],
+    "colours": ["#d94f4f", "#e08a3c", "#d9c23c", "#4fa35a", "#3c7fd9", "#8a5cd0"],
+    "realNames": {},
+    "partnerMaxDistance": 20,
+    "majority": 0.5,
+    "supermajority": 0.6667,
+    "budgetThreshold": { "taxPoints": 3, "lineRelative": 0.25, "lineMinShare": 0.1, "entitlement": 0.15 },
+    "reformOffer": { "terms": 2, "seatShare": 0.6 },
+    "newGovernmentLaws": 2,
+    "deal": { "costPctGdp": 0.03, "aiAccept": 0.5, "about": "A deal: the party that tips the vote asks for something in return: a programme for its voters (one-off cost 0.03% of GDP and +2 approval of the faction closest to it), or a law step toward its position. AI countries take a deal half the time." }
   }
 }

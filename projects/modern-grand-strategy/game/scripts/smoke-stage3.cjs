@@ -96,7 +96,13 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
   await page.keyboard.press('l');
   await page.click('details[data-law="minimum_wage"] > summary');
   await page.click('details[data-law="minimum_wage"] [data-set-law]');
-  const lawOrder = await game(() => window.__daulat.game.orders.find((o) => o.kind === 'set_law'));
+  // Rework 6b: this checks the law mechanics, so the parliament vote is taken as won (deal: true); parliament
+  // votes are checked in smoke-rework12.cjs and tests/politics-parties.test.ts.
+  const lawOrder = await game(() => {
+    const o = window.__daulat.game.orders.find((x) => x.kind === 'set_law');
+    if (o) o.deal = true;
+    return o;
+  });
   if (!lawOrder) problems.push('law change did not queue an order');
   await overlaps('laws open');
   await page.keyboard.press('l');

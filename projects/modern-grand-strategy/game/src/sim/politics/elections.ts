@@ -7,10 +7,11 @@ import type { PoliticsState } from '../economy/types';
 import { pushEvent } from '../orders';
 import { nextFloat, type RngState } from '../rng';
 import type { GameState } from '../state';
-import { ELECTIONS, LAWS } from './data';
+import { ELECTIONS, LAWS, LAW_BY_ID } from './data';
 import { changeLaw, lawGateReason } from './laws';
 import { addMod } from './mods';
 import type { ElectionState, Leader } from './types';
+import { electionNews, newGovernmentLaws, partyElection, partyName, rulingParty } from './parties';
 
 const R = ELECTIONS.rules;
 const MONARCH = /\b(King|Queen|Emir|Sultan|Prince|Grand Duke|Monarch|Captains? Regent)\b/i;
@@ -40,7 +41,8 @@ export function setLeader(state: GameState, id: string, pol: PoliticsState, l: {
   const name = state.countries[id].econ?.name ?? id;
   const title = l.title ?? pol.leader?.title ?? 'Leader';
   // Unknown winner: "President (PDI-P)" when the party is known, else "New President of Indonesia".
-  const leaderName = l.name ?? (l.party ? `${shortTitle(title)} (${l.party})` : `New ${shortTitle(title)} of ${name}`);
+  // Rework 6b: neutral party names already have brackets: "Prime Minister from Party A (centre-left)".
+  const leaderName = l.name ?? (l.party ? (l.party.includes('(') ? `${shortTitle(title)} from ${l.party}` : `${shortTitle(title)} (${l.party})`) : `New ${shortTitle(title)} of ${name}`);
   const leader: Leader = { name: leaderName, title, party: l.party, since: state.day, ...(l.estimated ? { estimated: true } : {}) };
   pol.leader = leader;
   if (state.politics) state.politics.stats.leaderChanges += 1;
@@ -75,6 +77,7 @@ export function electionsMonthly(state: GameState, id: string, pol: PoliticsStat
   el.held += 1;
   if (state.politics) state.politics.stats.elections += 1;
   const data = ELECTIONS.countries[id];
+  if (pol.parties && pol.gov) return partiesElection(state, id, pol, mi, rng, (el.competitive ?? data?.competitive) !== false);
   if ((el.competitive ?? data?.competitive) === false) {
     // Electoral autocracy: the vote is held, but it is not a free contest (the ruling side always wins).
     pushEvent(state, { day: state.day, country: id, kind: 'election', text: `${name}: the ruling side wins an election that was not a free contest.` });
@@ -98,6 +101,35 @@ export function electionsMonthly(state: GameState, id: string, pol: PoliticsStat
   // Elections choose the government: where the listed leader is a monarch, the winner is Prime Minister.
   const title = old?.title && !MONARCH.test(old.title) ? old.title : 'Prime Minister';
   setLeader(state, id, pol, { name: null, title, party, estimated: !known }, `The government lost the election (chance was ${pct}%). ${shift}`);
+  honeymoon(pol);
+  return true;
+}
+
+/**
+ * Rework 6b: elections with parties. The largest party leads the government. When the ruling party changes,
+ * the leader changes (named after the party), the new government brings up to 2 law steps toward its own
+ * position (applied for computer-run countries, promised for the player) and gets a honeymoon.
+ */
+function partiesElection(state: GameState, id: string, pol: PoliticsState, mi: number, rng: RngState, free: boolean): boolean {
+  const el = pol.election!;
+  const name = state.countries[id].econ!.name;
+  const r = partyElection(pol, mi, rng, free);
+  if (!free) {
+    pushEvent(state, { day: state.day, country: id, kind: 'election', text: `${name}: the ruling side wins an election that was not a free contest.` });
+    return true;
+  }
+  electionNews(state, id, pol, r);
+  if (!r.changed) return true;
+  el.lost += 1;
+  const party = rulingParty(pol)!;
+  const isPlayer = id === state.player && !state.countries[id].autopilot;
+  const steps = newGovernmentLaws(pol, party, mi, (law, lv) => !lawGateReason(pol, law, lv));
+  if (!isPlayer) for (const x of steps) changeLaw(state, id, pol, x.law, x.to, mi);
+  const prog = steps.map((x) => `${LAW_BY_ID[x.law].name} -> ${LAW_BY_ID[x.law].levels[x.to].name}`).join('; ');
+  const shift = prog ? `New programme: ${prog}${isPlayer ? ' (promised; your choice)' : ''}.` : 'The new government promises a fresh start.';
+  const old = pol.leader;
+  const title = old?.title && !MONARCH.test(old.title) ? old.title : 'Prime Minister';
+  setLeader(state, id, pol, { name: null, title, party: partyName(party), estimated: true }, `The government lost the election to ${partyName(party)}. ${shift}`);
   honeymoon(pol);
   return true;
 }

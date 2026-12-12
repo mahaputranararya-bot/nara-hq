@@ -37,10 +37,11 @@ describe('politics UI helpers', () => {
     expect(s.events.some((e) => e.kind === 'event' && e.country === P)).toBe(true);
   });
 
-  it('lists 12 laws, changes one through an order and shows the phase-in and lock', () => {
+  it('lists 16 laws, changes one through an order and shows the phase-in and lock', () => {
     const s = newGame();
+    s.countries[P].pol!.parties = null; // law mechanics only (parliament votes: politics-parties.test.ts)
     const before = lawViews(s, P);
-    expect(before).toHaveLength(12);
+    expect(before).toHaveLength(16);
     const law = before.find((l) => l.id === 'minimum_wage')!;
     expect(law.options.every((o) => o.level !== law.level)).toBe(true);
     const to = law.options[0].level;

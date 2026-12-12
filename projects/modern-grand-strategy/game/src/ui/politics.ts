@@ -22,6 +22,8 @@ import {
   type TaxId,
 } from '../sim';
 import { LAWS_FILE } from '../sim/politics/data';
+import { coalitionSeats, partyName } from '../sim/politics/parties';
+import type { PartiesState } from '../sim/politics/types';
 import { sendOrder } from './actions';
 import { escapeHtml } from './format';
 import type { SidePanel } from './panels';
@@ -292,6 +294,8 @@ export class PoliticsPanel implements SidePanel {
     const cls = (x: number) => (x < 35 ? 'bad' : x >= 55 ? 'good' : '');
     const hist = v.history.filter((h) => !this.mineOnly || h.mine);
     const el = v.election;
+    const ps = this.state.countries[this.country]?.pol?.parties ?? null;
+    const coSeats = ps ? coalitionSeats(ps) : 0;
     this.host.innerHTML = `
       <div class="sp-head"><div class="panel-title">Politics</div><div class="panel-sub">${escapeHtml(v.govType)}</div></div>
       <div class="pol-leader"><div class="stat-label">${escapeHtml(v.leader.title)}</div><b>${escapeHtml(v.leader.name)}</b>
@@ -301,10 +305,15 @@ export class PoliticsPanel implements SidePanel {
         ${
           el
             ? `<div class="tot" title="${el.estimated ? 'Estimated date (term length by government type)' : 'Scheduled date'}"><div class="stat-label">Next election</div><div class="tot-v">${escapeHtml(el.date)}</div><div class="stat-sub">${el.monthsLeft === 0 ? 'this month' : `in ${el.monthsLeft} months`}${el.estimated ? ' (est.)' : ''}</div></div>
-               <div class="tot" title="Chance the government wins if the vote were today (depends on approval)"><div class="stat-label">Win chance</div><div class="tot-v ${cls(el.chance * 100)}">${Math.round(el.chance * 100)}%</div><div class="stat-sub">if held today</div></div>`
+               ${
+                 ps
+                   ? `<div class="tot" title="Seats of the ruling party and its partners. Laws and big budget changes need more than half; constitution laws and reforms two thirds."><div class="stat-label">Coalition seats</div><div class="tot-v ${coSeats > ps.seats / 2 ? 'good' : 'bad'}">${coSeats} / ${ps.seats}</div><div class="stat-sub">${Math.round((100 * coSeats) / ps.seats)}%</div></div>`
+                   : `<div class="tot" title="Chance the government wins if the vote were today (depends on approval)"><div class="stat-label">Win chance</div><div class="tot-v ${cls(el.chance * 100)}">${Math.round(el.chance * 100)}%</div><div class="stat-sub">if held today</div></div>`
+               }`
             : `<div class="tot"><div class="stat-label">Elections</div><div class="tot-v">None</div><div class="stat-sub">${v.democracy ? 'no date known' : 'not a democracy'}</div></div><div class="tot"><div class="stat-label">Risk</div><div class="tot-v ${cls(v.main.value)}">${v.main.value < 15 ? 'Crisis' : v.main.value < 30 ? 'Unrest' : 'Calm'}</div><div class="stat-sub">${v.democracy ? '' : 'below 30: unrest'}</div></div>`
         }
       </div>
+      ${ps ? partiesHtml(ps) : ''}
       <div class="sp-sec">Approval by group</div>
       <div class="pol-groups">${v.groups
         .map((g) => `<div class="rg" title="${escapeHtml(g.name)}: ${g.value.toFixed(1)}"><span>${escapeHtml(g.name.replace(' & security', ''))}</span><div class="bar"><i style="width:${Math.max(0, Math.min(100, g.value)).toFixed(0)}%"></i></div><b class="${cls(g.value)}">${g.value.toFixed(0)}</b></div>`)
@@ -320,6 +329,20 @@ export class PoliticsPanel implements SidePanel {
       this.update();
     });
   }
+}
+
+/** Rework 6b: a simple seat bar and party list (the full compass view is 6c). */
+export function partiesHtml(ps: PartiesState): string {
+  const bar = ps.list
+    .map((p) => `<i title="${escapeHtml(partyName(p))}: ${p.seats} seats" style="display:inline-block;height:100%;width:${((100 * p.seats) / ps.seats).toFixed(2)}%;background:${p.colour};${ps.coalition.includes(p.id) ? '' : 'opacity:0.45;'}"></i>`)
+    .join('');
+  const rows = ps.list
+    .map((p) => {
+      const tag = p.id === ps.ruling ? 'ruling' : ps.coalition.includes(p.id) ? 'partner' : 'opposition';
+      return `<div class="pol-party" data-party="${p.id}" style="display:flex;gap:6px;align-items:center;font-size:12px"><span style="width:10px;height:10px;border-radius:2px;background:${p.colour};flex:none"></span><span style="flex:1">${escapeHtml(partyName(p))} <span class="muted">${tag}</span></span><b>${p.share.toFixed(1)}%</b><span class="muted" style="width:56px;text-align:right">${p.seats} seats</span></div>`;
+    })
+    .join('');
+  return `<div class="sp-sec">Parliament</div><div class="pol-seats" style="height:10px;border-radius:3px;overflow:hidden;display:flex;margin:2px 0 6px">${bar}</div><div class="pol-parties">${rows}</div>`;
 }
 
 // ---------------------------------------------------------------- election results and world news
@@ -347,7 +370,7 @@ export function newsSince<T extends { seq?: number }>(news: T[], seenSeq: number
 /** Classifies a news item about the player's country (null when it is not an election result). */
 export function electionResult(n: { day: number; kind: string; text: string }): ElectionResult | null {
   const date = formatDate(dayToDate(n.day));
-  if (n.kind === 'election') return { won: !/postponed/.test(n.text), postponed: /postponed/.test(n.text), text: n.text, date };
+  if (n.kind === 'election') return { won: !/postponed|lost the election/.test(n.text), postponed: /postponed/.test(n.text), text: n.text, date };
   if (n.kind === 'leader_change' && /lost the election/.test(n.text)) return { won: false, postponed: false, text: n.text, date };
   return null;
 }
