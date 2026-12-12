@@ -1008,3 +1008,4 @@ Made without Nara during the automatic runs. Say if any should change.
 
 - Decision to review (rework, Azalea, 11 Dec): district borders that use share-alike data (ODbL for India, Russia, Iran and Ethiopia; CC BY-SA for Saudi Arabia) are left out until Nara decides. Those countries get irregular made-up cut lines instead.
 - 11 Dec ~22:00 WIB: play page republished (v10) with the fairer provinces and natural borders (item 4).
+- 12 Dec ~10:00 WIB: play page republished (v11) with resource sites on the map (items 5b and 5c).
