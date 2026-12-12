@@ -7,6 +7,7 @@ import type { GameState } from '../state';
 import { clamp, hashSeeds, hashString } from '../util';
 import { projectPayment } from './budget';
 import type { EconomyState, ProjectSim } from './types';
+import { steelCostFactor } from '../resources/chains';
 import { bestSiteIn, canBuildSite, hasDeposit, runSurvey, setSiteLevel, startSiteProject, SITE_INDEX, SITES } from '../resources';
 import { hasTech } from '../research';
 import { TECH_BY_ID } from '../research/data';
@@ -42,7 +43,8 @@ export function projectCost(state: GameState, country: string, type: string, pro
   if (def.baseCostBn === null) return 0.02 * econ.gdp0; // new capital: 2% of GDP at the start
   const pg = state.provinces[province].econ?.gdp ?? 0;
   const sf = clamp(Math.sqrt(pg / 50e9), 0.3, 3.0);
-  return def.baseCostBn * 1e9 * priceLevel(econ) * sf * levelStep(level ?? nextLevel(state, type, province));
+  // Rework 5d: home-made steel cuts building costs (up to 10%).
+  return def.baseCostBn * 1e9 * priceLevel(econ) * sf * levelStep(level ?? nextLevel(state, type, province)) * steelCostFactor(state, country);
 }
 
 /** Gap factor of the GDP gain: low infrastructure of the building's kind gains more (§3.10.3). */

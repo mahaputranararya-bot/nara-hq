@@ -1,5 +1,5 @@
 // Dev report for rework 5b resource sites: npx tsx scripts/sites-report.ts <seed> <years>
-// Prints world output per resource vs the start, sites below 20% reserve / under 10 years left, prices, AI site builds.
+// Prints world output per resource vs the start (rework 5d: no capacity trend on sites; target 0.9–1.3× in 10 years), processing chains, sites below 20% reserve / under 10 years left, prices, AI site builds.
 import { createInitialState, runDays, resources as RS } from '../src/sim';
 import { realWarScenario } from '../tests/helpers/realWorld';
 
@@ -39,6 +39,12 @@ const line = () => {
   );
   console.log(`  site output vs start: ${RS.RES_IDS.map((r, i) => (site0[i] ? `${r} ${f(siteOut(i) / site0[i])}` : '')).filter(Boolean).join(' ')}`);
   console.log(`  prices: oil $${f(s.world.oil, 1)}; index ${RS.RES_IDS.map((r, i) => `${r} ${f(res.idx[i])}`).join(' ')}`);
+  let L = 0;
+  let va = 0;
+  let idle = 0;
+  for (const cr of Object.values(res.countries)) for (const p of cr.chain?.plants ?? []) ((L += p.levels), (va += p.added), (idle += p.fed < 0.5 ? 1 : 0));
+  const surveys = s.projects.filter((p) => p.type === 'survey_office' && p.country !== s.player).length;
+  console.log(`  chains (rework 5d): ${L} plant levels worldwide, value added $${(va / 1e9).toFixed(1)} bn a year, ${idle} idle; AI survey offices started: ${surveys}`);
   console.log(`  sites < 20% reserve: ${low}, < 10 years left: ${under10}, empty: ${empty}; found by surveys: ${found}; sites upgraded: ${built}; site projects: ${s.projects.filter((p) => p.site).length}`);
 };
 line();

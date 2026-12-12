@@ -10,8 +10,11 @@ import { dayToDate } from '../calendar';
 import { monthIndex } from '../economy/month';
 import { BUILDING_RULES, INFRA_KINDS, PROJECT_BY_ID, type InfraKind } from '../defs';
 import { buildingLabel } from '../economy/projects';
+import { SITES, SITE_BUILDING, yearsLeft } from '../resources/sites';
+import { CHAIN_BY_BUILDING, CHAIN_RULES } from '../resources/chains';
+import { RES_INDEX, RESOURCES } from '../resources/data';
 
-export type DeskSource = 'ministry' | 'faction' | 'regional' | 'diplomacy' | 'trade' | 'war' | 'parliament' | 'building';
+export type DeskSource = 'ministry' | 'faction' | 'regional' | 'diplomacy' | 'trade' | 'war' | 'parliament' | 'building' | 'resources';
 
 export const SOURCE_NAMES: Record<DeskSource, string> = {
   ministry: 'Ministry request',
@@ -22,6 +25,7 @@ export const SOURCE_NAMES: Record<DeskSource, string> = {
   war: 'War and security',
   parliament: 'Politics',
   building: 'Building milestone',
+  resources: 'Resources',
 };
 
 /** Extra effects the event format does not have. */
@@ -32,6 +36,16 @@ export interface DeskExtra {
   provinceInfra?: number;
   /** Rework 3c: condition points (0-1) given back to one infrastructure kind in the card's province. */
   repair?: { kind: InfraKind; pts: number };
+  /** Rework 5d (card's site): add this share of the start reserve (exploration around the field). */
+  siteReserve?: number;
+  /** Rework 5d: start the next level on the card's site (if allowed). */
+  startSite?: boolean;
+  /** Rework 5d: start a survey office in the card's province (if allowed). */
+  startSurvey?: boolean;
+  /** Rework 5d: lower the card's site output by this share (stricter rules). */
+  siteCut?: number;
+  /** Rework 5d: imports for the card's processing building count as available for a year (+25% price). */
+  chainHelp?: boolean;
 }
 
 export interface DeskOptionDef {
@@ -50,6 +64,10 @@ export interface DeskPick {
   country?: string;
   /** Words for {project} in the text. */
   label?: string;
+  /** Rework 5d: the resource site the card is about (data/sites.json id). */
+  site?: string;
+  /** Rework 5d: the processing building the card is about. */
+  building?: string;
 }
 
 export interface DeskCardDef {
@@ -234,6 +252,76 @@ function electionSoon(state: GameState, id: string): DeskPick | null {
 function hasFuelSubsidy(state: GameState, id: string): DeskPick | null {
   const l = state.countries[id].econ!.lines.en_fuel_subsidy;
   return l && l.setting > 0.05 ? {} : null;
+}
+
+// ---------------------------------------------------------------- rework 5d: resource cards
+
+/** Player's discovered sites (index) that pass `ok` and have not had this card yet. */
+function playerSites(state: GameState, id: string, card: string, ok: (i: number) => boolean): number[] {
+  const sites = state.resources?.sites;
+  if (!sites) return [];
+  const out: number[] = [];
+  for (let i = 0; i < sites.length; i++) {
+    const s = sites[i];
+    if (!s.discovered || s.deskCards?.includes(card)) continue;
+    const p = state.provinces[SITES[i].province];
+    if (p?.owner !== id || p.controller !== id) continue;
+    if (ok(i)) out.push(i);
+  }
+  return out;
+}
+
+const siteLabel = (i: number) => `${SITES[i].name} (${RESOURCES[RES_INDEX[SITES[i].resource]].name.toLowerCase()})`;
+
+/** A site of ours with under 10 years left (the one closest to running out). */
+function siteRunningDry(state: GameState, id: string): DeskPick | null {
+  const list = playerSites(state, id, 'desk_site_dry', (i) => {
+    const s = state.resources!.sites![i];
+    if (s.level <= 0 || s.reserve == null) return false;
+    const y = yearsLeft(state, i);
+    return y !== null && y < 10;
+  }).sort((a, b) => (yearsLeft(state, a) ?? 99) - (yearsLeft(state, b) ?? 99));
+  if (!list.length) return null;
+  const i = list[0];
+  return { province: SITES[i].province, site: SITES[i].id, label: `${siteLabel(i)}|${Math.max(1, Math.round(yearsLeft(state, i) ?? 0))}` };
+}
+
+/** A survey of ours found a site in the last 90 days that is not built yet. */
+function surveyFound(state: GameState, id: string): DeskPick | null {
+  const list = playerSites(state, id, 'desk_survey_found', (i) => {
+    const s = state.resources!.sites![i];
+    return s.level === 0 && s.foundDay !== undefined && state.day - s.foundDay <= 90 && SITES[i].resource !== 'food';
+  });
+  if (!list.length) return null;
+  const i = list[0];
+  return { province: SITES[i].province, site: SITES[i].id, label: siteLabel(i) };
+}
+
+/** A site level of ours opened in the last 60 days (new mine or a bigger one): land and pollution complaint. */
+function newMine(state: GameState, id: string): DeskPick | null {
+  const p = state.projects.find((x) => x.country === id && x.site && x.openedDay !== null && state.day - x.openedDay <= 60 && !(state.resources?.sites?.[SITE_INDEX_OF(x.site)]?.deskCards ?? []).includes('desk_mine_protest'));
+  if (!p?.site) return null;
+  const i = SITE_INDEX_OF(p.site);
+  if (i < 0) return null;
+  return { province: SITES[i].province, site: p.site, label: `${SITES[i].name} (${SITE_BUILDING[SITES[i].resource].toLowerCase()})` };
+}
+function SITE_INDEX_OF(site: string): number {
+  return SITES.findIndex((s) => s.id === site);
+}
+
+/** One of our processing plants with less than half its input (idle). */
+function idlePlant(state: GameState, id: string): DeskPick | null {
+  const plants = state.resources?.countries[id]?.chain?.plants ?? [];
+  const p = plants.find((x) => x.levels > 0 && x.fed < CHAIN_RULES.idleBelow);
+  if (!p) return null;
+  let prov = -1;
+  let lvl = 0;
+  for (const i of provinces(state, id)) {
+    const L = state.provinces[i].econ!.buildings?.[p.building] ?? 0;
+    if (L > lvl) ((lvl = L), (prov = i));
+  }
+  if (prov < 0) return null;
+  return { province: prov, building: p.building, label: `${PROJECT_BY_ID[p.building]?.name ?? p.building}|${Math.round(p.fed * 100)}|${RESOURCES[RES_INDEX[CHAIN_BY_BUILDING[p.building].input]].name.toLowerCase()}` };
 }
 
 // ---------------------------------------------------------------- the cards
@@ -641,6 +729,73 @@ export const DESK_CARDS: DeskCardDef[] = [
     options: [
       { id: 'fund', text: 'Raise the research budget 10%', effects: { lines: { sci_research: 10 }, mood: { youth: 1 }, indicators: { education: 1 } } },
       { id: 'no', text: 'Not now', effects: { mood: { youth: -1 } }, default: true },
+    ],
+  },
+  // Rework 5d: resource cards (design v0.3 §3.4, §3.8). {project} is filled from the pick's label; "a|b|c"
+  // labels are split into {project}, {n} and {input} by the Desk engine.
+  {
+    id: 'desk_site_dry',
+    source: 'resources',
+    title: '{project} is running dry',
+    text: 'The mining ministry reports that {project} in {province} has about {n} years left at today\'s output. Below a fifth of its reserve, output slows down. Exploring around the field may add reserves; a survey office can look for new sites nearby.',
+    trigger: {},
+    pick: siteRunningDry,
+    weight: 2,
+    cooldownMonths: 4,
+    deadlineDays: 45,
+    options: [
+      { id: 'explore', text: 'Fund exploration around the field', effects: { costPctGdp: 0.02, mood: { business: 1 } }, extra: { siteReserve: 0.15 } },
+      { id: 'survey', text: 'Build a survey office in {province}', effects: {}, extra: { startSurvey: true } },
+      { id: 'accept', text: 'Accept the decline', effects: { mood: { workers: -2 }, province: { gdpPct: -0.3 } }, default: true },
+    ],
+  },
+  {
+    id: 'desk_survey_found',
+    source: 'resources',
+    title: 'Survey found {project}',
+    text: 'Geologists in {province} found {project}. Nothing is built there yet. Opening a mine or wells brings output, export money and royalties, but costs money now.',
+    trigger: {},
+    pick: surveyFound,
+    weight: 3,
+    cooldownMonths: 2,
+    deadlineDays: 45,
+    options: [
+      { id: 'build', text: 'Open it now (level 1)', effects: { mood: { business: 1, workers: 1 } }, extra: { startSite: true } },
+      { id: 'sell', text: 'Sell exploration rights to a foreign company', effects: { costPctGdp: -0.005, mood: { business: 1, workers: -1 } } },
+      { id: 'later', text: 'Keep it for later', effects: {}, default: true },
+    ],
+  },
+  {
+    id: 'desk_mine_protest',
+    source: 'resources',
+    title: 'Protest at {project}',
+    text: 'Farmers and young people near {project} in {province} protest: they say it takes their land and dirties the rivers. The company and local business say it brings jobs and money.',
+    trigger: {},
+    pick: newMine,
+    weight: 2.5,
+    cooldownMonths: 3,
+    deadlineDays: 30,
+    options: [
+      { id: 'pay', text: 'Pay compensation and a clean-up fund', effects: { costPctGdp: 0.01, mood: { farmers: 2, youth: 2, business: -1 } } },
+      { id: 'rules', text: 'Stricter rules: the site produces 10% less', effects: { mood: { farmers: 3, youth: 3, business: -3 } }, extra: { siteCut: 0.1 } },
+      { id: 'company', text: 'Side with the company', effects: { mood: { business: 2, farmers: -4, youth: -3 }, stability: -1 }, default: true },
+    ],
+  },
+  {
+    id: 'desk_plant_idle',
+    source: 'resources',
+    title: '{project} is short of {input}',
+    text: 'The {project} in {province} gets only {n}% of the {input} it needs: home output is too small and imports are blocked or scarce. An idle plant still costs upkeep and its workers wait at home.',
+    trigger: {},
+    pick: idlePlant,
+    weight: 3,
+    cooldownMonths: 4,
+    deadlineDays: 30,
+    urgent: false,
+    options: [
+      { id: 'middlemen', text: 'Buy {input} through middlemen for a year (+25% price)', effects: { costPctGdp: 0.005, mood: { workers: 1 } }, extra: { chainHelp: true } },
+      { id: 'layoff', text: 'Send the workers home until supply returns', effects: { mood: { workers: -3, business: 1 }, unemployment: 0.05 } },
+      { id: 'wait', text: 'Wait and hope supply returns', effects: { mood: { workers: -2, business: -1 } }, default: true },
     ],
   },
 ];

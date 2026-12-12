@@ -102,6 +102,8 @@ export interface ProjectDef {
     site?: boolean;
     /** Rework 5b: each opened level runs a survey for hidden sites (design v0.3 §3.5). */
     survey?: boolean;
+    /** Rework 5d: a processing plant in a production chain (resources/chains.ts). */
+    chain?: boolean;
     startsInProgress?: { country: string; progress: number; progressNote?: string };
   };
   approval: Partial<Record<GroupId, number>>;

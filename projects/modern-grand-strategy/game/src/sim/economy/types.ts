@@ -216,7 +216,7 @@ export interface EconomyState {
   /** Stage 6 navy and air: blockade (share of the coastal economy) and bombing (0–1), growth points and tariff factor. */
   navair?: { growth: number; tariffFactor: number; blockade: number; bombed: number };
   /** Stage 6 step 3: resources and trade (growth points vs the start, approval/stability from shortages, land combat factor, export duties US$ a year, food price shock). */
-  res?: { growth: number; terms: Term[]; mood: number; stab: number; mil: number; duties: number; foodShock: number };
+  res?: { growth: number; terms: Term[]; mood: number; stab: number; mil: number; duties: number; foodShock: number; jobs?: number; chainTax?: number };
   /** Event costs waiting to be booked at the next monthly update, US$ (Stage 3). */
   eventCost?: number;
   /** Retirement-age law: pension cost change, % (Stage 3). */

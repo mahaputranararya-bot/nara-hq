@@ -214,6 +214,7 @@ export function sitePanelHtml(state: GameState, player: string, i: number, count
       </div>
       ${running(s) ? '<div class="prov-occupied"><b>Running dry:</b> under 20% of the reserve is left, so output is slowing down. Plan a replacement (another site or a survey).</div>' : ''}
       <dl class="bp-grid site-factors">${factorRows(state, i)}</dl>
+      ${chainBoxHtml(state, player, i, mine)}
       ${placeNote ? `<div class="src-note">${escapeHtml(placeNote)}</div>` : ''}
     </section>
     <div class="divider"></div>
@@ -279,4 +280,24 @@ export function surveyChanceText(state: GameState, province: number): string {
 export function surveyChancePct(state: GameState, province: number): number {
   const pe = state.provinces[province]?.econ;
   return Math.round(RS.surveyChance(pe?.kinds ? effectiveKind(pe, 'digital') : 0, 0) * 100);
+}
+
+/** Rework 5d: "this nickel can go to a smelter: ×3 value", with the player's plants and what one more level adds. */
+export function chainBoxHtml(state: GameState, player: string, i: number, mine: boolean): string {
+  const d = def(i);
+  const chain = RS.CHAIN_BY_INPUT[d.resource];
+  if (!chain) return '';
+  const pname = PROJECT_BY_ID[chain.building]?.name ?? chain.building;
+  const what = d.resource === 'minerals' ? (d.mineral ? `${d.mineral} ore` : 'ore') : d.resource === 'iron' ? 'iron ore' : 'crude oil';
+  const head = `This ${escapeHtml(what)} can go to ${/^[aeiou]/i.test(pname) ? 'an' : 'a'} ${escapeHtml(pname.toLowerCase())}: <b>×${chain.mult} value</b> as ${escapeHtml(chain.good)}.`;
+  if (!mine) return `<div class="site-chain"><div>${head}</div></div>`;
+  const plant = RS.chainPlant(state, player, chain.building);
+  const pv = RS.previewChain(state, player, chain.building);
+  const now = plant && plant.levels
+    ? plant.fed < RS.CHAIN_RULES.idleBelow
+      ? `<div class="bad">Your ${escapeHtml(pname.toLowerCase())}s (${plant.levels} level${plant.levels > 1 ? 's' : ''}) are IDLE: only ${Math.round(plant.fed * 100)}% of their input found.</div>`
+      : `<div class="good">Your ${escapeHtml(pname.toLowerCase())}s: ${plant.levels} level${plant.levels > 1 ? 's' : ''}, ${Math.round(plant.fed * 100)}% fed, value added ${mShort(plant.added)} a year.</div>`
+    : `<div class="muted">You have no ${escapeHtml(pname.toLowerCase())} yet: this output is sold raw.</div>`;
+  const next = pv ? `<div>One more level would add <b class="good">+${mShort(pv.addedPerYear)} a year</b> of value added (${Math.round(pv.homeShare * 100)}% of its input from home output).</div>` : '';
+  return `<div class="site-chain"><div>${head}</div>${now}${next}<button class="btn btn-small" data-site-chain="${d.province}">Build ${/^[aeiou]/i.test(pname) ? 'an' : 'a'} ${escapeHtml(pname.toLowerCase())} here…</button></div>`;
 }

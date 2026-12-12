@@ -11,7 +11,7 @@ import { computeBudget, effectiveSpending } from './budget';
 import { runAutopilot } from './autopilot';
 import { projectsMonthly } from './projects';
 import { maintenanceMonth, recomputeInfra } from './infra';
-import { aiBuildMonthly } from './buildings';
+import { aiBuildMonthly, aiChainsMonthly } from './buildings';
 import { warGrowth } from './setup';
 import type { EconomyState } from './types';
 import { baseResearchPoints } from '../research';
@@ -59,6 +59,8 @@ export function stepMonth(state: GameState, year: number, month: number, hooks?:
   aiBuildMonthly(state, mi);
   // Rework 5b: AI countries build on their resource sites (rule in resources/sites.ts).
   aiSitesMonthly(state, mi);
+  // Rework 5d: AI processing plants (when they have raw output) and survey offices.
+  aiChainsMonthly(state, mi);
 
   if (month === 1) {
     for (const id of ids) {
@@ -215,7 +217,7 @@ function countryMonth(state: GameState, id: string, c: CountrySim, mi: number, h
   const U = E.unemployment;
   const un = econ.unemployment;
   const voc = -U.vocationalLogCoef * smoothLn(econ.vocX, econ.vocX0);
-  un.natural += (un.start + voc + econ.zonesUnemployment + (lawFx?.unemployment ?? 0) + (tech?.unemployment ?? 0) - un.natural) / U.naturalMoveMonths;
+  un.natural += (un.start + voc + econ.zonesUnemployment + (econ.res?.jobs ?? 0) + (lawFx?.unemployment ?? 0) + (tech?.unemployment ?? 0) - un.natural) / U.naturalMoveMonths;
   const uTarget = un.natural - U.gapCoef * gap;
   un.value = clamp(un.value + (uTarget - un.value) / U.moveMonths, U.min, U.max);
   un.terms = [];

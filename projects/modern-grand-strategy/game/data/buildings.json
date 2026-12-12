@@ -583,7 +583,7 @@
       "baseCostBn": 2.0,
       "buildMonths": 36,
       "upkeepPctPerYear": 2,
-      "yield": 0.5,
+      "yield": 0,
       "infraPoints": 0,
       "maxLevel": 5,
       "indicatorBonus": {},
@@ -596,7 +596,10 @@
           "power": 4
         }
       },
-      "later": "Turns ore into metal (item 5)"
+      "note": "Rework 5d: production chain: each level smelts $0.15 bn of mineral ore a year (home first, then imports) into refined metal worth x3.0. Generic GDP yield 0 (value from the chain).",
+      "special": {
+        "chain": true
+      }
     },
     {
       "id": "steel_mill",
@@ -607,7 +610,7 @@
       "baseCostBn": 2.5,
       "buildMonths": 36,
       "upkeepPctPerYear": 2,
-      "yield": 0.5,
+      "yield": 0,
       "infraPoints": 0,
       "maxLevel": 5,
       "indicatorBonus": {},
@@ -621,7 +624,10 @@
           "transport": 3
         }
       },
-      "later": "Home-made steel cuts building costs (item 5)"
+      "note": "Rework 5d: production chain: each level turns $0.5 bn of iron ore (+ coking coal worth 40% of it) a year into steel worth x2.5; home steel cuts building costs up to 10%. Generic GDP yield 0 (value from the chain).",
+      "special": {
+        "chain": true
+      }
     },
     {
       "id": "chip_fab",
@@ -657,7 +663,7 @@
       "id": "mine",
       "name": "Mine or oil/gas wells",
       "category": "resource",
-      "paidFrom": "en_grid",
+      "paidFrom": "sci_tech",
       "baseCostBn": 1.5,
       "buildMonths": 30,
       "upkeepPctPerYear": 3,
@@ -669,7 +675,7 @@
       "special": {
         "site": true
       },
-      "note": "Rework 5b: builds the next level on the province's best resource site (cost, build time and output from the site, src/sim/resources/sites.ts). Its value comes from the extra output through trade, so the generic GDP yield is 0.",
+      "note": "Rework 5b: builds the next level on the province's best resource site (cost, build time and output from the site, src/sim/resources/sites.ts). Its value comes from the extra output through trade, so the generic GDP yield is 0. Rework 5d: paid from the Technology and industry programmes line (the industry capital line), not the Power grid line.",
       "approval": {
         "workers": 1,
         "business": 0.5
@@ -737,7 +743,7 @@
       "baseCostBn": 2.0,
       "buildMonths": 36,
       "upkeepPctPerYear": 2,
-      "yield": 0.45,
+      "yield": 0,
       "infraPoints": 0.3,
       "maxLevel": 5,
       "indicatorBonus": {
@@ -753,7 +759,10 @@
           "power": 3
         }
       },
-      "later": "Turns crude into fuel (item 5)"
+      "note": "Rework 5d: production chain (src/sim/resources/chains.ts): each level refines $1.0 bn of crude a year (home output first, then imports) into fuel worth x1.6. Its value comes from the chain, so the generic GDP yield is 0.",
+      "special": {
+        "chain": true
+      }
     },
     {
       "id": "arms_factory",

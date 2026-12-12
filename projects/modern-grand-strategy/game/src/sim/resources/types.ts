@@ -1,6 +1,7 @@
 // Stage 6 step 3: resources and trade state. Plain JSON so it saves with the game.
 // Arrays "per resource" follow RES_IDS (oil, gas, coal, iron, minerals, food, chips).
 import type { Term } from '../util';
+import type { ChainCountry } from './chains';
 
 /** Why an importer cannot buy from part of the world's export supply (shares of that supply, 0–1). */
 export interface ShortWhy {
@@ -53,6 +54,8 @@ export interface CountryRes {
   mil: number;
   /** Export duties this month (US$ a year). */
   duties: number;
+  /** Rework 5d: production chains this month (processing plants, value added, jobs, steel and fuel). */
+  chain?: ChainCountry;
   /** Bit per resource: the player was told about a shortage. */
   warned?: number;
 }
@@ -119,4 +122,6 @@ export interface SiteState {
   warned?: boolean;
   /** Day a survey found it. */
   foundDay?: number;
+  /** Rework 5d: Desk cards already shown about this site (each once). */
+  deskCards?: string[];
 }

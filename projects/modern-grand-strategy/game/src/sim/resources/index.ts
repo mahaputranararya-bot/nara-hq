@@ -20,10 +20,12 @@ import { evaluateProposal, liftSanctions, propose } from '../diplomacy/proposals
 import { DIPLO } from '../diplomacy/rules';
 import { RULES } from '../defs';
 import { nameMatches } from '../provinceNames';
-import { addSiteProduction, canBuildSite, sited, sitesIn, siteOutput, sitesMonthly, setupSites, startSiteProject, warFactor, SITES, SITE_INDEX } from './sites';
+import { chainsMonthly } from './chains';
+import { addSiteProduction, siteCapFactor, canBuildSite, sited, sitesIn, siteOutput, sitesMonthly, setupSites, startSiteProject, warFactor, SITES, SITE_INDEX } from './sites';
 
 export * from './data';
 export * from './sites';
+export * from './chains';
 export type * from './types';
 
 const R = RES_RULES;
@@ -754,10 +756,18 @@ function applyEffects(state: GameState, c: string, start = false): void {
   const terms: Term[] = [];
   pushTerm(terms, 'exports', 'Resource export earnings (prices and volumes)', 1200 * (cr.lvl - lvlOld));
   pushTerm(terms, 'processing', 'Processing at home (export bans)', 1200 * (cr.proc - procOld));
+  // Rework 5d: value added by refineries, smelters and steel mills (a level of GDP, set in chainsMonthly).
+  const ch = cr.chain;
+  if (ch && !start) {
+    pushTerm(terms, 'chains', 'Refineries, smelters and steel mills (value added)', 1200 * (ch.lvl - (ch.lvlPrev ?? 0)));
+    ch.lvlPrev = ch.lvl;
+  }
   let drag = 0;
   const extra = zeros();
   for (let r = 0; r < NR; r++) {
     extra[r] = Math.max(0, cr.short[r] - cr.short0[r]);
+    // Rework 5d: fuel refined from home crude covers part of the oil use, so shortages hurt less.
+    if (r === OIL && cr.chain) extra[r] *= 1 - cr.chain.fuelCover;
     if (extra[r] <= 0) continue;
     const v = RESOURCES[r].shortageGrowth * dependence(state, c, r) * extra[r];
     drag += v;
@@ -781,7 +791,7 @@ function applyEffects(state: GameState, c: string, start = false): void {
   // Food prices feed inflation (bigger share of the shopping basket in poorer countries).
   const fs = R.foodInflationShare[econ.incomeGroup] ?? 0.2;
   const foodShock = start ? 0 : fs * R.foodInflationPassThrough * (res.idx[FOOD] / Math.max(1e-9, res.prev[FOOD]) - 1) * 100;
-  econ.res = { growth: cr.growth, terms, mood: cr.mood, stab: cr.stab, mil: cr.mil, duties, foodShock };
+  econ.res = { growth: cr.growth, terms, mood: cr.mood, stab: cr.stab, mil: cr.mil, duties, foodShock, jobs: cr.chain?.jobs ?? 0, chainTax: cr.chain?.tax ?? 0 };
 }
 
 /** Resource revenue (US$ a year) with real volumes and prices; null = use the old oil-only rule. */
@@ -819,6 +829,8 @@ export function resourcesMonthly(state: GameState, mi: number, walkNext: number,
   computeTrade(state);
   // Rework 5b: reserves fall by what each site produced this month (§3.4).
   sitesMonthly(state);
+  // Rework 5d: processing plants take their input (home first, then imports) and add value.
+  chainsMonthly(state);
   recordHistory(state, mi);
   for (const c of Object.keys(res.countries).sort()) applyEffects(state, c);
   aiResources(state);
@@ -978,7 +990,7 @@ export function provinceDeposits(state: GameState, prov: number): { r: number; s
       if (!mine.length) continue;
       let u = 0;
       for (const i of mine) u += siteOutput(state, i);
-      out.push({ r, share: base[r] > 0 ? u / base[r] : 0, listed: true, units: u * warFactor(state, prov, o) * res.cap[r] });
+      out.push({ r, share: base[r] > 0 ? u / base[r] : 0, listed: true, units: u * warFactor(state, prov, o) * siteCapFactor(state, r) });
       continue;
     }
     const s = g.share[r][prov];

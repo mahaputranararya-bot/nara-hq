@@ -10,6 +10,8 @@ import type { GameState } from '../state';
 import { clamp, hashSeeds, hashString } from '../util';
 import { TECH_BY_ID } from '../research/data';
 import { hasTech } from '../research';
+import { previewChain, CHAIN_BY_BUILDING, CHAIN_RULES, chainLevels, feedChain, type ChainPreview } from '../resources/chains';
+import { sitesIn as sitesInProv, siteOutput as siteOutputOf, SITES as SITES_OF } from '../resources/sites';
 import { bestSiteIn, hasDeposit, previewSite, RES_INDEX, RES_RULES, RESOURCES, surveyChance, surveyTargets, type SitePreview } from '../resources';
 import { effectiveKind, provinceInfraFromKinds, provinceSlots, setupInfraKinds, usedSlotTypes } from './infra';
 import { buildingLabel, canStartProject, gapFactor, nationalCapacity, nextLevel, projectCost, startProject, gdpGain, indicatorGain } from './projects';
@@ -103,10 +105,24 @@ export function previewBuilding(state: GameState, country: string, type: string,
   // GDP gain (§3.10.3, gap by kind).
   const gap = gapFactor(state, type, province);
   // Rework 5b: a site's GDP gain is the export-earnings rule of resources (share of the extra output's value).
-  const gain = site ? RES_RULES.termsOfTradeLevel * Math.max(0, site.valuePerYear) : gdpGain(cost * def.yield * gap, pe.gdp);
-  const capped = !site && gain < cost * def.yield * gap - 1;
+  // Rework 5d: a processing plant's GDP gain is its value added (production chain).
+  const chain: ChainPreview | null = def.special?.chain && state.resources ? previewChain(state, country, type) : null;
+  const gain = site ? RES_RULES.termsOfTradeLevel * Math.max(0, site.valuePerYear) : chain ? chain.addedPerYear : gdpGain(cost * def.yield * gap, pe.gdp);
+  const capped = !site && !chain && gain < cost * def.yield * gap - 1;
   const effects: PreviewEffect[] = [];
-  if (site) effects.push({ label: 'National GDP', text: `+${money(gain)} a year (${Math.round(RES_RULES.termsOfTradeLevel * 100)}% of the extra output's value: more exports or fewer imports)`, value: gain, tone: gain > 0 ? 1 : 0 });
+  if (chain) {
+    const c = chain;
+    const pct = (v: number) => `${Math.round(v * 100)}%`;
+    effects.push({ label: 'National GDP', text: `+${money(gain)} a year of value added (${c.def.good} worth ×${c.def.mult} its ${c.inputName})`, value: gain, tone: gain > 0 ? 1 : 0 });
+    effects.push({ label: 'Chain', text: `${c.inputName} → ${c.def.product}: ×${c.def.mult} value`, value: c.def.mult, tone: 0 });
+    effects.push({ label: 'Input', text: `${money(c.def.inputBnPerLevel * 1e9)} of ${c.inputName} a year per level; ${c.homeShare >= 0.999 ? 'all from home output' : `${pct(c.homeShare)} from home output, the rest imported at the world price (+${Math.round(CHAIN_RULES.importExtra * 100)}%)`}${c.def.extra ? ` (+ coking coal worth ${Math.round(c.def.extra.share * 100)}%)` : ''}`, value: c.homeShare, tone: c.homeShare > 0.5 ? 1 : 0 });
+    effects.push(c.after.fed < CHAIN_RULES.idleBelow
+      ? { label: 'Supply', text: `IDLE: only ${pct(c.after.fed)} of the input can be found (home output too small and imports blocked)`, value: c.after.fed, tone: -1 }
+      : { label: 'Supply', text: `${pct(c.after.fed)} of the input found${c.levels ? ` (your ${c.levels} level${c.levels > 1 ? 's' : ''} now: ${pct(c.now.fed)} fed)` : ''}`, value: c.after.fed, tone: 1 });
+    if (type === 'steel_mill') effects.push({ label: 'Building costs', text: `home steel cuts the cost of all buildings by up to ${Math.round(CHAIN_RULES.steelCutMax * 100)}% (now −${((state.resources?.countries[country]?.chain?.steelCut ?? 0) * 100).toFixed(1)}%)`, value: 0, tone: 1 });
+    if (type === 'refinery') effects.push({ label: 'Fuel', text: `fuel from home crude covers part of your oil use, so oil shortages hurt less (now ${Math.round((state.resources?.countries[country]?.chain?.fuelCover ?? 0) * 100)}% covered)`, value: 0, tone: 1 });
+    if (c.jobs < 0) effects.push({ label: 'Unemployment', text: `${signed(c.jobs, 2)} pts (processing jobs; national cap −${Math.abs(CHAIN_RULES.jobsCap)})`, value: c.jobs, tone: 1 });
+  } else if (site) effects.push({ label: 'National GDP', text: `+${money(gain)} a year (${Math.round(RES_RULES.termsOfTradeLevel * 100)}% of the extra output's value: more exports or fewer imports)`, value: gain, tone: gain > 0 ? 1 : 0 });
   else effects.push({ label: 'Province GDP', text: `${gain >= 0 ? '+' : ''}${money(gain)} a year (${signed((gain / Math.max(1, pe.gdp)) * 100, 2)}% of ${pe.name}), arriving over ${PROJECT_RULES.gainRampMonths} months${capped ? ' (capped at 10% of the province)' : ''}`, value: gain, tone: gain > 0 ? 1 : 0 });
 
   // Infrastructure kind and province infrastructure.
@@ -179,12 +195,12 @@ export function previewBuilding(state: GameState, country: string, type: string,
   // Payback.
   const taxShare = econ.gdp > 0 ? (econ.revenue.total * 12) / econ.gdp : 0;
   const paybackGdpYears = gain > 0 ? cost / gain : null;
-  const taxGain = (site ? site.revenuePerYear : gain * taxShare) - upkeepPerYear;
+  const taxGain = (site ? site.revenuePerYear : chain ? chain.taxPerYear : gain * taxShare) - upkeepPerYear;
   const paybackTaxYears = taxGain > 0 ? cost / taxGain : null;
   // Rework 3c: the budget side in plain numbers, and what the same money would save if not spent.
   const welfare = effects.filter((e) => e.tone > 0 && (/ index points/.test(e.text) || / approval$/.test(e.label) || e.label === 'Unemployment')).map((e) => e.label);
   const value = {
-    taxPerYear: site ? site.revenuePerYear : gain * taxShare,
+    taxPerYear: site ? site.revenuePerYear : chain ? chain.taxPerYear : gain * taxShare,
     netBudgetPerYear: taxGain,
     interestSavedPerYear: (cost * Math.max(0.5, econ.interestRateNew)) / 100,
     welfare,
@@ -303,7 +319,7 @@ export function aiBuildMonthly(state: GameState, mi: number): void {
     for (const prov of cands) {
       const pe = state.provinces[prov].econ!;
       for (const def of PROJECTS) {
-        if (!AI_CATEGORIES.has(def.category) || def.baseCostBn === null) continue;
+        if (!AI_CATEGORIES.has(def.category) || def.baseCostBn === null || def.special?.chain) continue;
         const kind = def.kind;
         const weakKind = kind && kind !== 'all' ? clamp(1 + (5 - effectiveKind(pe, kind)) / 10, 0.7, 1.5) : 1;
         const lvl = pe.buildings[def.id] ?? 0;
@@ -319,6 +335,77 @@ export function aiBuildMonthly(state: GameState, mi: number): void {
       startProject(state, id, best.type, best.prov);
       byCountry.set(id, (byCountry.get(id) ?? 0) + 1);
     }
+  }
+}
+
+/**
+ * Rework 5d: AI processing plants and surveys, every 6 months per country (staggered, budget checks as above).
+ * - Processing: a country that produces raw input for a chain (oil, mineral ore, iron ore) builds one level of
+ *   the matching plant when its plants would be fed at least 80% (mostly from home output: home output covers the
+ *   new need), at most up to the level where its plants would use half its own output, in the province with the
+ *   most of that output nearby (its biggest site's province, else its richest province). Cost under 0.4% of GDP.
+ * - Surveys: a country with resource sites builds a survey office (one level) in the province of its biggest
+ *   mine or field with a 25% chance each time, when no survey is under way.
+ */
+export function aiChainsMonthly(state: GameState, mi: number): void {
+  const res = state.resources;
+  if (!res?.sites) return;
+  for (const id of Object.keys(state.countries).sort()) {
+    if (id === state.player && !state.countries[id].autopilot) continue;
+    const econ = state.countries[id].econ;
+    const cr = res.countries[id];
+    if (!econ || !cr || !econ.provinces.length) continue;
+    if ((hashString(id) + mi + 3) % 6 !== 0) continue;
+    if (econ.deficitPct > Math.max(5, econ.deficitPct0 + 1.5) || econ.debtRatio > Math.max(110, econ.debtRatio0 + 15)) continue;
+    if (econ.wars.length && econ.provinces.some((i) => state.provinces[i].econ?.warZone)) continue;
+    const building = state.projects.filter((p) => p.country === id && p.status === 'building');
+    if (building.length >= Math.max(1, Math.floor(nationalCapacity(econ) / 2))) continue;
+    const rng = seedRng(hashSeeds(state.seed, mi, hashString(id), 31));
+    // Biggest own site per resource (by output) → its province.
+    const bigSite = (r: number): number => {
+      let best = -1;
+      let bv = 0;
+      for (const i of econ.provinces) {
+        if (state.provinces[i].controller !== id) continue;
+        for (const s of sitesInProv(i)) {
+          if (RES_INDEX[SITES_OF[s].resource] !== r) continue;
+          const v = siteOutputOf(state, s);
+          if (v > bv) ((bv = v), (best = i));
+        }
+      }
+      return best;
+    };
+    let done = false;
+    for (const type of Object.keys(CHAIN_BY_BUILDING)) {
+      if (done || building.some((p) => p.type === type)) continue;
+      const def = CHAIN_BY_BUILDING[type];
+      const r = RES_INDEX[def.input];
+      if (!(cr.prod[r] > 0)) continue;
+      const L = chainLevels(state, id, type);
+      const next = feedChain(state, id, def, L + 1);
+      if (next.fed < 0.8 || next.home < 0.5 * next.need || next.need > 0.5 * cr.prod[r]) continue;
+      const prov = bigSite(r);
+      if (prov < 0) continue;
+      if (nextFloat(rng) >= 0.5) continue;
+      if (projectCost(state, id, type, prov) > 0.004 * econ.gdp) continue;
+      if (canStartProject(state, id, type, prov)) continue;
+      startProject(state, id, type, prov);
+      done = true;
+    }
+    if (done || building.some((p) => p.type === 'survey_office')) continue;
+    if (nextFloat(rng) >= 0.25) continue;
+    let best = -1;
+    let bv = 0;
+    for (const i of econ.provinces) {
+      if (state.provinces[i].controller !== id) continue;
+      for (const s of sitesInProv(i)) {
+        if (SITES_OF[s].resource === 'food' || !res.sites[s].discovered) continue;
+        const v = siteOutputOf(state, s) * RESOURCES[RES_INDEX[SITES_OF[s].resource]].valuePerUnitBn;
+        if (v > bv) ((bv = v), (best = i));
+      }
+    }
+    if (best < 0 || canStartProject(state, id, 'survey_office', best)) continue;
+    startProject(state, id, 'survey_office', best);
   }
 }
 

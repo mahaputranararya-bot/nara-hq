@@ -17,7 +17,11 @@ import { nextFloat, seedRng, type RngState } from '../rng';
 import type { GameState } from '../state';
 import { hashSeeds } from '../util';
 import { changeRelationValue } from '../diplomacy/relations';
-import { DESK_CARDS, DESK_CARD_BY_ID, SOURCE_NAMES, type DeskCardDef, type DeskExtra, type DeskSource } from './cards';
+import { DESK_CARDS, DESK_CARD_BY_ID, SOURCE_NAMES, type DeskCardDef, type DeskExtra, type DeskPick, type DeskSource } from './cards';
+import { canBuildSite, previewSite, SITE_INDEX, SITES, siteOutput, startSiteProject, yearsLeft, perYear } from '../resources/sites';
+import { CHAIN_BY_BUILDING, CHAIN_RULES, chainPlant, feedChain, chainLevels } from '../resources/chains';
+import { RES_INDEX, RESOURCES } from '../resources/data';
+import { canStartProject, projectCost, startProject } from '../economy/projects';
 
 export { DESK_CARDS, SOURCE_NAMES, type DeskSource, type DeskCardDef };
 
@@ -44,6 +48,9 @@ export interface DeskCard {
   deadline: number;
   province: number | null;
   country: string | null;
+  /** Rework 5d: the resource site or processing building the card is about. */
+  site?: string;
+  building?: string;
   urgent?: boolean;
   options: DeskOption[];
 }
@@ -86,11 +93,11 @@ function deskRng(state: GameState, salt: number): RngState {
 }
 
 /** Cards that can appear for the country right now, with what they would be about. */
-export function eligibleCards(state: GameState, id: string): { def: DeskCardDef; pick: { province?: number; country?: string; label?: string } }[] {
+export function eligibleCards(state: GameState, id: string): { def: DeskCardDef; pick: DeskPick }[] {
   const desk = state.desk ?? emptyDesk();
   const d = dayToDate(state.day);
   const mi = monthIndex(d.year, d.month);
-  const out: { def: DeskCardDef; pick: { province?: number; country?: string; label?: string } }[] = [];
+  const out: { def: DeskCardDef; pick: DeskPick }[] = [];
   for (const def of DESK_CARDS) {
     if (desk.cards.some((c) => c.def === def.id)) continue;
     const last = desk.last[def.id];
@@ -124,7 +131,10 @@ export function drawCard(state: GameState, rng: RngState): DeskCard | null {
   const { def, pick } = chosen;
   const pname = pick.province !== undefined ? (state.provinces[pick.province]?.econ?.name ?? '') : '';
   const cname = pick.country ? (state.countries[pick.country]?.econ?.name ?? pick.country) : '';
-  const fill = (s: string) => s.replace(/\{province\}/g, pname).replace(/\{country\}/g, cname).replace(/\{project\}/g, pick.label ?? '');
+  // Rework 5d: a label "a|b|c" fills {project}, {n} and {input}.
+  const [lab, n, input] = (pick.label ?? '').split('|');
+  const fill = (s: string) =>
+    s.replace(/\{province\}/g, pname).replace(/\{country\}/g, cname).replace(/\{project\}/g, lab ?? '').replace(/\{n\}/g, n ?? '').replace(/\{input\}/g, input ?? '');
   const d = dayToDate(state.day);
   const card: DeskCard = {
     uid: desk.nextUid++,
@@ -139,6 +149,8 @@ export function drawCard(state: GameState, rng: RngState): DeskCard | null {
     options: def.options.map((o) => ({ id: o.id, text: fill(o.text), effects: o.effects, extra: o.extra, fadeMonths: o.fadeMonths, default: o.default })),
   };
   if (def.urgent) card.urgent = true;
+  if (pick.site) card.site = pick.site;
+  if (pick.building) card.building = pick.building;
   desk.cards.push(card);
   desk.last[def.id] = monthIndex(d.year, d.month);
   desk.stats.arrived += 1;
@@ -208,6 +220,24 @@ export function applyDeskOption(state: GameState, id: string, c: DeskCard, o: De
       recomputeInfra(p);
     }
   }
+  // Rework 5d: resource extras.
+  const si = c.site !== undefined ? SITE_INDEX.get(c.site) : undefined;
+  const site = si !== undefined ? state.resources?.sites?.[si] : undefined;
+  if (site && si !== undefined) {
+    site.deskCards ??= [];
+    if (!site.deskCards.includes(c.def)) site.deskCards.push(c.def);
+    if (o.extra?.siteReserve && site.reserve != null && site.startReserve) {
+      site.reserve += o.extra.siteReserve * site.startReserve;
+      if ((yearsLeft(state, si) ?? 99) >= 10) site.warned = false;
+    }
+    if (o.extra?.siteCut) site.condition = Math.max(0.5, site.condition * (1 - o.extra.siteCut));
+    if (o.extra?.startSite && !canBuildSite(state, id, si)) startSiteProject(state, id, si);
+  }
+  if (o.extra?.startSurvey && c.province !== null && !canStartProject(state, id, 'survey_office', c.province)) startProject(state, id, 'survey_office', c.province);
+  if (o.extra?.chainHelp && c.building) {
+    const cr = state.resources?.countries[id];
+    if (cr?.chain) (cr.chain.help ??= {})[c.building] = state.day + CHAIN_RULES.helpDays;
+  }
   if (o.extra?.provinceInfra && c.province !== null) {
     const p = state.provinces[c.province].econ;
     if (p) {
@@ -247,13 +277,14 @@ function usd(n: number): string {
 }
 
 /** Every effect of an option as a line with numbers, for the card preview. */
-export function describeOption(state: GameState, id: string, c: Pick<DeskCard, 'province' | 'country'>, o: Pick<DeskOption, 'effects' | 'extra' | 'fadeMonths'>): EffectLine[] {
+export function describeOption(state: GameState, id: string, c: Pick<DeskCard, 'province' | 'country'> & Partial<Pick<DeskCard, 'site' | 'building'>>, o: Pick<DeskOption, 'effects' | 'extra' | 'fadeMonths'>): EffectLine[] {
   const econ = state.countries[id].econ!;
   const fx = o.effects;
   const out: EffectLine[] = [];
   const fade = o.fadeMonths ?? 12;
   const tone = (v: number): -1 | 0 | 1 => (v > 0 ? 1 : v < 0 ? -1 : 0);
-  if (fx.costPctGdp) out.push({ text: `Costs ${usd((fx.costPctGdp / 100) * econ.gdp)} once (${fx.costPctGdp.toFixed(fx.costPctGdp < 0.1 ? 3 : 2)}% of GDP), added to this month's spending`, tone: -1 });
+  if (fx.costPctGdp && fx.costPctGdp < 0) out.push({ text: `Brings in ${usd((-fx.costPctGdp / 100) * econ.gdp)} once (${(-fx.costPctGdp).toFixed(3)}% of GDP)`, tone: 1 });
+  else if (fx.costPctGdp) out.push({ text: `Costs ${usd((fx.costPctGdp / 100) * econ.gdp)} once (${fx.costPctGdp.toFixed(fx.costPctGdp < 0.1 ? 3 : 2)}% of GDP), added to this month's spending`, tone: -1 });
   for (const [lid, pct] of Object.entries(fx.lines ?? {})) {
     const l = econ.lines[lid];
     const def = LINE_BY_ID[lid];
@@ -288,6 +319,7 @@ export function describeOption(state: GameState, id: string, c: Pick<DeskCard, '
     const from = p.cond[k];
     out.push({ text: `${p.name}: ${BUILDING_RULES.kindNames[k].toLowerCase()} condition ${Math.round(from * 100)}% → ${Math.round(Math.min(1, from + o.extra.repair.pts) * 100)}% (keeps falling while maintenance is short)`, tone: 1 });
   }
+  out.push(...describeResourceExtra(state, id, c, o.extra));
   if (c.country && o.extra?.relation) {
     const name = state.countries[c.country]?.econ?.name ?? c.country;
     out.push({ text: `Relations with ${name} ${num(o.extra.relation, 0)}`, tone: tone(o.extra.relation) });
@@ -297,3 +329,53 @@ export function describeOption(state: GameState, id: string, c: Pick<DeskCard, '
 }
 
 export { DESK_CARD_BY_ID };
+
+/** Rework 5d: numbers for the resource extras (site reserve, new level, survey office, output cut, import help). */
+function describeResourceExtra(state: GameState, id: string, c: Partial<Pick<DeskCard, 'province' | 'site' | 'building'>>, x: DeskExtra | undefined): EffectLine[] {
+  if (!x) return [];
+  const out: EffectLine[] = [];
+  const si = c.site !== undefined ? SITE_INDEX.get(c.site) : undefined;
+  const s = si !== undefined ? state.resources?.sites?.[si] : undefined;
+  const yrs = (v: number | null) => (v === null ? '—' : `${Math.round(v)} years`);
+  if (s && si !== undefined) {
+    const def = SITES[si];
+    const r = RES_INDEX[def.resource];
+    if (x.siteReserve && s.reserve != null && s.startReserve) {
+      const add = x.siteReserve * s.startReserve;
+      const out1 = siteOutput(state, si) * perYear(r);
+      const after = out1 > 0 ? (s.reserve + add) / out1 : null;
+      out.push({ text: `${def.name}: reserve +${Math.round(x.siteReserve * 100)}% of its start (years left ${yrs(yearsLeft(state, si))} → ${yrs(after)})`, tone: 1 });
+    }
+    if (x.siteCut) {
+      const v = siteOutput(state, si) * x.siteCut * RESOURCES[r].valuePerUnitBn * 1e9;
+      out.push({ text: `${def.name}: output −${Math.round(x.siteCut * 100)}% (about −${usd(v)} a year of ${RESOURCES[r].name.toLowerCase()}), lasting`, tone: -1 });
+    }
+    if (x.startSite) {
+      const pv = previewSite(state, id, si);
+      const why = canBuildSite(state, id, si);
+      if (pv && !why) {
+        out.push({ text: `Starts ${pv.building.toLowerCase()} level ${pv.toLevel}: costs ${usd(pv.cost)} over ${pv.buildMonths} months (Technology and industry line)`, tone: -1 });
+        out.push({ text: `When open: +${usd(pv.valuePerYear)} a year of output, +${usd(pv.revenuePerYear)} a year state revenue, about ${yrs(pv.yearsLeftAfter)} of reserve`, tone: 1 });
+      } else out.push({ text: `Cannot start now: ${why ?? 'unknown'}`, tone: 0 });
+    }
+  }
+  if (x.startSurvey && c.province != null) {
+    const why = canStartProject(state, id, 'survey_office', c.province);
+    out.push(why ? { text: `Cannot start a survey office here now: ${why}`, tone: 0 } : { text: `Starts a survey office: costs ${usd(projectCost(state, id, 'survey_office', c.province))} over 12 months, then looks for hidden sites here and next door`, tone: -1 });
+  }
+  if (x.chainHelp && c.building && CHAIN_BY_BUILDING[c.building]) {
+    const def = CHAIN_BY_BUILDING[c.building];
+    const now = chainPlant(state, id, c.building);
+    const cr = state.resources?.countries[id];
+    let after = now;
+    if (cr) {
+      const help = { ...(cr.chain?.help ?? {}) };
+      const old = cr.chain?.help;
+      if (cr.chain) cr.chain.help = { ...help, [c.building]: state.day + 1 };
+      after = feedChain(state, id, def, chainLevels(state, id, c.building));
+      if (cr.chain) cr.chain.help = old;
+    }
+    out.push({ text: `For ${CHAIN_RULES.helpDays} days: input found ${Math.round((now?.fed ?? 0) * 100)}% → ${Math.round((after?.fed ?? 0) * 100)}%, value added ${usd(now?.added ?? 0)} → ${usd(after?.added ?? 0)} a year (input costs +${Math.round(CHAIN_RULES.helpExtra * 100)}%)`, tone: 1 });
+  }
+  return out;
+}

@@ -4464,3 +4464,24 @@ kbd {
 .bd-survey {
   margin: 0 6px 6px;
 }
+
+/* Rework 5d: production chain box in the site panel. */
+.site-chain {
+  margin: 8px 0 4px;
+  padding: 7px 9px;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  border-radius: 6px;
+  background: rgba(120, 170, 255, 0.06);
+  font-size: 12px;
+  line-height: 1.45;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+.site-chain .btn {
+  align-self: flex-start;
+  margin-top: 3px;
+}
+.rp-proj.bad {
+  color: var(--danger);
+}

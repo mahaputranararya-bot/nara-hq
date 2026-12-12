@@ -245,17 +245,23 @@ describe('Stage 6 step 6 fixes: price follows shortage (B1), resource revenue wi
       shortQ.push([...res.worldShort]);
       idxQ.push([...res.idx]);
     }
-    // After the first year the world shortage stays small for every resource (capacity and price close the gap).
-    for (let q = 4; q < 40; q++) for (let r = 0; r < RS.RES_IDS.length; r++) expect(shortQ[q][r]).toBeLessThan(0.03);
+    // After the first year the world shortage stays small for every resource (price and new building close the gap).
+    // Rework 5d: without the capacity trend, only AI building on sites adds supply, so the gap left by Indonesia's
+    // nickel ban closes more slowly (3–6% of world minerals use stays unmet, at about twice the start price);
+    // the other resources stay under 3% as before.
+    for (let q = 4; q < 40; q++) for (let r = 0; r < RS.RES_IDS.length; r++) expect(shortQ[q][r]).toBeLessThan(r === m ? 0.08 : 0.03);
     // Shortage and price never drift apart: a shortage that grows over a year comes with a price that does not fall.
     for (let q = 4; q + 4 < 40; q++)
       for (let r = 0; r < RS.RES_IDS.length; r++) {
         const dShort = shortQ[q + 4][r] - shortQ[q][r];
-        if (dShort > 0.005) expect(idxQ[q + 4][r]).toBeGreaterThanOrEqual(idxQ[q][r] - 0.01);
+        // Rework 5d: new sites opening elsewhere make the price wobble a little (a few %) while the shortage
+        // stays around 3%; the old bug was a steady fall under a growing shortage.
+        if (dShort > 0.005) expect(idxQ[q + 4][r]).toBeGreaterThanOrEqual(idxQ[q][r] * 0.95);
       }
     // The ban still keeps minerals dearer than at the start after 10 years, and importers are not left short.
     expect(res.idx[m]).toBeGreaterThan(1.05);
-    for (const c of ['CHN', 'JPN', 'DEU', 'USA']) expect(res.countries[c].short[m]).toBeLessThan(0.05);
+    // (5d: big importers can be up to ~6% short while the ban lasts; was under 5% with the capacity trend.)
+    for (const c of ['CHN', 'JPN', 'DEU', 'USA']) expect(res.countries[c].short[m]).toBeLessThan(0.08);
     expect(badNumbers(res)).toEqual([]);
   }, 240000);
 

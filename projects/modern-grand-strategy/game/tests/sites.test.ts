@@ -242,9 +242,19 @@ describe('determinism, saves and a 10-year world run', () => {
 
   it('10 years, all countries: no NaN, prices sane, reserves never negative, some sites run low, AI builds on sites', () => {
     const s = fresh(1);
+    const prod0 = [...s.resources!.worldProd];
     runDays(s, 3652);
     const res = s.resources!;
     expect(badNumbers(res)).toEqual([]);
+    // Rework 5d: no double growth. Output from sites (no capacity trend) stays plausible: 0.9–1.3× the start.
+    for (const id of ['oil', 'gas', 'coal', 'iron', 'minerals', 'food'] as const) {
+      const r = RS.RES_INDEX[id];
+      expect(res.worldProd[r] / prod0[r], id).toBeGreaterThan(0.9);
+      expect(res.worldProd[r] / prod0[r], id).toBeLessThan(1.3);
+    }
+    // AI countries build processing plants and survey offices.
+    expect(Object.values(res.countries).some((cr) => (cr.chain?.plants.length ?? 0) > 0)).toBe(true);
+    expect(s.projects.some((p) => p.type === 'survey_office')).toBe(true);
     for (let r = 0; r < RS.RES_IDS.length; r++) {
       expect(res.idx[r]).toBeGreaterThan(0.6);
       expect(res.idx[r]).toBeLessThan(1.6);

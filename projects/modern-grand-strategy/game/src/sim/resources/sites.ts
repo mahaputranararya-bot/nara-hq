@@ -78,6 +78,17 @@ const unitValue = (r: number) => RESOURCES[r].valuePerUnitBn * 1e9;
 /** Units a year of one unit of national output (oil is counted in barrels a day). */
 export const perYear = (r: number) => (r === OIL ? 365 : 1);
 const needsPower = (r: ResourceId) => r === 'coal' || r === 'iron' || r === 'minerals';
+const FOOD = RES_INDEX.food;
+
+/**
+ * Rework 5d: the old capacity trend (`res.cap`, e.g. minerals +5% a year) no longer grows site output: mines and
+ * fields change only through levels, depletion, new finds and new building. Farmland keeps the trend (crop yields
+ * rise with farming methods; food sites cannot be upgraded), and so does output without sites (chips, producers
+ * estimated from rents). Returns the multiplier that site output gets in the market (1 for mines and fields).
+ */
+export function siteCapFactor(state: GameState, r: number): number {
+  return r === FOOD ? (state.resources?.cap[r] ?? 1) : 1;
+}
 
 /** (country|resource) pairs that have discovered sites in the data: their production comes from sites. */
 const SITED = new Set(SITES.filter((s) => s.discovered && s.share > 0).map((s) => `${s.country}|${ri(s)}`));
@@ -148,7 +159,7 @@ export function siteMarketOutput(state: GameState, i: number): number {
   const def = SITES[i];
   const r = ri(def);
   const ps = Math.pow(res.idx[r], RESOURCES[r].elasticity.supply);
-  return siteOutput(state, i) * warFactor(state, def.province, res.owner0[def.province]) * res.cap[r] * ps;
+  return siteOutput(state, i) * warFactor(state, def.province, res.owner0[def.province]) * siteCapFactor(state, r) * ps;
 }
 
 /** Years until the site runs out at today's output (null = no reserve or not producing). */
@@ -171,8 +182,11 @@ export function addSiteProduction(state: GameState, out: Record<string, number[]
     const def = SITES[i];
     const ctrl = state.provinces[def.province]?.controller;
     if (!ctrl || !res.countries[ctrl]) continue;
-    const v = siteOutput(state, i) * warFactor(state, def.province, res.owner0[def.province]);
-    if (v > 0) (out[ctrl] ??= zeros())[ri(def)] += v;
+    // The market multiplies (k + raw) by the capacity trend; site output must not grow with it (5d), so it is
+    // divided here (food keeps the trend: siteCapFactor).
+    const r = ri(def);
+    const v = (siteOutput(state, i) * warFactor(state, def.province, res.owner0[def.province]) * siteCapFactor(state, r)) / Math.max(1e-9, res.cap[r]);
+    if (v > 0) (out[ctrl] ??= zeros())[r] += v;
   }
 }
 
@@ -463,38 +477,59 @@ export function aiSitesMonthly(state: GameState, mi: number): void {
     const o = state.provinces[SITES[i].province].owner;
     (byCountry.get(o) ?? byCountry.set(o, []).get(o)!).push(i);
   });
-  const busy = new Set(state.projects.filter((p) => p.site && p.status === 'building').map((p) => p.country));
+  const busy = new Map<string, number>();
+  for (const p of state.projects) if (p.site && p.status === 'building') busy.set(p.country, (busy.get(p.country) ?? 0) + 1);
+  // Rework 5d: when a resource of the country is dear (price above +25%) it looks every 3 months and may run up to
+  // three site projects at once (one per resource) (the capacity trend is gone, so prices are the signal to invest).
+  const dearOf = (list: number[]) => list.some((i) => priceRatioOf(state, ri(SITES[i])) > 1.25);
   for (const c of [...byCountry.keys()].sort()) {
     if (c === state.player && !state.countries[c]?.autopilot) continue;
     const econ = state.countries[c]?.econ;
-    if (!econ || busy.has(c)) continue;
-    if ((hashString(c) + mi) % SITE_RULES.aiEveryMonths !== 0) continue;
+    if (!econ) continue;
+    const hot = dearOf(byCountry.get(c)!);
+    if ((busy.get(c) ?? 0) >= (hot ? 3 : 1)) continue;
+    if ((hashString(c) + mi) % (hot ? 3 : SITE_RULES.aiEveryMonths) !== 0) continue;
     if (econ.deficitPct > Math.max(5, econ.deficitPct0 + 1.5) || econ.debtRatio > Math.max(110, econ.debtRatio0 + 15)) continue;
     const list = byCountry.get(c)!;
     const cr = res.countries[c];
-    let best = -1;
-    let bs = 0;
+    // Rework 5d: the best site per resource (output value at today's price per dollar), then the best few overall.
+    const cands: { i: number; score: number }[] = [];
     for (let r = 0; r < RESOURCES.length; r++) {
       const mine = list.filter((i) => ri(SITES[i]) === r);
       if (!mine.length) continue;
+      if (state.projects.some((p) => p.site && p.status === 'building' && p.country === c && ri(SITES[SITE_INDEX.get(p.site) ?? 0]) === r)) continue;
       let total = 0;
       for (const i of mine) total += siteOutput(state, i);
       const declining = cr && cr.prod0[r] > 0 && sited(c, r) && total < SITE_RULES.aiDecline * cr.prod0[r];
-      const dear = res.idx[r] > SITE_RULES.aiPrice;
+      const dear = priceRatioOf(state, r) > SITE_RULES.aiPrice;
       const fresh = mine.some((i) => sites[i].level === 0);
       if (!declining && !dear && !fresh) continue;
+      let best = -1;
+      let bs = 0;
       for (const i of mine) {
         if (canBuildSite(state, c, i)) continue;
         const yl = yearsLeft(state, i, sites[i].level + 1);
-        if (yl !== null && yl < SITE_RULES.aiMinYearsLeft) continue;
+        // A dear resource is worth a shorter-lived or costlier level (10 years, 2% of GDP).
+        if (yl !== null && yl < (dear ? 10 : SITE_RULES.aiMinYearsLeft)) continue;
         const cost = siteCost(state, i);
-        if (cost > SITE_RULES.aiMaxCostShareGdp * econ.gdp) continue;
-        const score = (levelOutput(state, i) * unitValue(r)) / cost * (sites[i].level === 0 ? 1.5 : 1);
+        if (cost > SITE_RULES.aiMaxCostShareGdp * (dear ? 2 : 1) * econ.gdp) continue;
+        const score = ((levelOutput(state, i) * unitValue(r) * priceRatioOf(state, r)) / cost) * (sites[i].level === 0 ? 1.5 : 1);
         if (score > bs) ((bs = score), (best = i));
       }
+      if (best >= 0) cands.push({ i: best, score: bs });
     }
-    if (best < 0) continue;
-    if (nextFloat(seedRng(hashSeeds(state.seed, mi, hashString(c), 55))) >= SITE_RULES.aiChance) continue;
-    startSiteProject(state, c, best);
+    cands.sort((a, b) => b.score - a.score);
+    const rng = seedRng(hashSeeds(state.seed, mi, hashString(c), 55));
+    let room = (hot ? 3 : 1) - (busy.get(c) ?? 0);
+    for (const { i } of cands) {
+      if (room <= 0) break;
+      // With the capacity trend gone, high prices are the main reason to build: the chance rises with the price
+      // of the site's resource (50% at the start price, 90% at +40% or more).
+      const dearness = priceRatioOf(state, ri(SITES[i])) - 1;
+      if (nextFloat(rng) >= clamp(SITE_RULES.aiChance + dearness, SITE_RULES.aiChance, 0.9)) continue;
+      if (canBuildSite(state, c, i)) continue;
+      startSiteProject(state, c, i);
+      room -= 1;
+    }
   }
 }

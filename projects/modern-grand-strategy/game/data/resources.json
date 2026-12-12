@@ -165,7 +165,7 @@
       "priceUnit": "price index (nickel ~$15,500 per tonne at the start)",
       "valuePerUnitBn": 1.0,
       "elasticity": { "supply": 0.3, "demand": 0.35 },
-      "incomeElasticity": 1.5,
+      "incomeElasticity": 0.8,
       "trendPerYear": 0.05,
       "shortageGrowth": 1, "dependenceRef": 0.001,
       "extractive": true,

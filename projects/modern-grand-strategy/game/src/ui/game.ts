@@ -1098,6 +1098,11 @@ export class GameUi {
       this.actions.onFocusProvince(def.province);
       this.showProvince(def.province);
     });
+    this.panel.querySelector('[data-site-chain]')?.addEventListener('click', () => {
+      this.province = def.province;
+      if (this.sidePanel?.id === 'projects') (this.sidePanel as BuildPanel).setProvince(def.province);
+      else this.toggleSidePanel('projects');
+    });
     this.wireSiteUpgrade();
     this.syncSites();
     this.infoHiddenByReport = false;
@@ -1522,6 +1527,7 @@ function reportHtml(r: MonthlyReport, date: string, country: string, autoPause: 
         }
         ${deskReportHtml(r)}
         ${r.projects.length ? `<div class="sp-sec">Buildings</div>${r.projects.map((p) => `<div class="rp-proj">${escapeHtml(p)}</div>`).join('')}` : ''}
+        ${r.resources.length ? `<div class="sp-sec">Resources</div>${r.resources.map((x) => `<div class="rp-proj${x.bad ? ' bad' : ''}">${escapeHtml(x.text)}</div>`).join('')}` : ''}
         ${r.factions.length ? `<div class="sp-sec">Factions</div>${r.factions.map((f) => `<div class="rp-proj">${escapeHtml(f)}</div>`).join('')}` : ''}
         ${r.warnings.length ? `<div class="sp-sec">Warnings</div>${r.warnings.map((w) => `<div class="rp-warn">${escapeHtml(w)}</div>`).join('')}` : ''}
       </div>

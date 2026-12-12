@@ -2,7 +2,7 @@
 // Pure functions: a snapshot of the player's numbers (with their "why" terms) is taken each month,
 // and the report compares the new month with the last snapshot.
 
-import { GROUP_IDS, GROUP_RULES, PROJECT_BY_ID, INFRA_KINDS, BUILDING_RULES, type GameState, type Term } from '../sim';
+import { GROUP_IDS, GROUP_RULES, PROJECT_BY_ID, INFRA_KINDS, BUILDING_RULES, resources as RS, type GameState, type Term } from '../sim';
 
 interface Metric {
   key: string;
@@ -25,6 +25,9 @@ export interface Snapshot {
   /** Desk totals at the snapshot (rework item 2b): the report shows what happened since. */
   deskDecided?: number;
   deskDefaulted?: number;
+  /** Rework 5d: the player's resource output (units a year per resource) and processing value added at the snapshot. */
+  resProd?: number[];
+  chainAdded?: number;
 }
 
 /** Group approval and stability move a part of the way to their target each month, so their terms
@@ -70,6 +73,8 @@ export function takeSnapshot(state: GameState, country: string): Snapshot {
     spending: e.spending.total,
     deskDecided: state.desk?.stats.decided ?? 0,
     deskDefaulted: state.desk?.stats.defaulted ?? 0,
+    resProd: state.resources?.countries[country] ? [...state.resources.countries[country].prod] : undefined,
+    chainAdded: state.resources?.countries[country]?.chain?.added ?? 0,
   };
 }
 
@@ -104,6 +109,8 @@ export interface MonthlyReport {
   desk: { decided: number; defaulted: number; waiting: number; lines: { text: string; auto: boolean }[] };
   /** Rework item 2b: Factions (for now the approval groups): biggest moves and open group demands. */
   factions: string[];
+  /** Rework 5d (design v0.3 §1.4): output change, sites opened, running dry, finds, processing. `bad` lines show in red. */
+  resources: { text: string; bad?: boolean }[];
   warnings: string[];
 }
 
@@ -245,6 +252,8 @@ export function buildReport(state: GameState, country: string, prev: Snapshot): 
   if (state.player === country)
     for (const c of state.desk?.cards ?? []) if (c.source === 'faction') factions.push(`Demand waiting on your Desk: ${c.title} (${Math.max(0, c.deadline - state.day)} days left)`);
 
+  const resources = resourcesSection(state, country, prev);
+
   const warnings: string[] = [];
   const main = p.democracy ? p.approval : p.stability;
   if (e.deficitPct > 6) warnings.push(`Deficit is ${pct(e.deficitPct)} of GDP (above 6%)`);
@@ -271,8 +280,58 @@ export function buildReport(state: GameState, country: string, prev: Snapshot): 
     projects,
     desk,
     factions,
+    resources,
     warnings,
   };
+}
+
+/** Rework 5d: the Resources section of the monthly report. */
+function resourcesSection(state: GameState, country: string, prev: Snapshot): { text: string; bad?: boolean }[] {
+  const res = state.resources;
+  const cr = res?.countries[country];
+  if (!res || !cr) return [];
+  const out: { text: string; bad?: boolean }[] = [];
+  // 1. Output: each resource worth over 0.1% of GDP, with the change since the last report.
+  const gdp = state.countries[country].econ?.gdp ?? 1;
+  const moves: string[] = [];
+  RS.RESOURCES.forEach((def, r) => {
+    if (!RS.RESOURCES[r].extractive || def.id === 'chips') return;
+    const v = cr.prod[r] * def.valuePerUnitBn * 1e9 * RS.priceRatio(state, r);
+    if (v < 0.001 * gdp) return;
+    const before = prev.resProd?.[r];
+    const d = before && before > 0 ? (cr.prod[r] / before - 1) * 100 : 0;
+    moves.push(`${def.name} ${money(v)} a year${Math.abs(d) >= 0.05 ? ` (${d >= 0 ? '+' : '−'}${Math.abs(d).toFixed(1)}%)` : ''}`);
+  });
+  if (moves.length) out.push({ text: `Output: ${moves.slice(0, 4).join(' · ')}` });
+  // 2. Sites opened or upgraded since the last report.
+  for (const p of state.projects) {
+    if (p.country !== country || !p.site || p.openedDay === null || p.openedDay <= prev.day) continue;
+    const i = RS.SITE_INDEX.get(p.site);
+    if (i === undefined) continue;
+    out.push({ text: `${p.level === 1 ? 'Opened' : 'Upgraded'}: ${RS.SITES[i].name} level ${p.level} (${RS.SITE_BUILDING[RS.SITES[i].resource].toLowerCase()}, ${RS.SITES[i].provinceName})` });
+  }
+  // 3. Discoveries and 4. running dry.
+  for (const n of res.news) if (n.country === country && n.kind === 'site_found' && n.day > prev.day) out.push({ text: n.text });
+  const dry: { name: string; y: number }[] = [];
+  res.sites?.forEach((s, i) => {
+    if (!s.discovered || s.level <= 0 || s.reserve == null) return;
+    const p = state.provinces[RS.SITES[i].province];
+    if (p.owner !== country) return;
+    const y = RS.yearsLeft(state, i);
+    if (y !== null && y < 10) dry.push({ name: RS.SITES[i].name, y });
+  });
+  dry.sort((a, b) => a.y - b.y);
+  if (dry.length) out.push({ text: `Running dry (under 10 years left): ${dry.slice(0, 3).map((d) => `${d.name} ${Math.max(1, Math.round(d.y))} yrs`).join(', ')}${dry.length > 3 ? ` and ${dry.length - 3} more` : ''}`, bad: true });
+  // 5. Processing plants.
+  for (const p of cr.chain?.plants ?? []) {
+    const def = RS.CHAIN_BY_BUILDING[p.building];
+    const name = PROJECT_BY_ID[p.building]?.name ?? p.building;
+    if (p.fed < RS.CHAIN_RULES.idleBelow) out.push({ text: `${name} (${p.levels} level${p.levels > 1 ? 's' : ''}) IDLE: only ${Math.round(p.fed * 100)}% of its ${def.input === 'minerals' ? 'ore' : def.input} found`, bad: true });
+    else out.push({ text: `${name} (${p.levels} level${p.levels > 1 ? 's' : ''}): ${Math.round(p.fed * 100)}% fed (${p.home + p.imported > 0 ? Math.round((p.home / (p.home + p.imported)) * 100) : 0}% home ${def.input === 'minerals' ? 'ore' : def.input}), ${def.good} worth ×${def.mult}: value added ${money(p.added)} a year` });
+  }
+  const added = cr.chain?.added ?? 0;
+  if (cr.chain?.plants.length && Math.abs(added - (prev.chainAdded ?? 0)) >= 1e6) out.push({ text: `Processing value added: ${money(added)} a year (${added >= (prev.chainAdded ?? 0) ? '+' : '−'}${money(Math.abs(added - (prev.chainAdded ?? 0)))} since last month)` });
+  return out;
 }
 
 export function money(n: number): string {

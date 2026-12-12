@@ -47,7 +47,7 @@ export function computeBudget(state: GameState, countryId: string, econ: Economy
   r.tariffs = (econ.rev0.tariffs * gdpRatio * (econ.diplo?.tariffFactor ?? 1) * (econ.navair?.tariffFactor ?? 1) + (econ.res?.duties ?? 0)) / 12;
   r.social = (econ.rev0.social * gdpRatio * jobs) / 12;
   // Stage 6 step 3: real volumes sold and each resource's price; before that (or with no extractive output) the oil price only.
-  r.resource = (resourceRevenueYear(state, countryId) ?? econ.rev0.resource * (0.4 + (0.6 * state.world.oil) / state.world.oil0)) / 12;
+  r.resource = ((resourceRevenueYear(state, countryId) ?? econ.rev0.resource * (0.4 + (0.6 * state.world.oil) / state.world.oil0)) + (econ.res?.chainTax ?? 0)) / 12;
   r.other = (econ.rev0.other * gdpRatio) / 12;
   // Stage 4: occupied provinces pay little tax (relative to the start, so the start stays neutral).
   const mt = econ.mil;
