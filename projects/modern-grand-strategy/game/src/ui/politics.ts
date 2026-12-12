@@ -23,6 +23,9 @@ import {
 } from '../sim';
 import { LAWS_FILE } from '../sim/politics/data';
 import { coalitionSeats, partyName } from '../sim/politics/parties';
+import { GOV_TYPE } from '../sim/politics/depth';
+import { compassDots, compassSvg, factionsHtml, govTypeHtml, historyHtml, lawGate, lawGateHtml, parliamentHtml, strainHtml, typeName } from './politicsDepth';
+import { deskWaiting } from './desk';
 import type { PartiesState } from '../sim/politics/types';
 import { sendOrder } from './actions';
 import { escapeHtml } from './format';
@@ -202,7 +205,7 @@ export class LawsPanel implements SidePanel {
     this.host.innerHTML = `
       <div class="sp-head"><div class="panel-title">Laws</div>
         <div class="panel-sub">A change costs some stability and mood at once (fading over ${LAWS_FILE.changeFadeMonths} months), phases in slowly, then is locked for a while. Effects are compared with the current level.</div></div>
-      ${laws.map((l) => this.lawHtml(l, open.has(l.id))).join('')}`;
+      ${this.groupsHtml(laws, open)}`;
     this.host.scrollTop = scroll;
     this.host.querySelectorAll<HTMLButtonElement>('[data-set-law]').forEach((b) =>
       b.addEventListener('click', () => {
@@ -210,6 +213,17 @@ export class LawsPanel implements SidePanel {
         this.update();
       }),
     );
+  }
+
+  private groupsHtml(laws: LawView[], open: Set<string | undefined>): string {
+    const pol = this.state.countries[this.country]?.pol;
+    const type = pol?.gov ? typeName(pol.gov.type) : null;
+    const ps = pol?.parties && pol.democracy ? pol.parties : null;
+    const con = laws.filter((l) => LAW_BY_ID[l.id]?.constitution);
+    const rest = laws.filter((l) => !LAW_BY_ID[l.id]?.constitution);
+    const note = `${type ? `Your ${escapeHtml(type.toLowerCase())} allows only some levels (✗ = change the government type first, in Politics).` : ''} ${ps ? 'Constitution laws need two thirds of parliament; other laws more than half.' : 'There is no parliament vote.'}`;
+    return `<div class="sp-sec">Constitution</div><div class="muted law-note">${note}</div>${con.map((l) => this.lawHtml(l, open.has(l.id))).join('')}
+      <div class="sp-sec">Other laws</div>${rest.map((l) => this.lawHtml(l, open.has(l.id))).join('')}`;
   }
 
   private lawHtml(l: LawView, open: boolean): string {
@@ -225,10 +239,14 @@ export class LawsPanel implements SidePanel {
         <div class="muted">${escapeHtml(l.description)} Phase-in ${l.phaseMonths} months, then locked ${l.cooldownMonths} months.</div>
         <div class="law-cost">Cost of a change: ${escapeHtml(l.cost.join(', ') || 'none')}, plus groups who lose feel it at once.</div>
         ${l.options
-          .map(
-            (o) => `<div class="law-opt"><div><b>${escapeHtml(o.name)}</b><span>${escapeHtml(o.effects.join(', ') || 'No lasting effect')}</span></div>
-            <button class="btn btn-small" data-set-law="${l.id}" data-level="${o.level}" ${l.lockedMonths > 0 || l.queuedLevel !== null ? 'disabled' : ''}>Change</button></div>`,
-          )
+          .map((o) => {
+            const g = lawGate(this.state, this.country, l.id, o.level);
+            const busy = l.lockedMonths > 0 || l.queuedLevel !== null;
+            const blocked = !!g.typeBlock || (!!g.parl && !g.parl.ok && !g.dealParty);
+            const deal = !!g.parl && !g.parl.ok && !!g.dealParty;
+            return `<div class="law-opt${blocked ? ' blocked' : ''}"><div><b>${escapeHtml(o.name)}</b><span>${escapeHtml(o.effects.join(', ') || 'No lasting effect')}</span><span class="law-gate">${lawGateHtml(g)}</span></div>
+            <button class="btn btn-small" data-set-law="${l.id}" data-level="${o.level}" ${busy || blocked ? 'disabled' : ''} title="${deal ? 'Not enough votes: asking puts a deal on your Desk' : ''}">${deal ? 'Make a deal' : 'Change'}</button></div>`;
+          })
           .join('')}
       </div>
     </details>`;
@@ -273,15 +291,33 @@ export function politicsView(state: GameState, country: string, names: (id: stri
   };
 }
 
+export interface PoliticsHooks {
+  openPanel?: (id: 'laws' | 'desk') => void;
+}
+
+type PolTab = 'ideology' | 'government' | 'parliament' | 'factions' | 'history';
+
 export class PoliticsPanel implements SidePanel {
   readonly id = 'politics';
   private mineOnly = false;
+  private tab: PolTab = 'ideology';
+  private openReform: string | null = null;
+  private hoverDot = -1;
   constructor(
     private readonly host: HTMLElement,
     private readonly state: GameState,
     private readonly country: string,
     private readonly names: (id: string) => string,
+    private readonly hooks: PoliticsHooks = {},
   ) {
+    this.update();
+  }
+
+  /** Opens a tab (and optionally a reform preview); used by the smoke script and the "How to change" links. */
+  show(tab: PolTab, reform: string | null = null) {
+    this.tab = tab;
+    if (reform) this.openReform = reform;
+    this.host.scrollTop = 0;
     this.update();
   }
 
@@ -291,17 +327,60 @@ export class PoliticsPanel implements SidePanel {
       this.host.innerHTML = '<div class="sp-head"><div class="panel-title">Politics</div><div class="panel-sub">No political data for this country.</div></div>';
       return;
     }
+    const scroll = this.host.scrollTop;
+    const pol = this.state.countries[this.country]!.pol!;
+    const gov = pol.gov;
     const cls = (x: number) => (x < 35 ? 'bad' : x >= 55 ? 'good' : '');
-    const hist = v.history.filter((h) => !this.mineOnly || h.mine);
     const el = v.election;
-    const ps = this.state.countries[this.country]?.pol?.parties ?? null;
+    const ps = pol.parties && pol.democracy ? pol.parties : null;
     const coSeats = ps ? coalitionSeats(ps) : 0;
+    const tabs: [PolTab, string][] = [
+      ['ideology', 'Ideology'],
+      ['government', 'Government'],
+      ['parliament', 'Parliament'],
+      ['factions', 'Factions'],
+      ['history', 'History'],
+    ];
+    if (!gov && this.tab !== 'history') this.tab = 'history';
+    const queued = (this.state.orders.find((o) => o.kind === 'reform_government' && o.country === this.country) as { target: string } | undefined)?.target ?? null;
+    let body = '';
+    if (this.tab === 'ideology' && gov) {
+      const dots = compassDots(this.state, this.country);
+      const hd = dots[this.hoverDot];
+      body = `<div class="pc">${compassSvg(dots)}
+        <div class="pc-tip" data-pc-tip>${hd ? escapeHtml(hd.tip) : 'Point at a dot to see who it is. <b>G</b> = your government (the average of your laws), <b>S</b> = society (the factions, weighted by power), circles = factions, squares = parties.'}</div>
+        <div class="pc-legend"><span><i class="lg-g"></i>Government</span><span><i class="lg-s"></i>Society</span><span><i class="lg-f"></i>Factions</span>${ps ? '<span><i class="lg-p"></i>Parties</span>' : ''}</div></div>
+        ${strainHtml(this.state, this.country)}
+        <div class="pg-how-box"><div class="sp-sec">How to change your ideology</div>
+          <ol>
+            <li><b>Change laws</b> to move the <b>G</b> dot. Each law level sits somewhere on the compass. <button class="btn btn-ghost btn-small" data-goto-laws>Open Laws (L)</button></li>
+            <li><b>Change the government type</b> (a reform, ${escapeHtml(GOV_TYPE[gov.type]?.reform ?? 'medium')} here). It changes who has power, which moves <b>S</b>, and which laws are allowed. <button class="btn btn-ghost btn-small" data-goto-tab="government">See reforms</button></li>
+            ${ps ? '<li><b>Elections</b> change the ruling party, not the type. A new ruling party brings its own law plans.</li>' : ''}
+            <li>If things go badly: <b>mass protests</b> (low stability and an angry big faction) or a <b>coup</b> (an unhappy army) can change it for you.</li>
+          </ol></div>`;
+    } else if (this.tab === 'government' && gov) {
+      body = `<div class="sp-sec">${escapeHtml(typeName(gov.type))}</div>${govTypeHtml(this.state, this.country, this.openReform, queued)}`;
+    } else if (this.tab === 'parliament') {
+      body = parliamentHtml(this.state, this.country, el ? { date: el.date, monthsLeft: el.monthsLeft } : null);
+    } else if (this.tab === 'factions' && gov) {
+      const onDesk = new Set(deskWaiting(this.state, this.country).map((c) => c.def));
+      body = factionsHtml(this.state, this.country, monthIndex(this.state.day), onDesk);
+    } else {
+      const hist = v.history.filter((h) => !this.mineOnly || h.mine);
+      body = `<div class="sp-sec">Changes of government and ruling party</div>${historyHtml(this.state, this.country, (d) => formatDateP(dayToDate(d), true))}
+      <div class="sp-sec pol-hist-head">Political news <label class="check"><input type="checkbox" data-mine ${this.mineOnly ? 'checked' : ''}/> Only my country</label></div>
+      <div class="pol-hist">${
+        hist.length
+          ? hist.map((h) => `<div class="pol-news${h.mine ? ' mine' : ''}"><span class="muted">${escapeHtml(h.date)}</span> ${escapeHtml(h.text)}</div>`).join('')
+          : '<div class="muted">No elections or leader changes yet.</div>'
+      }</div>`;
+    }
     this.host.innerHTML = `
-      <div class="sp-head"><div class="panel-title">Politics</div><div class="panel-sub">${escapeHtml(v.govType)}</div></div>
+      <div class="sp-head"><div class="panel-title">Politics</div><div class="panel-sub">${escapeHtml(gov ? typeName(gov.type) : v.govType)}${gov?.reform ? ` · reform to ${escapeHtml(typeName(gov.reform.target))} under way` : ''}</div></div>
       <div class="pol-leader"><div class="stat-label">${escapeHtml(v.leader.title)}</div><b>${escapeHtml(v.leader.name)}</b>
         <span class="muted">${escapeHtml(v.leader.party ?? 'No party listed')} · in office since ${escapeHtml(v.leader.since)}</span></div>
       <div class="totals totals-3">
-        <div class="tot"><div class="stat-label">${v.main.label}</div><div class="tot-v ${cls(v.main.value)}">${v.main.value.toFixed(1)}</div><div class="stat-sub">0–100</div></div>
+        <div class="tot"><div class="stat-label">${v.main.label}</div><div class="tot-v ${cls(v.main.value)}">${v.main.value.toFixed(1)}</div><div class="stat-sub">main score, 0–100</div></div>
         ${
           el
             ? `<div class="tot" title="${el.estimated ? 'Estimated date (term length by government type)' : 'Scheduled date'}"><div class="stat-label">Next election</div><div class="tot-v">${escapeHtml(el.date)}</div><div class="stat-sub">${el.monthsLeft === 0 ? 'this month' : `in ${el.monthsLeft} months`}${el.estimated ? ' (est.)' : ''}</div></div>
@@ -310,22 +389,52 @@ export class PoliticsPanel implements SidePanel {
                    ? `<div class="tot" title="Seats of the ruling party and its partners. Laws and big budget changes need more than half; constitution laws and reforms two thirds."><div class="stat-label">Coalition seats</div><div class="tot-v ${coSeats > ps.seats / 2 ? 'good' : 'bad'}">${coSeats} / ${ps.seats}</div><div class="stat-sub">${Math.round((100 * coSeats) / ps.seats)}%</div></div>`
                    : `<div class="tot" title="Chance the government wins if the vote were today (depends on approval)"><div class="stat-label">Win chance</div><div class="tot-v ${cls(el.chance * 100)}">${Math.round(el.chance * 100)}%</div><div class="stat-sub">if held today</div></div>`
                }`
-            : `<div class="tot"><div class="stat-label">Elections</div><div class="tot-v">None</div><div class="stat-sub">${v.democracy ? 'no date known' : 'not a democracy'}</div></div><div class="tot"><div class="stat-label">Risk</div><div class="tot-v ${cls(v.main.value)}">${v.main.value < 15 ? 'Crisis' : v.main.value < 30 ? 'Unrest' : 'Calm'}</div><div class="stat-sub">${v.democracy ? '' : 'below 30: unrest'}</div></div>`
+            : `<div class="tot"><div class="stat-label">Elections</div><div class="tot-v">None</div><div class="stat-sub">${escapeHtml(gov ? (GOV_TYPE[gov.type]?.elections === 'none' ? 'not under this type' : 'no date known') : 'no date known')}</div></div><div class="tot" title="Yearly chance of a coup now"><div class="stat-label">Coup risk</div><div class="tot-v ${(gov?.coupChance ?? 0) * 12 > 0.05 ? 'bad' : ''}">${gov ? `${((gov.coupChance ?? 0) * 1200).toFixed(gov.coupChance * 1200 < 10 ? 1 : 0)}%` : '–'}</div><div class="stat-sub">a year</div></div>`
         }
       </div>
-      ${ps ? partiesHtml(ps) : ''}
-      <div class="sp-sec">Approval by group</div>
-      <div class="pol-groups">${v.groups
-        .map((g) => `<div class="rg" title="${escapeHtml(g.name)}: ${g.value.toFixed(1)}"><span>${escapeHtml(g.name.replace(' & security', ''))}</span><div class="bar"><i style="width:${Math.max(0, Math.min(100, g.value)).toFixed(0)}%"></i></div><b class="${cls(g.value)}">${g.value.toFixed(0)}</b></div>`)
-        .join('')}</div>
-      <div class="sp-sec pol-hist-head">Political history <label class="check"><input type="checkbox" data-mine ${this.mineOnly ? 'checked' : ''}/> Only my country</label></div>
-      <div class="pol-hist">${
-        hist.length
-          ? hist.map((h) => `<div class="pol-news${h.mine ? ' mine' : ''}"><span class="muted">${escapeHtml(h.date)}</span> ${escapeHtml(h.text)}</div>`).join('')
-          : '<div class="muted">No elections or leader changes yet.</div>'
-      }</div>`;
-    this.host.querySelector<HTMLInputElement>('[data-mine]')!.addEventListener('change', (e) => {
+      <div class="pol-tabs">${tabs.map(([id, label]) => `<button class="pill${this.tab === id ? ' active' : ''}" data-pol-tab="${id}">${label}</button>`).join('')}</div>
+      <div class="pol-body" data-pol-body="${this.tab}">${body}</div>`;
+    this.host.scrollTop = scroll;
+    this.wire();
+  }
+
+  private wire() {
+    const h = this.host;
+    h.querySelectorAll<HTMLButtonElement>('[data-pol-tab]').forEach((b) => b.addEventListener('click', () => this.show(b.dataset.polTab as PolTab)));
+    h.querySelectorAll<HTMLButtonElement>('[data-goto-tab]').forEach((b) => b.addEventListener('click', () => this.show(b.dataset.gotoTab as PolTab)));
+    h.querySelector('[data-goto-laws]')?.addEventListener('click', () => this.hooks.openPanel?.('laws'));
+    h.querySelectorAll('[data-open-desk]').forEach((b) => b.addEventListener('click', () => this.hooks.openPanel?.('desk')));
+    h.querySelector<HTMLInputElement>('[data-mine]')?.addEventListener('change', (e) => {
       this.mineOnly = (e.target as HTMLInputElement).checked;
+      this.update();
+    });
+    const tip = h.querySelector<HTMLElement>('[data-pc-tip]');
+    const dots = tip ? compassDots(this.state, this.country) : [];
+    h.querySelectorAll<SVGGElement>('[data-dot]').forEach((g) => {
+      const on = () => {
+        this.hoverDot = Number(g.dataset.dot);
+        if (tip) tip.textContent = dots[this.hoverDot]?.tip ?? '';
+        h.querySelectorAll('.pc-dot.hl').forEach((x) => x.classList.remove('hl'));
+        g.classList.add('hl');
+      };
+      g.addEventListener('mouseenter', on);
+      g.addEventListener('focus', on);
+    });
+    h.querySelectorAll<HTMLButtonElement>('[data-reform-open]').forEach((b) =>
+      b.addEventListener('click', () => {
+        const t = b.dataset.reformOpen!;
+        this.openReform = this.openReform === t ? null : t;
+        this.update();
+      }),
+    );
+    h.querySelectorAll<HTMLButtonElement>('[data-reform]').forEach((b) =>
+      b.addEventListener('click', () => {
+        sendOrder(this.state, { kind: 'reform_government', country: this.country, target: b.dataset.reform! });
+        this.update();
+      }),
+    );
+    h.querySelector('[data-cancel-reform]')?.addEventListener('click', () => {
+      sendOrder(this.state, { kind: 'cancel_reform', country: this.country });
       this.update();
     });
   }
@@ -388,5 +497,35 @@ export function electionPopupHtml(r: ElectionResult, leader: { name: string; tit
     <p class="ev-text"><b>${escapeHtml(sub)}</b></p>
     <p class="ev-text muted">${escapeHtml(r.text)}</p>
     <div class="ev-foot"><span></span><button class="btn btn-primary btn-small" data-close-election>Continue</button></div>
+  </div>`;
+}
+
+// ---------------------------------------------------------------- game over (rework 6c)
+
+/** "1 year 3 months" from a number of days. */
+export function playedText(days: number): string {
+  const months = Math.max(0, Math.round(days / 30.44));
+  if (months === 0) return 'less than a month';
+  const y = Math.floor(months / 12);
+  const m = months % 12;
+  const parts = [y ? `${y} year${y > 1 ? 's' : ''}` : '', m || !y ? `${m} month${m === 1 ? '' : 's'}` : ''].filter(Boolean);
+  return parts.join(' ');
+}
+
+export function gameOverHtml(state: GameState, go: { country: string; day: number; reason: string }, country: string, newLeader: string | null, canRestart: boolean): string {
+  const pol = state.countries[go.country]?.pol;
+  const type = pol?.gov ? typeName(pol.gov.type) : null;
+  const changes = pol?.gov?.history.length ?? 0;
+  return `<div class="ev-dialog go-dialog" role="dialog" aria-label="Game over">
+    <div class="stat-label">Game over · ${escapeHtml(country)} · ${escapeHtml(formatDate(dayToDate(go.day)))}</div>
+    <div class="ev-title">You left power</div>
+    <p class="ev-text"><b>${escapeHtml(go.reason)}</b> The officers now run ${escapeHtml(country)}${type ? ` as a ${escapeHtml(type.toLowerCase())}` : ''}. The country carries on without you.${newLeader ? ` New leader: ${escapeHtml(newLeader)}.` : ''}</p>
+    <dl class="bp-grid go-grid">
+      <dt>You played</dt><dd>${escapeHtml(playedText(go.day))} (1 Jan 2025 to ${escapeHtml(formatDate(dayToDate(go.day)))})</dd>
+      <dt>Changes of type</dt><dd>${changes}</dd>
+      ${pol ? `<dt>At the end</dt><dd>Stability ${pol.stability.toFixed(0)}, approval ${pol.approval.toFixed(0)}</dd>` : ''}
+    </dl>
+    <div class="ev-foot"><button class="btn btn-ghost btn-small" data-go-watch title="Close this and watch the world go on (you cannot give orders)">Keep watching</button>
+      <span>${canRestart ? `<button class="btn btn-small" data-go-restart>Start again as ${escapeHtml(country)}</button> ` : ''}<button class="btn btn-primary btn-small" data-go-menu>Back to the main menu</button></span></div>
   </div>`;
 }

@@ -26,7 +26,7 @@ import { PANEL_KEYS } from './keys';
 import { DeskPanel, deskWaiting } from './desk';
 import { battlesNearCapital, electionSoon } from './autoslow';
 import { helpHtml } from './tutorial';
-import { LawsPanel, PoliticsPanel, chooseEvent, electionPopupHtml, electionResult, eventPopupHtml, lastNewsSeq, newsSince, playerPendingEvent } from './politics';
+import { LawsPanel, PoliticsPanel, chooseEvent, electionPopupHtml, gameOverHtml, electionResult, eventPopupHtml, lastNewsSeq, newsSince, playerPendingEvent } from './politics';
 
 export interface GameUiActions {
   onTogglePause(): void;
@@ -58,6 +58,8 @@ export interface GameUiActions {
   /** Resume the game (after a popup that paused it closes). */
   onResume(): void;
   isPaused(): boolean;
+  /** Rework 6c: start a new game with the same country (game-over screen). */
+  onRestart?(): void;
   /** Stage 6 step 4: (re)start the guided tutorial (from the help overlay or the game menu). */
   onTutorial?(): void;
   /** Label of the tutorial button (e.g. "Restart the tutorial"). */
@@ -134,7 +136,7 @@ export class GameUi {
   private eventBadgeEl!: HTMLElement;
   private tickerEl!: HTMLElement;
   /** What the popup shows now: a player event (by uid) or an election result. */
-  private modal: { kind: 'event'; uid: number } | { kind: 'election' } | { kind: 'peace'; war: string } | { kind: 'declare'; target: string } | null = null;
+  private modal: { kind: 'event'; uid: number } | { kind: 'election' } | { kind: 'gameover' } | { kind: 'peace'; war: string } | { kind: 'declare'; target: string } | null = null;
   /** Stage 5: what the diplomacy screens last showed (redrawn when it changes). */
   private diploKey = '';
   private justifyReason: WarReason = 'claim';
@@ -156,6 +158,8 @@ export class GameUi {
   private controlKey = '';
   /** The game was running when the popup opened (it resumes when the popup closes). */
   private modalPaused = false;
+  /** Rework 6c: the game-over screen (after "flee") was shown once. */
+  private gameOverShown = false;
   /** Events the player closed without choosing (shown as a badge, not reopened by themselves). */
   /** Seq of the newest political news already seen (the rest is new: election popups and the ticker). */
   private newsSeen = 0;
@@ -550,7 +554,7 @@ export class GameUi {
     else if (id === 'taxes') this.sidePanel = new TaxesPanel(body, state, c, this.world);
     else if (id === 'economy') this.sidePanel = new EconomyPanel(body, state, c);
     else if (id === 'laws') this.sidePanel = new LawsPanel(body, state, c);
-    else if (id === 'politics') this.sidePanel = new PoliticsPanel(body, state, c, (x) => this.world.countryById.get(x)?.name ?? x);
+    else if (id === 'politics') this.sidePanel = new PoliticsPanel(body, state, c, (x) => this.world.countryById.get(x)?.name ?? x, { openPanel: (p) => this.toggleSidePanel(p) });
     else if (id === 'military')
       this.sidePanel = new MilitaryPanel(body, state, c, this.world, {
         selected: () => this.selected,
@@ -1277,6 +1281,11 @@ export class GameUi {
       this.updateLeader();
     }
     const p = playerPendingEvent(this.state, this.playerId);
+    const go = this.state.politics?.depth?.gameOver;
+    if (go && go.country === this.playerId && !this.gameOverShown && (!this.modal || this.modal.kind === 'event')) {
+      this.gameOverShown = true;
+      this.openGameOver(go);
+    }
     if (!this.modal) {
       if (this.electionQueue.length) this.openElection();
       else if (p && !p.deferred) this.openEvent(false);
@@ -1318,6 +1327,19 @@ export class GameUi {
       }),
     );
     this.modalEl.querySelector('[data-later]')!.addEventListener('click', () => this.dismissModal());
+  }
+
+  /** Rework 6c: after "flee" the game is over for the player (the country runs on its own). */
+  private openGameOver(go: { country: string; day: number; reason: string }) {
+    const name = this.world.countryById.get(this.playerId)?.name ?? this.playerId;
+    const pol = this.state.countries[this.playerId].pol;
+    this.modal = { kind: 'gameover' };
+    this.sidePanel?.update();
+    this.updateLeader();
+    this.showModal(gameOverHtml(this.state, go, name, pol?.leader?.name ?? null, !!this.actions.onRestart));
+    this.modalEl.querySelector('[data-go-menu]')!.addEventListener('click', () => this.actions.onExitToMenu());
+    this.modalEl.querySelector('[data-go-restart]')?.addEventListener('click', () => this.actions.onRestart?.());
+    this.modalEl.querySelector('[data-go-watch]')!.addEventListener('click', () => this.closeModal());
   }
 
   private openElection() {

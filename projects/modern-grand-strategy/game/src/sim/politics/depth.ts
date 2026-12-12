@@ -713,7 +713,7 @@ export function fireCoup(state: GameState, id: string): void {
   pol.gov!.coupUntil = currentMi(state) + DEPTH.coup.cooldownMonths;
   if (isPlayer(state, id)) {
     const p = Math.round(coupWinChance(pol) * 100);
-    pushPending(state, id, 'depth_coup', 'Coup attempt', `Army units have surrounded the palace and the state TV station. Officers say they are taking over "to restore order". If you resist, the coup still wins about ${p}% of the time. Whatever happens you keep leading the country, unless you flee.`);
+    pushPending(state, id, 'depth_coup', 'Coup attempt', `Army units have surrounded the palace and the state TV station. Officers say they are taking over "to restore order". If you resist, the coup still succeeds about ${p}% of the time. If it succeeds (or you go along), the country becomes a military government and you keep playing it as the new leadership. If you flee, your game ends.`);
     return;
   }
   resolveCoup(state, id, 'resist');
@@ -808,7 +808,7 @@ export function fireRevolution(state: GameState, id: string, g: GroupId): void {
       id,
       'depth_revolution',
       'Mass protests',
-      `Hundreds of thousands are in the streets, led by ${factionName(g).toLowerCase()} (${Math.round(gov.factions[g].power * 100)}% of power, loyalty ${Math.round(gov.factions[g].loyalty)}). They want a ${typeName(revolutionType(gov, g, true)).toLowerCase()}. ` +
+      `Hundreds of thousands are in the streets, led by ${factionName(g).toLowerCase()} (${Math.round(gov.factions[g].power * 100)}% of power, loyalty ${Math.round(gov.factions[g].loyalty)}). They want a change to a ${typeName(revolutionType(gov, g, true)).toLowerCase()}. Conceding starts that reform; a deal buys calm for now. ` +
         (ok ? 'The army is loyal enough for a crackdown, but it may still fail.' : `The army's loyalty (${Math.round(mil)}) is too low: a crackdown will fail and the government will fall.`),
     );
     return;
@@ -828,8 +828,8 @@ const opt = (id: string, text: string, aiWeight: number): EventOption => ({ id, 
 
 /** Coup and revolution events (not random: fired by the rules above). Defaults = highest aiWeight. */
 export const DEPTH_EVENTS: EventDef[] = [
-  { ...pseudoDef('depth_coup', 'Coup attempt'), options: [opt('resist', 'Resist: call on loyal units', 3), opt('support', 'Go along with the officers', 1), opt('flee', 'Flee the country (game over)', 0)] },
-  { ...pseudoDef('depth_revolution', 'Mass protests'), options: [opt('concede', 'Concede: start the reform they want', 1), opt('negotiate', 'Negotiate a deal (costs 0.3% of GDP)', 2), opt('crackdown', 'Crack down (needs an army loyalty of 50+)', 0.5)] },
+  { ...pseudoDef('depth_coup', 'Coup attempt'), options: [opt('resist', 'Resist: call on loyal units', 3), opt('support', 'Go along with the officers (military government; you keep playing)', 1), opt('flee', 'Flee the country (your game ends)', 0)] },
+  { ...pseudoDef('depth_revolution', 'Mass protests'), options: [opt('concede', 'Concede: start the reform they want', 1), opt('negotiate', 'Negotiate a deal (costs 0.3% of GDP)', 2), opt('crackdown', 'Send in the security forces (needs army loyalty 50+; if it fails, the government falls)', 0.5)] },
 ];
 for (const e of DEPTH_EVENTS) EVENT_BY_ID[e.id] = e;
 SPECIAL_HANDLERS.depth_coup = (state, id, o) => resolveCoup(state, id, o);

@@ -116,7 +116,10 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
   await sleep(400);
   await page.evaluate(() => document.querySelector('details[data-law="regions"]').setAttribute('open', ''));
   await sleep(200);
-  await page.click('details[data-law="regions"] [data-set-law][data-level="0"]');
+  // Rework 6c: the button is disabled when parliament cannot pass it and no party can tip it; then send the order directly.
+  const regionsBtn = await page.$('details[data-law="regions"] [data-set-law][data-level="0"]:not([disabled])');
+  if (regionsBtn) await regionsBtn.click();
+  else await game(() => window.__daulat.game.orders.push({ kind: 'set_law', country: 'IDN', law: 'regions', level: 0 }));
   await game(() => document.activeElement && document.activeElement.blur());
   // One day so the order is applied.
   const d0 = await game(() => window.__daulat.game.day);
@@ -171,7 +174,7 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
   } else if (r.level !== 0 && !r.ev.some((e) => /Parliament/.test(e.text))) problems.push('law not changed and no parliament reason');
   await page.keyboard.press('KeyG');
   await sleep(500);
-  await page.evaluate(() => document.querySelector('.pol-seats')?.previousElementSibling?.scrollIntoView({ block: 'start' }));
+  await page.click('[data-pol-tab="parliament"]').catch(() => {});
   await sleep(200);
   await shot('rework-12-politics-after.png');
   await page.keyboard.press('Escape');

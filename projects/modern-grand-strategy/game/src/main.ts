@@ -173,6 +173,7 @@ function startGame(countryId: string, loaded?: GameState, speed: Speed = DEFAULT
       app.gameUi?.toast(`${reason}: speed set to normal (2).`);
     },
     onExitToMenu: goMenu,
+    onRestart: () => startGame(countryId, undefined, DEFAULT_SPEED, { historicalEvents: !!game.politics?.settings.historicalEvents }),
     onZoom: (f) => app.map.zoomBy(f),
     onWorldView: () => app.map.fitWorld(),
     onFocusHome: () => app.map.flyToCountry(countryId, { padTop: 60, maxZoom: 14 }),

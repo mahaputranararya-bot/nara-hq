@@ -309,7 +309,7 @@ export const TUTORIAL_STEPS: TutorialStep[] = [
     title: 'Approval',
     text: [
       'Approval (0 to 100, top bar) shows how happy voters are with you. Below 35 is danger: you can lose the next election.',
-      'The panel shows each group, like workers or business, and why they feel that way.',
+      'The compass shows your government (G, the average of your laws) and society (S). The tabs show each group (Factions), the seats (Parliament) and how to change the system (Government).',
       'Sometimes an event pops up and you must choose. The game waits for your answer.',
     ],
     target: ['[data-stats]', '.side-panel:not(.hidden)'],

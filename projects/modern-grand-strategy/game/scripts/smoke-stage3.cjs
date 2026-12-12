@@ -95,7 +95,8 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
   // Change one law: Minimum wage, first other level.
   await page.keyboard.press('l');
   await page.click('details[data-law="minimum_wage"] > summary');
-  await page.click('details[data-law="minimum_wage"] [data-set-law]');
+  // Rework 6c: options parliament cannot pass are disabled; click the first one that is not.
+  await page.click('details[data-law="minimum_wage"] [data-set-law]:not([disabled])');
   // Rework 6b: this checks the law mechanics, so the parliament vote is taken as won (deal: true); parliament
   // votes are checked in smoke-rework12.cjs and tests/politics-parties.test.ts.
   const lawOrder = await game(() => {
