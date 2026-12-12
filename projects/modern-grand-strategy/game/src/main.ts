@@ -66,6 +66,13 @@ async function boot() {
     onBoxSelect: (provinces) => {
       if (app.screen === 'game') app.gameUi?.boxSelect(provinces);
     },
+    onSiteHover: (site, x, y) => {
+      if (app.screen === 'game') app.gameUi?.showSiteTooltip(site, x, y);
+    },
+    onSiteClick: (site) => {
+      if (app.screen !== 'game' || !app.game?.resources?.sites?.[site]) return;
+      app.gameUi?.showSite(site);
+    },
   });
   goMenu();
   requestAnimationFrame(gameLoop);
@@ -84,6 +91,7 @@ function goMenu(): MenuHandle {
   document.body.dataset.screen = 'menu';
   app.map.setProvinceColours(null);
   app.map.setUnits([], [], []);
+  app.map.setSites([], -1);
   app.map.setOwnership(
     app.world.provinces.map((p) => p.owner),
     app.world.provinces.map((p) => p.controller ?? p.owner),
@@ -174,6 +182,7 @@ function startGame(countryId: string, loaded?: GameState, speed: Speed = DEFAULT
     onUnits: (chips, battles, paths) => app.map.setUnits(chips, battles, paths),
     onNaval: (markers, zones, lines) => app.map.setNaval(markers, zones, lines),
     onTradeLines: (lines) => app.map.setTradeLines(lines),
+    onSites: (markers, selected) => app.map.setSites(markers, selected),
     onFocusPoint: (lon, lat) => app.map.lookAt(lon, lat, Math.max(3, Math.min(6, app.map.getZoomFactor()))),
     onOwnership: (owner, controller) => app.map.setOwnership(owner, controller),
     onFocusProvince: (p) => {

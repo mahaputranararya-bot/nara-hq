@@ -19,6 +19,7 @@ import {
 import { isStartQueued, orderStartProject } from './actions';
 import { escapeHtml } from './format';
 import { projectRowsHtml, wireCancelButtons, type SidePanel } from './panels';
+import { buildSitesHtml, orderBuildSite, surveyChancePct, surveyChanceText } from './sites';
 
 /** Building categories in the order the panel shows them. */
 export const BUILD_CATEGORIES: { id: string; name: string; what: string }[] = [
@@ -124,6 +125,8 @@ export class BuildPanel implements SidePanel {
   readonly id = 'projects';
   private prov = -1;
   private selected: string | null = null;
+  /** Rework 5c: the resource site whose upgrade card is open (−1 = none). */
+  private selectedSite = -1;
   private openCats = new Set<string>(['transport', 'social']);
   private last = { top: '', cat: '', list: '' };
 
@@ -156,7 +159,19 @@ export class BuildPanel implements SidePanel {
       const row = t.closest<HTMLElement>('[data-bd-type]');
       const build = t.closest<HTMLButtonElement>('[data-build]');
       const sum = t.closest<HTMLElement>('summary[data-bd-catsum]');
-      if (build) {
+      const siteRow = t.closest<HTMLElement>('[data-bd-site]');
+      const siteBuild = t.closest<HTMLButtonElement>('[data-build-site]');
+      if (siteBuild) {
+        const why = orderBuildSite(this.state, this.country, Number(siteBuild.dataset.buildSite));
+        if (why) this.hooks.toast(why, true);
+        else this.hooks.toast('Ordered: building starts when the game runs.');
+        this.hooks.changed();
+        this.update(true);
+      } else if (siteRow) {
+        const k = Number(siteRow.dataset.bdSite);
+        this.selectedSite = this.selectedSite === k ? -1 : k;
+        this.update(true);
+      } else if (build) {
         const why = orderStartProject(this.state, this.country, build.dataset.build!, this.prov);
         if (why) this.hooks.toast(why, true);
         else this.hooks.toast('Building ordered: it starts when the game runs.');
@@ -192,6 +207,7 @@ export class BuildPanel implements SidePanel {
   setProvince(i: number) {
     if (!this.isMine(i) || i === this.prov) return;
     this.prov = i;
+    this.selectedSite = -1;
     this.update(true);
   }
 
@@ -229,10 +245,11 @@ export class BuildPanel implements SidePanel {
         if (!defs.length) continue;
         const pvs = defs.map((d) => previewBuilding(state, country, d.id, i)).filter((p): p is BuildingPreview => !!p);
         const ready = pvs.filter((p) => !p.blocked).length;
-        const isOpen = this.openCats.has(c.id) || pvs.some((p) => p.type === this.selected);
+        const isOpen = this.openCats.has(c.id) || pvs.some((p) => p.type === this.selected) || (c.id === 'resource' && this.selectedSite >= 0);
+        const sitesBlock = c.id === 'resource' ? `<div class="bd-sub">Resource sites in this province <span class="muted">· build or upgrade one level at a time</span></div>${buildSitesHtml(state, country, i, this.selectedSite)}<div class="bd-sub">Resource buildings</div>` : '';
         cat += `<details class="min bd-cat" ${isOpen ? 'open' : ''}>
           <summary data-bd-catsum="${c.id}"><span class="bd-cat-name">${escapeHtml(c.name)}</span><span class="muted">${escapeHtml(c.what)}</span><span class="bd-cat-n">${ready} / ${pvs.length} ready</span></summary>
-          ${pvs
+          ${sitesBlock}${pvs
             .map((p) => {
               const have = state.provinces[i].econ!.buildings[p.type] ?? 0;
               const underway = state.projects.some((x) => x.country === country && x.province === i && x.type === p.type && x.status === 'building');
@@ -242,8 +259,8 @@ export class BuildPanel implements SidePanel {
               return `<button class="bd-row${p.blocked ? ' blocked' : ''}${sel ? ' sel' : ''}" data-bd-type="${p.type}" aria-expanded="${sel}">
                 <span class="bd-name">${escapeHtml(p.name)} <small>${lvl}</small></span>
                 <span class="bd-cost">${mShort(p.cost)} · ${p.buildMonths} mo</span>
-                <span class="bd-why">${queued ? '<span class="pending">Ordered</span>' : p.blocked ? escapeHtml(p.blocked) : `<span class="good">GDP +${mShort(p.gdpGainPerYear)}/yr</span>${p.kindTo !== null && p.kindFrom !== null ? ` · ${escapeHtml(BUILDING_RULES.kindNames[p.kind as InfraKind])} ${p.kindFrom.toFixed(1)} → ${p.kindTo.toFixed(1)}` : ''}`}</span>
-              </button>${sel ? previewCardHtml(p, queued) : ''}`;
+                <span class="bd-why">${queued ? '<span class="pending">Ordered</span>' : p.blocked ? escapeHtml(p.blocked) : `<span class="good">GDP +${mShort(p.gdpGainPerYear)}/yr</span>${p.kindTo !== null && p.kindFrom !== null ? ` · ${escapeHtml(BUILDING_RULES.kindNames[p.kind as InfraKind])} ${p.kindFrom.toFixed(1)} → ${p.kindTo.toFixed(1)}` : ''}${p.type === 'survey_office' ? ` · find chance ${surveyChancePct(state, i)}% per prospect` : ''}`}</span>
+              </button>${sel ? previewCardHtml(p, queued) + (p.type === 'survey_office' ? `<div class="src-note bd-survey">${escapeHtml(surveyChanceText(state, i))}</div>` : '') : ''}`;
             })
             .join('')}
         </details>`;

@@ -26,6 +26,7 @@ import {
 import { ProvincePicker } from './picking';
 import { project, unproject, WORLD_BOUNDS } from './projection';
 import { FILL_FRAGMENT, FILL_VERTEX, LINE_FRAGMENT, LINE_VERTEX } from './shaders';
+import { siteIconGraphics, siteRingGraphics } from './siteIcons';
 
 const TEX_WIDTH = 256;
 const OCEAN = 0x0c1a27;
@@ -44,7 +45,31 @@ export interface MapCallbacks {
   onNavalClick?(key: string, add: boolean): void;
   /** Shift + drag box: provinces whose chips are inside the box. */
   onBoxSelect?(provinces: number[], add: boolean): void;
+  /** Rework 5c: pointer over a resource site icon (−1 = left it). */
+  onSiteHover?(site: number, clientX: number, clientY: number): void;
+  /** Rework 5c: a resource site icon was clicked. */
+  onSiteClick?(site: number): void;
 }
+
+/** Rework 5c: one resource site icon (Resources map mode). x, y in map units. */
+export interface SiteMarker {
+  /** Site index (SITES order). */
+  i: number;
+  x: number;
+  y: number;
+  res: string;
+  colour: number;
+  /** Radius in screen pixels at the whole-world view (bigger = more output). */
+  r: number;
+  own: boolean;
+  /** Running dry (below 20% of its start reserve): drawn faded. */
+  dim: boolean;
+  /** Found but not built yet (level 0): drawn faded and small. */
+  idle: boolean;
+}
+
+/** Icon texture size in pixels (drawn once, scaled per marker). */
+const SITE_TEX = 40;
 
 /** One counter on the map: all divisions of one country in one province. */
 export interface UnitChip {
@@ -239,6 +264,14 @@ export class MapView {
   private navPool: { c: Container; bg: Graphics; txt: BitmapText; key: string }[] = [];
   private zoneLabels: BitmapText[] = [];
   private navRects: { key: string; x0: number; y0: number; x1: number; y1: number }[] = [];
+  private readonly siteLayer = new Container();
+  private sites: SiteMarker[] = [];
+  private sitePool: Sprite[] = [];
+  private siteTex = new Map<string, Texture>();
+  private siteRing: Sprite | null = null;
+  private siteHits: { i: number; x: number; y: number; r: number }[] = [];
+  private selectedSite = -1;
+  private hoverSite = -1;
 
   private constructor(app: Application, data: WorldData, shapes: ProvinceShape[]) {
     this.app = app;
@@ -340,7 +373,7 @@ export class MapView {
       this.hoverOutline.mesh,
       this.selectOutline.mesh,
     );
-    this.overlay.addChild(this.provinceLabelLayer, this.capitalLayer, this.labelLayer, this.zoneLayer, this.zoneLabelLayer, this.pathLayer, this.unitLayer, this.navalLayer, this.boxLayer);
+    this.overlay.addChild(this.provinceLabelLayer, this.capitalLayer, this.labelLayer, this.zoneLayer, this.zoneLabelLayer, this.pathLayer, this.siteLayer, this.unitLayer, this.navalLayer, this.boxLayer);
     BitmapFont.install({
       name: CHIP_FONT,
       style: { fontFamily: 'Segoe UI, Helvetica Neue, Arial, sans-serif', fontSize: 24, fontWeight: '700', fill: 0xffffff, stroke: { color: 0x0b1622, width: 4, join: 'round' } },
@@ -507,6 +540,110 @@ export class MapView {
     this.dirty = true;
   }
 
+  // ------------------------------------------------------------------ resource sites (rework 5c)
+
+  /** Resource site icons (Resources map mode); an empty list hides them. Sorted by priority (first wins a spot). */
+  setSites(markers: SiteMarker[], selected = this.selectedSite) {
+    this.sites = markers;
+    this.selectedSite = selected;
+    this.updateSites();
+    this.dirty = true;
+  }
+
+  setSelectedSite(i: number) {
+    this.selectedSite = i;
+    this.updateSites();
+    this.dirty = true;
+  }
+
+  private siteTexture(res: string, colour: number, own: boolean): Texture {
+    const key = `${res}|${colour}|${own}`;
+    let t = this.siteTex.get(key);
+    if (!t) {
+      t = this.app.renderer.generateTexture({ target: siteIconGraphics(res, colour, own, SITE_TEX), resolution: 2 });
+      this.siteTex.set(key, t);
+    }
+    return t;
+  }
+
+  /**
+   * Places the icons: bigger output first, the player's own sites before others; an icon that would overlap
+   * one already placed is left out (it shows when you zoom in). Small sites wait for a closer zoom.
+   */
+  private updateSites() {
+    const [w, h] = this.viewSize();
+    const zoom = this.scale / this.minScale;
+    const grow = Math.min(2.1, 0.85 + 0.17 * zoom);
+    const minR = zoom < 1.6 ? 5.6 : zoom < 2.6 ? 4.4 : zoom < 4 ? 3.5 : 0;
+    // Extra room between icons on the wide views, so the world map stays calm.
+    const gap = zoom < 1.6 ? 1.15 : zoom < 3 ? 0.95 : 0.82;
+    const cell = 24;
+    const grid = new Map<number, { x: number; y: number; r: number }[]>();
+    const hits: typeof this.siteHits = [];
+    let used = 0;
+    for (const m of this.sites) {
+      if (m.r < minR && !m.own && m.i !== this.selectedSite) continue;
+      const r = m.r * grow;
+      const [sx, sy] = this.toScreen(m.x, m.y);
+      if (sx < -r || sy < -r || sx > w + r || sy > h + r) continue;
+      const gx = Math.floor(sx / cell);
+      const gy = Math.floor(sy / cell);
+      let clash = false;
+      for (let dx = -1; dx <= 1 && !clash; dx++)
+        for (let dy = -1; dy <= 1 && !clash; dy++)
+          for (const o of grid.get((gx + dx) * 4096 + gy + dy) ?? [])
+            if (Math.hypot(o.x - sx, o.y - sy) < (o.r + r) * gap) {
+              clash = true;
+              break;
+            }
+      if (clash && m.i !== this.selectedSite) continue;
+      const k = gx * 4096 + gy;
+      (grid.get(k) ?? grid.set(k, []).get(k)!).push({ x: sx, y: sy, r });
+      let sp = this.sitePool[used];
+      if (!sp) {
+        sp = this.sitePool[used] = new Sprite();
+        sp.anchor.set(0.5);
+        this.siteLayer.sortableChildren = true;
+        this.siteLayer.addChild(sp);
+      }
+      used++;
+      sp.texture = this.siteTexture(m.res, m.colour, m.own);
+      sp.scale.set((2 * r) / SITE_TEX);
+      sp.position.set(sx, sy);
+      sp.alpha = m.dim ? 0.45 : m.idle ? 0.6 : 1;
+      sp.visible = true;
+      // Placed first = most important: drawn on top.
+      sp.zIndex = -used;
+      hits.push({ i: m.i, x: sx, y: sy, r });
+    }
+    for (let k = used; k < this.sitePool.length; k++) this.sitePool[k].visible = false;
+    const sel = hits.find((x) => x.i === this.selectedSite);
+    if (sel) {
+      if (!this.siteRing) {
+        this.siteRing = new Sprite(this.app.renderer.generateTexture({ target: siteRingGraphics(SITE_TEX), resolution: 2 }));
+        this.siteRing.anchor.set(0.5);
+        this.siteRing.zIndex = 1;
+        this.siteLayer.sortableChildren = true;
+        this.siteLayer.addChild(this.siteRing);
+      }
+      this.siteRing.visible = true;
+      this.siteRing.scale.set((2 * sel.r + 8) / SITE_TEX);
+      this.siteRing.position.set(sel.x, sel.y);
+    } else if (this.siteRing) this.siteRing.visible = false;
+    this.siteHits = hits;
+  }
+
+  /** Site icon under a screen point (the smallest one on top wins), or −1. */
+  private siteAt(sx: number, sy: number): number {
+    let best = -1;
+    let br = Infinity;
+    for (const s of this.siteHits) {
+      const d = Math.hypot(s.x - sx, s.y - sy);
+      if (d <= Math.max(6, s.r + 1.5) && s.r < br) ((best = s.i), (br = s.r));
+    }
+    return best;
+  }
+
   private drawNaval(w: number, h: number, zoom: number, g: Graphics) {
     // Trade routes: gently curved lines from seller to buyer with a dot at the buyer.
     for (const t of this.tradeLines) {
@@ -561,7 +698,8 @@ export class MapView {
     const ch = small ? 14 : 17;
     // Other countries' fleets and wings from a closer zoom than land units (many small navies).
     // Stage 6 step 6 (B7): one zoom step later than before, so country-level views are not cluttered.
-    const showAll = zoom >= CHIP_ZOOM + 2;
+    // Rework 5c: while resource sites show, other countries' fleets and wings stay hidden (they cover the icons).
+    const showAll = zoom >= CHIP_ZOOM + 2 && !this.sites.length;
     const nAt = new Map<string, number>();
     const at = (m: NavalMarker) => `${m.kind}|${Math.round(m.x * 100)}|${Math.round(m.y * 100)}`;
     for (const m of this.naval) if (m.always || showAll) nAt.set(at(m), (nAt.get(at(m)) ?? 0) + 1);
@@ -638,7 +776,8 @@ export class MapView {
   private updateUnits() {
     const [w, h] = this.viewSize();
     const zoom = this.scale / this.minScale;
-    const showAll = zoom >= CHIP_ZOOM + 1; // B7: other countries' land units from one zoom step closer
+    // B7: other countries' land units from one zoom step closer; rework 5c: hidden while resource sites show.
+    const showAll = zoom >= CHIP_ZOOM + 1 && !this.sites.length;
     // Paths.
     const g = this.pathLayer.clear();
     for (const path of this.paths) {
@@ -815,6 +954,7 @@ export class MapView {
     this.countryBorders.setWidth(zoom < 1.6 ? 1.4 : zoom < 4 ? 1.9 : 2.4);
     this.updateOverlay();
     this.updateUnits();
+    if (this.sites.length || this.sitePool.length) this.updateSites();
     this.dirty = true;
   }
 
@@ -1040,10 +1180,17 @@ export class MapView {
           return;
         }
       }
+      const si = this.siteAt(x, y);
+      if (si !== this.hoverSite) {
+        this.hoverSite = si;
+        canvas.style.cursor = si >= 0 ? 'pointer' : '';
+        if (si < 0) this.callbacks.onSiteHover?.(-1, e.clientX, e.clientY);
+      }
       const [mx, my] = this.toMap(x, y);
       const id = this.picker.pick(mx, my);
       this.setHover(id);
-      this.callbacks.onHover?.(id, e.clientX, e.clientY);
+      if (si >= 0 && this.callbacks.onSiteHover) this.callbacks.onSiteHover(si, e.clientX, e.clientY);
+      else this.callbacks.onHover?.(id, e.clientX, e.clientY);
     });
     const end = (e: PointerEvent) => {
       if (!down) return;
@@ -1064,6 +1211,11 @@ export class MapView {
       }
       if (wasClick && e.type === 'pointerup' && this.interactive) {
         const [x, y] = rel(e);
+        const site = this.siteAt(x, y);
+        if (site >= 0 && this.callbacks.onSiteClick) {
+          this.callbacks.onSiteClick(site);
+          return;
+        }
         const nk = this.navalAt(x, y);
         if (nk && this.callbacks.onNavalClick) {
           this.callbacks.onNavalClick(nk, e.shiftKey);

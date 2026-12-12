@@ -5,7 +5,7 @@
 import type { WorldData } from '../data/world';
 import type { ProvinceProps } from '../data/types';
 import { SPEED_NAMES, type Speed } from '../sim/clock';
-import { provinceSlots, queueOrder, usedSlotTypes, type GameState, type PeaceDeal, type WarReason } from '../sim';
+import { provinceSlots, queueOrder, resources as RS, usedSlotTypes, type GameState, type PeaceDeal, type WarReason } from '../sim';
 import { BuildPanel, builtHereText, infraBarsHtml } from './build';
 import { countryCardHtml, type LiveCountryNumbers } from './countryCard';
 import { escapeHtml, formatArea, formatPopulation } from './format';
@@ -19,8 +19,9 @@ import { fleetRoutes, navalColours, navalLegendHtml, navalMarkers, nearestZone, 
 import { DiplomacyPanel, declareWarnHtml, diploCardHtml, diplomacyColours, diplomacyLegendHtml, signed, tickerDiploNews, wireDiploCard } from './diplomacy';
 import { relationValue } from '../sim/diplomacy/relations';
 import { ResearchPanel, researchIdle } from './research';
-import { TradePanel, provinceResourcesHtml, resourceColours, resourceLegendHtml, tradeLines } from './trade';
-import type { TradeLine } from '../map/MapView';
+import { TradePanel, provinceResourcesHtml, tradeLines } from './trade';
+import type { SiteMarker, TradeLine } from '../map/MapView';
+import { orderBuildSite, provinceSitesHtml, siteLegendHtml, siteMarkers, sitePanelHtml, siteTooltipHtml, siteUpgradeHtml } from './sites';
 import { PANEL_KEYS } from './keys';
 import { DeskPanel, deskWaiting } from './desk';
 import { battlesNearCapital, electionSoon } from './autoslow';
@@ -43,6 +44,8 @@ export interface GameUiActions {
   onNaval(markers: NavalMarker[], zones: ZoneMarker[], lines: [number, number, number, number][]): void;
   /** Stage 6 step 3: trade routes (Resources map mode). */
   onTradeLines(lines: TradeLine[]): void;
+  /** Rework 5c: resource site icons (Resources map mode; empty = none) and the selected site (−1 = none). */
+  onSites?(markers: SiteMarker[], selected: number): void;
   /** Stage 6: look at a sea zone (lon/lat). */
   onFocusPoint(lon: number, lat: number): void;
   /** Stage 4: live owners/controllers (occupation stripes on the political map). */
@@ -114,6 +117,8 @@ export class GameUi {
   private legendEl!: HTMLElement;
   private sidePanel: SidePanel | null = null;
   private province = -1;
+  /** Rework 5c: the site shown in the info panel (−1 = the province view). */
+  private site = -1;
   private mode: MapMode = 'political';
   private snapshot: Snapshot;
   private autoPause = readAutoPause();
@@ -485,10 +490,18 @@ export class GameUi {
     const lawOrdered = (this.sidePanel?.id === 'laws' && !!this.side.querySelector('.law .pending')) || (this.sidePanel?.id === 'research' && !!this.side.querySelector('[data-rs-pending]')) || (this.sidePanel?.id === 'trade' && !!this.side.querySelector('.tr-pol .pending'));
     const live = this.sidePanel?.id === 'military' || this.sidePanel?.id === 'war' || this.sidePanel?.id === 'desk';
     if (this.sidePanel && (newMonth || this.sidePanel.id === 'projects' || lawOrdered || (live && this.state.day % 3 === 0))) this.sidePanel.update();
-    if (this.province >= 0) {
+    if (this.site >= 0) {
+      if (newMonth) this.showSite(this.site);
+      else this.refreshSiteUpgrade();
+    } else if (this.province >= 0) {
       if (newMonth) {
         const st = this.panel.querySelector('[data-prov-stats]');
         if (st) st.innerHTML = this.provinceStatsHtml(this.world.provinces[this.province], this.province);
+        const ps = this.panel.querySelector<HTMLElement>('[data-prov-sites]');
+        if (ps) {
+          ps.innerHTML = provinceSitesHtml(this.state, this.province) || provinceResourcesHtml(this.state, this.province);
+          this.wireSiteRows(ps);
+        }
       }
       const pm = this.panel.querySelector('[data-prov-mil]');
       if (pm && (newMonth || this.state.day % 3 === 0)) pm.innerHTML = provinceMilitaryHtml(this.state, this.world, this.playerId, this.province) + provinceNavalHtml(this.state, this.world, this.playerId, this.province);
@@ -502,7 +515,8 @@ export class GameUi {
     this.updateStats();
     this.updateLeader();
     this.sidePanel?.update();
-    if (this.province >= 0 && !this.infoHiddenByReport) this.showProvince(this.province);
+    if (this.site >= 0 && !this.infoHiddenByReport) this.showSite(this.site);
+    else if (this.province >= 0 && !this.infoHiddenByReport) this.showProvince(this.province);
   }
 
   toast(text: string, bad = false) {
@@ -610,7 +624,7 @@ export class GameUi {
       this.legendEl.innerHTML = `<span class="lg-key"><i style="background:${hex(PROJECT_COLOURS.building)}"></i>Building</span><span class="lg-key"><i style="background:${hex(PROJECT_COLOURS.open)}"></i>Open</span><span class="lg-key"><i style="background:${hex(PROJECT_COLOURS.own)}"></i>Your provinces</span>`;
     else if (mode === 'diplomacy') this.legendEl.innerHTML = diplomacyLegendHtml();
     else if (mode === 'naval') this.legendEl.innerHTML = navalLegendHtml();
-    else if (mode === 'resources') this.legendEl.innerHTML = resourceLegendHtml();
+    else if (mode === 'resources') this.legendEl.innerHTML = siteLegendHtml();
     else if (mode === 'military')
       this.legendEl.innerHTML = `<span class="lg-key"><i class="lg-stripe"></i>Occupied</span><span class="lg-key"><i style="background:#c0503c"></i>Front</span><span class="lg-key"><i style="background:#2c3540"></i>Not at war</span><span class="lg-key"><i class="lg-battle"></i>Battle</span>`;
     this.legendEl.classList.toggle('hidden', mode === 'political');
@@ -624,10 +638,21 @@ export class GameUi {
       const { fill, stripes } = diplomacyColours(this.state, this.playerId);
       this.actions.onMapMode(fill, stripes);
     } else if (this.mode === 'naval') this.actions.onMapMode(navalColours(this.state, this.playerId));
-    else if (this.mode === 'resources') this.actions.onMapMode(resourceColours(this.state));
+    else if (this.mode === 'resources') this.actions.onMapMode(this.resourceBase());
     else this.actions.onMapMode(modeColours(this.state, this.mode, this.playerId));
     this.actions.onTradeLines(this.mode === 'resources' ? tradeLines(this.state, this.world, this.playerId) : []);
+    this.syncSites();
     this.syncNaval();
+  }
+
+  /** Rework 5c: Resources map mode base: plain land (yours a little lighter), so the site icons stand out. */
+  private resourceBase(): (number | null)[] {
+    return this.state.provinces.map((p) => (p.owner === this.playerId ? 0x4b5664 : 0x343d48));
+  }
+
+  /** Site icons on the map (Resources mode only; the selected site stays marked). */
+  private syncSites() {
+    this.actions.onSites?.(this.mode === 'resources' ? siteMarkers(this.state, this.playerId) : [], this.site);
   }
 
   // ---------------------------------------------------------------- Stage 4: units on the map
@@ -1039,6 +1064,72 @@ export class GameUi {
     this.tooltip.style.transform = `translate(${left}px, ${top}px)`;
   }
 
+  /** Rework 5c: tooltip over a site icon. */
+  showSiteTooltip(i: number, x: number, y: number) {
+    if (i < 0 || !this.state.resources?.sites?.[i]) {
+      this.tooltip.classList.add('hidden');
+      return;
+    }
+    this.tooltip.innerHTML = siteTooltipHtml(this.state, i, (c) => this.countryName(c));
+    this.tooltip.classList.remove('hidden');
+    const r = this.tooltip.getBoundingClientRect();
+    const left = Math.min(window.innerWidth - r.width - 8, x + 16);
+    const top = Math.min(window.innerHeight - r.height - 8, y + 18);
+    this.tooltip.style.transform = `translate(${left}px, ${top}px)`;
+  }
+
+  private countryName(c: string): string {
+    return this.world.countryById.get(c)?.name ?? this.state.countries[c]?.econ?.name ?? c;
+  }
+
+  /** Rework 5c: the site panel (in the info panel): reserve, years left, output, factors, upgrade card. */
+  showSite(i: number) {
+    const s = this.state.resources?.sites?.[i];
+    if (!s) return;
+    const def = RS.SITES[i];
+    this.province = def.province;
+    this.site = i;
+    this.tooltip.classList.add('hidden');
+    this.panel.classList.remove('hidden');
+    this.panel.innerHTML = sitePanelHtml(this.state, this.playerId, i, (c) => this.countryName(c));
+    this.panel.dataset.siteSig = '';
+    this.panel.querySelector('[data-close]')!.addEventListener('click', () => this.actions.onClosePanel());
+    this.panel.querySelector('[data-site-prov]')?.addEventListener('click', () => {
+      this.actions.onFocusProvince(def.province);
+      this.showProvince(def.province);
+    });
+    this.wireSiteUpgrade();
+    this.syncSites();
+    this.infoHiddenByReport = false;
+    this.layoutReport(true);
+  }
+
+  private wireSiteUpgrade() {
+    const host = this.panel.querySelector<HTMLElement>('[data-site-upgrade]');
+    host?.querySelector<HTMLButtonElement>('[data-build-site]')?.addEventListener('click', (ev) => {
+      const i = Number((ev.currentTarget as HTMLElement).dataset.buildSite);
+      const why = orderBuildSite(this.state, this.playerId, i);
+      if (why) this.toast(why, true);
+      else this.toast('Ordered: building starts when the game runs.');
+      this.refreshSiteUpgrade(true);
+      if (this.sidePanel?.id === 'projects') this.sidePanel.update();
+    });
+  }
+
+  /** Keeps the upgrade card live (progress, queued order) without redrawing the whole panel. */
+  private refreshSiteUpgrade(force = false) {
+    if (this.site < 0) return;
+    const host = this.panel.querySelector<HTMLElement>('[data-site-upgrade]');
+    if (!host || RS.SITES[this.site].province === undefined) return;
+    const mine = this.state.provinces[RS.SITES[this.site].province]?.owner === this.playerId;
+    if (!mine) return;
+    const html = siteUpgradeHtml(this.state, this.playerId, this.site);
+    if (!force && host.dataset.sig === html) return;
+    host.dataset.sig = html;
+    host.innerHTML = html;
+    this.wireSiteUpgrade();
+  }
+
   private provinceStatsHtml(p: ProvinceProps, i: number): string {
     const pe = this.state.provinces[i]?.econ;
     const stat = (label: string, value: string, sub = '', title = '') =>
@@ -1062,6 +1153,10 @@ export class GameUi {
 
   showProvince(province: number) {
     this.province = province;
+    if (this.site >= 0) {
+      this.site = -1;
+      this.syncSites();
+    }
     const p = this.world.provinces[province];
     const live = this.state.provinces[province];
     const ctrlId = live ? (live.controller !== live.owner ? live.controller : null) : p.controller;
@@ -1080,13 +1175,14 @@ export class GameUi {
         ${diplo ? `<div class="dcard" data-diplo-card="${liveOwner}"></div>` : ''}
         <div data-prov-stats>${this.provinceStatsHtml(p, province)}</div>
         ${p.city ? `<div class="stat-sub">Largest city: ${escapeHtml(p.city)} (${formatPopulation(p.cityPop ?? null)}, metro est.)</div>` : ''}
+        <div data-prov-sites>${provinceSitesHtml(this.state, province) || provinceResourcesHtml(this.state, province)}</div>
         ${this.state.military ? `<div data-prov-mil>${provinceMilitaryHtml(this.state, this.world, this.playerId, province)}${provinceNavalHtml(this.state, this.world, this.playerId, province)}</div>` : ''}
-        ${provinceResourcesHtml(this.state, province)}
       </section>
       ${mine ? '<div class="divider"></div><section data-prov-projects></section>' : ''}
       <div class="divider"></div>
       <div data-country-card>${this.countryCard(province)}</div>`;
     this.panel.querySelector('[data-close]')!.addEventListener('click', () => this.actions.onClosePanel());
+    this.wireSiteRows(this.panel);
     if (mine) this.updateProvinceProjects(true);
     if (mine && this.sidePanel?.id === 'projects') (this.sidePanel as BuildPanel).setProvince(province);
     this.renderDiploCard();
@@ -1136,8 +1232,19 @@ export class GameUi {
     });
   }
 
+  /** Site rows (province panel) open the site panel. */
+  private wireSiteRows(root: HTMLElement) {
+    root.querySelectorAll<HTMLElement>('[data-site-open]').forEach((b) =>
+      b.addEventListener('click', () => this.showSite(Number(b.dataset.siteOpen))),
+    );
+  }
+
   hidePanel() {
     this.province = -1;
+    if (this.site >= 0) {
+      this.site = -1;
+      this.syncSites();
+    }
     this.infoHiddenByReport = false;
     this.panel.classList.add('hidden');
     this.layoutReport();

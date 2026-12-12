@@ -201,7 +201,8 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
   await page.click('[data-mode="resources"]');
   await sleep(300);
   const legend = await page.$eval('.mode-legend', (e) => e.innerText.replace(/\s+/g, ' '));
-  if (!/Oil/.test(legend) || !/Chips|Semiconductors/.test(legend)) problems.push(`legend: ${legend.slice(0, 120)}`);
+  // Rework 5c: the legend shows the site icons (chips have no sites).
+  if (!/Oil/.test(legend) || !/Minerals/.test(legend)) problems.push(`legend: ${legend.slice(0, 120)}`);
   await game(() => window.__daulat.map.lookAt(120, -2, 3.2));
   await settle();
   await sleep(300);
@@ -210,7 +211,8 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
   await page.mouse.click(cx, cy);
   await page.waitForSelector('.info-panel:not(.hidden)');
   const prov = await page.$eval('.info-panel', (e) => e.innerText.replace(/\s+/g, ' '));
-  if (!/Deposits:/.test(prov) || !/Nickel/.test(prov)) problems.push(`province panel: ${prov.slice(0, 200)}`);
+  // Rework 5c: "Deposits" became the list of resource sites.
+  if (!/Resource sites/i.test(prov) || !/Nickel/i.test(prov)) problems.push(`province panel: ${prov.slice(0, 200)}`);
   await overlaps('resources map');
   await shot('65-resources-map.png');
   await page.keyboard.press('Escape');

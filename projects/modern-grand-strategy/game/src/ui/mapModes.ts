@@ -14,7 +14,7 @@ export const MAP_MODES: { id: MapMode; name: string; short: string }[] = [
   { id: 'military', name: 'Military: who holds what, fronts and battles', short: 'Military' },
   { id: 'diplomacy', name: 'Diplomacy: relations with you, allies, sanctions and trade deals', short: 'Diplomacy' },
   { id: 'naval', name: 'Sea & air: naval supremacy in each sea zone (coasts) and your air share over countries at war', short: 'Sea & air' },
-  { id: 'resources', name: 'Resources: deposits by province (strong colours), each country\'s main export (faint) and your biggest trade routes', short: 'Resources' },
+  { id: 'resources', name: 'Resources: oil and gas fields, mines and farm belts as icons (click one for details), and your biggest trade routes', short: 'Resources' },
 ];
 
 /** Navy -> teal -> green -> gold ramp (fits the game's navy and gold look). */
