@@ -14,8 +14,10 @@ export const SAVE_FORMAT = 'daulat-save';
  *     load: each country gets its start type from its old government type).
  * 6 = rework 7a real sea areas (version 3-5 saves are migrated on load: fleets move from the old circle
  *     zones to the nearest real sea area; see navair.migrateSeaAreas in main.ts).
+ * 7 = rework 7c air regions (version 3-6 saves are migrated on load: air regions are added, defending wings
+ *     guard their base's region and attacking wings fly over a front region; see navair.migrateAirRegions).
  */
-export const SAVE_VERSION = 6;
+export const SAVE_VERSION = 7;
 /** Oldest save version this game can still read (province ids changed in version 3). */
 export const MIN_SAVE_VERSION = 3;
 

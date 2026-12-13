@@ -4,9 +4,10 @@
 // guards home when the enemy flies over it, the rest fight for air superiority over the main enemy, and
 // switch to strikes once they have it.
 import type { GameState } from '../state';
+import { AIR, frontScore, kmToRegion, regionFE, regionInRange, regionOf, regionOwner, regionsOf, shareOf } from './air';
 import { airShare, enemiesOf, fleetPower, friendsOf, homeZones, sailTo, travelDays, wingInRange, wingPower, zoneKm, zoneStatus } from './index';
 import { NAV } from './rules';
-import type { Fleet } from './types';
+import type { AirWing, Fleet } from './types';
 
 function isAi(state: GameState, c: string): boolean {
   return c !== state.player || !!state.countries[c]?.autopilot;
@@ -124,7 +125,15 @@ export function airAi(state: GameState): void {
       w.zone = zone;
     };
     if (en.size === 0) {
-      for (const w of wings) if (w.mission !== 'defend') set(w, 'defend', null, -1);
+      for (const w of wings) {
+        if (w.mission !== 'defend') set(w, 'defend', null, -1);
+        // Rework 7c: at peace each wing guards the region of its base.
+        if (nav.provRegion) w.region = regionOf(state, w.base);
+      }
+      continue;
+    }
+    if (nav.provRegion) {
+      airAiRegions(state, c, wings);
       continue;
     }
     let threat = 0;
@@ -144,4 +153,83 @@ export function airAi(state: GameState): void {
       set(w, 'defend', null, -1);
     });
   }
+}
+
+/**
+ * Rework 7c: AI wings at war, region by region. Some wings guard home regions the enemy flies over (all of them
+ * when outmatched at home); the rest go to the hottest front regions in range, each to the front region where
+ * our side's share is lowest (air superiority), or ground support once the share there is 65%+.
+ * Without a reachable front they patrol a landing sea, else guard home.
+ */
+function airAiRegions(state: GameState, c: string, wings: AirWing[]): void {
+  const en = enemiesOf(state, c);
+  const own = wings.reduce((s, w) => s + wingPower(state, w), 0);
+  // Home regions under enemy air power, most threatened first.
+  const home = regionsOf(state, c)
+    .map((r) => ({ r, E: regionFE(state, c, r).E }))
+    .filter((x) => x.E > 0)
+    .sort((a, b) => b.E - a.E || a.r - b.r);
+  const threat = home.reduce((s, x) => s + x.E, 0);
+  const nDef = threat > 1.5 * own ? wings.length : threat > 0 ? Math.ceil(wings.length * 0.4) : wings.length >= 3 ? 1 : 0;
+  const front = frontScore(state, c);
+  const fronts = [...front.entries()]
+    .filter(([r]) => {
+      const o = regionOwner(state, r);
+      return en.has(o) || friendsOf(state, c).has(o);
+    })
+    .sort((a, b) => b[1] - a[1] || a[0] - b[0])
+    .slice(0, 8)
+    .map(([r]) => r);
+  // Our power sent to each front region so far (to spread the wings).
+  const added = new Map<number, number>();
+  // Shares are worked out afresh each week: our own wings' current power is taken out, then added as assigned.
+  const shareAt = (r: number, more = 0) => shareOf(regionFE(state, c, r, (added.get(r) ?? 0) + more - (state.navair!.ar?.[r]?.[c] ?? 0)));
+  const landing = [...landingZones(state, c).entries()].sort((a, b) => b[1] - a[1] || a[0] - b[0]).map(([z]) => z);
+  const enemyRegions = [...en].sort().flatMap((e) => regionsOf(state, e));
+  wings.forEach((w, k) => {
+    if (k < nDef) {
+      const r = home.length ? home[k % home.length].r : regionOf(state, w.base);
+      const ok = regionInRange(state, w, r);
+      w.mission = 'defend';
+      w.target = null;
+      w.zone = -1;
+      w.region = ok ? r : regionOf(state, w.base);
+      added.set(w.region, (added.get(w.region) ?? 0) + wingPower(state, w));
+      return;
+    }
+    let reach = fronts.filter((r) => regionInRange(state, w, r));
+    // No land front in reach (a war across the sea): the enemy's regions in range, nearest first.
+    if (!reach.length)
+      reach = enemyRegions
+        .filter((r) => regionInRange(state, w, r))
+        .sort((a, b) => kmToRegion(state, w.base, a) - kmToRegion(state, w.base, b) || a - b)
+        .slice(0, 3);
+    if (reach.length) {
+      // Among the three hottest fronts in reach: where this wing raises our share most, times how hot the front
+      // is (enemy air defence can swallow a lone wing).
+      const p = wingPower(state, w);
+      const top = reach.slice(0, 3);
+      const score = (r: number) => (shareAt(r, p) - shareAt(r)) * (1 + (front.get(r) ?? 0));
+      const r = top.slice().sort((a, b) => score(b) - score(a) || top.indexOf(a) - top.indexOf(b))[0];
+      const s = shareAt(r);
+      w.mission = s >= AIR.aiStrikeShare ? 'strike' : 'superiority';
+      w.region = r;
+      w.target = regionOwner(state, r);
+      w.zone = -1;
+      added.set(r, (added.get(r) ?? 0) + wingPower(state, w));
+      return;
+    }
+    for (const z of landing)
+      if (wingInRange(state, w, 'naval', null, z)) {
+        w.mission = 'naval';
+        w.target = null;
+        w.zone = z;
+        return;
+      }
+    w.mission = 'defend';
+    w.target = null;
+    w.zone = -1;
+    w.region = regionOf(state, w.base);
+  });
+  void airShare;
 }

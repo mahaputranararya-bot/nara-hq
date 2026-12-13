@@ -19,17 +19,19 @@ import { buildZones, kmBetween, millerToLat } from './zones';
 import { airAi, navalAi } from './ai';
 import { hasGraph, provAreas, routeTable, seaDistances, seaPath, straitAllowed, type RouteInfo } from './sea';
 import { RESOURCES } from '../resources/data';
+import { assignWingRegions, pickRegion, regionCover as regionCoverOf, regionFE, regionInRange, regionMissionBlock, regionOf, regionOwner, regionsOf, setupAirRegions, shareOf, wingRegionNow } from './air';
 
 export * from './types';
 export { NAV, NAVAL_TECH, AIR_TECH, AD_TECH, SEA } from './rules';
 export * from './sea';
 export { ZONE_LIST, kmBetween } from './zones';
 export { landingZones } from './ai';
+export * from './air';
 
 export type NavAirOrder =
   | { kind: 'move_fleet'; country: string; fleet: number; zone: number }
   | { kind: 'fleet_port'; country: string; fleet: number; port: boolean }
-  | { kind: 'air_mission'; country: string; wing: number; mission: AirMission; target?: string | null; zone?: number }
+  | { kind: 'air_mission'; country: string; wing: number; mission: AirMission; target?: string | null; zone?: number; region?: number }
   | { kind: 'rebase_wing'; country: string; wing: number; province: number }
   | { kind: 'build_fleet'; country: string; zone: number }
   | { kind: 'build_wing'; country: string; province: number }
@@ -171,7 +173,7 @@ function newWing(state: GameState, c: string, base: number, str: number): AirWin
   const nav = state.navair!;
   const n = nav.wings.filter((w) => w.country === c).length + 1;
   const r = state.countries[c]?.econ?.indicators.military_readiness.value ?? 50;
-  const w: AirWing = { id: nav.nextId++, country: c, name: `${ordinal(n)} Air Wing`, base, str, eq: r / 100, mission: 'defend', target: null, zone: -1, fighting: 0 };
+  const w: AirWing = { id: nav.nextId++, country: c, name: `${ordinal(n)} Air Wing`, base, str, eq: r / 100, mission: 'defend', target: null, zone: -1, fighting: 0, region: regionOf(state, base) };
   while (nav.wings.some((x) => x.country === c && x.name === w.name)) w.name = `${ordinal(Number.parseInt(w.name) + 1)} Air Wing`;
   nav.wings.push(w);
   return w;
@@ -211,6 +213,7 @@ export function setupNavAir(state: GameState, mapIn: MilitaryMapInput): void {
     stats: { navalBattles: 0, landingsBlocked: 0, airDays: 0, strikes: 0 },
   };
   state.navair = nav;
+  setupAirRegions(state, mapIn);
   const zoneIdx = new Map(zones.map((z, i) => [z.id, i]));
   for (const c of Object.keys(state.countries).sort()) {
     const econ = state.countries[c].econ;
@@ -320,6 +323,19 @@ export function ensureNavAir(state: GameState, mapIn: MilitaryMapInput | undefin
   if (!state.navair && state.military && mapIn) setupNavAir(state, mapIn);
 }
 
+/**
+ * Rework 7c: saves from before air regions (version 3-6). Regions are added; defending wings guard their base's
+ * region, offensive wings take the hottest front region of their target in range. Returns true if changed.
+ */
+export function migrateAirRegions(state: GameState, mapIn: MilitaryMapInput | undefined): boolean {
+  const nav = state.navair;
+  if (!nav || nav.provRegion) return false;
+  setupAirRegions(state, mapIn);
+  assignWingRegions(state);
+  refreshPower(state);
+  return true;
+}
+
 // ---------------------------------------------------------------- quality, power, supremacy
 
 function refreshQuality(state: GameState, c: string): void {
@@ -364,6 +380,8 @@ export function wingInRange(state: GameState, w: AirWing, mission: AirMission, t
     return kmBetween(nav.plon[w.base], nav.plat[w.base], z.lon, z.lat) <= range || fleetZones.has(zone);
   }
   if (!target || !state.countries[target]) return false;
+  // Rework 7c: any region of the target in range (from the base or a carrier group on its coast).
+  if (state.navair!.provRegion) return regionsOf(state, target).some((r) => regionInRange(state, w, r));
   if (kmToCountry(state, w.base, target) <= range) return true;
   // Carrier aviation: a fleet in a zone on the target's coast.
   for (const z of fleetZones) if (nav.zones[z].coast.some((p) => state.provinces[p].owner === target)) return true;
@@ -384,6 +402,7 @@ export function refreshPower(state: GameState): void {
   const nav = state.navair!;
   const zp: Record<string, Record<string, number>> = {};
   const ap: Record<string, Record<string, number>> = {};
+  const ar: Record<string, Record<string, number>> = {};
   for (const f of nav.fleets) {
     if (f.days > 0 || f.port || f.str <= 0) continue;
     const z = (zp[f.zone] ??= {});
@@ -399,6 +418,17 @@ export function refreshPower(state: GameState): void {
       }
       continue;
     }
+    if (nav.provRegion) {
+      // Rework 7c: air power per region; the country figure is the sum of its regions.
+      const r = wingRegionNow(state, w);
+      if (r < 0) continue;
+      const a = (ar[r] ??= {});
+      a[w.country] = (a[w.country] ?? 0) + p;
+      const o = regionOwner(state, r);
+      const b = (ap[o] ??= {});
+      b[w.country] = (b[w.country] ?? 0) + p;
+      continue;
+    }
     const x = wingAirspace(state, w);
     if (!x) continue;
     if (x !== state.provinces[w.base]?.owner && !wingInRange(state, w, w.mission, x, -1)) continue;
@@ -407,6 +437,7 @@ export function refreshPower(state: GameState): void {
   }
   nav.zp = zp;
   nav.ap = ap;
+  if (nav.provRegion) nav.ar = ar;
 }
 
 export type ZoneStatus = 'none' | 'ours' | 'contested' | 'enemy' | 'free';
@@ -451,10 +482,25 @@ export function landingSupport(state: GameState, c: string, a: number, b: number
   return s.F > 0 && (s.status === 'ours' || s.status === 'free') ? NAV.landingSupport : 0;
 }
 
-/** Air superiority share of c's side over a country's airspace (0.5 = nobody flies or even). */
-export function airShare(state: GameState, c: string, airspace: string): number {
+/**
+ * Air superiority share of c's side (0.5 = nobody flies or even). Rework 7c: over an air region (a number), or
+ * over a whole country (a country id: all its regions added up).
+ */
+export function airShare(state: GameState, c: string, airspace: string | number): number {
   const nav = state.navair;
   if (!nav) return 0.5;
+  if (nav.provRegion) {
+    if (typeof airspace === 'number') return shareOf(regionFE(state, c, airspace));
+    let F = 0;
+    let E = 0;
+    for (const r of regionsOf(state, airspace)) {
+      const x = regionFE(state, c, r);
+      F += x.F;
+      E += x.E;
+    }
+    return shareOf({ F, E });
+  }
+  if (typeof airspace === 'number') return 0.5;
   const a = nav.ap[airspace];
   if (!a) return 0.5;
   const fr = friendsOf(state, c);
@@ -480,7 +526,8 @@ export function airCombatMod(state: GameState, c: string, p: number): number {
   if (!state.navair) return 1;
   const owner = state.provinces[p]?.owner;
   if (!owner) return 1;
-  const s = airShare(state, c, owner);
+  // Rework 7c: the share over the battle's own air region.
+  const s = state.navair.provRegion ? airShare(state, c, regionOf(state, p)) : airShare(state, c, owner);
   return 1 + NAV.airBonus * (2 * s - 1);
 }
 
@@ -592,7 +639,10 @@ export function navairDaily(state: GameState): void {
     if (friendsOf(state, w.country).has(state.provinces[w.base]?.controller)) continue;
     const b = airBases(state, w.country)[0];
     if (b === undefined) w.str = 0;
-    else w.base = b;
+    else {
+      w.base = b;
+      if (w.mission === 'defend') w.region = regionOf(state, b);
+    }
   }
   if (state.day % 7 === 0) {
     navalAi(state);
@@ -656,6 +706,7 @@ function navalBattles(state: GameState): void {
 function airWar(state: GameState): void {
   const nav = state.navair!;
   const mil = state.military!;
+  if (nav.provRegion) return airWarRegions(state);
   // Air combat and air-defence losses.
   const strike = new Map<string, Map<string, number>>(); // airspace -> country -> strike power
   for (const w of nav.wings) {
@@ -700,6 +751,64 @@ function airWar(state: GameState): void {
       const en = enemiesOf(state, c);
       const fr = friendsOf(state, c);
       const targets = (byOwner.get(x) ?? []).filter((d) => en.has(d.country) && (d.fighting > 0 || mil.map.nb[d.prov].some(([q]) => fr.has(state.provinces[q].controller))));
+      if (targets.length === 0) continue;
+      const hit = Math.min(NAV.strikeOrgCap, (NAV.strikeOrg * pw * s) / Math.max(3, targets.length));
+      for (const d of targets) {
+        d.org = Math.max(0, d.org - hit);
+        d.str = Math.max(0.01, d.str - (hit * 0.0005 * UNITS[d.type].org) / 60);
+      }
+      nav.stats.strikes++;
+    }
+  }
+}
+
+/** Rework 7c: air combat region by region; ground support (strike) hits enemy divisions inside the region. */
+function airWarRegions(state: GameState): void {
+  const nav = state.navair!;
+  const mil = state.military!;
+  const strike = new Map<number, Map<string, number>>(); // region -> country -> strike power
+  for (const w of nav.wings) {
+    if (w.mission === 'naval') continue;
+    const r = wingRegionNow(state, w);
+    if (r < 0) continue;
+    const a = nav.ar?.[r];
+    if (!a || !(w.country in a)) continue;
+    const fr = friendsOf(state, w.country);
+    const en = enemiesOf(state, w.country);
+    let F = 0;
+    let E = 0;
+    for (const [k, v] of Object.entries(a)) {
+      if (fr.has(k)) F += v;
+      else if (en.has(k)) E += v;
+    }
+    const o = regionOwner(state, r);
+    const overEnemy = en.has(o);
+    const owner = nav.countries[o];
+    let loss = 0;
+    if (E > 0) loss += NAV.airStrLoss * (E / (F + E));
+    if (overEnemy && owner) loss += NAV.adAttrition * (0.5 + owner.adCut + regionCoverOf(state, r));
+    if (loss > 0) {
+      w.str = Math.max(0, w.str * (1 - loss));
+      w.fighting += 1;
+      nav.stats.airDays++;
+    } else w.fighting = 0;
+    if (w.mission === 'strike' && en.size) {
+      const m = strike.get(r) ?? strike.set(r, new Map()).get(r)!;
+      m.set(w.country, (m.get(w.country) ?? 0) + wingPower(state, w));
+    }
+  }
+  if (strike.size === 0) return;
+  const byRegion = new Map<number, typeof mil.divisions>();
+  for (const d of mil.divisions) {
+    const r = regionOf(state, d.prov);
+    if (strike.has(r)) (byRegion.get(r) ?? byRegion.set(r, []).get(r)!).push(d);
+  }
+  for (const r of [...strike.keys()].sort((a, b) => a - b)) {
+    for (const [c, pw] of [...strike.get(r)!.entries()].sort((a, b) => a[0].localeCompare(b[0]))) {
+      const s = airShare(state, c, r);
+      const en = enemiesOf(state, c);
+      const fr = friendsOf(state, c);
+      const targets = (byRegion.get(r) ?? []).filter((d) => en.has(d.country) && (d.fighting > 0 || mil.map.nb[d.prov].some(([q]) => fr.has(state.provinces[q].controller))));
       if (targets.length === 0) continue;
       const hit = Math.min(NAV.strikeOrgCap, (NAV.strikeOrg * pw * s) / Math.max(3, targets.length));
       for (const d of targets) {
@@ -990,7 +1099,10 @@ export function bombingLevel(state: GameState, c: string): number {
   const en = enemiesOf(state, c);
   if (en.size === 0) return 0;
   let strike = 0;
-  for (const w of nav.wings) if (w.mission === 'strike' && w.target === c && en.has(w.country) && wingInRange(state, w, 'strike', c, -1)) strike += wingPower(state, w);
+  if (nav.provRegion) {
+    // Rework 7c: ground-support wings over c's regions.
+    for (const w of nav.wings) if (w.mission === 'strike' && en.has(w.country) && regionOwner(state, wingRegionNow(state, w)) === c) strike += wingPower(state, w);
+  } else for (const w of nav.wings) if (w.mission === 'strike' && w.target === c && en.has(w.country) && wingInRange(state, w, 'strike', c, -1)) strike += wingPower(state, w);
   strike = Math.max(0, strike * (1 - cn.adCut) - cn.ad);
   if (strike <= 0) return 0;
   const own = nav.ap[c]?.[c] ?? 0;
@@ -1118,6 +1230,24 @@ export function applyNavAirOrder(state: GameState, o: NavAirOrder): string | nul
       if (!w || w.country !== o.country) return 'No such air wing';
       const target = o.target ?? null;
       const zone = o.zone ?? -1;
+      if (nav.provRegion && o.mission !== 'naval') {
+        // Rework 7c: missions over one air region (given, or picked from the target country).
+        let r = o.region ?? -1;
+        if (r < 0 && o.mission !== 'defend') {
+          if (!target || !enemiesOf(state, o.country).has(target)) return 'Air superiority and strikes only over a country you are at war with';
+          r = pickRegion(state, w, target);
+          if (r < 0) return `Out of range: ${w.name} can fly ${Math.round(nav.countries[o.country]?.range ?? NAV.rangeKm)} km from its base`;
+        }
+        if (r < 0) r = regionOf(state, w.base);
+        const why = regionMissionBlock(state, o.country, o.mission, r);
+        if (why) return why;
+        if (!regionInRange(state, w, r)) return `Out of range: ${nav.regions![r].name} is too far from ${w.name}'s base`;
+        w.mission = o.mission;
+        w.region = r;
+        w.target = o.mission === 'defend' ? null : regionOwner(state, r);
+        w.zone = -1;
+        return null;
+      }
       if (o.mission === 'superiority' || o.mission === 'strike') {
         if (!target || !enemiesOf(state, o.country).has(target)) return 'Air superiority and strikes only over a country you are at war with';
         if (!wingInRange(state, w, o.mission, target, -1)) return `Out of range: ${w.name} can fly ${Math.round(nav.countries[o.country]?.range ?? NAV.rangeKm)} km from its base`;
@@ -1136,7 +1266,10 @@ export function applyNavAirOrder(state: GameState, o: NavAirOrder): string | nul
       const p = state.provinces[o.province];
       if (!p || !friendsOf(state, o.country).has(p.controller) || !friendsOf(state, o.country).has(p.owner)) return 'Air bases only in provinces you or your allies hold';
       w.base = o.province;
-      if (w.mission !== 'defend' && !wingInRange(state, w, w.mission, w.target, w.zone)) ((w.mission = 'defend'), (w.target = null), (w.zone = -1));
+      if (w.mission === 'defend') w.region = regionOf(state, o.province);
+      else if (w.mission !== 'naval' && nav.provRegion && w.region !== undefined && w.region >= 0 && !regionInRange(state, w, w.region))
+        ((w.mission = 'defend'), (w.target = null), (w.region = regionOf(state, o.province)));
+      if (w.mission !== 'defend' && !wingInRange(state, w, w.mission, w.target, w.zone)) ((w.mission = 'defend'), (w.target = null), (w.zone = -1), (w.region = regionOf(state, o.province)));
       return null;
     }
     case 'build_fleet': {

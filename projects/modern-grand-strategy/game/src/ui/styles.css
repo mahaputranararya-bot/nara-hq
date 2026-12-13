@@ -4881,3 +4881,59 @@ kbd {
 .sea-btn {
   margin-top: 6px;
 }
+
+/* Rework 7c: air regions (Sea & air mode panel, Air tab groups). */
+.ar-ours { color: #4fbf7a; }
+.ar-contested { color: #e0b44a; }
+.ar-enemy { color: #e2584d; }
+.ar-guarded { color: #5fa8c8; }
+.ar-none { color: var(--muted); }
+.air-panel .ar-wing,
+.air-panel .ar-base {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 12px;
+  padding: 2px 0;
+}
+.air-panel .ar-wing > span:first-of-type { flex: 1; }
+.ar-dot {
+  display: inline-block;
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  margin-top: 4px;
+  border: 1px solid rgba(0, 0, 0, 0.5);
+}
+.ar-side {
+  font-size: 11px;
+  font-weight: 650;
+  margin-top: 4px;
+}
+.ar-send {
+  border-top: 1px solid rgba(255, 255, 255, 0.07);
+  padding: 6px 0;
+  font-size: 12px;
+}
+.ar-prev { margin-top: 2px; }
+.ar-btns {
+  margin-top: 4px;
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+  align-items: center;
+}
+.ar-prov.on { color: #ffe08a; }
+.ar-group {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 8px;
+  margin: 8px 0 2px;
+  padding-bottom: 2px;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+  font-size: 12px;
+  font-weight: 650;
+}
+.ar-group .link-btn { font-weight: 650; text-align: left; }
+.nv-wing-ctl select[data-region] { max-width: 190px; }

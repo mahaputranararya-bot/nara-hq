@@ -371,7 +371,10 @@ describe('Navy and Air screens (helpers)', () => {
     const air = ui.airTabHtml(s, world, 'IDN', new Set(), -1);
     for (const h of [navy, air]) expect(h).not.toMatch(/NaN|undefined/);
     expect(navy).toMatch(/Java Sea/);
-    expect(air).toMatch(/Defend home/);
+    // Rework 7c: missions by air region (Defend / Air superiority / Ground support), wings grouped by region.
+    expect(air).toMatch(/Defend/);
+    expect(air).toMatch(/data-region=/);
+    expect(air).toMatch(/ar-group/);
     expect(ui.navalColours(s, 'IDN').length).toBe(s.provinces.length);
     // Right-click orders: a fleet to the Arafura Sea, a closed sea refused.
     const f = s.navair!.fleets.find((x) => x.country === 'IDN')!;

@@ -1,6 +1,10 @@
 // Stage 6 navy and air force state (design §3.6). Plain JSON so it saves with the game.
 
-/** defend = guard the airspace of the base's country; superiority / strike = over an enemy country; naval = over a sea zone. */
+/**
+ * Rework 7c: missions work over one air region. defend = guard a region of your own (or an ally's) sky;
+ * superiority = fight for the sky over a region (enemy land or your own front); strike = ground support:
+ * bomb enemy divisions in the region; naval = over a sea zone.
+ */
 export type AirMission = 'defend' | 'superiority' | 'strike' | 'naval';
 
 export interface SeaZone {
@@ -59,12 +63,27 @@ export interface AirWing {
   str: number;
   eq: number;
   mission: AirMission;
-  /** Country whose airspace it fights over (superiority / strike). */
+  /** Country whose airspace it fights over (superiority / strike): the owner of its region. */
   target: string | null;
+  /** Rework 7c: air region it works over (−1 / missing = the region of its base, or picked from the target). */
+  region?: number;
   /** Sea zone (naval mission), −1 = none. */
   zone: number;
   /** Days in air combat in a row. */
   fighting: number;
+}
+
+/** Rework 7c: an air region (a group of touching provinces of one country). */
+export interface AirRegion {
+  id: string;
+  name: string;
+  /** Country it was drawn for (the owner of its provinces at the start). */
+  country: string;
+  /** Provinces, main (most populous) first. */
+  provs: number[];
+  km2: number;
+  lon: number;
+  lat: number;
 }
 
 export interface NavBuild {
@@ -135,8 +154,12 @@ export interface NavAirState {
   countries: Record<string, CountryNavAir>;
   /** Naval power per zone per country (refreshed daily). */
   zp: Record<string, Record<string, number>>;
-  /** Air power over each country's airspace per country (refreshed daily). */
+  /** Air power over each country's airspace per country (refreshed daily; rework 7c: the sum of its regions). */
   ap: Record<string, Record<string, number>>;
+  /** Rework 7c: air regions, the region of each province, and air power per region per country (daily). */
+  regions?: AirRegion[];
+  provRegion?: number[];
+  ar?: Record<string, Record<string, number>>;
   log: NavLogEntry[];
   logSeq: number;
   /** Rework 7a: closed straits / canals: area index → the country that closed it. */

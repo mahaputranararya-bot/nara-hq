@@ -64,6 +64,12 @@ export async function loadWorld(base = import.meta.env.BASE_URL): Promise<WorldD
     } catch {
       world.military.seaAreas = undefined;
     }
+    // Rework 7c: air regions (without them each country is one air region).
+    try {
+      world.military.airRegions = await getJson<NonNullable<MilitaryMapInput['airRegions']>>(`${dir}/air-regions.json`);
+    } catch {
+      world.military.airRegions = undefined;
+    }
   }
   return world;
 }

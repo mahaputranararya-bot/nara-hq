@@ -174,6 +174,20 @@ export function buildBorderLines(topology: Topology, ownerOf: (provinceId: numbe
   };
 }
 
+/** Rework 7c: borders between air regions inside a country (country borders are drawn apart). */
+export function buildRegionLines(topology: Topology, regionOf: (provinceId: number) => number, ownerOf: (provinceId: number) => string): number[][][] {
+  const obj = topology.objects.provinces as GeometryCollection<ProvinceProps>;
+  const id = (g: any) => g.properties.id as number;
+  return projectLines(mesh(topology, obj, (a, b) => a !== b && regionOf(id(a)) !== regionOf(id(b)) && ownerOf(id(a)) === ownerOf(id(b))));
+}
+
+/** Rework 7c: the outline of one air region (its outer edges and coast). */
+export function regionOutlineLines(topology: Topology, inRegion: (provinceId: number) => boolean): number[][][] {
+  const obj = topology.objects.provinces as GeometryCollection<ProvinceProps>;
+  const id = (g: any) => g.properties.id as number;
+  return projectLines(mesh(topology, obj, (a, b) => (a === b ? inRegion(id(a)) : inRegion(id(a)) !== inRegion(id(b)))));
+}
+
 /** Latitude/longitude grid lines for the ocean. */
 export function buildGraticule(stepLon = 30, stepLat = 20): number[][][] {
   const lines: number[][][] = [];

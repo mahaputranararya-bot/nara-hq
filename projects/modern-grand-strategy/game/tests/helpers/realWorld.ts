@@ -30,6 +30,8 @@ export function realWarScenario(): ScenarioInput {
   // Rework 7a: real sea areas (shapes are for the map only).
   const { shapes: _shapes, ...seaAreas } = JSON.parse(readFileSync(dir + 'sea-areas.json', 'utf8')) as NonNullable<MilitaryMapInput['seaAreas']>;
   military.seaAreas = seaAreas;
+  // Rework 7c: air regions.
+  military.airRegions = JSON.parse(readFileSync(dir + 'air-regions.json', 'utf8')) as NonNullable<MilitaryMapInput['airRegions']>;
   cachedWar = { ...base, military, blocs: countries.blocs.map((b) => ({ id: b.id, type: b.type, members: b.members })) };
   return cachedWar;
 }

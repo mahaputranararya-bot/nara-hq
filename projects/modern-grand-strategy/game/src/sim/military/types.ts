@@ -17,6 +17,15 @@ export interface MilitaryMapInput {
   capitals: Record<string, number>;
   /** Rework 7a: real sea areas (public/data/sea-areas.json), loaded next to the war map. */
   seaAreas?: SeaAreasInput;
+  /** Rework 7c: air regions (public/data/air-regions.json), loaded next to the war map. */
+  airRegions?: AirRegionsInput;
+}
+
+/** Rework 7c: the air-region file (scripts/build-air-regions.ts). */
+export interface AirRegionsInput {
+  regions: { id: string; name: string; country: string; provs: number[]; km2: number; lon: number; lat: number }[];
+  /** Province → region index. */
+  provRegion: number[];
 }
 
 /** Rework 7a: the sea-area file (scripts/build-sea-areas.ts). */

@@ -5,7 +5,7 @@
 import type { WorldData } from '../data/world';
 import type { ProvinceProps } from '../data/types';
 import { SPEED_NAMES, type Speed } from '../sim/clock';
-import { provinceSlots, queueOrder, resources as RS, usedSlotTypes, type GameState, type PeaceDeal, type WarReason } from '../sim';
+import { provinceSlots, queueOrder, resources as RS, usedSlotTypes, type AirMission, type GameState, type PeaceDeal, type WarReason } from '../sim';
 import { BuildPanel, builtHereText, infraBarsHtml } from './build';
 import { countryCardHtml, type LiveCountryNumbers } from './countryCard';
 import { escapeHtml, formatArea, formatPopulation } from './format';
@@ -14,7 +14,8 @@ import { BudgetPanel, EconomyPanel, TaxesPanel, projectRowsHtml, wireCancelButto
 import { buildReport, money, takeSnapshot, type MonthlyReport, type Snapshot } from './report';
 import { MilitaryPanel, WarPanel, battleProvinces, isFriend, militaryColours, orderMove, peaceDialogHtml, provinceMilitaryHtml, unitChips } from './military';
 import { friendSet } from '../sim/military/map';
-import type { FleetLine, NavalMarker, UnitChip, ZoneMarker } from '../map/MapView';
+import type { AirRegionView, FleetLine, NavalMarker, UnitChip, ZoneMarker } from '../map/MapView';
+import { airRegionPanelHtml, airRegionView } from './airRegions';
 import { fleetRoutes, navalColours, navalLegendHtml, navalMarkers, nearestZone, orderFleets, orderMission, provinceNavalHtml, seaPanelHtml, useSeaShapes, zoneMarkers } from './navair';
 import { DiplomacyPanel, declareWarnHtml, diploCardHtml, diplomacyColours, diplomacyLegendHtml, signed, tickerDiploNews, wireDiploCard } from './diplomacy';
 import { relationValue } from '../sim/diplomacy/relations';
@@ -44,6 +45,8 @@ export interface GameUiActions {
   onNaval(markers: NavalMarker[], zones: ZoneMarker[], lines: FleetLine[]): void;
   /** Stage 6 step 3: trade routes (Resources map mode). */
   onTradeLines(lines: TradeLine[]): void;
+  /** Rework 7c: air regions (Sea & air mode; null = hidden). */
+  onAirRegions?(view: AirRegionView | null): void;
   /** Rework 5c: resource site icons (Resources map mode; empty = none) and the selected site (−1 = none). */
   onSites?(markers: SiteMarker[], selected: number): void;
   /** Stage 6: look at a sea zone (lon/lat). */
@@ -123,6 +126,8 @@ export class GameUi {
   private site = -1;
   /** Rework 7b: sea area open in the info panel (−1 = none). */
   private seaZone = -1;
+  /** Rework 7c: the air region open in the panel (−1 = none). */
+  private airRegion = -1;
   private mode: MapMode = 'political';
   private snapshot: Snapshot;
   private autoPause = readAutoPause();
@@ -500,6 +505,8 @@ export class GameUi {
     if (this.sidePanel && (newMonth || this.sidePanel.id === 'projects' || lawOrdered || (live && this.state.day % 3 === 0))) this.sidePanel.update();
     if (this.seaZone >= 0) {
       if ((newMonth || this.state.day % 3 === 0) && !this.panel.querySelector('.sea-panel:hover')) this.showSea(this.seaZone);
+    } else if (this.airRegion >= 0) {
+      if (!this.panel.querySelector('.air-panel:hover')) this.showAirRegion(this.airRegion, this.province);
     } else if (this.site >= 0) {
       if (newMonth) this.showSite(this.site);
       else this.refreshSiteUpgrade();
@@ -526,6 +533,7 @@ export class GameUi {
     this.updateLeader();
     this.sidePanel?.update();
     if (this.seaZone >= 0 && !this.infoHiddenByReport) this.showSea(this.seaZone);
+    else if (this.airRegion >= 0 && !this.infoHiddenByReport) this.showAirRegion(this.airRegion, this.province);
     else if (this.site >= 0 && !this.infoHiddenByReport) this.showSite(this.site);
     else if (this.province >= 0 && !this.infoHiddenByReport) this.showProvince(this.province);
   }
@@ -583,6 +591,7 @@ export class GameUi {
           openBudget: () => this.toggleSidePanel('budget'),
           toast: (t, bad) => this.toast(t, bad),
           refresh: () => this.syncNaval(),
+          openRegion: (r) => this.openAirRegion(r),
         },
       });
     else if (id === 'war')
@@ -634,7 +643,7 @@ export class GameUi {
     else if (mode === 'projects')
       this.legendEl.innerHTML = `<span class="lg-key"><i style="background:${hex(PROJECT_COLOURS.building)}"></i>Building</span><span class="lg-key"><i style="background:${hex(PROJECT_COLOURS.open)}"></i>Open</span><span class="lg-key"><i style="background:${hex(PROJECT_COLOURS.own)}"></i>Your provinces</span>`;
     else if (mode === 'diplomacy') this.legendEl.innerHTML = diplomacyLegendHtml();
-    else if (mode === 'naval') this.legendEl.innerHTML = navalLegendHtml();
+    else if (mode === 'naval') this.legendEl.innerHTML = navalLegendHtml(this.state);
     else if (mode === 'resources') this.legendEl.innerHTML = siteLegendHtml();
     else if (mode === 'military')
       this.legendEl.innerHTML = `<span class="lg-key"><i class="lg-stripe"></i>Occupied</span><span class="lg-key"><i style="background:#c0503c"></i>Front</span><span class="lg-key"><i style="background:#2c3540"></i>Not at war</span><span class="lg-key"><i class="lg-battle"></i>Battle</span>`;
@@ -706,6 +715,7 @@ export class GameUi {
     for (const id of [...this.selWings]) if (!wings.has(id)) this.selWings.delete(id);
     const zones = this.mode === 'naval' || this.selFleets.size ? zoneMarkers(this.state, this.world, this.playerId, this.seaZone) : [];
     this.actions.onNaval(navalMarkers(this.state, this.world, this.playerId, this.selFleets, this.selWings), zones, fleetRoutes(this.state, this.playerId, this.selFleets));
+    this.actions.onAirRegions?.(this.mode === 'naval' ? airRegionView(this.state, this.world, this.playerId, this.airRegion) : null);
   }
 
   selectFleets(ids: number[]) {
@@ -793,8 +803,15 @@ export class GameUi {
         why = null;
         msg = `Air wing${ids.length > 1 ? 's' : ''} moving to the base at ${p.econ?.name ?? 'there'}`;
       } else if (p) {
-        why = orderMission(this.state, this.playerId, id, 'superiority', p.controller !== p.owner && !fr.has(p.controller) ? p.controller : p.owner, -1);
-        if (!why) msg = `Air superiority over ${this.world.countryById.get(p.owner)?.name ?? p.owner} (from tomorrow)`;
+        const r = nav.provRegion?.[prov] ?? -1;
+        if (r >= 0) {
+          // Rework 7c: over the air region of the clicked province.
+          why = orderMission(this.state, this.playerId, id, 'superiority', null, -1, r);
+          if (!why) msg = `Air superiority over ${nav.regions![r].name} (from tomorrow)`;
+        } else {
+          why = orderMission(this.state, this.playerId, id, 'superiority', p.controller !== p.owner && !fr.has(p.controller) ? p.controller : p.owner, -1);
+          if (!why) msg = `Air superiority over ${this.world.countryById.get(p.owner)?.name ?? p.owner} (from tomorrow)`;
+        }
       } else {
         const z = nearestZone(this.state, lon, lat);
         why = orderMission(this.state, this.playerId, id, 'naval', null, z);
@@ -1204,12 +1221,71 @@ export class GameUi {
   }
 
   private closeSea() {
-    if (this.seaZone < 0) return;
+    if (this.seaZone < 0 && this.airRegion < 0) return;
     this.seaZone = -1;
+    this.airRegion = -1;
     this.syncNaval();
   }
 
-  showProvince(province: number) {
+  /**
+   * Rework 7c: the air region panel (Sea & air mode, click on land): provinces, wings of each side, the share,
+   * air-defence cover, bases in range and "send a wing" with a preview.
+   */
+  showAirRegion(r: number, province: number) {
+    const nav = this.state.navair;
+    if (!nav?.regions?.[r]) return;
+    if (this.seaZone >= 0) this.seaZone = -1;
+    if (this.site >= 0) ((this.site = -1), this.syncSites());
+    const changed = this.airRegion !== r;
+    this.airRegion = r;
+    this.province = province;
+    this.tooltip.classList.add('hidden');
+    this.panel.classList.remove('hidden');
+    const scroll = this.panel.scrollTop;
+    this.panel.innerHTML = airRegionPanelHtml(this.state, this.world, this.playerId, r, province);
+    if (!changed) this.panel.scrollTop = scroll;
+    this.panel.querySelector('[data-close]')!.addEventListener('click', () => this.actions.onClosePanel());
+    this.panel.querySelectorAll<HTMLElement>('[data-ar-prov]').forEach((b) =>
+      b.addEventListener('click', () => {
+        const p = Number(b.dataset.arProv);
+        this.actions.onFocusProvince(p);
+        this.showAirRegion(r, p);
+      }),
+    );
+    this.panel.querySelector<HTMLElement>('[data-ar-province]')?.addEventListener('click', (e) => {
+      const p = Number((e.currentTarget as HTMLElement).dataset.arProvince);
+      this.airRegion = -1;
+      this.showProvince(p, true);
+      this.syncNaval();
+    });
+    this.panel.querySelectorAll<HTMLButtonElement>('[data-ar-send]').forEach((b) =>
+      b.addEventListener('click', () => {
+        const id = Number(b.dataset.arSend);
+        const m = b.dataset.arMission as AirMission;
+        const w = nav.wings.find((x) => x.id === id);
+        const why = orderMission(this.state, this.playerId, id, m, null, -1, r);
+        if (why) this.toast(why, true);
+        else this.toast(`${w?.name ?? 'Air wing'}: ${m === 'defend' ? 'defends' : m === 'strike' ? 'ground support over' : 'fights for the sky over'} ${nav.regions![r].name} (from tomorrow)`);
+        if (this.sidePanel?.id === 'military') this.sidePanel.update();
+        this.showAirRegion(r, province);
+      }),
+    );
+    if (changed) this.syncNaval();
+  }
+
+  /** Rework 7c: opens an air region from a list (switches to the Sea & air mode and looks at it). */
+  openAirRegion(r: number) {
+    const reg = this.state.navair?.regions?.[r];
+    if (!reg) return;
+    if (this.mode !== 'naval') this.setMapMode('naval');
+    this.actions.onFocusPoint(reg.lon, reg.lat);
+    this.showAirRegion(r, -1);
+  }
+
+  showProvince(province: number, asProvince = false) {
+    // Rework 7c: in the Sea & air mode a click on land opens its air region.
+    const nav = this.state.navair;
+    if (!asProvince && this.mode === 'naval' && nav?.provRegion && nav.provRegion[province] >= 0) return this.showAirRegion(nav.provRegion[province], province);
     this.closeSea();
     this.province = province;
     if (this.site >= 0) {

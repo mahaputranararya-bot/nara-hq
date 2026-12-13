@@ -137,6 +137,8 @@ async function continueGame() {
   navair.ensureNavAir(save.state, app.world.military);
   // Rework 7a: saves with the old circle sea zones move their fleets to the real sea areas.
   navair.migrateSeaAreas(save.state, app.world.military);
+  // Rework 7c: saves from before air regions get them (wings guard their base's region or fly over a front).
+  navair.migrateAirRegions(save.state, app.world.military);
   // Saves from before Stage 6 step 3 get resources and trade from the loaded date (that day is neutral).
   resources.ensureResources(save.state, rentsFromInput(buildScenario({ countries: app.world.countries, provinces: app.world.provinces })));
   startGame(save.player, save.state, savedSpeed(save));
@@ -194,6 +196,7 @@ function startGame(countryId: string, loaded?: GameState, speed: Speed = DEFAULT
     onUnits: (chips, battles, paths) => app.map.setUnits(chips, battles, paths),
     onNaval: (markers, zones, lines) => app.map.setNaval(markers, zones, lines),
     onTradeLines: (lines) => app.map.setTradeLines(lines),
+    onAirRegions: (view) => app.map.setAirRegions(view),
     onSites: (markers, selected) => app.map.setSites(markers, selected),
     onFocusPoint: (lon, lat) => app.map.lookAt(lon, lat, Math.max(3, Math.min(6, app.map.getZoomFactor()))),
     onOwnership: (owner, controller) => app.map.setOwnership(owner, controller),

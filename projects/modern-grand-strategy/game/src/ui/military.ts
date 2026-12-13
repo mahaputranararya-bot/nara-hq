@@ -309,7 +309,7 @@ export class MilitaryPanel implements SidePanel {
     if (this.tab === 'navy') {
       this.host.innerHTML = `<div class="sp-head"><div class="panel-title">Military</div><div class="panel-sub">Fleets fight in sea zones; the side with naval supremacy can land troops, supply islands and blockade the enemy coast.</div></div>${this.tabsHtml()}${navyTabHtml(state, world, c, nav.selFleets(), this.buildZone)}`;
     } else {
-      this.host.innerHTML = `<div class="sp-head"><div class="panel-title">Military</div><div class="panel-sub">Air wings defend your sky or fight over an enemy country; missile defence shoots down part of the enemy's air power.</div></div>${this.tabsHtml()}${airTabHtml(state, world, c, nav.selWings(), this.buildBase)}`;
+      this.host.innerHTML = `<div class="sp-head"><div class="panel-title">Military</div><div class="panel-sub">Air wings defend your sky or fight over one air region at a time (see them on the Sea &amp; air map); air defence shoots down part of the enemy's air power.</div></div>${this.tabsHtml()}${airTabHtml(state, world, c, nav.selWings(), this.buildBase)}`;
     }
     const list = this.host.querySelector('.div-list');
     if (list) list.scrollTop = scroll;
@@ -365,7 +365,13 @@ export class MilitaryPanel implements SidePanel {
         const m = sel.value as AirMission;
         const en = [...navairEnemies(state, c)].sort();
         const w = state.navair!.wings.find((x) => x.id === id)!;
-        if (m === 'superiority' || m === 'strike') {
+        const r = w.region ?? -1;
+        if (state.navair!.provRegion && m !== 'naval' && r >= 0 && !navairSim.regionMissionBlock(state, c, m, r) && navairSim.regionInRange(state, w, r)) {
+          // Rework 7c: keep the wing over its region with the new mission.
+          const why = orderMission(state, c, id, m, null, -1, r);
+          if (why) nav.toast(why, true);
+          else nav.toast(`${w.name}: ${m === 'defend' ? 'defends' : m === 'strike' ? 'ground support over' : 'fights for the sky over'} ${state.navair!.regions![r].name} (from tomorrow)`);
+        } else if (m === 'superiority' || m === 'strike') {
           const t = en.find((x) => x === w.target) ?? en.find((x) => navairInRange(state, w, x)) ?? en[0] ?? null;
           apply(id, m, t, -1);
         } else if (m === 'naval') {
@@ -385,6 +391,21 @@ export class MilitaryPanel implements SidePanel {
         else apply(id, m, sel.value, -1);
       }),
     );
+    // Rework 7c: air regions.
+    this.host.querySelectorAll<HTMLSelectElement>('[data-region]').forEach((sel) =>
+      sel.addEventListener('change', () => {
+        const id = Number(sel.dataset.region);
+        const w = state.navair!.wings.find((x) => x.id === id)!;
+        const mSel = this.host.querySelector<HTMLSelectElement>(`[data-mission="${id}"]`);
+        const m = (mSel?.value ?? w.mission) as AirMission;
+        const r = Number(sel.value);
+        const why = orderMission(state, c, id, m, null, -1, r);
+        if (why) nav.toast(why, true);
+        else nav.toast(`${w.name}: ${m === 'defend' ? 'defends' : m === 'strike' ? 'ground support over' : 'fights for the sky over'} ${state.navair!.regions![r].name} (from tomorrow)`);
+        this.update();
+      }),
+    );
+    this.host.querySelectorAll<HTMLElement>('[data-air-region]').forEach((b) => b.addEventListener('click', () => nav.openRegion?.(Number(b.dataset.airRegion))));
     q<HTMLSelectElement>('[data-build-base]')?.addEventListener('change', (e) => (this.buildBase = Number((e.target as HTMLSelectElement).value)));
     q('[data-build-wing]')?.addEventListener('click', () => {
       const p = Number(q<HTMLSelectElement>('[data-build-base]')!.value);

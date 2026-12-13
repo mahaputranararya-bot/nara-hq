@@ -18,6 +18,8 @@ import {
 import type { WorldData } from '../data/world';
 import {
   buildBorderLines,
+  buildRegionLines,
+  regionOutlineLines,
   buildFillBuffers,
   buildGraticule,
   buildLineBuffers,
@@ -118,6 +120,13 @@ export interface ZoneMarker {
   selected?: boolean;
   /** Rework 7b: a part of an ocean ("Indian (north 2)"): at world zoom only one label per ocean ("Indian"). */
   ocean?: boolean;
+}
+
+/** Rework 7c: air regions in the Sea & air mode: region of each province, labels, the region open in the panel. */
+export interface AirRegionView {
+  provRegion: number[];
+  labels: { x: number; y: number; name: string; km2: number; colour: number; i: number; sub?: string }[];
+  selected: number;
 }
 
 /** Rework 7b: a fleet route along the area graph (map units) with its arrival label. */
@@ -286,6 +295,11 @@ export class MapView {
   /** Rework 7a/7b: real sea areas, filled in map units under the land: one shape per area, built once, tinted by status. */
   private readonly seaFill = new Container();
   private seaShapes: Graphics[] = [];
+  /** Rework 7c: air regions (Sea & air mode). */
+  private air: AirRegionView | null = null;
+  private airBorders: LineLayer | null = null;
+  private airSelect: LineLayer | null = null;
+  private airSelected = -1;
   private seaPolys: unknown = null;
   private straitHits: { i: number; x: number; y: number }[] = [];
   private seaMode = false;
@@ -570,6 +584,29 @@ export class MapView {
     this.dirty = true;
   }
 
+  /** Rework 7c: air regions drawn as outlined groups (borders built once), labels at closer zoom, the open region outlined. */
+  setAirRegions(view: AirRegionView | null) {
+    this.air = view;
+    if (view && !this.airBorders) {
+      const pr = view.provRegion;
+      this.airBorders = new LineLayer(buildRegionLines(this.data.topology, (id) => pr[id] ?? -1, (id) => this.provinceOwner[id]), 1.3, 0xdfe8f0, 0.55);
+      this.airSelect = new LineLayer([], 2.6, 0xffe08a, 1);
+      const at = this.world.getChildIndex(this.countryBorders.mesh);
+      this.world.addChildAt(this.airBorders.mesh, at);
+      this.world.addChild(this.airSelect.mesh);
+      this.applyCamera();
+    }
+    if (this.airBorders) this.airBorders.mesh.visible = !!view;
+    const sel = view ? view.selected : -1;
+    if (this.airSelect && sel !== this.airSelected) {
+      this.airSelected = sel;
+      const pr = view?.provRegion;
+      this.airSelect.setLines(sel >= 0 && pr ? regionOutlineLines(this.data.topology, (id) => pr[id] === sel) : []);
+    }
+    if (this.airSelect) this.airSelect.mesh.visible = !!view && sel >= 0;
+    this.dirty = true;
+  }
+
   /**
    * Rework 7a/7b: fills the real sea areas. The shapes are built once (one Graphics per area, white) and only
    * their tint changes with the naval situation, so a new day costs nothing on the map (7a rebuilt every polygon).
@@ -824,6 +861,19 @@ export class MapView {
       // Above the centre, where fleet markers sit.
       const size = (z.km2 ?? 0) >= 1_500_000 ? 12 : 11;
       label(z.name, sx, sy - size - 12, size, 0xd8ecf8, 0.85, z.selected);
+    }
+    // Rework 7c: air region names at closer zoom (bigger regions first; the open one always), with the share below.
+    if (this.air) {
+      const minAir = zoom < 2.5 ? Infinity : zoom < 4 ? 400_000 : zoom < 6 ? 120_000 : 0;
+      const ls = this.air.labels
+        .filter((l) => l.i === this.air!.selected || l.km2 >= minAir)
+        .sort((a, b) => Number(b.i === this.air!.selected) - Number(a.i === this.air!.selected) || b.km2 - a.km2);
+      for (const l of ls) {
+        const [sx, sy] = this.toScreen(l.x, l.y);
+        if (sx < -60 || sy < -30 || sx > w + 60 || sy > h + 30) continue;
+        const force = l.i === this.air.selected;
+        if (label(l.name, sx, sy - 7, 11, force ? 0xffe08a : 0xf2f6fa, 0.95, force) && l.sub) label(l.sub, sx, sy + 6, 9.5, l.colour, 1, force);
+      }
     }
     // The area open in the sea panel: outlined.
     const sel = this.zones.find((z) => z.selected && z.poly && !z.strait);
@@ -1191,6 +1241,8 @@ export class MapView {
     const pixelSize = 1 / this.scale;
     for (const l of [this.graticule, this.coastLines, this.provinceBorders, this.countryBorders, this.hoverOutline, this.selectOutline])
       l.setZoom(pixelSize);
+    this.airBorders?.setZoom(pixelSize);
+    this.airSelect?.setZoom(pixelSize);
     // Province borders fade in as you zoom in; they are clutter on the whole-world view.
     const zoom = this.scale / this.minScale;
     this.provinceBorders.setAlpha(Math.min(0.38, Math.max(0, (zoom - 1.2) * 0.25)));

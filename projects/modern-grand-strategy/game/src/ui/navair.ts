@@ -3,11 +3,12 @@
 // the state; every action is an order in the queue (applied at the start of the next game day).
 
 import type { WorldData } from '../data/world';
-import { navair, queueOrder, type AirMission, type Fleet, type GameState, type ZoneStatus } from '../sim';
+import { navair, queueOrder, type AirMission, type AirWing, type Fleet, type GameState, type ZoneStatus } from '../sim';
 import type { FleetLine, NavalMarker, ZoneMarker } from '../map/MapView';
 import { project } from '../map/projection';
 import { escapeHtml } from './format';
 import { money } from './report';
+import { AIR_NAMES, MISSION_WORDS, airLegendHtml, airRegionColours, regionStatus } from './airRegions';
 
 const hexNum = (hex: string | undefined) => parseInt((hex ?? '#777777').replace('#', ''), 16);
 const nameOf = (world: WorldData, id: string) => world.countryById.get(id)?.name ?? id;
@@ -230,6 +231,8 @@ export function navalColours(state: GameState, player: string): (number | null)[
   const n = state.provinces.length;
   const out: (number | null)[] = new Array(n).fill(0x2c3540);
   if (!nav) return out;
+  // Rework 7c: land shows the air situation per air region (the seas carry the naval colours).
+  if (nav.provRegion) return airRegionColours(state, player);
   const fr = navair.friendsOf(state, player);
   const en = navair.enemiesOf(state, player);
   const mix = (a: number, b: number, t: number) => {
@@ -256,7 +259,8 @@ export function navalColours(state: GameState, player: string): (number | null)[
   return out;
 }
 
-export function navalLegendHtml(): string {
+export function navalLegendHtml(state?: GameState): string {
+  if (state?.navair?.provRegion) return airLegendHtml();
   const k = (c: number, t: string) => `<span class="lg-key"><i style="background:#${c.toString(16).padStart(6, '0')}"></i>${t}</span>`;
   return `<span class="lg-name">Sea &amp; air</span>${k(STATUS_COLOURS.ours, 'Your supremacy')}${k(STATUS_COLOURS.contested, 'Contested')}${k(STATUS_COLOURS.enemy, 'Enemy')}${k(STATUS_COLOURS.free, 'Free')}<span class="lg-key"><i style="background:#9fe0f2;transform:rotate(45deg) scale(.8)"></i>Strait</span><span class="lg-key"><i style="background:#d2453a;border-radius:50%"></i>Closed</span><span class="lg-key muted">click a sea for details</span>`;
 }
@@ -272,7 +276,15 @@ export function provinceNavalHtml(state: GameState, world: WorldData, player: st
     rows.push(`<div class="mil-row"><b>Sea:</b> ${escapeHtml(nav.zones[z].name)} · <span class="nv-st nv-${s.status}">${STATUS_NAMES[s.status]}</span>${s.E > 0 ? ` <span class="muted">(your side ${pct(s.share)})</span>` : ''}</div>`);
   }
   const owner = state.provinces[p]?.owner;
-  if (owner && (navair.enemiesOf(state, player).has(owner) || navair.friendsOf(state, player).has(owner)) && navair.enemiesOf(state, player).size) {
+  if (nav.provRegion) {
+    // Rework 7c: the air region of the province.
+    const r = navair.regionOf(state, p);
+    const st = regionStatus(state, player, r);
+    const war = navair.enemiesOf(state, player).size > 0;
+    rows.push(
+      `<div class="mil-row"><b>Air region:</b> <button class="link-btn" data-air-region="${r}">${escapeHtml(nav.regions![r]?.name ?? '')}</button> · <span class="nv-st ar-${st.status}">${AIR_NAMES[st.status]}</span>${war && st.status !== 'none' ? ` <span class="muted">(your side ${pct(st.share)}, land combat ${signedPct(navair.airCombatMod(state, player, p) - 1)})</span>` : ''}</div>`,
+    );
+  } else if (owner && (navair.enemiesOf(state, player).has(owner) || navair.friendsOf(state, player).has(owner)) && navair.enemiesOf(state, player).size) {
     rows.push(`<div class="mil-row"><b>Air over ${escapeHtml(nameOf(world, owner))}:</b> your side ${pct(navair.airShare(state, player, owner))} <span class="muted">(land combat ${signedPct(navair.airCombatMod(state, player, p) - 1)})</span></div>`);
   }
   const wings = nav.wings.filter((w) => w.base === p);
@@ -297,6 +309,8 @@ export interface NavAirHooks {
   openBudget: () => void;
   toast: (text: string, bad?: boolean) => void;
   refresh: () => void;
+  /** Rework 7c: open an air region (Sea & air mode, region panel). */
+  openRegion?: (r: number) => void;
 }
 
 /** Fleet status in words. */
@@ -401,23 +415,29 @@ export function airTabHtml(state: GameState, world: WorldData, c: string, sel: S
     </div>
     <div class="mil-budget"><span>Air force budget: <b>${(econ.lines.def_air?.share ?? 0).toFixed(2)}% of GDP</b>. Air defence stops ${pct(cn?.adCut ?? 0)} of enemy air power${(cn?.ad ?? 0) > 0 ? ` (+${pts(cn!.ad)} points of ground defence)` : ''}.</span>
       <button class="btn btn-small" data-open-budget>Open budget</button></div>
-    <div class="sp-sec">Air wings (${wings.length})</div>
-    <div class="panel-sub">Air superiority over a country gives your land units there up to +15% (and the enemy −15%). Right-click with a wing selected: your land = move base, enemy land = air superiority, sea = naval patrol.</div>
+    <div class="sp-sec">Air wings (${wings.length})${nav.provRegion ? ' by region' : ''}</div>
+    <div class="panel-sub">${nav.provRegion ? 'Each wing works over one air region. Air superiority there gives your land units in that region up to +25% (and the enemy −25%); ground support bombs enemy divisions there. Click a region name to see it on the map, or right-click with a wing selected: your land = move base, enemy land = air superiority over its region.' : 'Air superiority over a country gives your land units there up to +15% (and the enemy −15%). Right-click with a wing selected: your land = move base, enemy land = air superiority, sea = naval patrol.'}</div>
     <div class="nv-wings">
-      ${wings
+      ${wingGroups(state, c, wings)
         .map(
-          (w) => `<div class="nv-wing${sel.has(w.id) ? ' on' : ''}" data-wing="${w.id}">
+          (g) => `${g.head}${g.wings
+            .map(
+              (w) => `<div class="nv-wing${sel.has(w.id) ? ' on' : ''}" data-wing="${w.id}">
           <div class="nv-wing-top"><button class="link-btn nv-wname" data-sel-wing="${w.id}">${escapeHtml(w.name)}</button><span class="muted">${escapeHtml(pn(w.base))} · ${pts(w.str)} pts · ready ${pct(w.eq)}${w.fighting ? ' · <i class="fight">fighting</i>' : ''}</span></div>
           <div class="nv-wing-ctl">
-            <select data-mission="${w.id}" title="${escapeHtml(MISSIONS.find((m) => m.id === w.mission)!.hint)}">${MISSIONS.map((m) => `<option value="${m.id}" ${m.id === w.mission ? 'selected' : ''} ${(m.id === 'superiority' || m.id === 'strike') && !en.length ? 'disabled' : ''}>${m.name}</option>`).join('')}</select>
+            <select data-mission="${w.id}" title="${escapeHtml(MISSIONS.find((m) => m.id === w.mission)!.hint)}">${MISSIONS.map((m) => `<option value="${m.id}" ${m.id === w.mission ? 'selected' : ''} ${(m.id === 'superiority' || m.id === 'strike') && !en.length ? 'disabled' : ''}>${nav.provRegion ? MISSION_WORDS[m.id] : m.name}</option>`).join('')}</select>
             ${
-              w.mission === 'superiority' || w.mission === 'strike'
-                ? `<select data-target="${w.id}">${en.map((x) => `<option value="${x}" ${x === w.target ? 'selected' : ''}>${escapeHtml(nameOf(world, x))}</option>`).join('')}</select>`
-                : w.mission === 'naval'
-                  ? `<select data-target="${w.id}">${zoneOpts(w)}</select>`
-                  : `<span class="muted">over ${escapeHtml(nameOf(world, state.provinces[w.base]?.owner ?? c))}</span>`
+              w.mission === 'naval'
+                ? `<select data-target="${w.id}">${zoneOpts(w)}</select>`
+                : nav.provRegion
+                  ? `<select data-region="${w.id}" title="Air region">${regionOptions(state, world, w)}</select>`
+                  : w.mission === 'superiority' || w.mission === 'strike'
+                    ? `<select data-target="${w.id}">${en.map((x) => `<option value="${x}" ${x === w.target ? 'selected' : ''}>${escapeHtml(nameOf(world, x))}</option>`).join('')}</select>`
+                    : `<span class="muted">over ${escapeHtml(nameOf(world, state.provinces[w.base]?.owner ?? c))}</span>`
             }
           </div></div>`,
+            )
+            .join('')}`,
         )
         .join('') || '<div class="muted">No air wings.</div>'}
     </div>
@@ -437,11 +457,66 @@ export function airTabHtml(state: GameState, world: WorldData, c: string, sel: S
     }`;
 }
 
+/** Rework 7c: the player's wings grouped by the air region they work over (fronts first), with a header line. */
+function wingGroups(state: GameState, c: string, wings: AirWing[]): { head: string; wings: AirWing[] }[] {
+  const nav = state.navair!;
+  if (!nav.provRegion) return wings.length ? [{ head: '', wings }] : [];
+  const by = new Map<number, AirWing[]>();
+  for (const w of wings) {
+    const r = w.mission === 'naval' ? -1 - Math.max(0, w.zone) : navair.wingRegionNow(state, w);
+    (by.get(r) ?? by.set(r, []).get(r)!).push(w);
+  }
+  const front = navair.frontScore(state, c);
+  return [...by.entries()]
+    .sort((a, b) => (front.get(b[0]) ?? -1) - (front.get(a[0]) ?? -1) || b[1].length - a[1].length || a[0] - b[0])
+    .map(([r, ws]) => {
+      if (r < 0) return { head: `<div class="ar-group"><span>At sea: ${escapeHtml(nav.zones[-1 - r]?.name ?? '')}</span></div>`, wings: ws };
+      const st = regionStatus(state, c, r);
+      return {
+        head: `<div class="ar-group"><button class="link-btn" data-air-region="${r}">${escapeHtml(nav.regions![r].name)}</button><span class="nv-st ar-${st.status}">${AIR_NAMES[st.status]}${st.status === 'none' || st.status === 'guarded' ? '' : ` · ${pct(st.share)}`}</span></div>`,
+        wings: ws,
+      };
+    });
+}
+
+/** Rework 7c: air regions a wing can be sent to for its mission (current first; fronts, then nearest). */
+function regionOptions(state: GameState, world: WorldData, w: AirWing): string {
+  const nav = state.navair!;
+  const cur = navair.wingRegionNow(state, w);
+  const mission = w.mission === 'naval' ? 'defend' : w.mission;
+  const front = navair.frontScore(state, w.country);
+  let cand: number[];
+  if (mission === 'defend') cand = [...navair.friendsOf(state, w.country)].flatMap((x) => navair.regionsOf(state, x));
+  else cand = [...new Set([...front.keys(), ...[...navair.enemiesOf(state, w.country)].flatMap((x) => navair.regionsOf(state, x))])];
+  cand = cand
+    .filter((r) => r === cur || (!navair.regionMissionBlock(state, w.country, mission, r) && navair.regionInRange(state, w, r)))
+    .sort((a, b) => Number(b === cur) - Number(a === cur) || (front.get(b) ?? 0) - (front.get(a) ?? 0) || navair.kmToRegion(state, w.base, a) - navair.kmToRegion(state, w.base, b) || a - b)
+    .slice(0, 16);
+  return cand
+    .map((r) => {
+      const o = navair.regionOwner(state, r);
+      const st = regionStatus(state, w.country, r);
+      const tag = o === w.country ? '' : ` (${world.countryById.get(o)?.shortName ?? o})`;
+      return `<option value="${r}" ${r === cur ? 'selected' : ''}>${escapeHtml(nav.regions![r].name + tag)}${front.has(r) ? ' · front' : ''}${st.status !== 'none' && navair.enemiesOf(state, w.country).size ? ` · ${pct(st.share)}` : ''}</option>`;
+    })
+    .join('');
+}
+
 /** Queues an air mission (checked first, so the player sees the reason at once). */
-export function orderMission(state: GameState, c: string, wing: number, mission: AirMission, target: string | null, zone: number): string | null {
+export function orderMission(state: GameState, c: string, wing: number, mission: AirMission, target: string | null, zone: number, region = -1): string | null {
   const nav = state.navair;
   const w = nav?.wings.find((x) => x.id === wing && x.country === c);
   if (!nav || !w) return 'No such air wing';
+  if (region >= 0 && nav.provRegion && mission !== 'naval') {
+    // Rework 7c: a mission over one air region.
+    const why = navair.regionMissionBlock(state, c, mission, region);
+    if (why) return why;
+    if (!navair.regionInRange(state, w, region))
+      return `Out of range: ${nav.regions![region].name} is ${Math.round(navair.kmToRegion(state, w.base, region)).toLocaleString('en-US')} km from ${w.name}'s base (range ${Math.round(navair.wingRange(state, w)).toLocaleString('en-US')} km). Move it closer (right-click your own land).`;
+    state.orders = state.orders.filter((o) => !(o.kind === 'air_mission' && o.wing === wing));
+    queueOrder(state, { kind: 'air_mission', country: c, wing, mission, target: mission === 'defend' ? null : navair.regionOwner(state, region), zone: -1, region });
+    return null;
+  }
   if (mission === 'superiority' || mission === 'strike') {
     if (!target || !navair.enemiesOf(state, c).has(target)) return 'Air superiority and strikes only over a country you are at war with';
     if (!navair.wingInRange(state, w, mission, target, -1)) return `Out of range: ${w.name} flies ${Math.round(nav.countries[c]?.range ?? 0).toLocaleString('en-US')} km from its base. Move it closer (right-click your own land).`;
