@@ -2,6 +2,7 @@
 import type { GroupId } from '../defs';
 import { GROUP_IDS } from '../defs';
 import { addMod } from '../politics/mods';
+import { warLoyalty } from '../politics/depth';
 import type { GameState } from '../state';
 import { aiDaily, aiMonthly } from './ai';
 import { combatDaily } from './combat';
@@ -94,6 +95,20 @@ export function militaryMonthly(state: GameState): void {
       const v = -Math.min(MIL.casualtyApprovalCap, (MIL.casualtyApproval * cm.lossesMonth) / econ.pop);
       for (const g of GROUP_IDS as GroupId[]) addMod(pol, 'war_losses', 'War casualties', g, v, 6);
     }
+    // Rework 6d (design §4.8): war losses lower military loyalty, gains raise it.
+    let held = 0;
+    let taken = 0;
+    for (const k of Object.keys(mil.occupation)) {
+      const p = state.provinces[Number(k)];
+      if (p.owner === c && p.controller !== c) held++;
+      else if (p.controller === c && p.owner !== c) taken++;
+    }
+    if (pol?.gov && cm.held !== undefined && cm.taken !== undefined) {
+      const soldiers = econ.armedForces ?? 0;
+      warLoyalty(pol, held - cm.held, taken - cm.taken, soldiers > 0 ? cm.lossesMonth / soldiers : 0);
+    }
+    cm.held = held;
+    cm.taken = taken;
     cm.lossesMonth = 0;
   }
   // Resistance in occupied provinces; revolts when nobody guards them.

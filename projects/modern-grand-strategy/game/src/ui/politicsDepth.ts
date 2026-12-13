@@ -173,6 +173,28 @@ export function strainHtml(state: GameState, id: string): string {
 const ELECTIONS_WORDS = { free: 'Free elections', limited: 'Limited elections', none: 'No elections' } as const;
 const SPEED_WORDS = { fast: 'fast', medium: 'medium', slow: 'slow' } as const;
 
+/** Rework 6d: how close the country is to mass protests (design §4.4 road 3), in plain words. */
+export function protestRiskHtml(pol: PoliticsState): string {
+  const gov = pol.gov!;
+  const R = DEPTH.revolution;
+  if (gov.protestDeal) return `<b class="bad">talks under way</b> <small>(the protest leaders' terms are on your Desk)</small>`;
+  const low = pol.stability < R.stabilityBelow;
+  const months = low ? `stability under ${R.stabilityBelow} for ${Math.min(gov.lowStab, R.months)} of ${R.months} months` : `only if stability stays under ${R.stabilityBelow} for ${R.months} months (now ${pol.stability.toFixed(0)})`;
+  // The faction closest to leading them: strong enough (35%+ of power) and how far its loyalty is from 25.
+  let best: GroupId | null = null;
+  for (const g of GROUP_IDS) {
+    const f = gov.factions[g];
+    if (f.power >= R.minPower && (!best || f.loyalty < gov.factions[best].loyalty)) best = g;
+  }
+  const leader = best
+    ? gov.factions[best].loyalty < R.loyaltyBelow
+      ? `<b class="bad">${escapeHtml(GROUP_RULES[best].name)} would lead them</b> (loyalty ${Math.round(gov.factions[best].loyalty)}, under ${R.loyaltyBelow})`
+      : `${escapeHtml(GROUP_RULES[best].name)} could lead them if loyalty fell under ${R.loyaltyBelow} (now ${Math.round(gov.factions[best].loyalty)})`
+    : `no faction has the ${Math.round(R.minPower * 100)}% of power needed to lead them`;
+  const state = low && best && gov.factions[best].loyalty < R.loyaltyBelow ? '<b class="bad">likely soon</b>' : low ? '<b>pressure building</b>' : 'calm';
+  return `${state} <small>(${months}; ${leader})</small>`;
+}
+
 export function govTypeHtml(state: GameState, id: string, open: string | null, queued: string | null): string {
   const pol = state.countries[id]!.pol!;
   const gov = pol.gov!;
@@ -184,6 +206,7 @@ export function govTypeHtml(state: GameState, id: string, open: string | null, q
       <dt>Main score</dt><dd>${t?.mainScore === 'approval' ? 'Approval (voters judge you)' : 'Stability (keep the country calm)'}</dd>
       <dt>Reform speed</dt><dd>${SPEED_WORDS[t?.reform ?? 'medium']}: a change of type takes ${months} months</dd>
       <dt>Coup risk</dt><dd>×${(t?.coupRisk ?? 0).toFixed(1)} · now <b class="${coup > 0.05 ? 'bad' : ''}">${coup < 0.001 ? '0%' : `${(coup * 100).toFixed(coup < 0.1 ? 1 : 0)}%`} a year</b> <small>(army loyalty ${Math.round(gov.factions.military.loyalty)}; coups need it under ${DEPTH.coup.loyaltyLine})</small></dd>
+      <dt>Mass protests</dt><dd>${protestRiskHtml(pol)}</dd>
       ${t?.note ? `<dt>Note</dt><dd><small>${escapeHtml(t.note)}</small></dd>` : ''}
     </dl>`;
   let body: string;

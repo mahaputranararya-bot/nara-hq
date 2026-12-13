@@ -28,7 +28,8 @@ import { addMod } from './mods';
 import type { DepthStats, FactionState, GovState, PendingEvent } from './types';
 import { changeRelationValue } from '../diplomacy/relations';
 import { setupLaws } from './laws';
-import { lawSupport, partiesMonthly, partyKind, PARTY_RULES, reformParliament, setupParties, type ParliamentCheck } from './parties';
+import { lawSupport, newGovernmentLaws, partiesMonthly, partyKind, PARTY_RULES, reformParliament, setupParties, type ParliamentCheck } from './parties';
+import type { Party } from './types';
 
 // ---------------------------------------------------------------- data
 
@@ -69,7 +70,7 @@ export interface PartiesRules {
   budgetThreshold: { taxPoints: number; lineRelative: number; lineMinShare: number; entitlement: number };
   reformOffer: { terms: number; seatShare: number };
   newGovernmentLaws: number;
-  deal: { costPctGdp: number; aiAccept: number };
+  deal: { costPctGdp: number; aiAccept: number; twoThirdsFactor: number };
 }
 
 interface DepthFile {
@@ -86,6 +87,9 @@ interface DepthFile {
   reform: { minStability: number; minSupport: number; minSupportDemocracy: number; cancelBelow: number; stabilityCost: number; cancelStability: number; supportLoyalty: number };
   revolution: { stabilityBelow: number; months: number; minPower: number; loyaltyBelow: number; crackdownMilitaryLoyalty: number; cooldownMonths: number };
   coup: { base: number; loyaltyLine: number; cooldownMonths: number };
+  war: { perProvinceLost: number; lostMax: number; perProvinceGained: number; gainedMax: number; casualtyFrom: number; casualtyPerPct: number; casualtyMax: number; fadeMonths: number };
+  aiChoices: { reformOfferAccept: number; reformOfferMinStability: number };
+  protestDeal: { talksStability: number; fullCostPct: number; fullLoyalty: number; fullStability: number; smallCostPct: number; smallLoyalty: number; smallStability: number; smallCooldownMonths: number; walkLoyalty: number; aiFull: number };
   /** Rework 6b: the five constitution laws and the levels each type allows (replaces the 6a lawGates). */
   constitution: { laws: string[]; allowed: Record<string, Record<string, number[]>> };
   parties: PartiesRules;
@@ -307,6 +311,35 @@ export function addLoyalty(pol: PoliticsState, g: GroupId, key: string, label: s
   f.loyalty = loyaltyOf(pol, g);
 }
 
+/**
+ * Rework 6d (design §4.8): war results move military loyalty. `lost` = own provinces newly held by the enemy
+ * this month (net), `gained` = provinces won back or taken (net), `lossShare` = casualties / armed forces.
+ * Returns the total loyalty change (for tests and the report).
+ */
+export function warLoyalty(pol: PoliticsState, lost: number, gained: number, lossShare: number): number {
+  if (!pol.gov) return 0;
+  const W = DEPTH.war;
+  let total = 0;
+  const netLost = Math.max(0, lost) + Math.max(0, -gained);
+  const netGain = Math.max(0, gained) + Math.max(0, -lost);
+  if (netLost > 0) {
+    const v = -Math.min(W.lostMax, W.perProvinceLost * netLost);
+    addLoyalty(pol, 'military', 'war_lost', `Lost ${netLost} province${netLost > 1 ? 's' : ''} to the enemy`, v, W.fadeMonths);
+    total += v;
+  }
+  if (lossShare > W.casualtyFrom) {
+    const v = -Math.min(W.casualtyMax, W.casualtyPerPct * (lossShare - W.casualtyFrom) * 100);
+    addLoyalty(pol, 'military', 'war_casualties', 'Heavy losses at the front', v, W.fadeMonths);
+    total += v;
+  }
+  if (netGain > 0) {
+    const v = Math.min(W.gainedMax, W.perProvinceGained * netGain);
+    addLoyalty(pol, 'military', 'war_won', `Won ${netGain} province${netGain > 1 ? 's' : ''} at the front`, v, W.fadeMonths);
+    total += v;
+  }
+  return total;
+}
+
 // ---------------------------------------------------------------- demands
 
 function eligibleDemands(state: GameState, id: string, g: GroupId, last?: string): DemandDef[] {
@@ -410,13 +443,16 @@ function demandsMonthly(state: GameState, id: string, pol: PoliticsState, mi: nu
   }
 }
 
-/** Rework 6b: an AI law step needs parliament too; short of support the AI makes a deal half the time (one-off cost). */
+/** Rework 6b: an AI law step needs parliament too; short of support the AI makes a deal (one-off cost, see below). */
 function aiParliamentPasses(state: GameState, id: string, pol: PoliticsState, d: DemandDef, rng: RngState): boolean {
   const s = d.law ? pol.laws?.[d.law.id] : undefined;
   if (!d.law || !s || s.level === d.law.level) return true;
   const c = lawSupport(pol, d.law.id, s.level + Math.sign(d.law.level - s.level));
   if (!c || c.ok) return true;
-  if (!c.dealParty || nextFloat(rng) >= PARTY_RULES.deal.aiAccept) return false;
+  // Rework 6d: the AI pays for a deal when the faction asking matters (25%+ of power or unhappy, loyalty < 40); otherwise half the time.
+  const f = pol.gov!.factions[d.faction];
+  const keen = f.power >= 0.25 || f.loyalty < 40;
+  if (!c.dealParty || (!keen && nextFloat(rng) >= PARTY_RULES.deal.aiAccept)) return false;
   applyOption(state, id, pol, pseudoDef('parliament_deal', 'Parliament deal'), { id: 'deal', text: 'Deal', aiWeight: 0, effects: { costPctGdp: PARTY_RULES.deal.costPctGdp } }, null, 'Demand');
   return true;
 }
@@ -549,9 +585,11 @@ function beginReform(state: GameState, id: string, target: string, forced: boole
   const mi = currentMi(state);
   const months = DEPTH.reformMonths[GOV_TYPE[gov.type]?.reform ?? 'medium'];
   gov.reform = { target, start: mi, months, done: 0, ...(forced ? { forced: true } : {}) };
-  const pNow = powerShares(state, id, gov.type);
-  const pAfter = powerShares(state, id, target);
-  for (const g of GROUP_IDS) if (pAfter[g] < pNow[g] - 0.01) addLoyalty(pol, g, 'reform_loser', `Loses power in the reform to ${typeName(target)}`, L.reformLoser);
+  // Rework 6d: only factions that opposed the reform and lose power take the loyalty hit (design §4.4: losers −15).
+  // Supporters already weighed their loss of power when they backed it; hitting them too cancelled every such
+  // reform the month after it began (seen in play: Indonesia toward a dominant-party system).
+  for (const f of reformSupport(state, id, target))
+    if (f.powerAfter < f.power - 0.01 && (forced || !f.supports)) addLoyalty(pol, f.id, 'reform_loser', `Loses power in the reform to ${typeName(target)}`, L.reformLoser);
   pushEvent(state, { day: state.day, country: id, kind: 'event', text: `${state.countries[id].econ!.name}: constitutional reform toward ${typeName(target)} begins (${months} months).` });
 }
 
@@ -766,11 +804,12 @@ function resolveRevolution(state: GameState, id: string, option: string): void {
     return;
   }
   if (option === 'negotiate') {
-    const econ = c.econ!;
-    econ.eventCost = (econ.eventCost ?? 0) + 0.003 * econ.gdp;
-    addLoyalty(pol, g, 'revo_deal', 'A deal with the protest leaders', 15);
-    addMod(pol, 'revo_deal', 'Deal with protesters', 'stability', 5, 12);
-    logChange(state, id, 'revolution_deal', from, from);
+    // Rework 6d (design §4.4 road 3): talks. A short calm now; the protest leaders' terms come to the Desk
+    // (player) or are answered at once (AI). Protests can return if the talks fail.
+    const PD = DEPTH.protestDeal;
+    gov.protestDeal = { faction: g, law: protestLawFor(pol, g, currentMi(state)), day: state.day };
+    addMod(pol, 'revo_talks', 'Talks with the protest leaders', 'stability', PD.talksStability, 3);
+    if (!isPlayer(state, id)) answerProtestDeal(state, id, nextFloat(rngFor(state, id, 0x7d)) < PD.aiFull ? 'full' : 'small', true);
     return;
   }
   // Crack down: needs a loyal army.
@@ -794,6 +833,54 @@ function resolveRevolution(state: GameState, id: string, option: string): void {
   pushEvent(state, { day: state.day, country: id, kind: 'event', text: `${name}: the crackdown failed; the protesters (${factionName(g).toLowerCase()}) brought down the government.` });
 }
 
+/** The law step the protest leaders ask for: the one-step change that brings the laws closest to their faction (allowed by the type). */
+export function protestLawFor(pol: PoliticsState, g: GroupId, mi: number): { id: string; to: number } | null {
+  const gov = pol.gov!;
+  const pseudo = { pos: gov.factions[g].pos } as Party;
+  const l = newGovernmentLaws(pol, pseudo, mi, (law, lv) => {
+    const a = allowedLevels(gov.type, law);
+    return !a || a.includes(lv);
+  })[0];
+  return l ? { id: l.law, to: l.to } : null;
+}
+
+export type ProtestAnswer = 'full' | 'small' | 'walk';
+
+/**
+ * Rework 6d: answer to the protest leaders' terms. Money and stability come with the Desk option's effects for
+ * the player (`applyEffects` = false); the AI pays here. The law step, loyalty and when protests may return
+ * are set here for both.
+ */
+export function answerProtestDeal(state: GameState, id: string, answer: ProtestAnswer, applyEffects = false): boolean {
+  const c = state.countries[id];
+  const pol = c?.pol;
+  const gov = pol?.gov;
+  const pd = gov?.protestDeal;
+  if (!pol || !gov || !pd) return false;
+  const PD = DEPTH.protestDeal;
+  const mi = currentMi(state);
+  const g = pd.faction;
+  const from = gov.type;
+  if (answer === 'full' || answer === 'small') {
+    const full = answer === 'full';
+    if (applyEffects) {
+      c.econ!.eventCost = (c.econ!.eventCost ?? 0) + ((full ? PD.fullCostPct : PD.smallCostPct) / 100) * c.econ!.gdp;
+      addMod(pol, 'revo_deal', 'Deal with the protest leaders', 'stability', full ? PD.fullStability : PD.smallStability, 12);
+    }
+    if (full && pd.law && pol.laws?.[pd.law.id]) changeLaw(state, id, pol, pd.law.id, pd.law.to, mi);
+    addLoyalty(pol, g, 'revo_deal', full ? 'The protest leaders got their terms' : 'A small deal with the protest leaders', full ? PD.fullLoyalty : PD.smallLoyalty);
+    gov.revoUntil = mi + (full ? DEPTH.revolution.cooldownMonths : PD.smallCooldownMonths);
+    logChange(state, id, 'revolution_deal', from, from);
+  } else {
+    addLoyalty(pol, g, 'revo_walk', 'The government walked out of the talks', PD.walkLoyalty);
+    gov.revoUntil = mi + 1; // protests can return as soon as the conditions hold again (3 months of low stability)
+    logChange(state, id, 'revolution_talks_failed', from, from);
+    pushEvent(state, { day: state.day, country: id, kind: 'event', text: `${c.econ!.name}: talks with the protest leaders broke down.` });
+  }
+  gov.protestDeal = null;
+  return true;
+}
+
 export function fireRevolution(state: GameState, id: string, g: GroupId): void {
   const pol = state.countries[id].pol!;
   const gov = pol.gov!;
@@ -808,7 +895,7 @@ export function fireRevolution(state: GameState, id: string, g: GroupId): void {
       id,
       'depth_revolution',
       'Mass protests',
-      `Hundreds of thousands are in the streets, led by ${factionName(g).toLowerCase()} (${Math.round(gov.factions[g].power * 100)}% of power, loyalty ${Math.round(gov.factions[g].loyalty)}). They want a change to a ${typeName(revolutionType(gov, g, true)).toLowerCase()}. Conceding starts that reform; a deal buys calm for now. ` +
+      `Hundreds of thousands are in the streets, led by ${factionName(g).toLowerCase()} (${Math.round(gov.factions[g].power * 100)}% of power, loyalty ${Math.round(gov.factions[g].loyalty)}). They want a change to a ${typeName(revolutionType(gov, g, true)).toLowerCase()}. Conceding starts that reform. Negotiating opens talks: their terms come to your Desk (money, one law their way). ` +
         (ok ? 'The army is loyal enough for a crackdown, but it may still fail.' : `The army's loyalty (${Math.round(mil)}) is too low: a crackdown will fail and the government will fall.`),
     );
     return;
@@ -829,7 +916,7 @@ const opt = (id: string, text: string, aiWeight: number): EventOption => ({ id, 
 /** Coup and revolution events (not random: fired by the rules above). Defaults = highest aiWeight. */
 export const DEPTH_EVENTS: EventDef[] = [
   { ...pseudoDef('depth_coup', 'Coup attempt'), options: [opt('resist', 'Resist: call on loyal units', 3), opt('support', 'Go along with the officers (military government; you keep playing)', 1), opt('flee', 'Flee the country (your game ends)', 0)] },
-  { ...pseudoDef('depth_revolution', 'Mass protests'), options: [opt('concede', 'Concede: start the reform they want', 1), opt('negotiate', 'Negotiate a deal (costs 0.3% of GDP)', 2), opt('crackdown', 'Send in the security forces (needs army loyalty 50+; if it fails, the government falls)', 0.5)] },
+  { ...pseudoDef('depth_revolution', 'Mass protests'), options: [opt('concede', 'Concede: start the reform they want', 1), opt('negotiate', 'Negotiate: open talks (their terms come to your Desk)', 2), opt('crackdown', 'Send in the security forces (needs army loyalty 50+; if it fails, the government falls)', 0.5)] },
 ];
 for (const e of DEPTH_EVENTS) EVENT_BY_ID[e.id] = e;
 SPECIAL_HANDLERS.depth_coup = (state, id, o) => resolveCoup(state, id, o);
@@ -855,6 +942,21 @@ function aiReform(state: GameState, id: string, pol: PoliticsState, rng: RngStat
   if (pv?.allowed) beginReform(state, id, target, false);
 }
 
+/** Rework 6d: an AI ruling party with a long, big majority sometimes takes up its own reform offer (only if every check passes; see the rule inside). */
+function aiReformOffer(state: GameState, id: string, pol: PoliticsState, rng: RngState): void {
+  const ps = pol.parties;
+  const t = ps?.reformOffer;
+  if (!ps || !t) return;
+  ps.reformOffer = null;
+  // Real constitutions rarely change: the AI only switches between presidential and parliamentary democracy
+  // (a monarchy is not abolished, a dominant party does not give up its hold), when calm, now and then.
+  const swap = ['presidential', 'parliamentary'];
+  if (pol.gov!.reform || !swap.includes(pol.gov!.type) || !swap.includes(t) || pol.stability < DEPTH.aiChoices.reformOfferMinStability) return;
+  if (nextFloat(rng) >= DEPTH.aiChoices.reformOfferAccept) return;
+  const pv = previewReform(state, id, t);
+  if (pv?.allowed) beginReform(state, id, t, false);
+}
+
 // ---------------------------------------------------------------- monthly
 
 /** Runs on the 1st for each country (after laws phase in and elections). */
@@ -873,7 +975,10 @@ export function depthMonthly(state: GameState, id: string, pol: PoliticsState, m
   partiesMonthly(state, id, pol);
   demandsMonthly(state, id, pol, mi, rng);
   reformMonthly(state, id, pol);
-  if (!isPlayer(state, id)) aiReform(state, id, pol, rng);
+  if (!isPlayer(state, id)) {
+    aiReform(state, id, pol, rng);
+    aiReformOffer(state, id, pol, rng);
+  }
 
   const busy = isPlayer(state, id) && state.politics!.pending.some((p) => p.country === id && p.event.startsWith('depth_'));
   // Revolution: stability < 20 for 3 months and a strong faction below 25 loyalty.

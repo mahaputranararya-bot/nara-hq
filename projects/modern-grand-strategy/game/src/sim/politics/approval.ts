@@ -159,6 +159,11 @@ export function politicsMonthly(state: GameState, countryId: string, econ: Econo
     gs.terms = [{ key: 'start', label: 'Start', value: A.start }, ...terms];
     approval += gs.weight * gs.approval;
     approvalTarget += gs.weight * target;
+    // Rework 6d: one model. "Support of powerful groups" uses the faction power shares of the government
+    // type (politics-depth.json voices); national approval keeps the popular weights (= the democracy voices,
+    // which are also the faction power shares in a free democracy). The old nonDemocracy voice is only a
+    // fallback for a state without a government type.
+    if (pol.gov) gs.powerWeight = pol.gov.factions[gid].power;
     support += gs.powerWeight * gs.approval;
     pushTerm(natTerms, gid, GROUP_RULES[gid].name, gs.weight * gs.approval);
   }

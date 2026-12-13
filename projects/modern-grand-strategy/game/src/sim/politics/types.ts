@@ -210,6 +210,8 @@ export interface GovState {
   revoUntil: number;
   /** Faction behind the revolution waiting for the player's answer. */
   revoFaction?: GroupId;
+  /** Rework 6d: talks with the protest leaders (road 3 "negotiate"): their terms wait on the Desk. */
+  protestDeal?: { faction: GroupId; law: { id: string; to: number } | null; day: number; carded?: boolean } | null;
   /** Monthly coup chance last computed (for the UI and tests). */
   coupChance: number;
   history: GovChange[];
@@ -221,7 +223,7 @@ export interface DepthStats {
   revolutions: number;
   reforms: number;
   typeChanges: number;
-  log: { day: number; country: string; kind: 'reform' | 'coup' | 'coup_failed' | 'revolution' | 'revolution_crushed' | 'revolution_deal' | 'revolution_concede'; from: string; to: string }[];
+  log: { day: number; country: string; kind: 'reform' | 'coup' | 'coup_failed' | 'revolution' | 'revolution_crushed' | 'revolution_deal' | 'revolution_concede' | 'revolution_talks_failed'; from: string; to: string }[];
   /** The player fled after a coup: the country now runs on autopilot (game over screen in 6c). */
   gameOver?: { country: string; day: number; reason: string };
 }

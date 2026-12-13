@@ -51,7 +51,7 @@ export function setLeader(state: GameState, id: string, pol: PoliticsState, l: {
 
 /** "Ghana: John Mahama takes office." (+ the reason, unless it only repeats "Ghana: new President"). */
 export function leaderNews(country: string, l: { name: string; party: string | null }, why: string): string {
-  const who = l.party && !l.name.includes(`(${l.party})`) ? `${l.name} (${l.party})` : l.name;
+  const who = l.party && !l.name.includes(l.party) ? `${l.name} (${l.party})` : l.name; // 6d: no "from Party C (...) (Party C (...))"
   const verb = /\band\b|&/.test(l.name) ? 'take' : 'takes'; // "Denise Bronzetti and Italo Righi take office"
   const reason = why.startsWith(`${country}:`) ? '' : ` ${why}`;
   return `${country}: ${who} ${verb} office.${reason}`;

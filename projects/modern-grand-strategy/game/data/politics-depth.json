@@ -70,6 +70,9 @@
   "reform": { "minStability": 40, "minSupport": 0.5, "minSupportDemocracy": 0.6667, "cancelBelow": 0.4, "stabilityCost": 10, "cancelStability": -5, "supportLoyalty": 50 },
   "revolution": { "stabilityBelow": 20, "months": 3, "minPower": 0.35, "loyaltyBelow": 25, "crackdownMilitaryLoyalty": 50, "cooldownMonths": 36 },
   "coup": { "base": 0.04, "loyaltyLine": 40, "cooldownMonths": 24 },
+  "war": { "about": "Rework 6d (design 4.8): each own province newly lost to an enemy in a month -2 military loyalty (max -8 a month), each province won back or taken +1 (max +4); casualties above 1% of the armed forces in a month -1 per point (max -4). Terms fade over 12 months.", "perProvinceLost": 2, "lostMax": 8, "perProvinceGained": 1, "gainedMax": 4, "casualtyFrom": 0.01, "casualtyPerPct": 1, "casualtyMax": 4, "fadeMonths": 12 },
+  "aiChoices": { "about": "Rework 6d: AI answers to the long-ruling party's reform offer: only a switch between presidential and parliamentary democracy (no monarchy abolished, no dominant party giving up its hold), only with stability 50+, with this chance, and only when every check passes.", "reformOfferAccept": 0.1, "reformOfferMinStability": 50 },
+  "protestDeal": { "about": "Rework 6d (design 4.4 road 3): 'negotiate' opens talks; the protest leaders' terms come to the Desk (20 days). Full terms: one-off cost, a law step toward the protest faction, loyalty and calm. Small package: less of each. Walking away: loyalty falls and protests can return. AI takes the full terms with this chance, else the small package.", "talksStability": 2, "fullCostPct": 0.3, "fullLoyalty": 15, "fullStability": 5, "smallCostPct": 0.12, "smallLoyalty": 6, "smallStability": 2, "smallCooldownMonths": 12, "walkLoyalty": -6, "aiFull": 0.6 },
   "startTypes": {
     "about": "How each country's start type comes from the existing leader data (govType) and elections.json (competitive = false: the ruling side always wins). Uncertain cases are in 'uncertain' with the reason; see status.md Run 15.",
     "byLegacy": { "parliamentary": "parliamentary", "presidential": "presidential", "semi_presidential": "presidential", "directorial": "parliamentary", "constitutional_monarchy": "constitutional_monarchy", "absolute_monarchy": "ruling_monarchy", "one_party": "single_party", "military": "military", "theocracy": "religious_republic", "transitional": "interim" },
@@ -126,8 +129,8 @@
     "majority": 0.5,
     "supermajority": 0.6667,
     "budgetThreshold": { "taxPoints": 3, "lineRelative": 0.25, "lineMinShare": 0.1, "entitlement": 0.15 },
-    "reformOffer": { "terms": 2, "seatShare": 0.6 },
+    "reformOffer": { "terms": 1, "seatShare": 0.6 },
     "newGovernmentLaws": 2,
-    "deal": { "costPctGdp": 0.03, "aiAccept": 0.5, "about": "A deal: the party that tips the vote asks for something in return: a programme for its voters (one-off cost 0.03% of GDP and +2 approval of the faction closest to it), or a law step toward its position. AI countries take a deal half the time." }
+    "deal": { "costPctGdp": 0.03, "aiAccept": 0.5, "twoThirdsFactor": 4, "about": "A deal: the party that tips the vote asks for something in return: a programme for its voters (one-off cost 0.03% of GDP and +2 approval of the faction closest to it), or a law step toward its position. AI countries take a deal half the time. Rework 6d: a two-thirds vote (constitution law, type reform) costs 4 times as much (0.12% of GDP)." }
   }
 }

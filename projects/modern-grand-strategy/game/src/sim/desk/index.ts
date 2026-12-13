@@ -22,7 +22,7 @@ import { canBuildSite, previewSite, SITE_INDEX, SITES, siteOutput, startSiteProj
 import { CHAIN_BY_BUILDING, CHAIN_RULES, chainPlant, feedChain, chainLevels } from '../resources/chains';
 import { RES_INDEX, RESOURCES } from '../resources/data';
 import { canStartProject, projectCost, startProject } from '../economy/projects';
-import { DEPTH, demandLawText, resolveDemand } from '../politics/depth';
+import { answerProtestDeal, DEPTH, demandLawText, resolveDemand } from '../politics/depth';
 import { DEMAND_BY_ID } from '../politics/demands';
 import { LAW_BY_ID } from '../politics/data';
 import { changeLaw } from '../politics/laws';
@@ -209,6 +209,13 @@ export function deskDaily(state: GameState): DeskCard[] {
   if (state.desk?.planned !== monthIndex(dt.year, dt.month)) planMonth(state);
   const desk = state.desk!;
   const arrived: DeskCard[] = [];
+  // Rework 6d: the protest leaders' terms arrive at once after "negotiate" (not counted against the month's arrivals).
+  const pd = state.countries[id].pol?.gov?.protestDeal;
+  if (pd && !pd.carded && !desk.cards.some((c) => c.def === 'desk_protest_deal')) {
+    const c = addCardNow(state, 'desk_protest_deal');
+    if (c) arrived.push(c);
+    else answerProtestDeal(state, id, 'walk'); // the Desk is over-full: the talks fail
+  }
   const today = desk.arrivals.filter((d) => d === state.day).length;
   for (let i = 0; i < today; i++) {
     const c = drawCard(state, deskRng(state, 2 + i));
@@ -254,6 +261,7 @@ export function applyDeskOption(state: GameState, id: string, c: DeskCard, o: De
       ps.deal = null;
     }
   }
+  if (o.extra?.protest) answerProtestDeal(state, id, o.extra.protest);
   if (o.extra?.reformTarget) state.orders.push({ kind: 'reform_government', country: id, target: o.extra.reformTarget });
   if (o.extra?.repair && c.province !== null) {
     const p = state.provinces[c.province].econ;
@@ -366,7 +374,7 @@ export function describeOption(state: GameState, id: string, c: Pick<DeskCard, '
   // Rework 6b: parliament deal and the reform proposal.
   const deal = state.countries[id].pol?.parties?.deal;
   if (o.extra?.deal && deal) {
-    if (o.extra.deal === 'drop') out.push({ text: `${deal.what}: stays blocked`, tone: 0 });
+    if (o.extra.deal === 'drop') out.push({ text: `${deal.what.charAt(0).toUpperCase()}${deal.what.slice(1)}: stays blocked`, tone: 0 });
     else {
       if (o.extra.deal === 'law' && deal.law) {
         const def = LAW_BY_ID[deal.law.id];
@@ -374,6 +382,28 @@ export function describeOption(state: GameState, id: string, c: Pick<DeskCard, '
         if (def) out.push({ text: `Law: ${def.name}: ${def.levels[now].name} → ${def.levels[deal.law.to].name} (phases in over ${def.phaseMonths} months)`, tone: 0 });
       }
       out.push({ text: `Parliament passes ${deal.what} (applied the next day)`, tone: 1 });
+    }
+  }
+  if (o.extra?.protest) {
+    const pd = state.countries[id].pol?.gov?.protestDeal;
+    const PD = DEPTH.protestDeal;
+    if (pd) {
+      const fn = GROUP_RULES[pd.faction].name;
+      if (o.extra.protest === 'full') {
+        if (pd.law) {
+          const def = LAW_BY_ID[pd.law.id];
+          const now = state.countries[id].pol?.laws?.[pd.law.id]?.level ?? 0;
+          if (def) out.push({ text: `Law: ${def.name}: ${def.levels[now].name} → ${def.levels[pd.law.to].name} (phases in over ${def.phaseMonths} months)`, tone: 0 });
+        }
+        out.push({ text: `${fn} loyalty +${PD.fullLoyalty} (fades over ${DEPTH.loyalty.fadeMonths} months)`, tone: 1 });
+        out.push({ text: `No new mass protests for ${DEPTH.revolution.cooldownMonths} months`, tone: 1 });
+      } else if (o.extra.protest === 'small') {
+        out.push({ text: `${fn} loyalty +${PD.smallLoyalty} (fades over ${DEPTH.loyalty.fadeMonths} months)`, tone: 1 });
+        out.push({ text: `No new mass protests for ${PD.smallCooldownMonths} months`, tone: 1 });
+      } else {
+        out.push({ text: `${fn} loyalty ${PD.walkLoyalty} (fades over ${DEPTH.loyalty.fadeMonths} months)`, tone: -1 });
+        out.push({ text: 'Protests can return after 3 more months of stability under 20', tone: -1 });
+      }
     }
   }
   if (o.extra?.reformTarget) out.push({ text: `Starts the reform order (stability ≥ ${DEPTH.reform.minStability}, factions and two thirds of parliament are checked)`, tone: 0 });

@@ -71,6 +71,9 @@ export interface CountryMil {
   /** Casualties this month and in total (soldiers). */
   lossesMonth: number;
   lossesTotal: number;
+  /** Rework 6d: own provinces held by others / others' provinces we hold, last month (military loyalty from war). */
+  held?: number;
+  taken?: number;
   /** Recruitment instalments booked this month (US$). */
   pay: number;
   /** Reparations: monthly payment (US$, + = pays, − = receives) and months left. */

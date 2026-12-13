@@ -13,8 +13,8 @@ import { buildingLabel } from '../economy/projects';
 import { SITES, SITE_BUILDING, yearsLeft } from '../resources/sites';
 import { CHAIN_BY_BUILDING, CHAIN_RULES } from '../resources/chains';
 import { RES_INDEX, RESOURCES } from '../resources/data';
-import { GOV_TYPE, markCarded, openDemand } from '../politics/depth';
-import { coalitionSeats, partyName, rulingParty } from '../politics/parties';
+import { DEPTH, GOV_TYPE, markCarded, openDemand, previewReform } from '../politics/depth';
+import { coalitionSeats, partyName, PARTY_RULES, rulingParty } from '../politics/parties';
 import { LAW_BY_ID } from '../politics/data';
 
 export type DeskSource = 'ministry' | 'faction' | 'regional' | 'diplomacy' | 'trade' | 'war' | 'parliament' | 'building' | 'resources';
@@ -55,6 +55,8 @@ export interface DeskExtra {
   deal?: 'programme' | 'law' | 'drop';
   /** Rework 6b: start a reform toward this type (an order: the usual checks apply). */
   reformTarget?: string;
+  /** Rework 6d: answer to the protest leaders' terms (road 3 "negotiate"). */
+  protest?: 'full' | 'small' | 'walk';
 }
 
 export interface DeskOptionDef {
@@ -99,6 +101,15 @@ export interface DeskCardDef {
   dynamic?: (state: GameState, id: string) => { title: string; text: string; options: DeskOptionDef[] } | null;
   /** Called when the card is drawn. */
   onDraw?: (state: GameState, id: string) => void;
+}
+
+const ordinal = (n: number) => (n === 1 ? '1st' : n === 2 ? '2nd' : n === 3 ? '3rd' : `${n}th`);
+
+/** Rework 6d: whether the reform checks pass right now (reform offer card). */
+function checkWords(state: GameState, id: string, target: string): string {
+  const pv = previewReform(state, id, target);
+  if (!pv) return '';
+  return pv.allowed ? 'Right now every check passes.' : `Right now it would be blocked: ${pv.reasons[0]}.`;
 }
 
 // ---------------------------------------------------------------- pickers
@@ -743,25 +754,66 @@ export const DESK_CARDS: DeskCardDef[] = [
       const party = ps.list.find((p) => p.id === d.party);
       if (!party) return null;
       const need = d.needed > 0.6 ? 'two thirds' : 'more than half';
+      const short = Math.max(1, Math.ceil(d.needed * ps.seats + (d.needed > 0.6 ? 0 : 1) - d.support * ps.seats));
+      const voters = GROUP_RULES[d.faction].name.toLowerCase();
+      // Rework 6d: a two-thirds vote (constitution, reform) costs more than an ordinary law.
+      const cost = d.needed > 0.6 ? PARTY_RULES.deal.costPctGdp * PARTY_RULES.deal.twoThirdsFactor : PARTY_RULES.deal.costPctGdp;
       const options: DeskOptionDef[] = [
         {
           id: 'programme',
-          text: `Fund a programme for ${partyName(party)}'s voters (${GROUP_RULES[d.faction].name.toLowerCase()})`,
-          effects: { costPctGdp: 0.03, mood: { [d.faction]: 2 } },
+          text: `Pay for a programme their voters want (${voters}): ${cost}% of GDP once`,
+          effects: { costPctGdp: cost, mood: { [d.faction]: 2 } },
           extra: { deal: 'programme' },
         },
       ];
       if (d.law) {
         const def = LAW_BY_ID[d.law.id];
         const now = pol.laws?.[d.law.id]?.level ?? 0;
-        options.push({ id: 'law', text: `Back their law: ${def.name} ${def.levels[now].name} → ${def.levels[d.law.to].name}`, effects: {}, extra: { deal: 'law' } });
+        options.push({ id: 'law', text: `Back their law in return: ${def.name} ${def.levels[now].name} → ${def.levels[d.law.to].name}`, effects: {}, extra: { deal: 'law' } });
       }
-      options.push({ id: 'drop', text: 'No deal: drop the change', effects: {}, extra: { deal: 'drop' }, default: true });
+      options.push({ id: 'drop', text: 'No deal: the change stays blocked', effects: {}, extra: { deal: 'drop' }, default: true });
       return {
         title: `Parliament: deal with ${partyName(party)}?`,
-        text: `Parliament blocked ${d.what}: only ${Math.round(d.support * 100)}% of seats back it and ${need} are needed. ${partyName(party)} (${party.seats} of ${ps.seats} seats) would vote for it in return for something.`,
+        text: `Parliament blocked ${d.what}: ${Math.round(d.support * 100)}% of seats back it and ${need} are needed (about ${short} seats short). ${partyName(party)} has ${party.seats} of ${ps.seats} seats and would vote for it in return for something. If you say nothing in 30 days, the change stays blocked.`,
         options,
       };
+    },
+  },
+  // Rework 6d (design §4.4 road 3): the protest leaders' terms after "negotiate" (created at once, never drawn at random).
+  {
+    id: 'desk_protest_deal',
+    source: 'parliament',
+    title: 'Protest leaders send their terms',
+    text: '',
+    trigger: {},
+    pick: (state, id) => (state.countries[id].pol?.gov?.protestDeal ? {} : null),
+    weight: 0,
+    cooldownMonths: 0,
+    deadlineDays: 20,
+    urgent: true,
+    options: [],
+    dynamic: (state, id) => {
+      const pol = state.countries[id].pol!;
+      const pd = pol.gov?.protestDeal;
+      if (!pd) return null;
+      const PD = DEPTH.protestDeal;
+      const fname = GROUP_RULES[pd.faction].name.toLowerCase();
+      const def = pd.law ? LAW_BY_ID[pd.law.id] : null;
+      const now = pd.law ? (pol.laws?.[pd.law.id]?.level ?? 0) : 0;
+      const lawWords = def && pd.law ? `, and ${def.name}: ${def.levels[now].name} → ${def.levels[pd.law.to].name}` : '';
+      return {
+        title: 'Protest leaders send their terms',
+        text: `The talks with the leaders of the ${fname} protests have produced their terms. Full terms end the protests for ${DEPTH.revolution.cooldownMonths / 12} years; a smaller package buys about a year; walking away lets the protests come back as soon as things stay bad.`,
+        options: [
+          { id: 'full', text: `Accept their full terms: a ${PD.fullCostPct}% of GDP programme${lawWords}`, effects: { costPctGdp: PD.fullCostPct, stability: PD.fullStability }, extra: { protest: 'full' } },
+          { id: 'small', text: `Offer a smaller package (${PD.smallCostPct}% of GDP, no law change)`, effects: { costPctGdp: PD.smallCostPct, stability: PD.smallStability }, extra: { protest: 'small' } },
+          { id: 'walk', text: 'Walk away from the talks', effects: {}, extra: { protest: 'walk' }, default: true },
+        ],
+      };
+    },
+    onDraw: (state, id) => {
+      const pd = state.countries[id].pol?.gov?.protestDeal;
+      if (pd) pd.carded = true;
     },
   },
   // Rework 6b (design §4.4 point 2): a party in power for 2 terms with a big majority proposes a reform.
@@ -785,7 +837,7 @@ export const DESK_CARDS: DeskCardDef[] = [
       const name = (x: string) => (GOV_TYPE[x]?.name ?? x).toLowerCase();
       return {
         title: `${partyName(r)} proposes a constitutional reform`,
-        text: `After ${ps.terms + 1} terms in power and ${coalitionSeats(ps)} of ${ps.seats} seats, ${partyName(r)} wants to turn the ${name(pol.gov.type)} into a ${name(t)}. The usual checks apply (stability, factions, two thirds of parliament).`,
+        text: `Now in its ${ordinal(ps.terms + 1)} term in a row with ${coalitionSeats(ps)} of ${ps.seats} seats for its coalition, ${partyName(r)} wants to turn the ${name(pol.gov.type)} into a ${name(t)}. The usual checks apply: stability ${DEPTH.reform.minStability}+, factions with half of the power, two thirds of parliament. ${checkWords(state, id, t)}`,
         options: [
           { id: 'back', text: `Start the reform toward a ${name(t)}`, effects: {}, extra: { reformTarget: t } },
           { id: 'decline', text: 'Decline: the system stays as it is', effects: {}, default: true },
