@@ -13,7 +13,8 @@ export type MilitaryOrder =
   | { kind: 'declare_war'; country: string; target: string }
   | { kind: 'offer_peace'; country: string; war: string; deal: PeaceDeal }
   | { kind: 'answer_offer'; country: string; uid: number; accept: boolean }
-  | { kind: 'set_auto_defend'; country: string; on: boolean };
+  | { kind: 'set_auto_defend'; country: string; on: boolean }
+  | { kind: 'set_generals'; country: string; on: boolean };
 
 /** Starts recruiting a division (takes months, costs money and manpower). Returns the reason if not possible. */
 export function recruit(state: GameState, c: string, unit: UnitType, prov: number): string | null {
@@ -67,6 +68,12 @@ export function applyMilitaryOrder(state: GameState, o: MilitaryOrder): string |
       const cm = mil.countries[o.country];
       if (!cm) return 'Unknown country';
       cm.autoDefend = o.on;
+      return null;
+    }
+    case 'set_generals': {
+      const cm = mil.countries[o.country];
+      if (!cm) return 'Unknown country';
+      cm.generals = o.on;
       return null;
     }
   }

@@ -13,6 +13,7 @@ import type { UnitChip } from '../map/MapView';
 import { escapeHtml, formatPopulation } from './format';
 import { money } from './report';
 import type { SidePanel } from './panels';
+import { battleRowHtml, goalsHtml, occupationLine, partsFor, partsListHtml, partsTip, scoreBarHtml, scoreChartHtml } from './warView';
 import { airTabHtml, navyTabHtml, orderMission, type NavAirHooks } from './navair';
 import { navair as navairSim } from '../sim';
 const navairEnemies = (state: GameState, c: string) => navairSim.enemiesOf(state, c);
@@ -147,6 +148,7 @@ export function provinceMilitaryHtml(state: GameState, world: WorldData, player:
       ${stat('Your supply', pctTxt(sup), sup <= 0 ? 'no route from your capital' : 'from your capital')}
       ${stat('Resistance', occ ? `${Math.round(occ.resistance)} / 100` : 'None', occ ? 'occupied' : fort ? `forts level ${fort}` : '')}
     </div>
+    ${occ ? `<div class="occ-line">${escapeHtml(occupationLine(state, p))}</div>` : ''}
     ${units || '<div class="muted">No divisions here.</div>'}`;
 }
 
@@ -457,6 +459,8 @@ export function noRouteReason(state: GameState, c: string, target: number, name:
 
 export interface WarHooks {
   openPeace: (warId: string) => void;
+  /** Rework 8: look at a province (battle reports, war goals). */
+  focus?: (prov: number) => void;
   toast: (text: string, bad?: boolean) => void;
   /** Stage 5: a war without justification first shows its costs (and needs a confirmation). */
   confirmDeclare?: (target: string) => void;
@@ -513,6 +517,9 @@ export class WarPanel implements SidePanel {
     const stab = justified ? MIL.declareStability.justified : MIL.declareStability.unjustified;
     const opts = (sel: string) => targets.map((t) => `<option value="${t}" ${t === sel ? 'selected' : ''}>${nm(t)}</option>`).join('');
     const occ = (holders: string[], owners: string[]) => state.provinces.filter((p) => owners.includes(p.owner) && holders.includes(p.controller) && p.owner !== p.controller).length;
+    const genQ = [...state.orders].reverse().find((o) => o.kind === 'set_generals' && o.country === c) as { on: boolean } | undefined;
+    const generalsOn = genQ ? genQ.on : mil.countries[c]?.generals !== false;
+    const battles = (mil.log ?? []).filter((b) => isFriend(state, c, b.winner) || isFriend(state, c, b.loser)).slice(-50).reverse();
 
     this.host.innerHTML = `
       <div class="sp-head"><div class="panel-title">War</div>
@@ -529,6 +536,8 @@ export class WarPanel implements SidePanel {
           : ''
       }
       <div class="sp-sec">Current wars</div>
+      ${wars.length ? `<label class="mil-auto" title="On: your generals fight the war like a computer player: they send divisions to the front and attack the war goals when the odds are good (offensives every few months). Your own move orders always come first. Off: your divisions only defend (auto-defend) and move when you order them.">
+        <input type="checkbox" data-generals ${generalsOn ? 'checked' : ''}> <span><b>Generals advance</b> · your army attacks on its own (off = hold the line, you give the orders)</span></label>` : ''}
       ${
         wars.length
           ? wars
@@ -536,6 +545,7 @@ export class WarPanel implements SidePanel {
                 const mine = m.sideA.includes(c) ? m.sideA : m.sideB;
                 const theirs = m.sideA.includes(c) ? m.sideB : m.sideA;
                 const s = scoreFor(state, m, c);
+                const parts = partsFor(state, m, c);
                 const myLoss = mine.reduce((t, x) => t + (mil.countries[x]?.lossesTotal ?? 0), 0);
                 const theirLoss = theirs.reduce((t, x) => t + (mil.countries[x]?.lossesTotal ?? 0), 0);
                 const won = m.sideA.includes(c) ? m.battlesA : m.battlesB;
@@ -544,17 +554,23 @@ export class WarPanel implements SidePanel {
                 return `<div class="war-card">
                   <div class="war-name">${escapeHtml(name)}</div>
                   <div class="war-sides"><span>${mine.map(nm).join(', ')}</span><b>vs</b><span>${theirs.map(nm).join(', ')}</span></div>
-                  <div class="war-score"><span>War score</span><div class="ws-bar"><i style="left:${50 + s / 2}%"></i></div><b class="${s >= 0 ? 'good' : 'bad'}">${s >= 0 ? '+' : '−'}${Math.abs(s).toFixed(0)}</b></div>
+                  <div class="war-score" title="${escapeHtml(partsTip(parts))}"><span>War score</span>${scoreBarHtml(parts, true)}<b class="${s >= 0 ? 'good' : 'bad'}">${s >= 0 ? '+' : '−'}${Math.abs(s).toFixed(0)}</b></div>
+                  ${partsListHtml(parts)}
                   <div class="war-stats">
                     <span>We hold <b>${occ(mine, theirs)}</b> of their provinces</span><span>They hold <b>${occ(theirs, mine)}</b> of ours</span>
                     <span>Battles won/lost <b>${won} / ${lost}</b></span><span>Casualties (all wars): ours <b>${formatPopulation(myLoss)}</b>, theirs <b>${formatPopulation(theirLoss)}</b></span>
                   </div>
                   ${sending ? '<span class="pending">Peace offer sent</span>' : `<button class="btn btn-small" data-peace="${escapeHtml(id)}">Propose peace</button>`}
+                  <div class="sp-sec sp-sec-sub">War goals</div>
+                  ${goalsHtml(state, m, c, money)}
+                  <div class="sp-sec sp-sec-sub">War score by month</div>
+                  ${scoreChartHtml(m, c, s)}
                 </div>`;
               })
               .join('')
           : '<div class="muted">You are at peace.</div>'
       }
+      ${battles.length ? `<div class="sp-sec">Battle reports (last ${battles.length})</div><div class="br-list">${battles.map((b) => battleRowHtml(state, world, b, (x) => isFriend(state, c, x))).join('')}</div>` : ''}
       <div class="sp-sec">Allies (defence pacts)</div>
       <div class="war-allies">${allies.length ? allies.map(nm).join(', ') : '<span class="muted">No military allies.</span>'}</div>
       <div class="sp-sec">Justify a war</div>
@@ -584,6 +600,13 @@ export class WarPanel implements SidePanel {
     q<HTMLSelectElement>('[data-jtarget]')?.addEventListener('change', (e) => ((this.justifyTarget = (e.target as HTMLSelectElement).value), this.update()));
     q<HTMLSelectElement>('[data-reason]')?.addEventListener('change', (e) => (this.reason = (e.target as HTMLSelectElement).value as WarReason));
     q<HTMLSelectElement>('[data-dtarget]')?.addEventListener('change', (e) => ((this.declareTarget = (e.target as HTMLSelectElement).value), this.update()));
+    q<HTMLInputElement>('[data-generals]')?.addEventListener('change', (e) => {
+      const on = (e.target as HTMLInputElement).checked;
+      state.orders = state.orders.filter((o) => !(o.kind === 'set_generals' && o.country === c));
+      queueOrder(state, { kind: 'set_generals', country: c, on });
+      this.hooks.toast(on ? 'Generals advance: your army attacks the war goals on its own.' : 'Generals hold: your divisions defend and wait for your orders.');
+    });
+    this.host.querySelectorAll<HTMLElement>('[data-focus-prov]').forEach((el) => el.addEventListener('click', () => this.hooks.focus?.(Number(el.dataset.focusProv))));
     q('[data-justify]')?.addEventListener('click', () => {
       queueOrder(state, { kind: 'justify_war', country: c, target: this.justifyTarget, reason: this.reason });
       this.hooks.toast(`Justifying a war on ${nameOf(world, this.justifyTarget)}: ready in ${MIL.justifyDays} days.`);

@@ -194,6 +194,10 @@ function startGame(countryId: string, loaded?: GameState, speed: Speed = DEFAULT
     onSave: saveNow,
     onMapMode: (colours, stripes) => app.map.setProvinceColours(colours, stripes),
     onUnits: (chips, battles, paths) => app.map.setUnits(chips, battles, paths),
+    onFront: (pairs, arrows) => {
+      app.map.setFront(pairs);
+      app.map.setArrows(arrows);
+    },
     onNaval: (markers, zones, lines) => app.map.setNaval(markers, zones, lines),
     onTradeLines: (lines) => app.map.setTradeLines(lines),
     onAirRegions: (view) => app.map.setAirRegions(view),

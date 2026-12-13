@@ -1,7 +1,7 @@
 // Stage 4 setup: map, armies, manpower, relations, and the fronts of the starting wars (design §3.6, §3.11).
 import type { GameState, ScenarioInput } from '../state';
 import { buildMilMap, capitalOf, computeSupply, enemyMap } from './map';
-import { warScore } from './war';
+import { goalsPartRaw } from './war';
 import { MIL, START_MIX, UNITS } from './rules';
 import type { CountryMil, Division, MilitaryState, UnitType, WarMil } from './types';
 import { nameInList, nameMatches } from '../provinceNames';
@@ -230,7 +230,7 @@ export function setupMilitary(state: GameState, input: ScenarioInput): void {
     const cap = capitalOf(state, d.country);
     if (cap !== null) d.prov = cap;
   }
-  for (const w of state.wars) if (w.mil) w.mil.scoreOffset = warScore(state, w.mil);
+  for (const w of state.wars) if (w.mil) ((w.mil.v8 = true), (w.mil.scoreOffset = goalsPartRaw(state, w.mil)));
   // Occupation tax baseline (neutral start) and the first supply maps.
   for (const id of ids) if (mil.countries[id]) mil.countries[id].occLoss0 = occupiedTaxLoss(state, id);
   refreshSupply(state);

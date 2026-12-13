@@ -7,10 +7,11 @@ import { activeWars, capitalOf, enemyMap, friendSet } from './map';
 import { MIL, UNITS } from './rules';
 import { costUnits } from './setup';
 import type { Division, WarMil } from './types';
-import { offerPeace, scoreFor } from './war';
+import { occupiedShare, offerPeace, scoreFor } from './war';
 import { recruit } from './orders';
 import { hashSeeds } from '../util';
 import { seaBlocked } from '../navair';
+import { wearyOf } from '../diplomacy/hooks';
 
 /**
  * Offensive windows: every MIL.offensiveCycleDays each side of a war gets one window of
@@ -58,7 +59,8 @@ export function aiDaily(state: GameState): void {
     else byProv.set(d.prov, [d]);
   }
   for (const c of [...enemyOf.keys()].sort()) {
-    const ai = isAi(state, c);
+    // Rework 8: the player's generals fight the war like the AI unless told to hold (War panel).
+    const ai = isAi(state, c) || mil.countries[c]?.generals !== false;
     // The player's divisions defend on their own unless auto-defend is switched off (Military panel).
     if (!ai && mil.countries[c]?.autoDefend === false) continue;
     const myWars = wars.filter((w) => w.mil.sideA.includes(c) || w.mil.sideB.includes(c)).map((w) => w.mil);
@@ -247,7 +249,11 @@ export function aiMonthly(state: GameState): void {
     for (const side of ['A', 'B'] as const) {
       const leader = side === 'A' ? m.sideA[0] : m.sideB[0];
       if (!leader || !isAi(state, leader)) continue;
-      if (scoreFor(state, m, leader) < MIL.aiPeaceBelow) {
+      const mine = side === 'A' ? m.sideA : m.sideB;
+      const lostShare = occupiedShare(state, mine, side === 'A' ? m.sideB : m.sideA);
+      const sc = scoreFor(state, m, leader);
+      // Rework 8: a low score alone is not enough; the land lost (or war weariness) must hurt too.
+      if ((sc < MIL.aiPeaceBelow && (lostShare >= 0.25 || wearyOf(state, leader, m))) || (lostShare >= MIL.aiPeaceOccupied && sc < -25)) {
         const other = side === 'A' ? m.sideB : m.sideA;
         const occupied = state.provinces.some((p) => p.owner !== p.controller && other.includes(p.controller) && (side === 'A' ? m.sideA : m.sideB).includes(p.owner));
         offerPeace(state, id, leader, occupied ? 'take_occupied' : 'reparations');

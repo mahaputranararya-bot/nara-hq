@@ -188,6 +188,18 @@ export function regionOutlineLines(topology: Topology, inRegion: (provinceId: nu
   return projectLines(mesh(topology, obj, (a, b) => (a === b ? inRegion(id(a)) : inRegion(id(a)) !== inRegion(id(b)))));
 }
 
+/** Rework 8: the front line, the shared borders of province pairs held by enemies (keys "a|b", a < b). */
+export function frontLineLines(topology: Topology, pairs: Set<string>): number[][][] {
+  const obj = topology.objects.provinces as GeometryCollection<ProvinceProps>;
+  const id = (g: any) => g.properties.id as number;
+  return projectLines(mesh(topology, obj, (a, b) => {
+    if (a === b) return false;
+    const x = id(a);
+    const y = id(b);
+    return pairs.has(x < y ? `${x}|${y}` : `${y}|${x}`);
+  }));
+}
+
 /** Latitude/longitude grid lines for the ocean. */
 export function buildGraticule(stepLon = 30, stepLat = 20): number[][][] {
   const lines: number[][][] = [];

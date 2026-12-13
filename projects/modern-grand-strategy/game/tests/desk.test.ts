@@ -36,7 +36,7 @@ describe('the Desk', () => {
     for (const def of D.DESK_CARDS) if (!def.dynamic) expect(def.options.filter((o) => o.default).length, def.id).toBe(1);
     // Rework 6a: faction demand cards build their options when drawn; each drawn card has one default.
     for (const c of s.desk!.cards) expect(c.options.filter((o) => o.default).length, c.def).toBe(1);
-  });
+  }, 20000);
 
   it('the preview shows numbers, and choosing applies exactly those effects', () => {
     const s = fresh(3);

@@ -12,9 +12,10 @@ import { escapeHtml, formatArea, formatPopulation } from './format';
 import { INFRA_VIEWS, MAP_MODES, PROJECT_COLOURS, RAMP_CSS, formatModeValue, getInfraView, legendFor, modeColours, provinceValue, setInfraView, type InfraView, type MapMode } from './mapModes';
 import { BudgetPanel, EconomyPanel, TaxesPanel, projectRowsHtml, wireCancelButtons, type PanelId, type SidePanel } from './panels';
 import { buildReport, money, takeSnapshot, type MonthlyReport, type Snapshot } from './report';
+import { battleToastText, frontView, topWarHtml, warBulletin } from './warView';
 import { MilitaryPanel, WarPanel, battleProvinces, isFriend, militaryColours, orderMove, peaceDialogHtml, provinceMilitaryHtml, unitChips } from './military';
 import { friendSet } from '../sim/military/map';
-import type { AirRegionView, FleetLine, NavalMarker, UnitChip, ZoneMarker } from '../map/MapView';
+import type { AirRegionView, AttackArrowView, FleetLine, NavalMarker, UnitChip, ZoneMarker } from '../map/MapView';
 import { airRegionPanelHtml, airRegionView } from './airRegions';
 import { fleetRoutes, navalColours, navalLegendHtml, navalMarkers, nearestZone, orderFleets, orderMission, provinceNavalHtml, seaPanelHtml, useSeaShapes, zoneMarkers } from './navair';
 import { DiplomacyPanel, declareWarnHtml, diploCardHtml, diplomacyColours, diplomacyLegendHtml, signed, tickerDiploNews, wireDiploCard } from './diplomacy';
@@ -41,6 +42,8 @@ export interface GameUiActions {
   onMapMode(colours: (number | null)[] | null, stripes?: (number | null)[]): void;
   /** Stage 4: unit chips, battle markers and planned paths for the map. */
   onUnits(chips: UnitChip[], battles: number[], paths: number[][]): void;
+  /** Rework 8: the front line (pairs of provinces held by enemies) and attack arrows. */
+  onFront?(pairs: [number, number][], arrows: AttackArrowView[]): void;
   /** Stage 6: fleet and air wing markers, sea zone discs, fleet routes. */
   onNaval(markers: NavalMarker[], zones: ZoneMarker[], lines: FleetLine[]): void;
   /** Stage 6 step 3: trade routes (Resources map mode). */
@@ -222,6 +225,7 @@ export class GameUi {
             </div>
           </div>
           <div class="tb-right">
+            <div class="tb-warslot" data-warbar></div>
             <div class="tb-stats" data-stats></div>
             <button class="tb-help${this.actions.helpHint ? ' tb-help-new' : ''}" data-help title="Help and keyboard shortcuts (?)" aria-label="Help and keyboard shortcuts">?</button>
             <button class="btn btn-ghost btn-small" data-save title="Save the game">Save</button>
@@ -402,6 +406,18 @@ export class GameUi {
     if (l && el && el.textContent !== l.name) el.textContent = l.name;
   }
 
+  /** Rework 8: the war-score bar in the top bar (only while the player is at war). */
+  private warBarKey = '';
+  private updateWarBar() {
+    const el = this.root.querySelector<HTMLElement>('[data-warbar]');
+    if (!el) return;
+    const html = topWarHtml(this.state, this.playerId, this.world);
+    if (html === this.warBarKey) return;
+    this.warBarKey = html;
+    el.innerHTML = html;
+    el.querySelector('[data-open-war]')?.addEventListener('click', () => this.toggleSidePanel('war'));
+  }
+
   private updateStats() {
     this.updateLeader();
     const c = this.state.countries[this.playerId];
@@ -544,7 +560,7 @@ export class GameUi {
     this.toastEl.classList.toggle('below-badge', !this.badgeEl.classList.contains('hidden') || !this.eventBadgeEl.classList.contains('hidden') || !this.warBadgeEl.classList.contains('hidden'));
     this.toastEl.classList.remove('hidden');
     clearTimeout(this.toastTimer);
-    this.toastTimer = window.setTimeout(() => this.toastEl.classList.add('hidden'), 2600);
+    this.toastTimer = window.setTimeout(() => this.toastEl.classList.add('hidden'), text.length > 90 ? 4500 : 2600);
   }
 
   // ---------------------------------------------------------------- side panels
@@ -595,7 +611,7 @@ export class GameUi {
         },
       });
     else if (id === 'war')
-      this.sidePanel = new WarPanel(body, state, c, this.world, { openPeace: (w) => this.openPeace(w), toast: (t, bad) => this.toast(t, bad), confirmDeclare: (t) => this.openDeclare(t) });
+      this.sidePanel = new WarPanel(body, state, c, this.world, { openPeace: (w) => this.openPeace(w), toast: (t, bad) => this.toast(t, bad), confirmDeclare: (t) => this.openDeclare(t), focus: (p) => this.actions.onFocusProvince(p) });
     else if (id === 'trade') this.sidePanel = new TradePanel(body, state, c, this.world, { toast: (t, bad) => this.toast(t, bad), openCountry: (x) => this.openCountry(x) });
     else if (id === 'research') this.sidePanel = new ResearchPanel(body, state, c, { toast: (t, bad) => (this.toast(t, bad), this.updateRailHints()), openBudget: () => this.toggleSidePanel('budget') });
     else if (id === 'diplomacy') this.sidePanel = new DiplomacyPanel(body, state, c, this.world, { openCountry: (x) => this.openCountry(x), toast: (t, bad) => this.toast(t, bad) });
@@ -702,6 +718,9 @@ export class GameUi {
       else if (d.path.length) paths.push([d.prov, ...d.path]);
     }
     this.actions.onUnits(unitChips(this.state, this.world, this.playerId, this.selected), battleProvinces(this.state), paths);
+    const fv = frontView(this.state, this.world, (x) => isFriend(this.state, this.playerId, x));
+    this.actions.onFront?.(fv.pairs, fv.arrows);
+    this.updateWarBar();
     this.syncNaval();
   }
 
@@ -870,10 +889,8 @@ export class GameUi {
       const mine = fresh.filter((b) => isFriend(this.state, this.playerId, b.winner) || isFriend(this.state, this.playerId, b.loser));
       const b = mine[mine.length - 1];
       if (b) {
-        const won = isFriend(this.state, this.playerId, b.winner);
-        const where = this.state.provinces[b.prov]?.econ?.name ?? this.world.provinces[b.prov]?.name ?? 'the front';
-        const foe = this.world.countryById.get(won ? b.loser : b.winner)?.name ?? '';
-        this.toast(`${won ? 'Battle won' : 'Battle lost'} at ${where} against ${foe}${mine.length > 1 ? ` (+${mine.length - 1} more)` : ''}`, !won);
+        const t = battleToastText(this.state, this.world, b, mine.length - 1, (x) => isFriend(this.state, this.playerId, x));
+        this.toast(t.text, t.bad);
       }
     }
     const nav = this.state.navair;
@@ -1553,6 +1570,7 @@ export class GameUi {
     if (!this.state.countries[this.playerId].econ) return;
     const report = buildReport(this.state, this.playerId, this.snapshot);
     this.snapshot = takeSnapshot(this.state, this.playerId);
+    report.war = warBulletin(this.state, this.world, this.playerId, (x) => isFriend(this.state, this.playerId, x));
     this.lastReport = { report, date: this.dateEl.textContent ?? '' };
     if (this.modal) {
       const month = this.lastReport.date.split(' ')[1] ?? '';
@@ -1648,6 +1666,7 @@ function reportHtml(r: MonthlyReport, date: string, country: string, autoPause: 
       <div><div class="stat-label">Monthly report · ${escapeHtml(country)}</div><div class="rp-date">${escapeHtml(date)}</div></div>
       <div class="rp-main"><span class="stat-label">${r.mainLabel}</span><b>${r.main.toFixed(1)}</b><span class="${r.mainDelta >= 0 ? 'good' : 'bad'}">${sgn(r.mainDelta)}</span></div>
     </div>
+    ${r.war?.length ? `<div class="rp-war"><div class="sp-sec">War bulletin</div>${r.war.map((l) => `<div class="rp-proj${l.startsWith('  ') ? ' muted rp-war-b' : ''}">${escapeHtml(l.trim())}</div>`).join('')}</div>` : ''}
     <div class="rp-groups">${r.groups
       .map(
         (g) => `<div class="rg" title="${escapeHtml(g.name)}: ${g.value.toFixed(1)} (${sgn(g.delta)})"><span>${escapeHtml(g.name.replace(' & security', ''))}</span>

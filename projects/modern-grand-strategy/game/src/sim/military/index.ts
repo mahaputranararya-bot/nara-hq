@@ -9,12 +9,14 @@ import { combatDaily } from './combat';
 import { activeWars, capitalOf } from './map';
 import { MIL, NUCLEAR, UNITS } from './rules';
 import { costUnits, manpowerCap, newDivision, occupiedTaxLoss, refreshSupply } from './setup';
-import { relationsMonthly } from './war';
+import { relationsMonthly, warScore } from './war';
+import { refreshSeaAir } from './battles';
 
 export { setupMilitary, manpowerCap, costUnits, occupiedTaxLoss, refreshSupply } from './setup';
 export { computeSupply, findPath, buildMilMap, enemyMap, capitalOf } from './map';
 export { battleDay, simulateBattle, attackPower, defencePower } from './combat';
-export { warScore, scoreFor, relation, declareWar, endWar, offerPeace, proposePeace, holderSide, aiAccepts, militaryAllies, atWarWith } from './war';
+export { battleWhy, frontPairs, attackArrows, seaAirBalance } from './battles';
+export { warScoreParts, scoreFormula, goalProvinces, warScore, scoreFor, relation, declareWar, endWar, offerPeace, proposePeace, holderSide, aiAccepts, militaryAllies, atWarWith } from './war';
 export { applyMilitaryOrder, recruit, type MilitaryOrder } from './orders';
 export { UNITS, TERRAIN, MIL, NUCLEAR } from './rules';
 
@@ -35,7 +37,10 @@ export function militaryDaily(state: GameState): void {
   }
   const wars = activeWars(state);
   if (wars.length === 0 && !mil.divisions.some((d) => d.path.length > 0)) return;
-  if (state.day % 7 === 0) refreshSupply(state);
+  if (state.day % 7 === 0) {
+    refreshSupply(state);
+    refreshSeaAir(state);
+  }
   aiDaily(state);
   combatDaily(state);
   // Player offers expire (declined).
@@ -46,6 +51,22 @@ export function militaryDaily(state: GameState): void {
 export function militaryMonthly(state: GameState): void {
   const mil = state.military;
   if (!mil) return;
+  // Rework 8: war score history (chart in the War panel).
+  for (const { mil: m } of activeWars(state)) {
+    const h = (m.hist ??= []);
+    h.push(Math.round(warScore(state, m) * 10) / 10);
+    if (h.length > 120) h.splice(0, h.length - 120);
+    let heldA = 0;
+    let heldB = 0;
+    for (const p of state.provinces) {
+      if (p.owner === p.controller) continue;
+      if (m.sideB.includes(p.owner) && m.sideA.includes(p.controller)) heldA++;
+      else if (m.sideA.includes(p.owner) && m.sideB.includes(p.controller)) heldB++;
+    }
+    const sn = (m.snap ??= []);
+    sn.push({ heldA, heldB, lossA: Math.round(m.lossA ?? 0), lossB: Math.round(m.lossB ?? 0) });
+    if (sn.length > 13) sn.splice(0, sn.length - 13);
+  }
   const ids = Object.keys(mil.countries).sort();
   for (const c of ids) {
     const cm = mil.countries[c];

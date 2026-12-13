@@ -91,6 +91,7 @@ describe('combat', () => {
 describe('war, occupation and peace', () => {
   it('a justified war: 90 days, costs, occupation changes controller and tax, then peace', () => {
     const s = fresh(1, 'BOL');
+    s.military!.countries.BOL.generals = false; // rework 8: the player commands (generals hold)
     queueOrder(s, { kind: 'justify_war', country: 'BOL', target: 'PRY', reason: 'claim' });
     runDays(s, 1);
     expect(s.military!.justifications).toHaveLength(1);
@@ -171,7 +172,7 @@ describe('war, occupation and peace', () => {
     const bol = s.countries.BOL.econ!.provinces.filter((p) => p !== s.military!.map.capitals.BOL);
     for (const p of bol) s.provinces[p].controller = 'PRY';
     s.military!.divisions = s.military!.divisions.filter((d) => !(d.country === 'BOL' && bol.includes(d.prov)));
-    expect(military.scoreFor(s, war.mil!, 'BOL')).toBeLessThan(-40);
+    expect(military.scoreFor(s, war.mil!, 'BOL')).toBeLessThan(-25); // rework 8: land counts 50 points; most of the land held also makes the AI ask
     while (!tick(s).newMonth);
     expect(war.mil!.ended?.deal).toBe('take_occupied');
     expect(s.provinces[bol[0]].owner).toBe('PRY');

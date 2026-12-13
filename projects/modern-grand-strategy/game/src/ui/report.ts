@@ -112,6 +112,8 @@ export interface MonthlyReport {
   /** Rework 5d (design v0.3 §1.4): output change, sites opened, running dry, finds, processing. `bad` lines show in red. */
   resources: { text: string; bad?: boolean }[];
   warnings: string[];
+  /** Rework 8 (design §5.6): the War bulletin at the head of the report (set by the game screen). */
+  war?: string[];
 }
 
 function termDiff(now: Term[], before: Term[]): { label: string; delta: number }[] {

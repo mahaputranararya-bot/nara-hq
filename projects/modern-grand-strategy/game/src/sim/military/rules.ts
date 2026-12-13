@@ -94,7 +94,9 @@ export const MIL = {
   relationsDriftPerMonth: 1,
   /** War score: battle part (max ±), peace threshold for the AI (§3.6, brief). */
   battleScoreMax: 20,
-  aiPeaceBelow: -40,
+  /** Rework 8: on the §5.2 score (land counts 50, not 100) the AI asks below −50, or when the enemy holds this share of its economy. */
+  aiPeaceBelow: -50,
+  aiPeaceOccupied: 0.6,
   /** AI: attack when local power ≥ ratio × defence; share of divisions sent to an abroad war (est.). */
   aiAttackRatio: 1.5,
   /** Offensive windows (est.): one window of offensiveDays every offensiveCycleDays per side, attacking at this ratio. */

@@ -392,6 +392,7 @@ describe('Stage 6 step 6 (B10): a superpower can win an overseas war against a s
     const s = fresh(seed, 'USA', { resources: true });
     const fl = provIdx(s, 'USA', 'Florida (Miami)');
     const hav = provIdx(s, 'CUB', 'Havana');
+    s.military!.countries.USA.generals = false; // rework 8: the player commands (generals hold)
     queueOrder(s, { kind: 'declare_war', country: 'USA', target: 'CUB' });
     runDays(s, 1);
     const mil = s.military!;

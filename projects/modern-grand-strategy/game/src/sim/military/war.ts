@@ -134,7 +134,7 @@ export function declareWar(state: GameState, c: string, target: string): string 
 
   const id = `war-${state.day}-${c}-${target}`;
   const name = `${state.countries[c].econ?.name ?? c}–${state.countries[target].econ?.name ?? target} war`;
-  const wm: WarMil = { sideA: [c], sideB: [target], startDay: state.day, goalsA: 'all', goalsB: 'all', battlesA: 0, battlesB: 0, justified };
+  const wm: WarMil = { sideA: [c], sideB: [target], startDay: state.day, goalsA: 'all', goalsB: 'all', battlesA: 0, battlesB: 0, justified, v8: true, lossA: 0, lossB: 0, hist: [] };
   state.wars.push({ id, name, participants: [{ country: c, kind: 'abroad' }, { country: target, kind: 'own_soil' }], mil: wm });
   setWarKind(state, c, id, 'abroad');
   setWarKind(state, target, id, 'own_soil');
@@ -167,7 +167,7 @@ export function joinWar(state: GameState, warId: string, c: string, side: 'A' | 
 // ---- war score ----
 
 /** Occupied GDP share of `losers`' provinces held by `winners`, 0–1. */
-function occupiedShare(state: GameState, losers: string[], winners: string[]): number {
+export function occupiedShare(state: GameState, losers: string[], winners: string[]): number {
   let tot = 0;
   let occ = 0;
   for (const p of state.provinces) {
@@ -179,12 +179,106 @@ function occupiedShare(state: GameState, losers: string[], winners: string[]): n
   return tot > 0 ? occ / tot : 0;
 }
 
-/** War score of side A (−100…100); side B has the opposite. */
-export function warScore(state: GameState, m: WarMil): number {
-  const occ = 100 * (occupiedShare(state, m.sideB, m.sideA) - occupiedShare(state, m.sideA, m.sideB)) - (m.scoreOffset ?? 0);
-  const battles = (MIL.battleScoreMax * (m.battlesA - m.battlesB)) / (m.battlesA + m.battlesB + 5);
-  return clamp(occ + battles, -100, 100);
+/** Rework 8 (design §5.2): the four parts of a war score, side A positive. */
+export interface ScoreParts {
+  goals: number;
+  battles: number;
+  casualties: number;
+  seaAir: number;
+  total: number;
 }
+
+export interface ScoreInput {
+  /** Value of our war goals that we hold, and the value of all our war goals. */
+  ourHeld: number;
+  ourTotal: number;
+  /** Value of their war goals (our land) that they hold, and the value of all their goals. */
+  theirHeld: number;
+  theirTotal: number;
+  won: number;
+  lost: number;
+  theirLoss: number;
+  ourLoss: number;
+  /** Sea/air balance −1…1. */
+  seaAir: number;
+  /** Goals part at the start (starting wars count only changes since 1 Jan 2025). */
+  offset?: number;
+}
+
+/**
+ * The §5.2 formula: 50 × goals held (ours − theirs, each as a share of that side's goal value) + 20 × battle
+ * balance + 15 × casualty balance + 15 × sea/air balance, clamped to −100…100. Worked example = +44.
+ */
+export function scoreFormula(x: ScoreInput): ScoreParts {
+  const goals = 50 * ((x.ourTotal > 0 ? x.ourHeld / x.ourTotal : 0) - (x.theirTotal > 0 ? x.theirHeld / x.theirTotal : 0)) - (x.offset ?? 0);
+  const battles = (20 * (x.won - x.lost)) / Math.max(5, x.won + x.lost);
+  const casualties = x.theirLoss + x.ourLoss > 0 ? (15 * (x.theirLoss - x.ourLoss)) / (x.theirLoss + x.ourLoss) : 0;
+  const seaAir = 15 * clamp(x.seaAir, -1, 1);
+  return { goals, battles, casualties, seaAir, total: clamp(goals + battles + casualties + seaAir, -100, 100) };
+}
+
+/** Goal provinces of a side: its list, or every province owned by the other side ('all'). */
+export function goalProvinces(state: GameState, m: WarMil, side: 'A' | 'B'): number[] {
+  const g = side === 'A' ? m.goalsA : m.goalsB;
+  if (g !== 'all') return g;
+  const other = side === 'A' ? m.sideB : m.sideA;
+  const out: number[] = [];
+  for (let i = 0; i < state.provinces.length; i++) if (other.includes(state.provinces[i].owner)) out.push(i);
+  return out;
+}
+
+/** Goal value of a province (its GDP; at least a small floor so empty land still counts). */
+export function goalValue(state: GameState, p: number): number {
+  return Math.max(1e8, state.provinces[p].econ?.gdp ?? 0);
+}
+
+function goalSums(state: GameState, m: WarMil, side: 'A' | 'B'): { held: number; total: number } {
+  const mine = side === 'A' ? m.sideA : m.sideB;
+  let held = 0;
+  let total = 0;
+  for (const p of goalProvinces(state, m, side)) {
+    const v = goalValue(state, p);
+    total += v;
+    if (mine.includes(state.provinces[p].controller)) held += v;
+  }
+  return { held, total };
+}
+
+/** The four parts of side A's war score (§5.2). */
+export function warScoreParts(state: GameState, m: WarMil): ScoreParts {
+  const a = goalSums(state, m, 'A');
+  const b = goalSums(state, m, 'B');
+  return scoreFormula({
+    ourHeld: a.held,
+    ourTotal: a.total,
+    theirHeld: b.held,
+    theirTotal: b.total,
+    won: m.battlesA,
+    lost: m.battlesB,
+    theirLoss: m.lossB ?? 0,
+    ourLoss: m.lossA ?? 0,
+    seaAir: m.seaAir ?? 0,
+    offset: m.scoreOffset ?? 0,
+  });
+}
+
+/** Goals part without the offset (used to set the offset of starting wars and old saves). */
+export function goalsPartRaw(state: GameState, m: WarMil): number {
+  return warScoreParts(state, { ...m, scoreOffset: 0 }).goals;
+}
+
+/** War score of side A (−100…100); side B has the opposite. Rework 8: the §5.2 formula. */
+export function warScore(state: GameState, m: WarMil): number {
+  if (!m.v8) {
+    // Old saves: the starting offset was on the old scale; re-base the goals part on today's lines.
+    m.v8 = true;
+    if (m.scoreOffset !== undefined) m.scoreOffset = goalsPartRaw(state, m);
+  }
+  return warScoreParts(state, m).total;
+}
+
+/** Land share counted the way the score counts it (50 points = all of the other side's economy). */
+export const LAND_POINTS = 50;
 
 export function scoreFor(state: GameState, m: WarMil, c: string): number {
   const s = warScore(state, m);
@@ -194,11 +288,11 @@ export function scoreFor(state: GameState, m: WarMil, c: string): number {
 /** Points a deal costs the side that gives (0 for white peace). */
 export function dealValue(state: GameState, m: WarMil, deal: PeaceDeal, winner: 'A' | 'B'): number {
   if (deal === 'white_peace') return 0;
-  if (deal === 'reparations') return 20;
+  if (deal === 'reparations') return 10;
   const losers = winner === 'A' ? m.sideB : m.sideA;
   const winners = winner === 'A' ? m.sideA : m.sideB;
   // A ceasefire freezes the lines without handing land over for good: it counts half (Stage 5).
-  return (deal === 'ceasefire' ? 0.5 : 1) * 100 * occupiedShare(state, losers, winners);
+  return (deal === 'ceasefire' ? 0.5 : 1) * LAND_POINTS * occupiedShare(state, losers, winners);
 }
 
 /** The side that holds more of the other side's economy (null when nobody holds enemy land). */
@@ -219,8 +313,8 @@ export function aiAccepts(state: GameState, m: WarMil, c: string, deal: PeaceDea
   const weary = wearyOf(state, c, m);
   const young = state.day - m.startDay < MIL.peaceMinDays;
   // Land on both sides as held today (incl. land held since before 1 Jan 2025, like Crimea).
-  const iHold = 100 * occupiedShare(state, theirs, mine);
-  const theyHold = 100 * occupiedShare(state, mine, theirs);
+  const iHold = LAND_POINTS * occupiedShare(state, theirs, mine);
+  const theyHold = LAND_POINTS * occupiedShare(state, mine, theirs);
   if (deal === 'white_peace' || winner === null) {
     const giveBack = iHold - theyHold;
     if (giveBack > 0) {

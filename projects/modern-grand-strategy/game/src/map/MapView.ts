@@ -19,6 +19,7 @@ import type { WorldData } from '../data/world';
 import {
   buildBorderLines,
   buildRegionLines,
+  frontLineLines,
   regionOutlineLines,
   buildFillBuffers,
   buildGraticule,
@@ -76,6 +77,18 @@ export interface SiteMarker {
 const SITE_TEX = 40;
 
 /** One counter on the map: all divisions of one country in one province. */
+/** Rework 8: an attack in progress drawn as an arrow from one province towards another, with a % label. */
+export interface AttackArrowView {
+  from: number;
+  to: number;
+  colour: number;
+  /** 0–1. */
+  progress: number;
+  battle: boolean;
+  /** The player's side attacks (gold outline). */
+  ours: boolean;
+}
+
 export interface UnitChip {
   prov: number;
   colour: number;
@@ -290,6 +303,13 @@ export class MapView {
   private chipRects: { prov: number; x0: number; y0: number; x1: number; y1: number }[] = [];
   private battles: number[] = [];
   private paths: number[][] = [];
+  /** Rework 8: front line (two layers: dark edge + bright core) and attack arrows. */
+  private frontEdge: LineLayer | null = null;
+  private frontCore: LineLayer | null = null;
+  private frontKey = '';
+  private arrows: AttackArrowView[] = [];
+  private arrowText: BitmapText[] = [];
+  private readonly arrowLayer = new Container();
   private readonly navalLayer = new Container();
   private readonly zoneLayer = new Graphics();
   /** Rework 7a/7b: real sea areas, filled in map units under the land: one shape per area, built once, tinted by status. */
@@ -422,11 +442,11 @@ export class MapView {
       this.hoverOutline.mesh,
       this.selectOutline.mesh,
     );
-    this.overlay.addChild(this.provinceLabelLayer, this.capitalLayer, this.labelLayer, this.zoneLayer, this.zoneLabelLayer, this.pathLayer, this.siteLayer, this.unitLayer, this.navalLayer, this.boxLayer);
+    this.overlay.addChild(this.provinceLabelLayer, this.capitalLayer, this.labelLayer, this.zoneLayer, this.zoneLabelLayer, this.pathLayer, this.arrowLayer, this.siteLayer, this.unitLayer, this.navalLayer, this.boxLayer);
     BitmapFont.install({
       name: CHIP_FONT,
       style: { fontFamily: 'Segoe UI, Helvetica Neue, Arial, sans-serif', fontSize: 24, fontWeight: '700', fill: 0xffffff, stroke: { color: 0x0b1622, width: 4, join: 'round' } },
-      chars: ['0123456789+'],
+      chars: ['0123456789+%'],
       resolution: Math.min(window.devicePixelRatio || 1, 2),
     });
     this.app.stage.addChild(this.world, this.overlay);
@@ -569,6 +589,32 @@ export class MapView {
     this.chips = chips;
     this.battles = battles;
     this.paths = paths;
+    this.updateUnits();
+    this.dirty = true;
+  }
+
+  /** Rework 8: the front line (pairs of land neighbours held by enemies). Rebuilt only when the pairs change. */
+  setFront(pairs: [number, number][]) {
+    const keys = pairs.map(([a, b]) => `${a}|${b}`);
+    const key = keys.join(',');
+    if (key === this.frontKey) return;
+    this.frontKey = key;
+    const lines = pairs.length ? frontLineLines(this.data.topology, new Set(keys)) : [];
+    if (!this.frontEdge) {
+      this.frontEdge = new LineLayer(lines, 6, 0x1a0b08, 0.85);
+      this.frontCore = new LineLayer(lines, 2.6, 0xff5a3c, 1);
+      this.world.addChild(this.frontEdge.mesh, this.frontCore!.mesh);
+      this.applyCamera();
+    } else {
+      this.frontEdge.setLines(lines);
+      this.frontCore!.setLines(lines);
+    }
+    this.dirty = true;
+  }
+
+  /** Rework 8: attack arrows with progress. */
+  setArrows(arrows: AttackArrowView[]) {
+    this.arrows = arrows;
     this.updateUnits();
     this.dirty = true;
   }
@@ -1085,6 +1131,7 @@ export class MapView {
       const [ex, ey] = pts[pts.length - 1];
       g.circle(ex, ey, 4.5).fill({ color: 0xffe08a }).stroke({ width: 1.5, color: 0x0b1622 });
     }
+    this.drawArrows(g, w, h, zoom);
     // Chips: several countries in one province sit side by side.
     const perProv = new Map<number, number>();
     const rects: typeof this.chipRects = [];
@@ -1145,6 +1192,61 @@ export class MapView {
       g.circle(bx, by, 8).fill({ color: 0xb8322a }).stroke({ width: 1.5, color: 0x0b1622 });
       g.moveTo(bx - 4, by - 4).lineTo(bx + 4, by + 4).moveTo(bx + 4, by - 4).lineTo(bx - 4, by + 4).stroke({ width: 2, color: 0xffffff });
     }
+  }
+
+  /** Rework 8: attack arrows (shaft from the attacker's province towards the target, head at 70%) and a % label. */
+  private drawArrows(g: Graphics, w: number, h: number, zoom: number) {
+    let used = 0;
+    const big = zoom >= 2;
+    for (const a of this.arrows) {
+      const [x0, y0] = this.provPoint(a.from);
+      const [x1, y1] = this.provPoint(a.to);
+      const dx = x1 - x0;
+      const dy = y1 - y0;
+      const len = Math.hypot(dx, dy);
+      if (len < 6) continue;
+      if (Math.max(x0, x1) < -40 || Math.min(x0, x1) > w + 40 || Math.max(y0, y1) < -40 || Math.min(y0, y1) > h + 40) continue;
+      const ux = dx / len;
+      const uy = dy / len;
+      const nx = -uy;
+      const ny = ux;
+      const sx = x0 + ux * len * 0.12;
+      const sy = y0 + uy * len * 0.12;
+      const ex = x0 + ux * len * 0.88;
+      const ey = y0 + uy * len * 0.88;
+      const hw = big ? 11 : 8;
+      const hl = big ? 15 : 11;
+      const bx = ex - ux * hl;
+      const by = ey - uy * hl;
+      const sw = big ? 7 : 5;
+      // Ours gold, theirs red (country colours vanish on their own land); a dark edge keeps them readable.
+      const fill = a.ours ? 0xffd25a : 0xff4a36;
+      const edge = 0x120a06;
+      g.moveTo(sx, sy).lineTo(bx, by).stroke({ width: sw + 3.5, color: edge, alpha: 0.9 });
+      g.moveTo(sx, sy).lineTo(bx, by).stroke({ width: sw, color: fill, alpha: 1 });
+      g.poly([ex, ey, bx + nx * hw, by + ny * hw, bx - nx * hw, by - ny * hw]).fill({ color: fill }).stroke({ width: 2, color: edge });
+      // Progress: a small dark pill with the % and a bar, beside the shaft's middle.
+      const mx = x0 + ux * len * 0.5 + nx * 14;
+      const my = y0 + uy * len * 0.5 + ny * 14;
+      const bw = big ? 34 : 28;
+      const bh = big ? 22 : 19;
+      g.roundRect(mx - bw / 2, my - bh / 2, bw, bh, 4).fill({ color: 0x0b1622, alpha: 0.9 }).stroke({ width: 1.2, color: fill });
+      g.rect(mx - bw / 2 + 3, my + bh / 2 - 6, (bw - 6) * a.progress, 3).fill({ color: a.battle ? 0xff7a50 : 0xffe08a });
+      let t = this.arrowText[used];
+      if (!t) {
+        t = new BitmapText({ text: '', style: { fontFamily: CHIP_FONT, fontSize: 24 } });
+        t.anchor.set(0.5);
+        this.arrowLayer.addChild(t);
+        this.arrowText[used] = t;
+      }
+      used++;
+      const txt = `${Math.round(a.progress * 100)}%`;
+      if (t.text !== txt) t.text = txt;
+      t.scale.set((big ? 12 : 10.5) / 24);
+      t.position.set(mx, my - 3);
+      t.visible = true;
+    }
+    for (let k = used; k < this.arrowText.length; k++) this.arrowText[k].visible = false;
   }
 
   private chipAt(sx: number, sy: number): number {
@@ -1243,6 +1345,8 @@ export class MapView {
       l.setZoom(pixelSize);
     this.airBorders?.setZoom(pixelSize);
     this.airSelect?.setZoom(pixelSize);
+    this.frontEdge?.setZoom(pixelSize);
+    this.frontCore?.setZoom(pixelSize);
     // Province borders fade in as you zoom in; they are clutter on the whole-world view.
     const zoom = this.scale / this.minScale;
     this.provinceBorders.setAlpha(Math.min(0.38, Math.max(0, (zoom - 1.2) * 0.25)));

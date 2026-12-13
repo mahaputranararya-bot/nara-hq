@@ -105,6 +105,9 @@ export interface CountryMil {
   occGain0?: number;
   /** Player only: idle divisions defend threatened provinces on their own (undefined = on). */
   autoDefend?: boolean;
+  /** Rework 8: player only, "generals advance": the army fights the war on its own like the AI (attacks and
+   * offensives on the war goals); undefined = on, false = hold (only auto-defend, if that is on). */
+  generals?: boolean;
 }
 
 export interface Justification {
@@ -131,6 +134,49 @@ export interface WarMil {
   /** Occupation part of the score at the start (starting wars count only changes since 1 Jan 2025). */
   scoreOffset?: number;
   ended?: { day: number; deal: PeaceDeal; winner: 'A' | 'B' | null };
+  /** Rework 8: casualties in this war per side (soldiers). */
+  lossA?: number;
+  lossB?: number;
+  /** Rework 8: sea/air balance of side A (−1…1), refreshed weekly. */
+  seaAir?: number;
+  /** Rework 8: the score formula of §5.2 is used (scoreOffset is the goals part at the start). */
+  v8?: boolean;
+  /** Rework 8: war score of side A on the 1st of each month (oldest first, capped at 120). */
+  hist?: number[];
+  /** Rework 8: monthly snapshots for the War bulletin (provinces of the other side held by A / by B, losses), last 13. */
+  snap?: { heldA: number; heldB: number; lossA: number; lossB: number }[];
+}
+
+/** Rework 8 (design §5.4): one finished battle, kept for toasts and the War panel. */
+export interface BattleReport {
+  seq: number;
+  day: number;
+  prov: number;
+  winner: string;
+  loser: string;
+  attacker?: string;
+  defender?: string;
+  /** Divisions [attacker, defender] (largest count during the battle). */
+  divisions?: [number, number];
+  /** Soldiers lost [attacker, defender]. */
+  losses?: [number, number];
+  result?: 'attacker' | 'defender';
+  days?: number;
+  why?: string[];
+}
+
+/** Rework 8: a battle still going on in a province. */
+export interface Fight {
+  start: number;
+  att: string;
+  def: string;
+  divs: [number, number];
+  loss: [number, number];
+  /** Defenders' organisation at the start and now (attack progress = 1 − now / start). */
+  org0: number;
+  org: number;
+  /** Provinces the attackers come from. */
+  from: number[];
 }
 
 export interface Offer {
@@ -174,7 +220,9 @@ export interface MilitaryState {
   supply: Record<string, Record<string, number>>;
   /** Totals for reports and tests. */
   stats: { battles: number; captures: number; peaceDeals: number };
-  /** Recent battle results for the UI (newest last, capped at 60). */
-  log?: { seq: number; day: number; prov: number; winner: string; loser: string }[];
+  /** Recent battle results for the UI (newest last, capped at 60). Rework 8: full battle reports. */
+  log?: BattleReport[];
+  /** Rework 8: battles going on, per province (index as string). */
+  fights?: Record<string, Fight>;
   logSeq?: number;
 }
