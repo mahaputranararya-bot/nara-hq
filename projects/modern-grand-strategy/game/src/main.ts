@@ -51,7 +51,16 @@ async function boot() {
     onHover: (province, x, y) => {
       if (app.screen === 'game') app.gameUi?.showTooltip(province, x, y);
     },
-    onClick: (province) => onMapClick(province),
+    onClick: (province, lon, lat) => {
+      // Rework 7b: a click on the sea opens the sea area panel (Sea & air mode).
+      if (province < 0 && app.screen === 'game' && app.gameUi?.seaClicked(lon, lat)) return void app.map.setSelectedProvince(-1);
+      onMapClick(province);
+    },
+    onZoneClick: (zone) => {
+      if (app.screen !== 'game') return;
+      app.map.setSelectedProvince(-1);
+      app.gameUi?.showSea(zone);
+    },
     onChipClick: (province, add) => {
       if (app.screen !== 'game') return;
       if (!app.gameUi?.chipClicked(province, add)) onMapClick(province);

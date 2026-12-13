@@ -11,12 +11,14 @@ import { activeWars, capitalOf, enemyMap, friendSet } from '../military/map';
 import { UNITS } from '../military/rules';
 import type { MilitaryMapInput } from '../military/types';
 import { pushEvent } from '../orders';
+import { changeRelationValue } from '../diplomacy/relations';
 import { startTechs } from '../research';
 import { AD_TECH, AIR_TECH, FORWARD, NAV, NAVAL_TECH, NO_JETS_Q, NO_PATROL_Q, SEA, ordinal } from './rules';
 import type { AirMission, AirWing, CountryNavAir, Fleet, NavAirState, NavLogEntry, SeaZone } from './types';
 import { buildZones, kmBetween, millerToLat } from './zones';
 import { airAi, navalAi } from './ai';
 import { hasGraph, provAreas, routeTable, seaDistances, seaPath, straitAllowed, type RouteInfo } from './sea';
+import { RESOURCES } from '../resources/data';
 
 export * from './types';
 export { NAV, NAVAL_TECH, AIR_TECH, AD_TECH, SEA } from './rules';
@@ -535,6 +537,8 @@ export function sailTo(state: GameState, f: Fleet, z: number): void {
     }
     f.to = z;
     f.days = from === z ? 0 : total;
+    f.d0 = f.days;
+    delete f.pz;
     if (f.days === 0) ((f.zone = z), delete f.path);
   } else {
     f.to = z;
@@ -570,10 +574,17 @@ export function navairDaily(state: GameState): void {
     if (f.days <= 0) continue;
     f.days -= 1;
     // Rework 7a: the fleet moves area by area along its path.
-    while (f.path?.length && f.days <= f.path[0][1]) f.zone = f.path.shift()![0];
+    while (f.path?.length && f.days <= f.path[0][1]) {
+      const [z, d] = f.path.shift()!;
+      f.pz = f.zone;
+      f.zone = z;
+      f.d0 = d;
+    }
     if (f.days === 0) {
       f.zone = f.to;
       delete f.path;
+      delete f.d0;
+      delete f.pz;
     }
   }
   // Wings whose base was lost fly to a held base (none: the wing is lost).
@@ -764,21 +775,188 @@ export function tradeRoutes(state: GameState, exporters: string[]): ((a: string,
   return routeTable(nav, exporters, areasOf, (z, a, b) => straitShutFor(state, z, a, b));
 }
 
+/** Rework 7b: Dijkstra results per exporter and set of shut straits, kept for one game day (paths for the map and panels). */
+const djCache = new WeakMap<NavAirState, { key: string; dj: Map<string, { dist: Float64Array; prev: Int32Array }>; zones: Map<string, number[]> }>();
+function djFor(state: GameState): { dj: Map<string, { dist: Float64Array; prev: Int32Array }>; zones: Map<string, number[]> } {
+  const nav = state.navair!;
+  const key = `${state.day}|${JSON.stringify(nav.closed ?? {})}|${state.wars.length}`;
+  let c = djCache.get(nav);
+  if (!c || c.key !== key) djCache.set(nav, (c = { key, dj: new Map(), zones: new Map() }));
+  return c;
+}
+
 /** Rework 7a: the shortest sea-area path a trade flow from a to b takes today (for the map; [] = none / by land). */
-export function tradePath(state: GameState, a: string, b: string): number[] {
+export function tradePath(state: GameState, a: string, b: string, ignoreClosed = false): number[] {
   const nav = state.navair;
   if (!nav || !hasGraph(nav)) return [];
-  const fa = homeZones(state, a);
-  const fb = new Set(homeZones(state, b));
-  if (!fa.length || !fb.size) return [];
-  const shut = new Set(Object.keys(nav.closed ?? {}).map(Number).filter((z) => straitShutFor(state, z, a, b)));
-  const { dist, prev } = seaDistances(nav, fa.filter((z) => !shut.has(z)), (z) => shut.has(z));
+  const cache = djFor(state);
+  const zonesOf = (c: string) => cache.zones.get(c) ?? cache.zones.set(c, homeZones(state, c)).get(c)!;
+  const fa = zonesOf(a);
+  const fb = zonesOf(b);
+  if (!fa.length || !fb.length) return [];
+  const shutList = ignoreClosed ? [] : Object.keys(nav.closed ?? {}).map(Number).filter((z) => straitShutFor(state, z, a, b));
+  const shut = new Set(shutList);
+  const k = `${a}|${shutList.join(',')}`;
+  let d = cache.dj.get(k);
+  if (!d) cache.dj.set(k, (d = seaDistances(nav, fa.filter((z) => !shut.has(z)), (z) => shut.has(z))));
+  const { dist, prev } = d;
   let end = -1;
   for (const z of fb) if (!shut.has(z) && (end < 0 || dist[z] < dist[end])) end = z;
   if (end < 0 || !Number.isFinite(dist[end])) return [];
   const path = [end];
   while (prev[path[0]] >= 0) path.unshift(prev[path[0]]);
   return path;
+}
+
+const landCache = new WeakMap<object, Set<string>>();
+/** Countries that share a land border (their trade goes by land, not by sea). */
+export function landNeighbours(state: GameState): Set<string> {
+  const map = state.military?.map;
+  if (!map) return new Set();
+  let v = landCache.get(map);
+  if (v) return v;
+  v = new Set();
+  state.provinces.forEach((p, i) => {
+    for (const [q, , sea] of map.nb[i] ?? []) {
+      if (sea) continue;
+      const o = state.provinces[q]?.owner;
+      if (o && o !== p.owner) v!.add(p.owner < o ? `${p.owner}|${o}` : `${o}|${p.owner}`);
+    }
+  });
+  landCache.set(map, v);
+  return v;
+}
+
+/** Rework 7b: a main trade flow by sea (exporter a → buyer b, resource r, units a year, US$ a year) and its area path. */
+export interface SeaFlow {
+  a: string;
+  b: string;
+  r: number;
+  amt: number;
+  value: number;
+  path: number[];
+}
+
+const flowCache = new WeakMap<NavAirState, { key: string; flows: SeaFlow[] }>();
+/** Rework 7b: every main sea trade flow (each exporter's top buyers per resource) with today's path; cached per day. */
+export function seaFlows(state: GameState): SeaFlow[] {
+  const nav = state.navair;
+  const res = state.resources;
+  if (!nav || !res || !hasGraph(nav)) return [];
+  const key = `${state.day}|${JSON.stringify(nav.closed ?? {})}|${state.wars.length}`;
+  const hit = flowCache.get(nav);
+  if (hit && hit.key === key) return hit.flows;
+  const land = landNeighbours(state);
+  const flows: SeaFlow[] = [];
+  for (const a of Object.keys(res.countries).sort()) {
+    const cr = res.countries[a];
+    for (let r = 0; r < RESOURCES.length; r++) {
+      const val = RESOURCES[r].valuePerUnitBn * 1e9 * (RESOURCES[r].id === 'oil' ? state.world.oil / state.world.oil0 : (res.idx[r] ?? 1));
+      for (const [b, amt] of cr.to[r] ?? []) {
+        if (amt <= 0 || land.has(a < b ? `${a}|${b}` : `${b}|${a}`)) continue;
+        const path = tradePath(state, a, b);
+        if (path.length < 2) continue;
+        flows.push({ a, b, r, amt, value: amt * val, path });
+      }
+    }
+  }
+  flows.sort((x, y) => y.value - x.value);
+  flowCache.set(nav, { key, flows });
+  return flows;
+}
+
+/** Rework 7b: what closing a strait would do, before you do it. */
+export interface StraitPreview {
+  /** Why it cannot be closed now (null = it can). */
+  why: string | null;
+  /** Flows that pass it today, and those of them that would be shut (the closer's friends still pass). */
+  through: SeaFlow[];
+  shut: { f: SeaFlow; km0: number; km: number }[];
+  /** Value a year of shut flows that go the long way round / that stop. */
+  rerouted: number;
+  cut: number;
+  /** Per resource: rough rise of the world price target from longer shipping (share), and share of world trade cut. */
+  price: { r: number; freight: number; cutShare: number }[];
+  /** Countries that would be angry, with the relations change. */
+  anger: [string, number][];
+}
+
+const impactCache = new WeakMap<NavAirState, Map<string, StraitPreview>>();
+/** Rework 7b: what a closed strait is doing now (the trade it shuts out), measured like the preview; cached per day. */
+export function straitImpact(state: GameState, zone: number): StraitPreview | null {
+  const nav = state.navair;
+  const by = nav?.closed?.[zone];
+  if (!nav || !by) return null;
+  let m = impactCache.get(nav);
+  if (!m) impactCache.set(nav, (m = new Map()));
+  const key = `${zone}|${state.day}|${by}`;
+  const hit = m.get(key);
+  if (hit) return hit;
+  delete nav.closed![zone];
+  let out: StraitPreview;
+  try {
+    out = straitPreview(state, by, zone);
+  } finally {
+    nav.closed ??= {};
+    nav.closed[zone] = by;
+  }
+  m.set(key, out);
+  return out;
+}
+
+/** Rework 7b: preview of closing a strait by country c (used by the panel and to apply the relations cost). */
+export function straitPreview(state: GameState, c: string, zone: number): StraitPreview {
+  const nav = state.navair!;
+  const why = canCloseStrait(state, c, zone);
+  const all = seaFlows(state);
+  const through = all.filter((f) => f.path.includes(zone));
+  const fr = friendsOf(state, c);
+  const shutFlows = through.filter((f) => !straitAllowed(fr, f.a, f.b));
+  const out: StraitPreview = { why, through, shut: [], rerouted: 0, cut: 0, price: [], anger: [] };
+  if (!shutFlows.length) return out;
+  // Pretend it is closed for a moment to measure the long way round.
+  const was = nav.closed?.[zone];
+  nav.closed ??= {};
+  nav.closed[zone] = c;
+  try {
+    const exporters = [...new Set(shutFlows.map((f) => f.a))];
+    const routes = tradeRoutes(state, exporters);
+    for (const f of shutFlows) {
+      const ri = routes?.(f.a, f.b);
+      const km0 = ri?.km0 ?? 0;
+      const km = ri ? ri.km : Infinity;
+      out.shut.push({ f, km0, km });
+      if (Number.isFinite(km)) out.rerouted += f.value;
+      else out.cut += f.value;
+    }
+  } finally {
+    if (was === undefined) delete nav.closed[zone];
+    else nav.closed[zone] = was;
+    if (!Object.keys(nav.closed).length) delete nav.closed;
+  }
+  const res = state.resources!;
+  for (let r = 0; r < RESOURCES.length; r++) {
+    let world = 0;
+    for (const cr of Object.values(res.countries)) world += cr.exp[r] ?? 0;
+    if (world <= 0) continue;
+    let extra = 0;
+    let cut = 0;
+    for (const s of out.shut) {
+      if (s.f.r !== r) continue;
+      if (!Number.isFinite(s.km)) cut += s.f.amt;
+      else extra += s.f.amt * Math.max(0, s.km / Math.max(1, s.km0) - 1);
+    }
+    if (extra <= 0 && cut <= 0) continue;
+    out.price.push({ r, freight: (SEA.detourPrice * extra) / world, cutShare: cut / world });
+  }
+  out.price.sort((x, y) => y.freight + y.cutShare - (x.freight + x.cutShare));
+  const anger = new Map<string, number>();
+  for (const s of out.shut) {
+    const hit = Number.isFinite(s.km) ? SEA.closeRelation : SEA.closeRelationCut;
+    for (const x of [s.f.a, s.f.b]) if (x !== c && !fr.has(x)) anger.set(x, Math.min(anger.get(x) ?? 0, hit));
+  }
+  out.anger = [...anger.entries()].sort((x, y) => x[1] - y[1] || x[0].localeCompare(y[0]));
+  return out;
 }
 
 // ---------------------------------------------------------------- monthly
@@ -970,6 +1148,8 @@ export function applyNavAirOrder(state: GameState, o: NavAirOrder): string | nul
     case 'close_strait': {
       const why = o.close ? canCloseStrait(state, o.country, o.zone) : nav.closed?.[o.zone] === o.country ? null : 'You have not closed this strait';
       if (why) return why;
+      // Rework 7b: countries whose trade is shut think less of the closer.
+      if (o.close) for (const [x, d] of straitPreview(state, o.country, o.zone).anger) changeRelationValue(state, o.country, x, d);
       setStrait(state, o.zone, o.close ? o.country : null);
       return null;
     }

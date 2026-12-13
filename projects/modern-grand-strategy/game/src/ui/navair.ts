@@ -4,7 +4,7 @@
 
 import type { WorldData } from '../data/world';
 import { navair, queueOrder, type AirMission, type Fleet, type GameState, type ZoneStatus } from '../sim';
-import type { NavalMarker, ZoneMarker } from '../map/MapView';
+import type { FleetLine, NavalMarker, ZoneMarker } from '../map/MapView';
 import { project } from '../map/projection';
 import { escapeHtml } from './format';
 import { money } from './report';
@@ -77,10 +77,12 @@ export function navalMarkers(state: GameState, world: WorldData, player: string,
   const atWar = countriesAtWar(state);
   const out = new Map<string, NavalMarker>();
   for (const f of nav.fleets) {
-    const key = `f:${f.zone}:${f.country}`;
+    // Rework 7b: a sailing fleet is drawn between the area it is in and the next one on its path.
+    const at = sailingXY(state, f);
+    const key = at ? `f:${f.zone}:${f.country}:${f.id}` : `f:${f.zone}:${f.country}`;
     let m = out.get(key);
     if (!m) {
-      const [x, y] = zoneXY(state, f.zone);
+      const [x, y] = at ?? zoneXY(state, f.zone);
       const own = f.country === player;
       m = { key, kind: 'fleet', x, y, colour: hexNum(world.countryById.get(f.country)?.colour), count: 0, own, selected: false, always: own || atWar.has(f.country) };
       out.set(key, m);
@@ -106,34 +108,118 @@ export function navalMarkers(state: GameState, world: WorldData, player: string,
   return [...out.values()].sort((a, b) => Number(a.own) - Number(b.own));
 }
 
-/** Zone discs coloured by the player's naval situation. */
-export function zoneMarkers(state: GameState, player: string): ZoneMarker[] {
+const gateCache = new Map<number, [number, number]>();
+/**
+ * Rework 7b: the crossing point between two linked sea areas (map units): a point on their shared border (the
+ * shared vertex nearest the middle of the border), or the closest pair of points. Routes are drawn through these,
+ * not through the centres of big seas.
+ */
+export function seaGate(state: GameState, a: number, b: number): [number, number] {
+  const key = a < b ? a * 4096 + b : b * 4096 + a;
+  const hit = gateCache.get(key);
+  if (hit) return hit;
+  let out: [number, number];
+  const A = SHAPES?.[a];
+  const B = SHAPES?.[b];
+  if (!A || !B || SHAPES!.length !== state.navair?.zones.length) {
+    const [x0, y0] = zoneXY(state, a);
+    const [x1, y1] = zoneXY(state, b);
+    out = [(x0 + x1) / 2, (y0 + y1) / 2];
+  } else {
+    const k = (p: [number, number]) => `${Math.round(p[0] * 20)},${Math.round(p[1] * 20)}`;
+    const inB = new Set(B.flat().map(k));
+    const shared = A.flat().filter((p) => inB.has(k(p)));
+    if (shared.length) {
+      const mx = shared.reduce((s, p) => s + p[0], 0) / shared.length;
+      const my = shared.reduce((s, p) => s + p[1], 0) / shared.length;
+      out = shared.reduce((best, p) => (Math.hypot(p[0] - mx, p[1] - my) < Math.hypot(best[0] - mx, best[1] - my) ? p : best), shared[0]);
+    } else {
+      let bd = Infinity;
+      out = [0, 0];
+      for (const p of A.flat())
+        for (const q of B.flat()) {
+          const d = (p[0] - q[0]) ** 2 + (p[1] - q[1]) ** 2;
+          if (d < bd) ((bd = d), (out = [(p[0] + q[0]) / 2, (p[1] + q[1]) / 2]));
+        }
+    }
+  }
+  gateCache.set(key, out);
+  return out;
+}
+
+/** Rework 7b: points of a route through a list of sea areas (start point, the crossings, the last area's centre). */
+export function routePoints(state: GameState, stops: number[], start?: [number, number]): [number, number][] {
+  const pts: [number, number][] = [start ?? zoneXY(state, stops[0])];
+  for (let k = 1; k < stops.length; k++) pts.push(seaGate(state, stops[k - 1], stops[k]));
+  if (stops.length > 1) pts.push(zoneXY(state, stops[stops.length - 1]));
+  return pts;
+}
+
+/** Rework 7b: where a sailing fleet is now (between where it entered its area and the crossing to the next), or null. */
+export function sailingXY(state: GameState, f: Fleet): [number, number] | null {
+  if (f.days <= 0 || !f.path?.length) return null;
+  const [nz, nd] = f.path[0];
+  const d0 = f.d0 ?? f.days;
+  const t = d0 > nd ? Math.min(1, Math.max(0, (d0 - f.days) / (d0 - nd))) : 0;
+  const [x0, y0] = f.pz !== undefined && f.pz !== f.zone ? seaGate(state, f.pz, f.zone) : zoneXY(state, f.zone);
+  const [x1, y1] = nz === f.to && f.path.length === 1 ? zoneXY(state, nz) : seaGate(state, f.zone, nz);
+  if (Math.abs(x1 - x0) > 180) return [x0, y0];
+  return [x0 + (x1 - x0) * t, y0 + (y1 - y0) * t];
+}
+
+/** Zone discs coloured by the player's naval situation (rework 7b: straits say who holds them or who closed them). */
+export function zoneMarkers(state: GameState, world: WorldData, player: string, selected = -1): ZoneMarker[] {
   const nav = state.navair;
   if (!nav) return [];
   return nav.zones.map((z, i) => {
     const [x, y] = zoneXY(state, i);
     const poly = SHAPES && SHAPES.length === nav.zones.length ? SHAPES[i] : undefined;
     const narrows = z.kind === 'strait' || z.kind === 'canal';
-    const shut = nav.closed?.[i] !== undefined;
-    return { x, y, colour: STATUS_COLOURS[navair.zoneStatus(state, player, i).status], name: shut ? `${z.name} (closed)` : z.name, poly, strait: narrows, shut, km2: z.km2 };
+    const by = nav.closed?.[i];
+    const shut = by !== undefined;
+    const sub = narrows ? (shut ? `Closed by ${nameOf(world, by!)}` : coastText(state, world, i, 2)) : undefined;
+    return { x, y, colour: STATUS_COLOURS[navair.zoneStatus(state, player, i).status], name: z.name, poly, strait: narrows, shut, km2: z.km2, sub, i, selected: i === selected, ocean: z.kind === 'ocean' };
   });
 }
 
-/** Dashed routes of the player's sailing fleets (selected ones, or all when none is selected). */
-export function fleetRoutes(state: GameState, player: string, sel: Set<number>): [number, number, number, number][] {
-  const out: [number, number, number, number][] = [];
-  for (const f of state.navair?.fleets ?? []) {
-    if (f.country !== player || f.days <= 0 || (sel.size && !sel.has(f.id))) continue;
-    // Rework 7a: the route follows the sea areas still to pass.
-    const stops = [f.zone, ...(f.path ?? []).map(([z]) => z)];
-    if (stops[stops.length - 1] !== f.to) stops.push(f.to);
-    for (let k = 1; k < stops.length; k++) {
-      const [x0, y0] = zoneXY(state, stops[k - 1]);
-      const [x1, y1] = zoneXY(state, stops[k]);
-      // Do not draw across the whole map at the date line.
-      if (Math.abs(x1 - x0) > 180) continue;
-      out.push([x0, y0, x1, y1]);
-    }
+/**
+ * Routes of the player's sailing fleets (selected ones, or all when none is selected) along the sea areas, with
+ * the arrival time; rework 7b: also fleets ordered today (they sail from tomorrow), drawn in gold.
+ */
+export function fleetRoutes(state: GameState, player: string, sel: Set<number>): FleetLine[] {
+  const nav = state.navair;
+  if (!nav) return [];
+  const out: FleetLine[] = [];
+  const pending = new Map<number, number>();
+  for (const o of state.orders) if (o.kind === 'move_fleet' && o.country === player) pending.set(o.fleet, o.zone);
+  const seen = new Set<string>();
+  for (const f of nav.fleets) {
+    if (f.country !== player || (sel.size && !sel.has(f.id))) continue;
+    const to = pending.get(f.id);
+    let stops: number[];
+    let days: number;
+    let pend = false;
+    let start: [number, number];
+    if (to !== undefined && to !== f.zone) {
+      const p = navair.hasGraph(nav) ? navair.seaPath(nav, f.zone, to) : null;
+      stops = p ? p.path : [f.zone, to];
+      days = navair.travelDays(state, f.zone, to);
+      pend = true;
+      start = sailingXY(state, f) ?? zoneXY(state, f.zone);
+    } else if (f.days > 0) {
+      stops = [f.zone, ...(f.path ?? []).map(([z]) => z)];
+      if (stops[stops.length - 1] !== f.to) stops.push(f.to);
+      days = f.days;
+      start = sailingXY(state, f) ?? zoneXY(state, f.zone);
+    } else continue;
+    if (!Number.isFinite(days)) continue;
+    const key = `${stops.join(',')}|${days}`;
+    if (seen.has(key)) continue;
+    seen.add(key);
+    // From the fleet's place: the crossing into the next area, and so on, to the centre of the destination.
+    const pts = routePoints(state, stops, start);
+    const dest = nav.zones[stops[stops.length - 1]]?.name ?? '';
+    out.push({ pts, label: `${dest} · ${days} day${days === 1 ? '' : 's'}${pend ? ' (from tomorrow)' : ''}`, pending: pend });
   }
   return out;
 }
@@ -172,7 +258,7 @@ export function navalColours(state: GameState, player: string): (number | null)[
 
 export function navalLegendHtml(): string {
   const k = (c: number, t: string) => `<span class="lg-key"><i style="background:#${c.toString(16).padStart(6, '0')}"></i>${t}</span>`;
-  return `<span class="lg-name">Sea &amp; air</span>${k(STATUS_COLOURS.ours, 'Your supremacy')}${k(STATUS_COLOURS.contested, 'Contested')}${k(STATUS_COLOURS.enemy, 'Enemy')}${k(STATUS_COLOURS.free, 'Free')}<span class="lg-key muted">land: your air share</span>`;
+  return `<span class="lg-name">Sea &amp; air</span>${k(STATUS_COLOURS.ours, 'Your supremacy')}${k(STATUS_COLOURS.contested, 'Contested')}${k(STATUS_COLOURS.enemy, 'Enemy')}${k(STATUS_COLOURS.free, 'Free')}<span class="lg-key"><i style="background:#9fe0f2;transform:rotate(45deg) scale(.8)"></i>Strait</span><span class="lg-key"><i style="background:#d2453a;border-radius:50%"></i>Closed</span><span class="lg-key muted">click a sea for details</span>`;
 }
 
 /** Province panel: its sea zone and the air situation over its country. */
@@ -389,4 +475,143 @@ export function orderFleets(state: GameState, c: string, ids: number[], zone: nu
   }
   if (!ok) return { text: why || 'No fleet selected', bad: true };
   return { text: `${ok} fleet${ok === 1 ? '' : 's'} sailing to ${z.name}${days ? ` (about ${days} day${days === 1 ? '' : 's'})` : ''}`, bad: false };
+}
+
+// ---------------------------------------------------------------- Rework 7b: sea area / strait panel
+
+const RES_NAMES = ['Oil', 'Gas', 'Coal', 'Iron ore', 'Minerals', 'Food', 'Chips'];
+const KIND_NAMES: Record<string, string> = { sea: 'Sea', ocean: 'Ocean part', strait: 'Strait', canal: 'Canal' };
+
+/** Countries holding the coast of a sea area, most coastal provinces first. */
+export function coastHolders(state: GameState, z: number): [string, number][] {
+  const m = new Map<string, number>();
+  for (const p of state.navair?.zones[z]?.coast ?? []) {
+    const c = state.provinces[p]?.controller;
+    if (c) m.set(c, (m.get(c) ?? 0) + 1);
+  }
+  return [...m.entries()].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]));
+}
+
+/** Short "who holds the coasts" text for map labels. */
+export function coastText(state: GameState, world: WorldData, z: number, max = 3): string {
+  const h = coastHolders(state, z);
+  return h.slice(0, max).map(([c]) => nameOf(world, c)).join(', ') + (h.length > max ? ` +${h.length - max}` : '');
+}
+
+const bnShort = (v: number) => (v >= 1e12 ? `$${(v / 1e12).toFixed(1)} tn` : v >= 1e9 ? `$${(v / 1e9).toFixed(v >= 1e10 ? 0 : 1)} bn` : `$${Math.round(v / 1e6)} m`);
+
+/** The panel for a clicked sea area or strait (shown in the info panel). */
+export function seaPanelHtml(state: GameState, world: WorldData, player: string, z: number): string {
+  const nav = state.navair!;
+  const zone = nav.zones[z];
+  const narrows = zone.kind === 'strait' || zone.kind === 'canal';
+  const st = navair.zoneStatus(state, player, z);
+  const closer = nav.closed?.[z];
+  const stat = (label: string, v: string, sub = '') => `<div class="stat"><div class="stat-label">${escapeHtml(label)}</div><div class="stat-value">${v}</div>${sub ? `<div class="stat-sub">${sub}</div>` : ''}</div>`;
+  // Fleets here (anchored) and passing through, by country.
+  const here = new Map<string, { n: number; pts: number; sailing: number; port: number }>();
+  for (const f of nav.fleets) {
+    if (f.zone !== z || f.str <= 0) continue;
+    const e = here.get(f.country) ?? here.set(f.country, { n: 0, pts: 0, sailing: 0, port: 0 }).get(f.country)!;
+    e.n++;
+    e.pts += f.str;
+    if (f.days > 0) e.sailing++;
+    if (f.port) e.port++;
+  }
+  const power = nav.zp[z] ?? {};
+  const en = navair.enemiesOf(state, player);
+  const fr = navair.friendsOf(state, player);
+  const fleetRows = [...here.entries()]
+    .sort((a, b) => Number(b[0] === player) - Number(a[0] === player) || b[1].pts - a[1].pts)
+    .map(([c, e]) => {
+      const rel = c === player ? '<span class="good">yours</span>' : en.has(c) ? '<span class="bad">enemy</span>' : fr.has(c) ? '<span class="good">ally</span>' : '<span class="muted">neutral</span>';
+      const extra = [e.sailing ? `${e.sailing} passing` : '', e.port ? `${e.port} in port` : ''].filter(Boolean).join(', ');
+      return `<div class="sea-row"><span>${escapeHtml(nameOf(world, c))} ${rel}</span><span>${e.n} fleet${e.n === 1 ? '' : 's'} · ${pts(e.pts)} pts${extra ? ` <span class="muted">(${extra})</span>` : ''}</span><span class="muted">power ${pts(power[c] ?? 0)}</span></div>`;
+    })
+    .join('');
+  const holders = coastHolders(state, z);
+  const coastNames = zone.coast
+    .slice()
+    .sort((a, b) => (state.provinces[b]?.econ?.gdp ?? 0) - (state.provinces[a]?.econ?.gdp ?? 0))
+    .slice(0, 6)
+    .map((p) => state.provinces[p]?.econ?.name ?? world.provinces[p]?.name ?? '')
+    .filter(Boolean);
+  const links = (zone.links ?? [])
+    .slice()
+    .sort((a, b) => a[1] - b[1])
+    .map(([o, km]) => `<button class="link-btn" data-sea-open="${o}" title="${Math.round(km).toLocaleString('en-US')} km between centres">${escapeHtml(nav.zones[o].name)}</button>`)
+    .join(', ');
+  const flows = navair.seaFlows(state).filter((f) => f.path.includes(z));
+  const total = flows.reduce((s, f) => s + f.value, 0);
+  const flowRows = flows
+    .slice(0, 6)
+    .map((f) => `<div class="sea-row"><span>${escapeHtml(nameOf(world, f.a))} → ${escapeHtml(nameOf(world, f.b))}</span><span>${RES_NAMES[f.r] ?? ''}</span><span>${bnShort(f.value)}/yr</span></div>`)
+    .join('');
+  let straitHtml = '';
+  if (narrows) {
+    const holdTxt = holders.map(([c, n]) => `${escapeHtml(nameOf(world, c))} <span class="muted">(${n})</span>`).join(', ') || '<span class="muted">nobody</span>';
+    const head = closer
+      ? `<div class="sea-closed"><b>Closed by ${escapeHtml(nameOf(world, closer))}.</b> Ships of countries not friendly to ${escapeHtml(nameOf(world, closer))} take the long way round, or cannot get through.</div>`
+      : '<div class="sea-open">Open to all shipping.</div>';
+    let action = '';
+    if (closer === player) {
+      action = `<button class="btn btn-small sea-btn" data-strait="${z}" data-close-it="0">Reopen ${escapeHtml(zone.name)}</button>`;
+    } else if (!closer) {
+      const p = navair.straitPreview(state, player, z);
+      const queued = state.orders.some((o) => o.kind === 'close_strait' && o.zone === z && o.country === player);
+      const prices = p.price
+        .slice(0, 4)
+        .map((x) => `<li><b>${RES_NAMES[x.r]}</b>: up about ${Math.max(1, Math.round((x.freight + x.cutShare * 1.5) * 100))}%${x.cutShare >= 0.005 ? ` <span class="muted">(${Math.round(x.cutShare * 100)}% of world trade cannot get through)</span>` : ' <span class="muted">(longer shipping)</span>'}</li>`)
+        .join('');
+      const angry = p.anger.slice(0, 6).map(([c, d]) => `${escapeHtml(nameOf(world, c))} −${Math.abs(d)}`).join(', ');
+      action = `<div class="sea-preview">
+        <div class="sp-sec">If you close it</div>
+        <dl class="bp-grid">
+          <dt>Trade affected</dt><dd>${bnShort(p.rerouted + p.cut)} a year (${p.shut.length} flows)</dd>
+          <dt>Long way round</dt><dd>${bnShort(p.rerouted)} a year</dd>
+          <dt>Stops</dt><dd class="${p.cut > 0 ? 'bad' : ''}">${bnShort(p.cut)} a year</dd>
+          <dt>Relations</dt><dd>${p.anger.length ? `${p.anger.length} countries: ${angry}${p.anger.length > 6 ? ', …' : ''}` : 'nobody is affected'}</dd>
+        </dl>
+        ${prices ? `<div class="muted">Expected world prices (estimate):</div><ul class="sea-prices">${prices}</ul>` : ''}
+        <div class="muted">Your friends' ships still pass. It opens again by itself if you lose your fleet there, your supremacy or your coast.</div>
+        ${p.why ? `<div class="sea-why bad">Cannot close now: ${escapeHtml(p.why)}.</div>` : ''}
+        <div class="muted sea-need">Needs: coast on the strait, your own fleet there (at sea), and naval supremacy (60%+).</div>
+        <button class="btn btn-primary btn-small sea-btn" data-strait="${z}" data-close-it="1" ${p.why || queued ? 'disabled' : ''}>${queued ? 'Closing tomorrow' : `Close ${escapeHtml(zone.name)}`}</button>
+      </div>`;
+    }
+    if (closer) {
+      const im = navair.straitImpact(state, z);
+      if (im && im.shut.length) {
+        const prices = im.price
+          .slice(0, 3)
+          .map((x) => `${RES_NAMES[x.r]} ${x.cutShare >= 0.005 ? `(${Math.round(x.cutShare * 100)}% of world trade stopped)` : '(longer shipping)'}`)
+          .join(', ');
+        action += `<dl class="bp-grid sea-impact">
+          <dt>Shut out now</dt><dd>${bnShort(im.rerouted + im.cut)} a year of today's trade (${im.shut.length} flows)</dd>
+          <dt>Long way round</dt><dd>${bnShort(im.rerouted)} a year</dd>
+          ${im.cut > 0 ? `<dt>Stopped</dt><dd class="bad">${bnShort(im.cut)} a year</dd>` : ''}
+          ${prices ? `<dt>Prices</dt><dd>${prices}</dd>` : ''}
+        </dl><div class="muted sea-need">Sellers who cannot get through at all (e.g. oil from inside the Gulf) have stopped selling to these buyers, so they no longer show here.</div>`;
+      }
+    }
+    straitHtml = `<div class="sp-sec">Control</div>${head}<div class="sea-row sea-row-2"><span>Coasts held by</span><span>${holdTxt}</span></div>${action}`;
+  }
+  return `<button class="panel-close" data-close aria-label="Close panel" title="Close (Esc)">×</button>
+    <section class="prov sea-panel" data-sea-panel="${z}">
+      <div class="stat-label">${KIND_NAMES[zone.kind ?? 'sea'] ?? 'Sea'}${closer ? ' · <span class="bad">closed</span>' : ''}</div>
+      <div class="prov-name">${escapeHtml(zone.name)}</div>
+      <div class="stats stats-3">
+        ${stat('Size', zone.km2 ? `${zone.km2 >= 1e6 ? (zone.km2 / 1e6).toFixed(1) + ' M' : Math.round(zone.km2 / 1000).toLocaleString('en-US') + 'k'} km²` : '—')}
+        ${stat('Your side', st.status === 'none' ? '—' : pct(st.share), `<span class="nv-st nv-${st.status}">${STATUS_NAMES[st.status]}</span>`)}
+        ${stat('Trade through', flows.length ? bnShort(total) : '—', flows.length ? `a year, ${flows.length} main flows` : 'no main flows')}
+      </div>
+      ${straitHtml}
+      <div class="sp-sec">Fleets here</div>
+      ${fleetRows || '<div class="muted">No warships here.</div>'}
+      <div class="sp-sec">Coast</div>
+      <div class="sea-text">${holders.length ? holders.map(([c, n]) => `${escapeHtml(nameOf(world, c))} ${n}`).join(', ') + ' provinces' : '<span class="muted">No coastal provinces (open ocean).</span>'}${coastNames.length ? `<div class="muted">${escapeHtml(coastNames.join(', '))}${zone.coast.length > coastNames.length ? ', …' : ''}</div>` : ''}</div>
+      ${flowRows ? `<div class="sp-sec">Main trade passing</div>${flowRows}` : ''}
+      <div class="sp-sec">Linked seas</div>
+      <div class="sea-text">${links || '<span class="muted">None (closed sea).</span>'}</div>
+    </section>`;
 }

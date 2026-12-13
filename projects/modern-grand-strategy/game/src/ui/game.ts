@@ -14,8 +14,8 @@ import { BudgetPanel, EconomyPanel, TaxesPanel, projectRowsHtml, wireCancelButto
 import { buildReport, money, takeSnapshot, type MonthlyReport, type Snapshot } from './report';
 import { MilitaryPanel, WarPanel, battleProvinces, isFriend, militaryColours, orderMove, peaceDialogHtml, provinceMilitaryHtml, unitChips } from './military';
 import { friendSet } from '../sim/military/map';
-import type { NavalMarker, UnitChip, ZoneMarker } from '../map/MapView';
-import { fleetRoutes, navalColours, navalLegendHtml, navalMarkers, nearestZone, orderFleets, orderMission, provinceNavalHtml, useSeaShapes, zoneMarkers } from './navair';
+import type { FleetLine, NavalMarker, UnitChip, ZoneMarker } from '../map/MapView';
+import { fleetRoutes, navalColours, navalLegendHtml, navalMarkers, nearestZone, orderFleets, orderMission, provinceNavalHtml, seaPanelHtml, useSeaShapes, zoneMarkers } from './navair';
 import { DiplomacyPanel, declareWarnHtml, diploCardHtml, diplomacyColours, diplomacyLegendHtml, signed, tickerDiploNews, wireDiploCard } from './diplomacy';
 import { relationValue } from '../sim/diplomacy/relations';
 import { ResearchPanel, researchIdle } from './research';
@@ -41,7 +41,7 @@ export interface GameUiActions {
   /** Stage 4: unit chips, battle markers and planned paths for the map. */
   onUnits(chips: UnitChip[], battles: number[], paths: number[][]): void;
   /** Stage 6: fleet and air wing markers, sea zone discs, fleet routes. */
-  onNaval(markers: NavalMarker[], zones: ZoneMarker[], lines: [number, number, number, number][]): void;
+  onNaval(markers: NavalMarker[], zones: ZoneMarker[], lines: FleetLine[]): void;
   /** Stage 6 step 3: trade routes (Resources map mode). */
   onTradeLines(lines: TradeLine[]): void;
   /** Rework 5c: resource site icons (Resources map mode; empty = none) and the selected site (−1 = none). */
@@ -121,6 +121,8 @@ export class GameUi {
   private province = -1;
   /** Rework 5c: the site shown in the info panel (−1 = the province view). */
   private site = -1;
+  /** Rework 7b: sea area open in the info panel (−1 = none). */
+  private seaZone = -1;
   private mode: MapMode = 'political';
   private snapshot: Snapshot;
   private autoPause = readAutoPause();
@@ -496,7 +498,9 @@ export class GameUi {
     const lawOrdered = (this.sidePanel?.id === 'laws' && !!this.side.querySelector('.law .pending')) || (this.sidePanel?.id === 'research' && !!this.side.querySelector('[data-rs-pending]')) || (this.sidePanel?.id === 'trade' && !!this.side.querySelector('.tr-pol .pending'));
     const live = this.sidePanel?.id === 'military' || this.sidePanel?.id === 'war' || this.sidePanel?.id === 'desk';
     if (this.sidePanel && (newMonth || this.sidePanel.id === 'projects' || lawOrdered || (live && this.state.day % 3 === 0))) this.sidePanel.update();
-    if (this.site >= 0) {
+    if (this.seaZone >= 0) {
+      if ((newMonth || this.state.day % 3 === 0) && !this.panel.querySelector('.sea-panel:hover')) this.showSea(this.seaZone);
+    } else if (this.site >= 0) {
       if (newMonth) this.showSite(this.site);
       else this.refreshSiteUpgrade();
     } else if (this.province >= 0) {
@@ -521,7 +525,8 @@ export class GameUi {
     this.updateStats();
     this.updateLeader();
     this.sidePanel?.update();
-    if (this.site >= 0 && !this.infoHiddenByReport) this.showSite(this.site);
+    if (this.seaZone >= 0 && !this.infoHiddenByReport) this.showSea(this.seaZone);
+    else if (this.site >= 0 && !this.infoHiddenByReport) this.showSite(this.site);
     else if (this.province >= 0 && !this.infoHiddenByReport) this.showProvince(this.province);
   }
 
@@ -699,7 +704,7 @@ export class GameUi {
     for (const id of [...this.selFleets]) if (!alive.has(id)) this.selFleets.delete(id);
     const wings = new Set(nav.wings.map((w) => w.id));
     for (const id of [...this.selWings]) if (!wings.has(id)) this.selWings.delete(id);
-    const zones = this.mode === 'naval' || this.selFleets.size ? zoneMarkers(this.state, this.playerId) : [];
+    const zones = this.mode === 'naval' || this.selFleets.size ? zoneMarkers(this.state, this.world, this.playerId, this.seaZone) : [];
     this.actions.onNaval(navalMarkers(this.state, this.world, this.playerId, this.selFleets, this.selWings), zones, fleetRoutes(this.state, this.playerId, this.selFleets));
   }
 
@@ -1162,7 +1167,50 @@ export class GameUi {
     <div class="src-note"><b>Sources.</b> Population: ${escapeHtml(popSrc)}. GDP: ${escapeHtml(gdpSrc)}.</div>`;
   }
 
+  /** Rework 7b: click on the sea. In the Sea & air mode (or with fleets selected) it opens the sea area panel. */
+  seaClicked(lon: number, lat: number): boolean {
+    if (!this.state.navair || (this.mode !== 'naval' && !this.selFleets.size && this.seaZone < 0)) return false;
+    const z = nearestZone(this.state, lon, lat);
+    if (z < 0) return false;
+    this.showSea(z);
+    return true;
+  }
+
+  /** Rework 7b: the sea area / strait panel (fleets, supremacy, coasts, trade passing, close / reopen with a preview). */
+  showSea(z: number) {
+    const nav = this.state.navair;
+    if (!nav?.zones[z]) return;
+    this.province = -1;
+    if (this.site >= 0) ((this.site = -1), this.syncSites());
+    this.seaZone = z;
+    this.tooltip.classList.add('hidden');
+    this.panel.classList.remove('hidden');
+    this.panel.innerHTML = seaPanelHtml(this.state, this.world, this.playerId, z);
+    this.panel.querySelector('[data-close]')!.addEventListener('click', () => this.actions.onClosePanel());
+    this.panel.querySelectorAll<HTMLElement>('[data-sea-open]').forEach((b) => b.addEventListener('click', () => this.showSea(Number(b.dataset.seaOpen))));
+    this.panel.querySelectorAll<HTMLButtonElement>('[data-strait]').forEach((b) =>
+      b.addEventListener('click', () => {
+        const zone = Number(b.dataset.strait);
+        const close = b.dataset.closeIt === '1';
+        this.state.orders = this.state.orders.filter((o) => !(o.kind === 'close_strait' && o.zone === zone));
+        queueOrder(this.state, { kind: 'close_strait', country: this.playerId, zone, close });
+        this.toast(close ? `Closing the ${nav.zones[zone].name} (from tomorrow)` : `Reopening the ${nav.zones[zone].name} (from tomorrow)`);
+        this.showSea(zone);
+      }),
+    );
+    this.syncNaval();
+    this.infoHiddenByReport = false;
+    this.layoutReport(true);
+  }
+
+  private closeSea() {
+    if (this.seaZone < 0) return;
+    this.seaZone = -1;
+    this.syncNaval();
+  }
+
   showProvince(province: number) {
+    this.closeSea();
     this.province = province;
     if (this.site >= 0) {
       this.site = -1;
@@ -1252,6 +1300,7 @@ export class GameUi {
 
   hidePanel() {
     this.province = -1;
+    this.closeSea();
     if (this.site >= 0) {
       this.site = -1;
       this.syncSites();
@@ -1262,7 +1311,7 @@ export class GameUi {
   }
 
   isPanelOpen() {
-    return this.province >= 0;
+    return this.province >= 0 || this.seaZone >= 0;
   }
 
   // ---------------------------------------------------------------- politics popups (Stage 3)

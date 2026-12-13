@@ -232,6 +232,11 @@ const SHOTS = {
       await clearModal();
       // Auto-slow (rework item 2) may drop the speed to 2 when an urgent card arrives: speed up again, as a player would.
       if (id === 'report-wait' && (await game(() => window.__daulat.clock.speed < 3))) await page.click('[data-speed="3"]');
+      // The step says: if a "report ready" badge appears (e.g. an event was open on the 1st), click it.
+      if (id === 'report-wait') {
+        const badge = await page.$('.badges .report-badge:not(.event-badge):not(.war-badge):not(.hidden) [data-open-report]');
+        if (badge) await badge.click().catch(() => {});
+      }
       await sleep(150);
     }
     if ((await step()) === id) {

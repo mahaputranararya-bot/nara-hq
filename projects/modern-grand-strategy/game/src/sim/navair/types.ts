@@ -43,6 +43,10 @@ export interface Fleet {
   fighting: number;
   /** Rework 7a: areas still to pass while sailing, [area, days left when it gets there] (last = destination). */
   path?: [number, number][];
+  /** Rework 7b: days left when it entered the leg it is sailing now (for drawing it between two areas). */
+  d0?: number;
+  /** Rework 7b: the area it was in before this one while sailing (for drawing). */
+  pz?: number;
 }
 
 export interface AirWing {

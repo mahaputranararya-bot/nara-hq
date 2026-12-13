@@ -88,6 +88,9 @@ export const SEA = {
   rerouteWeightPow: 2,
   /** Freight cost: world price target × (1 + this × average extra sea distance of traded volume). */
   detourPrice: 0.6,
+  /** Rework 7b: relations change with each country whose sea trade a closed strait sends the long way / stops (game values). */
+  closeRelation: -10,
+  closeRelationCut: -25,
 };
 
 export function ordinal(n: number): string {

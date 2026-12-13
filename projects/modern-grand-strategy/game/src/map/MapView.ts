@@ -35,8 +35,10 @@ const MAX_ZOOM_FACTOR = 40;
 export interface MapCallbacks {
   /** Province under the pointer changed (-1 = sea). */
   onHover?(province: number, clientX: number, clientY: number): void;
-  /** A province (or the sea, -1) was clicked without dragging. */
-  onClick?(province: number): void;
+  /** A province (or the sea, -1) was clicked without dragging; lon/lat of the click. */
+  onClick?(province: number, lon: number, lat: number): void;
+  /** Rework 7b: a strait icon (sea area index) was clicked. */
+  onZoneClick?(zone: number): void;
   /** A unit chip was clicked (its province); `add` = Shift held (add to the selection). */
   onChipClick?(province: number, add: boolean): void;
   /** Right-click on a province (move order); lon/lat of the click (sea clicks give province −1). */
@@ -109,6 +111,21 @@ export interface ZoneMarker {
   strait?: boolean;
   shut?: boolean;
   km2?: number;
+  /** Rework 7b: second label line (straits: who holds the coasts, or "Closed by X"). */
+  sub?: string;
+  /** Rework 7b: area index, and the area open in the sea panel (outlined). */
+  i?: number;
+  selected?: boolean;
+  /** Rework 7b: a part of an ocean ("Indian (north 2)"): at world zoom only one label per ocean ("Indian"). */
+  ocean?: boolean;
+}
+
+/** Rework 7b: a fleet route along the area graph (map units) with its arrival label. */
+export interface FleetLine {
+  pts: [number, number][];
+  label: string;
+  /** Ordered today, sails from tomorrow. */
+  pending?: boolean;
 }
 
 /** Stage 6 step 3: a trade route (exporter -> buyer) in map units, coloured by resource. */
@@ -119,6 +136,10 @@ export interface TradeLine {
   y1: number;
   colour: number;
   width: number;
+  /** Rework 7b: the sea path (map units, from seller to buyer); drawn instead of the curve. */
+  pts?: [number, number][];
+  /** Rework 7b: the way it went before a strait closed (faint dashed red). */
+  ghost?: boolean;
 }
 
 const CHIP_FONT = 'DaulatChip';
@@ -262,13 +283,17 @@ export class MapView {
   private paths: number[][] = [];
   private readonly navalLayer = new Container();
   private readonly zoneLayer = new Graphics();
-  /** Rework 7a: real sea areas, filled in map units under the land (rebuilt only when colours change). */
-  private readonly seaFill = new Graphics();
-  private seaKey = '';
+  /** Rework 7a/7b: real sea areas, filled in map units under the land: one shape per area, built once, tinted by status. */
+  private readonly seaFill = new Container();
+  private seaShapes: Graphics[] = [];
+  private seaPolys: unknown = null;
+  private straitHits: { i: number; x: number; y: number }[] = [];
+  private seaMode = false;
   private readonly zoneLabelLayer = new Container();
   private naval: NavalMarker[] = [];
   private zones: ZoneMarker[] = [];
-  private navLines: [number, number, number, number][] = [];
+  private navLines: FleetLine[] = [];
+  private etaLabels: BitmapText[] = [];
   private tradeLines: TradeLine[] = [];
   private navPool: { c: Container; bg: Graphics; txt: BitmapText; key: string }[] = [];
   private zoneLabels: BitmapText[] = [];
@@ -535,37 +560,55 @@ export class MapView {
   }
 
   /** Stage 6: fleet and air wing markers, sea zone discs and fleet routes (map units). */
-  setNaval(markers: NavalMarker[], zones: ZoneMarker[], lines: [number, number, number, number][]) {
+  setNaval(markers: NavalMarker[], zones: ZoneMarker[], lines: FleetLine[]) {
     this.naval = markers;
     this.zones = zones;
     this.navLines = lines;
+    this.seaMode = zones.some((z) => z.poly);
     this.drawSeaFill();
     this.updateUnits();
     this.dirty = true;
   }
 
-  /** Rework 7a: fills the real sea areas (soft status colours; straits brighter, closed ones red-edged). */
+  /**
+   * Rework 7a/7b: fills the real sea areas. The shapes are built once (one Graphics per area, white) and only
+   * their tint changes with the naval situation, so a new day costs nothing on the map (7a rebuilt every polygon).
+   */
   private drawSeaFill() {
     const polys = this.zones.filter((z) => z.poly);
-    const key = polys.map((z) => `${z.colour}:${z.shut ? 1 : 0}`).join(',');
-    if (key === this.seaKey) return;
-    this.seaKey = key;
-    const g = this.seaFill.clear();
-    // Big areas first, straits last (on top).
-    const order = polys.map((z, i) => ({ z, i })).sort((a, b) => Number(!!a.z.strait) - Number(!!b.z.strait) || (b.z.km2 ?? 0) - (a.z.km2 ?? 0) || a.i - b.i);
-    for (const { z, i } of order) {
-      const none = z.colour === 0x6b7886;
-      // Neighbouring plain areas get slightly different shades so their real shapes show.
-      const shade = [0x1d3a52, 0x23445e, 0x1a3349, 0x274a63][i % 4];
-      const colour = z.strait ? 0x8fd0e8 : none ? shade : z.colour;
-      const alpha = z.strait ? 0.55 : none ? 1 : 0.42;
-      for (const ring of z.poly!) {
-        if (ring.length < 3) continue;
-        g.poly(ring.flat()).fill({ color: colour, alpha });
-        g.poly(ring.flat()).stroke({ width: z.shut ? 0.35 : 0.08, color: z.shut ? 0xff5a4a : 0x9fc4dc, alpha: z.shut ? 1 : 0.35 });
-      }
+    if (!polys.length) {
+      this.seaFill.visible = false;
+      return;
     }
-    this.seaFill.visible = polys.length > 0;
+    const first = polys[0].poly;
+    if (this.seaPolys !== first || this.seaShapes.length !== polys.length) {
+      this.seaPolys = first;
+      for (const g of this.seaShapes) g.destroy();
+      this.seaFill.removeChildren();
+      this.seaShapes = [];
+      const border = new Graphics();
+      // Big areas first, straits last (on top).
+      const order = polys.map((z, k) => ({ z, k })).sort((a, b) => Number(!!a.z.strait) - Number(!!b.z.strait) || (b.z.km2 ?? 0) - (a.z.km2 ?? 0) || a.k - b.k);
+      const shapes: Graphics[] = new Array(polys.length);
+      for (const { z, k } of order) {
+        const g = new Graphics();
+        for (const ring of z.poly!) if (ring.length >= 3) g.poly(ring.flat()).fill({ color: 0xffffff });
+        shapes[k] = g;
+        this.seaFill.addChild(g);
+        if (!z.strait) for (const ring of z.poly!) if (ring.length >= 3) border.poly(ring.flat()).stroke({ width: 0.06, color: 0xa9cde4, alpha: 0.3 });
+      }
+      this.seaShapes = shapes;
+      this.seaFill.addChild(border);
+    }
+    polys.forEach((z, k) => {
+      const g = this.seaShapes[k];
+      const none = z.colour === 0x6b7886;
+      // Plain areas get slightly different shades so their real shapes show; straits are bright, closed ones red.
+      const shade = [0x1d3a52, 0x23445e, 0x1a3349, 0x274a63][(z.i ?? k) % 4];
+      g.tint = z.shut ? 0xff5a4a : z.strait ? 0x9fe0f2 : none ? shade : z.colour;
+      g.alpha = z.shut ? 0.8 : z.strait ? 0.75 : none ? 1 : 0.4;
+    });
+    this.seaFill.visible = true;
   }
 
   /** Stage 6 step 3: trade routes (Resources map mode). */
@@ -680,8 +723,18 @@ export class MapView {
   }
 
   private drawNaval(w: number, h: number, zoom: number, g: Graphics) {
-    // Trade routes: gently curved lines from seller to buyer with a dot at the buyer.
+    // Trade routes: along their sea path (rework 7b) or gently curved lines; a dot at the buyer.
     for (const t of this.tradeLines) {
+      if (t.pts && t.pts.length >= 2) {
+        const sp = t.pts.map(([x, y]) => this.toScreen(x, y));
+        this.smoothLine(g, sp, t.ghost ? 7 : 0);
+        g.stroke({ width: t.ghost ? 2.2 : t.width, color: t.ghost ? 0xff6a5a : t.colour, alpha: t.ghost ? 0.9 : 0.85, cap: 'round', join: 'round' });
+        if (!t.ghost) {
+          const [bx, by] = sp[sp.length - 1];
+          g.circle(bx, by, 2 + t.width * 0.6).fill({ color: t.colour }).stroke({ width: 1, color: 0x0b1622 });
+        }
+        continue;
+      }
       const [ax, ay] = this.toScreen(t.x0, t.y0);
       const [bx, by] = this.toScreen(t.x1, t.y1);
       const mx = (ax + bx) / 2 - (by - ay) * 0.15;
@@ -689,51 +742,127 @@ export class MapView {
       g.moveTo(ax, ay).quadraticCurveTo(mx, my, bx, by).stroke({ width: t.width, color: t.colour, alpha: 0.8 });
       g.circle(bx, by, 2 + t.width * 0.6).fill({ color: t.colour }).stroke({ width: 1, color: 0x0b1622 });
     }
-    // Sea zones: a disc with the zone's status colour and its name (from zoom 2).
+    // Sea areas: names placed big seas first, smaller ones as you zoom in, never on top of each other (rework 7b).
     const zg = this.zoneLayer.clear();
-    const showNames = zoom >= 1.6;
     let li = 0;
-    for (const z of this.zones) {
-      const [sx, sy] = this.toScreen(z.x, z.y);
-      if (sx < -60 || sy < -60 || sx > w + 60 || sy > h + 60) continue;
-      const r = z.poly ? 3 : Math.max(10, Math.min(26, 7 * Math.sqrt(zoom)));
-      if (z.poly) {
-        // Rework 7a: the area itself is filled (seaFill); here only a small dot, names of big areas from zoom 1.6,
-        // straits and small seas from zoom 3.
-        if (z.strait) zg.circle(sx, sy, 3).fill({ color: z.shut ? 0xff5a4a : 0x8fd0e8 }).stroke({ width: 1, color: 0x0b1622 });
-        if (!showNames || ((z.strait || (z.km2 ?? 0) < 300_000) && zoom < 3)) continue;
-      } else {
-        zg.circle(sx, sy, r).fill({ color: z.colour, alpha: 0.28 }).stroke({ width: 1.5, color: z.colour, alpha: 0.9 });
-        if (!showNames) continue;
-      }
+    const placed: [number, number, number, number][] = [];
+    const free = (x0: number, y0: number, x1: number, y1: number) => !placed.some((r) => x0 < r[2] && x1 > r[0] && y0 < r[3] && y1 > r[1]);
+    const minKm2 = zoom < 1.6 ? 1_000_000 : zoom < 2.5 ? 500_000 : zoom < 4 ? 200_000 : zoom < 7 ? 40_000 : 0;
+    const label = (text: string, x: number, y: number, size: number, tint: number, alpha: number, force = false): boolean => {
+      const wpx = text.length * size * 0.52;
+      const x0 = x - wpx / 2 - 2;
+      const x1 = x + wpx / 2 + 2;
+      if (!force && !free(x0, y, x1, y + size + 2)) return false;
+      placed.push([x0, y, x1, y + size + 2]);
       let t = this.zoneLabels[li];
       if (!t) {
         t = this.zoneLabels[li] = new BitmapText({ text: '', style: { fontFamily: PROVINCE_FONT, fontSize: PROVINCE_FONT_SIZE } });
         t.anchor.set(0.5, 0);
-        t.alpha = 0.9;
         this.zoneLabelLayer.addChild(t);
       }
       li++;
-      if (t.text !== z.name) t.text = z.name;
-      t.scale.set(11 / PROVINCE_FONT_SIZE);
-      t.position.set(sx, sy + r + 2);
+      if (t.text !== text) t.text = text;
+      t.scale.set(size / PROVINCE_FONT_SIZE);
+      t.tint = tint;
+      t.alpha = alpha;
+      t.position.set(x, y);
       t.visible = true;
+      return true;
+    };
+    const hits: typeof this.straitHits = [];
+    const vis = this.zones.filter((z) => {
+      const [sx, sy] = this.toScreen(z.x, z.y);
+      return sx > -80 && sy > -40 && sx < w + 80 && sy < h + 40;
+    });
+    // Straits first: their icon always, the name from zoom 2.2 (closed ones always, in red).
+    for (const z of vis) {
+      if (!z.poly || !z.strait) continue;
+      const [sx, sy] = this.toScreen(z.x, z.y);
+      const r = zoom < 2 ? 4 : 5.5;
+      if (z.shut) {
+        zg.circle(sx, sy, r + 1.5).fill({ color: 0xd2453a }).stroke({ width: 1.5, color: 0xffffff });
+        zg.moveTo(sx - r * 0.55, sy - r * 0.55).lineTo(sx + r * 0.55, sy + r * 0.55).moveTo(sx + r * 0.55, sy - r * 0.55).lineTo(sx - r * 0.55, sy + r * 0.55).stroke({ width: 1.8, color: 0xffffff });
+      } else {
+        zg.poly([sx, sy - r - 1, sx + r + 1, sy, sx, sy + r + 1, sx - r - 1, sy]).fill({ color: 0x9fe0f2 }).stroke({ width: 1.5, color: 0x0b1622 });
+        zg.rect(sx - 0.9, sy - r * 0.55, 1.8, r * 1.1).fill({ color: 0x0b1622 });
+      }
+      if (z.selected) zg.circle(sx, sy, r + 5).stroke({ width: 2, color: 0xffe08a });
+      hits.push({ i: z.i ?? -1, x: sx, y: sy });
+      placed.push([sx - r - 2, sy - r - 2, sx + r + 2, sy + r + 2]);
+    }
+    for (const z of vis) {
+      if (!z.poly || !z.strait) continue;
+      if (!z.shut && zoom < 2.2 && !z.selected) continue;
+      const [sx, sy] = this.toScreen(z.x, z.y);
+      const ok = label(z.name, sx, sy + 8, 11, z.shut ? 0xff8a7a : 0xcdeefa, 0.95, z.shut || z.selected);
+      if (ok && z.sub && (zoom >= 3 || z.shut || z.selected)) label(z.sub, sx, sy + 21, 9.5, z.shut ? 0xff8a7a : 0x9fb6c8, 0.9, z.shut || z.selected);
+    }
+    // Then seas by size.
+    const seas = vis.filter((z) => !z.strait).sort((a, b) => Number(!!a.ocean) - Number(!!b.ocean) || (b.km2 ?? 0) - (a.km2 ?? 0));
+    const oceanDone = new Set<string>();
+    for (const z of seas) {
+      const [sx, sy] = this.toScreen(z.x, z.y);
+      if (!z.poly) {
+        const r = Math.max(10, Math.min(26, 7 * Math.sqrt(zoom)));
+        zg.circle(sx, sy, r).fill({ color: z.colour, alpha: 0.28 }).stroke({ width: 1.5, color: z.colour, alpha: 0.9 });
+        if (zoom >= 1.6) label(z.name, sx, sy + r + 2, 11, 0xffffff, 0.9);
+        continue;
+      }
+      // Ocean parts: one plain label per ocean on the wide views ("Indian"), their own names from zoom 4.
+      if (z.ocean && !z.selected) {
+        if (zoom < 4) {
+          const base = z.name.replace(/\s*\(.*$/, '');
+          if (oceanDone.has(base)) continue;
+          if (label(base, sx, sy - 7, 13, 0x8fb0c8, 0.7)) oceanDone.add(base);
+          continue;
+        }
+        if ((z.km2 ?? 0) < minKm2) continue;
+        label(z.name, sx, sy - 6, 10.5, 0x8fb0c8, 0.6);
+        continue;
+      }
+      if ((z.km2 ?? 0) < minKm2 && !z.selected) continue;
+      // Above the centre, where fleet markers sit.
+      const size = (z.km2 ?? 0) >= 1_500_000 ? 12 : 11;
+      label(z.name, sx, sy - size - 12, size, 0xd8ecf8, 0.85, z.selected);
+    }
+    // The area open in the sea panel: outlined.
+    const sel = this.zones.find((z) => z.selected && z.poly && !z.strait);
+    if (sel) {
+      for (const ring of sel.poly!) {
+        if (ring.length < 3) continue;
+        const pts: number[] = [];
+        for (const [x, y] of ring) {
+          const [sx, sy] = this.toScreen(x, y);
+          pts.push(sx, sy);
+        }
+        zg.poly(pts).stroke({ width: 2, color: 0xffe08a, alpha: 0.9 });
+      }
     }
     for (let k = li; k < this.zoneLabels.length; k++) this.zoneLabels[k].visible = false;
-    // Fleet routes: dashed gold lines.
-    for (const [x0, y0, x1, y1] of this.navLines) {
-      const [ax, ay] = this.toScreen(x0, y0);
-      const [bx, by] = this.toScreen(x1, y1);
-      const len = Math.hypot(bx - ax, by - ay);
-      const n = Math.max(1, Math.floor(len / 10));
-      for (let k = 0; k < n; k += 2) {
-        const t0 = k / n;
-        const t1 = Math.min(1, (k + 1) / n);
-        g.moveTo(ax + (bx - ax) * t0, ay + (by - ay) * t0).lineTo(ax + (bx - ax) * t1, ay + (by - ay) * t1);
+    this.straitHits = hits;
+    // Fleet routes: dashed lines along the sea areas, with the arrival time at the end (rework 7b).
+    let ei = 0;
+    for (const line of this.navLines) {
+      const sp = line.pts.map(([x, y]) => this.toScreen(x, y));
+      if (sp.length < 2) continue;
+      this.smoothLine(g, sp, 8);
+      g.stroke({ width: 2.2, color: line.pending ? 0xffe08a : 0x7fd3e8, alpha: 0.95 });
+      const [bx, by] = sp[sp.length - 1];
+      g.circle(bx, by, 4.5).fill({ color: line.pending ? 0xffe08a : 0x7fd3e8 }).stroke({ width: 1.5, color: 0x0b1622 });
+      let t = this.etaLabels[ei];
+      if (!t) {
+        t = this.etaLabels[ei] = new BitmapText({ text: '', style: { fontFamily: PROVINCE_FONT, fontSize: PROVINCE_FONT_SIZE } });
+        t.anchor.set(0, 0.5);
+        this.zoneLabelLayer.addChild(t);
       }
-      g.stroke({ width: 2, color: 0x7fd3e8, alpha: 0.95 });
-      g.circle(bx, by, 4).fill({ color: 0x7fd3e8 }).stroke({ width: 1.5, color: 0x0b1622 });
+      ei++;
+      if (t.text !== line.label) t.text = line.label;
+      t.scale.set(11.5 / PROVINCE_FONT_SIZE);
+      t.tint = line.pending ? 0xffe08a : 0xbdeefa;
+      t.position.set(bx + 8, by);
+      t.visible = true;
     }
+    for (let k = ei; k < this.etaLabels.length; k++) this.etaLabels[k].visible = false;
     // Markers: several countries in one place sit side by side.
     const small = zoom < 2;
     const cw = small ? 30 : 36;
@@ -802,6 +931,77 @@ export class MapView {
     this.navRects = rects;
   }
 
+  /**
+   * Rework 7b: a line through screen points, rounded at the corners (quadratic curves through the midpoints);
+   * dash > 0 draws it dashed. Legs that jump across the date line are skipped.
+   */
+  private smoothLine(g: Graphics, sp: [number, number][], dash: number) {
+    const [w] = this.viewSize();
+    const segs: [number, number][][] = [[sp[0]]];
+    for (let k = 1; k < sp.length; k++) {
+      if (Math.abs(sp[k][0] - sp[k - 1][0]) > w * 0.6 && Math.abs(sp[k][0] - sp[k - 1][0]) > 400) segs.push([sp[k]]);
+      else segs[segs.length - 1].push(sp[k]);
+    }
+    for (const pts of segs) {
+      if (pts.length < 2) continue;
+      // Sample the rounded path into short pieces (for dashes and simple strokes alike).
+      const out: [number, number][] = [pts[0]];
+      for (let k = 1; k < pts.length; k++) {
+        const [px, py] = pts[k - 1];
+        const [cx, cy] = pts[k];
+        const end: [number, number] = k === pts.length - 1 ? [cx, cy] : [(cx + pts[k + 1][0]) / 2, (cy + pts[k + 1][1]) / 2];
+        const start: [number, number] = k === 1 ? [px, py] : [(px + cx) / 2, (py + cy) / 2];
+        const n = Math.max(2, Math.min(24, Math.ceil(Math.hypot(end[0] - start[0], end[1] - start[1]) / 8)));
+        for (let j = 1; j <= n; j++) {
+          const t = j / n;
+          const a = (1 - t) * (1 - t);
+          const b = 2 * (1 - t) * t;
+          const c = t * t;
+          out.push([a * start[0] + b * cx + c * end[0], a * start[1] + b * cy + c * end[1]]);
+        }
+      }
+      if (dash <= 0) {
+        g.moveTo(out[0][0], out[0][1]);
+        for (let k = 1; k < out.length; k++) g.lineTo(out[k][0], out[k][1]);
+        continue;
+      }
+      let acc = 0;
+      let on = true;
+      g.moveTo(out[0][0], out[0][1]);
+      for (let k = 1; k < out.length; k++) {
+        const [x0, y0] = out[k - 1];
+        const [x1, y1] = out[k];
+        let d = Math.hypot(x1 - x0, y1 - y0);
+        let sx = x0;
+        let sy = y0;
+        while (d > 0) {
+          const step = Math.min(d, dash - acc);
+          const f = step / Math.hypot(x1 - x0, y1 - y0 || 1e-9);
+          const nx = sx + (x1 - x0) * f;
+          const ny = sy + (y1 - y0) * f;
+          if (on) g.lineTo(nx, ny);
+          else g.moveTo(nx, ny);
+          sx = nx;
+          sy = ny;
+          d -= step;
+          acc += step;
+          if (acc >= dash - 1e-6) ((acc = 0), (on = !on));
+        }
+      }
+    }
+  }
+
+  /** Rework 7b: strait icon under a screen point, or −1. */
+  private straitAt(sx: number, sy: number, within = 11): number {
+    let best = -1;
+    let bd = within;
+    for (const s of this.straitHits) {
+      const d = Math.hypot(s.x - sx, s.y - sy);
+      if (d < bd) ((bd = d), (best = s.i));
+    }
+    return best;
+  }
+
   private navalAt(sx: number, sy: number): string | null {
     for (let k = this.navRects.length - 1; k >= 0; k--) {
       const r = this.navRects[k];
@@ -819,7 +1019,8 @@ export class MapView {
     const [w, h] = this.viewSize();
     const zoom = this.scale / this.minScale;
     // B7: other countries' land units from one zoom step closer; rework 5c: hidden while resource sites show.
-    const showAll = zoom >= CHIP_ZOOM + 1 && !this.sites.length;
+    // Rework 7b: in the Sea & air mode other countries' land units stay hidden too (they cover the straits).
+    const showAll = zoom >= CHIP_ZOOM + 1 && !this.sites.length && !this.seaMode;
     // Paths.
     const g = this.pathLayer.clear();
     for (const path of this.paths) {
@@ -1258,6 +1459,12 @@ export class MapView {
           this.callbacks.onSiteClick(site);
           return;
         }
+        // Rework 7b: a strait icon right under the pointer wins over fleet markers next to it.
+        const st0 = this.straitAt(x, y, 7);
+        if (st0 >= 0 && this.callbacks.onZoneClick) {
+          this.callbacks.onZoneClick(st0);
+          return;
+        }
         const nk = this.navalAt(x, y);
         if (nk && this.callbacks.onNavalClick) {
           this.callbacks.onNavalClick(nk, e.shiftKey);
@@ -1268,8 +1475,14 @@ export class MapView {
           this.callbacks.onChipClick(chip, e.shiftKey);
           return;
         }
+        const st = this.straitAt(x, y);
+        if (st >= 0 && this.callbacks.onZoneClick) {
+          this.callbacks.onZoneClick(st);
+          return;
+        }
         const [mx, my] = this.toMap(x, y);
-        this.callbacks.onClick?.(this.picker.pick(mx, my));
+        const [lon, lat] = unproject(mx, my);
+        this.callbacks.onClick?.(this.picker.pick(mx, my), lon, lat);
       }
     };
     canvas.addEventListener('pointerup', end);

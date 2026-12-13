@@ -111,6 +111,7 @@ export function routeTable(
   const closed = Object.keys(nav.closed ?? {}).map(Number);
   if (!closed.length) return null;
   const open = new Map<string, Float64Array>();
+  const shutDist = new Map<string, Float64Array | null>();
   const cache = new Map<string, RouteInfo | null>();
   return (a: string, b: string) => {
     const key = `${a}|${b}`;
@@ -129,7 +130,10 @@ export function routeTable(
         const bs = new Set(blocked);
         // Areas of the exporter that are themselves a shut strait cannot be used to start from.
         const starts = fa.filter((z) => !bs.has(z));
-        const d = starts.length ? seaDistances(nav, starts, (z) => bs.has(z)).dist : null;
+        // Rework 7b: one search per exporter and set of shut straits (was one per pair: ~2 s a month with Hormuz shut).
+        const dk = `${a}|${blocked.join(',')}`;
+        let d = shutDist.get(dk);
+        if (d === undefined) shutDist.set(dk, (d = starts.length ? seaDistances(nav, starts, (z) => bs.has(z)).dist : null));
         const km = d ? Math.min(...fb.filter((z) => !bs.has(z)).map((z) => d[z]), Infinity) : Infinity;
         out = { km0, km };
       }

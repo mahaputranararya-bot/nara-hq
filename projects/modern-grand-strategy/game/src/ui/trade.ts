@@ -3,10 +3,11 @@
 // the province panel's deposit line. The UI only reads the state; policy changes are orders (next game day).
 
 import type { WorldData } from '../data/world';
-import { queueOrder, resources as RS, type GameState, type ResourceId } from '../sim';
+import { navair, queueOrder, resources as RS, type GameState, type ResourceId } from '../sim';
 import { project } from '../map/projection';
 import type { TradeLine } from '../map/MapView';
 import { escapeHtml } from './format';
+import { routePoints } from './navair';
 import type { SidePanel } from './panels';
 
 const N = RS.RES_IDS.length;
@@ -325,34 +326,74 @@ export function resourceLegendHtml(): string {
   return `<span class="lg-name">Resources</span>${RS.RES_IDS.map((id) => `<span class="lg-key"><i style="background:${hex(RS.RES_COLOURS[id])}"></i>${escapeHtml(RS.RES_BY_ID[id].name.split(' (')[0].replace('Nickel & critical minerals', 'Minerals'))}</span>`).join('')}<span class="lg-key muted">faint = main export</span>`;
 }
 
-/** Trade lines from the player's capital to its biggest partners (by value), coloured by resource. */
+/**
+ * Trade lines of the player's biggest flows (by value), coloured by resource. Rework 7b: sea trade follows its
+ * sea-area path (thicker = more value); with a strait closed, rerouted flows (yours and the world's biggest) also
+ * show the way they went before as a faint dashed red line.
+ */
 export function tradeLines(state: GameState, world: WorldData, player: string): TradeLine[] {
   const cr = state.resources?.countries[player];
-  const home = world.countryById.get(player)?.capital;
-  if (!cr || !home) return [];
-  const flows: { c: string; r: number; v: number; out: boolean }[] = [];
+  if (!cr || !world.countryById.get(player)?.capital) return [];
+  const nav = state.navair;
+  const graph = !!nav && navair.hasGraph(nav);
+  const land = graph ? navair.landNeighbours(state) : new Set<string>();
+  const closed = graph && Object.keys(nav!.closed ?? {}).length > 0;
+  const flows: { a: string; b: string; r: number; v: number }[] = [];
   for (let r = 0; r < N; r++) {
     const val = RS.resourceUnitValue(r) * RS.priceRatio(state, r);
-    for (const [c, a] of cr.to[r]) flows.push({ c, r, v: a * val, out: true });
-    for (const [c, a] of cr.from[r]) flows.push({ c, r, v: a * val, out: false });
+    for (const [c, a] of cr.to[r]) flows.push({ a: player, b: c, r, v: a * val });
+    for (const [c, a] of cr.from[r]) flows.push({ a: c, b: player, r, v: a * val });
   }
-  flows.sort((a, b) => b.v - a.v);
-  const [hx, hy] = project(home.lon, home.lat);
-  const max = flows[0]?.v ?? 1;
-  const seen = new Set<string>();
+  flows.sort((x, y) => y.v - x.v);
+  const mine = flows.slice(0, 10);
+  // The world's biggest flows that a closed strait sends the long way round or stops.
+  const stopped = new Set<string>();
+  if (closed) {
+    const shut = Object.keys(nav!.closed!)
+      .flatMap((z) => navair.straitImpact(state, Number(z))?.shut ?? [])
+      .filter((x) => x.f.a !== player && x.f.b !== player)
+      .sort((x, y) => y.f.value - x.f.value)
+      .slice(0, 8);
+    for (const x of shut) {
+      mine.push({ a: x.f.a, b: x.f.b, r: x.f.r, v: x.f.value });
+      if (!Number.isFinite(x.km)) stopped.add(`${x.f.a}|${x.f.b}|${x.f.r}`);
+    }
+  }
+  const max = Math.max(1, ...mine.map((f) => f.v));
+  const capXY = (c: string): [number, number] | null => {
+    const cap = world.countryById.get(c)?.capital;
+    return cap ? project(cap.lon, cap.lat) : null;
+  };
+  const seaPts = (path: number[]) => routePoints(state, path);
   const out: TradeLine[] = [];
-  for (const f of flows) {
-    if (out.length >= 10) break;
-    const key = `${f.c}|${f.r}`;
+  const seen = new Set<string>();
+  for (const f of mine) {
+    const key = `${f.a}|${f.b}|${f.r}`;
     if (seen.has(key)) continue;
     seen.add(key);
-    const cap = world.countryById.get(f.c)?.capital;
-    if (!cap) continue;
-    const [x, y] = project(cap.lon, cap.lat);
-    const a = f.out ? [hx, hy, x, y] : [x, y, hx, hy];
-    out.push({ x0: a[0], y0: a[1], x1: a[2], y1: a[3], colour: RS.RES_COLOURS[RS.RES_IDS[f.r]], width: 1.5 + 3 * Math.sqrt(f.v / max) });
+    const A = capXY(f.a);
+    const B = capXY(f.b);
+    if (!A || !B) continue;
+    const colour = RS.RES_COLOURS[RS.RES_IDS[f.r]];
+    const width = 1.5 + 3.5 * Math.sqrt(f.v / max);
+    if (stopped.has(key)) {
+      // Cannot get through at all: only the way it used to go, dashed red.
+      const open = navair.tradePath(state, f.a, f.b, true);
+      if (open.length) out.push({ x0: A[0], y0: A[1], x1: B[0], y1: B[1], colour, width, pts: [A, ...seaPts(open), B], ghost: true });
+      continue;
+    }
+    const byLand = !graph || land.has(f.a < f.b ? `${f.a}|${f.b}` : `${f.b}|${f.a}`);
+    const path = byLand ? [] : navair.tradePath(state, f.a, f.b);
+    if (path.length >= 1) {
+      if (closed) {
+        const open = navair.tradePath(state, f.a, f.b, true);
+        if (open.length && open.join() !== path.join()) out.push({ x0: A[0], y0: A[1], x1: B[0], y1: B[1], colour, width, pts: [A, ...seaPts(open), B], ghost: true });
+      }
+      out.push({ x0: A[0], y0: A[1], x1: B[0], y1: B[1], colour, width, pts: [A, ...seaPts(path), B] });
+    } else out.push({ x0: A[0], y0: A[1], x1: B[0], y1: B[1], colour, width });
   }
-  return out;
+  // Ghost lines under the real ones.
+  return out.sort((x, y) => Number(!!y.ghost) - Number(!!x.ghost));
 }
 
 /** Province panel: named deposits (share of national output) or country-level data, and mines. */
