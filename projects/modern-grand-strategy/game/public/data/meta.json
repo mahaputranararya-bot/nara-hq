@@ -95,6 +95,12 @@
       "licence": "Public domain"
     },
     {
+      "name": "Natural Earth 1:10m marine polygons (geography_marine_polys: seas, gulfs, bays, straits, oceans), rework 7a sea areas",
+      "url": "https://www.naturalearthdata.com/downloads/10m-physical-vectors/10m-geography-marine-polys/",
+      "licence": "Public domain",
+      "note": "Shapes of the 211 sea areas in sea-areas.json (built on a 0.2 degree grid by scripts/build-sea-areas.ts); ocean parts, strait discs and links are our own method."
+    },
+    {
       "name": "World Bank Open Data (World Development Indicators)",
       "url": "https://data.worldbank.org/",
       "licence": "CC BY 4.0",

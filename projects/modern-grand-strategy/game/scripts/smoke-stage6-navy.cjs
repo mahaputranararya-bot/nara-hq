@@ -190,14 +190,23 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
   await shot('58-naval-map-fleet-selected.png');
 
   // 3. Right-click the Arafura Sea: the fleet sails.
-  const ara = await zoneIdx('arafura');
+  const ara = await zoneIdx('arafura_sea');
   await lookAtZone(ara, 3);
   await sleep(300);
-  const box = await page.$eval('canvas.map-canvas', (c) => { const r = c.getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2]; });
+  // Rework 7a: right-click the screen point of the area's centre (real sea shapes: the click picks the area under it).
+  const box = await game((z) => {
+    const a = window.__daulat;
+    const zz = a.game.navair.zones[z];
+    const RAD = Math.PI / 180;
+    const y = -(1.25 * Math.log(Math.tan(Math.PI / 4 + 0.4 * zz.lat * RAD))) / RAD;
+    const [sx, sy] = a.map.toScreen(zz.lon, y);
+    const r = document.querySelector('canvas.map-canvas').getBoundingClientRect();
+    return [r.left + sx, r.top + sy];
+  }, ara);
   await page.mouse.click(box[0], box[1], { button: 'right' });
   await sleep(200);
   const toast = await page.$eval('.toast', (e) => e.textContent);
-  if (!/sailing to Timor and Arafura Seas/.test(toast)) problems.push(`fleet order toast: ${toast}`);
+  if (!/sailing to Arafura Sea/.test(toast)) problems.push(`fleet order toast: ${toast}`);
   await runTo(day0 + 2);
   const sailing = await game((ara) => window.__daulat.game.navair.fleets.filter((f) => f.country === 'IDN' && (f.to === ara || f.zone === ara)).length, ara);
   if (sailing < 1) problems.push('no Indonesian fleet sailing to the Arafura Sea');
@@ -229,7 +238,7 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
   const atWar = await game(() => window.__daulat.game.wars.some((w) => w.mil && !w.mil.ended && w.mil.sideA.includes('USA') && w.mil.sideB.includes('CUB')));
   if (!atWar) problems.push('USA not at war with Cuba');
   // US fleets in the Gulf of Mexico; Cuba's navy hides in port.
-  const gulf = await zoneIdx('gulf_mexico');
+  const gulf = await zoneIdx('gulf_of_mexico');
   const sea = await game((g) => {
     const a = window.__daulat.game;
     const z = a.navair.zp[g] || {};

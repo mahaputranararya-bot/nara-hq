@@ -32,17 +32,18 @@ describe('sea zones and starting forces', () => {
   it('zones come from the sea links and coasts; key straits sit in the right sea', () => {
     const s = fresh();
     const nav = s.navair!;
-    expect(nav.zones.length).toBeGreaterThanOrEqual(40);
-    expect(nav.zones.length).toBeLessThanOrEqual(55);
+    // Rework 7a: real sea areas (target 150-250).
+    expect(nav.zones.length).toBeGreaterThanOrEqual(150);
+    expect(nav.zones.length).toBeLessThanOrEqual(250);
     expect(Object.keys(nav.linkZone).length).toBe(realWarScenario().military!.sea.length);
     const z = (owner: string, name: string) => nav.zones[nav.provZone[provIdx(s, owner, name)]]?.id;
     expect(z('IDN', 'Jakarta')).toBe('java_sea');
-    expect(z('USA', 'Florida (Miami)')).toBe('gulf_mexico');
-    expect(z('CUB', 'Havana')).toBe('gulf_mexico');
+    expect(z('USA', 'Florida (Miami)')).toBe('gulf_of_mexico');
+    expect(z('CUB', 'Havana')).toBe('straits_of_florida');
     expect(z('UKR', 'Odessa')).toBe('black_sea');
-    expect(z('GBR', 'South East')).toBe('north_sea');
-    expect(nav.zones[navair.seaZoneOf(s, provIdx(s, 'USA', 'Florida (Miami)'), provIdx(s, 'CUB', 'Havana'))].id).toBe('gulf_mexico');
-    expect(nav.zones.find((x) => x.id === 'caspian')!.closed).toBe(true);
+    expect(z('GBR', 'South East')).toBe('english_channel');
+    expect(nav.zones[navair.seaZoneOf(s, provIdx(s, 'USA', 'Florida (Miami)'), provIdx(s, 'CUB', 'Havana'))].id).toBe('gulf_of_mexico');
+    expect(nav.zones.find((x) => x.id === 'caspian_sea')!.closed).toBe(true);
   });
 
   it('fleets and wings from the Navy and Air force lines (US$1 billion a year = 1 point); landlocked countries have no navy', () => {
@@ -56,7 +57,7 @@ describe('sea zones and starting forces', () => {
     expect(nav.fleets.some((f) => f.country === 'MNG' || f.country === 'CHE' || f.country === 'AUT')).toBe(false);
     // US forward fleets (7th Japan/Philippine Sea, 5th Persian Gulf, 6th Mediterranean).
     const usZones = nav.fleets.filter((f) => f.country === 'USA').map((f) => nav.zones[f.zone].id);
-    expect(usZones).toEqual(expect.arrayContaining(['philippine', 'persian_gulf', 'c_med']));
+    expect(usZones).toEqual(expect.arrayContaining(['philippine_sea_off_japan', 'persian_gulf', 'ionian_sea']));
     // War budgets are capped (Ukraine spends 34% of GDP on defence but has a small navy).
     expect(points(s, 'UKR', 'fleets')).toBeLessThan(2);
     // The start is neutral: funding 1, no blockade growth effect.
@@ -101,9 +102,9 @@ describe('naval supremacy and landings', () => {
     runDays(s, 1);
     const florida = provIdx(s, 'USA', 'Florida (Miami)');
     const havana = provIdx(s, 'CUB', 'Havana');
-    const gulf = zoneId(s, 'gulf_mexico');
+    const gulf = navair.seaZoneOf(s, florida, havana);
     // US fleets far away (Pacific), Cuba's fleet at sea in the Gulf: Cuban supremacy, no route.
-    place(s, 'USA', zoneId(s, 'ne_pacific'));
+    place(s, 'USA', zoneId(s, 'north_pacific_off_japan'));
     place(s, 'CUB', gulf);
     expect(navair.zoneStatus(s, 'USA', gulf).status).toBe('enemy');
     expect(navair.seaBlocked(s, 'USA', florida, havana)).toBe(true);
@@ -133,12 +134,12 @@ describe('naval supremacy and landings', () => {
     const s = fresh(1, 'USA');
     queueOrder(s, { kind: 'declare_war', country: 'USA', target: 'CUB' });
     runDays(s, 1);
-    const gulf = zoneId(s, 'gulf_mexico');
-    place(s, 'USA', zoneId(s, 'ne_pacific'));
-    place(s, 'CUB', gulf);
-    // Cuba's supply cannot reach Florida's coast across the Gulf; with the US fleet there, the US supply map is unchanged on land.
     const florida = provIdx(s, 'USA', 'Florida (Miami)');
     const havana = provIdx(s, 'CUB', 'Havana');
+    const gulf = navair.seaZoneOf(s, florida, havana);
+    place(s, 'USA', zoneId(s, 'north_pacific_off_japan'));
+    place(s, 'CUB', gulf);
+    // Cuba's supply cannot reach Florida's coast across the Gulf; with the US fleet there, the US supply map is unchanged on land.
     const sup = (c: string) => computeSupply(s, c);
     expect(sup('USA').has(havana)).toBe(false);
     place(s, 'USA', gulf);
@@ -234,10 +235,10 @@ describe('budget, building, blockade and orders', () => {
     runDays(s, 340);
     expect(s.navair!.fleets.filter((f) => f.country === 'IDN').length).toBe(n0 + 1);
     // Orders are checked.
-    expect(navair.applyNavAirOrder(s, { kind: 'build_fleet', country: 'IDN', zone: zoneId(s, 'baltic') })).toMatch(/own coast/);
+    expect(navair.applyNavAirOrder(s, { kind: 'build_fleet', country: 'IDN', zone: zoneId(s, 'baltic_sea') })).toMatch(/own coast/);
     const f = s.navair!.fleets.find((x) => x.country === 'IDN')!;
-    expect(navair.applyNavAirOrder(s, { kind: 'move_fleet', country: 'IDN', fleet: f.id, zone: zoneId(s, 'caspian') })).toMatch(/closed sea/);
-    expect(navair.applyNavAirOrder(s, { kind: 'move_fleet', country: 'IDN', fleet: f.id, zone: zoneId(s, 'arafura') })).toBeNull();
+    expect(navair.applyNavAirOrder(s, { kind: 'move_fleet', country: 'IDN', fleet: f.id, zone: zoneId(s, 'caspian_sea') })).toMatch(/closed sea/);
+    expect(navair.applyNavAirOrder(s, { kind: 'move_fleet', country: 'IDN', fleet: f.id, zone: zoneId(s, 'arafura_sea') })).toBeNull();
     expect(f.days).toBeGreaterThan(0);
   }, 60000);
 
@@ -327,7 +328,7 @@ describe('determinism and save/load', () => {
     const run = () => {
       const s = fresh(7, 'IDN');
       const f = s.navair!.fleets.find((x) => x.country === 'IDN')!;
-      queueOrder(s, { kind: 'move_fleet', country: 'IDN', fleet: f.id, zone: zoneId(s, 'arafura') });
+      queueOrder(s, { kind: 'move_fleet', country: 'IDN', fleet: f.id, zone: zoneId(s, 'arafura_sea') });
       queueOrder(s, { kind: 'build_wing', country: 'IDN', province: provIdx(s, 'IDN', 'East Java') });
       runDays(s, 300);
       return s;
@@ -364,7 +365,7 @@ describe('Navy and Air screens (helpers)', () => {
     const m = ui.navalMarkers(s, world, 'IDN', new Set(), new Set());
     expect(m.some((x) => x.kind === 'fleet' && x.own)).toBe(true);
     expect(m.some((x) => x.kind === 'air' && x.own)).toBe(true);
-    expect(s.navair!.zones[ui.nearestZone(s, 128, -10)].id).toBe('arafura');
+    expect(s.navair!.zones[ui.nearestZone(s, 128, -10)].id).toBe('timor_sea');
     const java = zoneId(s, 'java_sea');
     const navy = ui.navyTabHtml(s, world, 'IDN', new Set(), java);
     const air = ui.airTabHtml(s, world, 'IDN', new Set(), -1);
@@ -374,8 +375,8 @@ describe('Navy and Air screens (helpers)', () => {
     expect(ui.navalColours(s, 'IDN').length).toBe(s.provinces.length);
     // Right-click orders: a fleet to the Arafura Sea, a closed sea refused.
     const f = s.navair!.fleets.find((x) => x.country === 'IDN')!;
-    expect(ui.orderFleets(s, 'IDN', [f.id], zoneId(s, 'arafura')).bad).toBe(false);
-    expect(ui.orderFleets(s, 'IDN', [f.id], zoneId(s, 'caspian')).text).toMatch(/closed sea/);
+    expect(ui.orderFleets(s, 'IDN', [f.id], zoneId(s, 'arafura_sea')).bad).toBe(false);
+    expect(ui.orderFleets(s, 'IDN', [f.id], zoneId(s, 'caspian_sea')).text).toMatch(/closed sea/);
     const w = s.navair!.wings.find((x) => x.country === 'IDN')!;
     expect(ui.orderMission(s, 'IDN', w.id, 'strike', 'MYS', -1)).toMatch(/at war/);
     expect(ui.orderMission(s, 'IDN', w.id, 'naval', null, java)).toBeNull();
@@ -393,6 +394,10 @@ describe('Stage 6 step 6 (B10): a superpower can win an overseas war against a s
     const mil = s.military!;
     const us = mil.divisions.filter((d) => d.country === 'USA').slice(0, 10);
     for (const d of us) Object.assign(d, { prov: fl, path: [], prog: 0 });
+    // Rework 7a: Cuba's coast touches several real seas; the player sends a home fleet to each to blockade it.
+    const cubaSeas = navair.homeZones(s, 'CUB');
+    const atlantic = s.navair!.fleets.filter((f) => f.country === 'USA').slice(0, 4);
+    cubaSeas.forEach((z, k) => atlantic[k] && queueOrder(s, { kind: 'move_fleet', country: 'USA', fleet: atlantic[k].id, zone: z }));
     for (const w of s.navair!.wings.filter((x) => x.country === 'USA').slice(0, 4))
       queueOrder(s, { kind: 'air_mission', country: 'USA', wing: w.id, mission: 'superiority', target: 'CUB' });
     runDays(s, waitDays);

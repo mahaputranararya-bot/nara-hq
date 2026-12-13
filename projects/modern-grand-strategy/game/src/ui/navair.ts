@@ -28,9 +28,33 @@ export const zoneXY = (state: GameState, z: number): [number, number] => {
   return project(zz.lon, zz.lat);
 };
 
-/** Nearest sea zone to a point (right-click target for fleets). */
+/** Rework 7a: shapes of the real sea areas (map units), from public/data/sea-areas.json. */
+let SHAPES: [number, number][][][] | null = null;
+export function useSeaShapes(shapes: [number, number][][][] | undefined): void {
+  SHAPES = shapes ?? null;
+}
+
+function inRing(x: number, y: number, ring: [number, number][]): boolean {
+  let inside = false;
+  for (let i = 0, j = ring.length - 1; i < ring.length; j = i++) {
+    const [xi, yi] = ring[i];
+    const [xj, yj] = ring[j];
+    if (yi > y !== yj > y && x < ((xj - xi) * (y - yi)) / (yj - yi) + xi) inside = !inside;
+  }
+  return inside;
+}
+
+/** Sea zone under a point (right-click target for fleets): the smallest real sea area containing it, else the nearest centre. */
 export function nearestZone(state: GameState, lon: number, lat: number): number {
   const zs = state.navair?.zones ?? [];
+  if (SHAPES && SHAPES.length === zs.length) {
+    const [x, y] = project(lon, lat);
+    let hit = -1;
+    SHAPES.forEach((rings, i) => {
+      if (rings.some((r) => inRing(x, y, r)) && (hit < 0 || (zs[i].km2 ?? 0) < (zs[hit].km2 ?? 0))) hit = i;
+    });
+    if (hit >= 0) return hit;
+  }
   let best = -1;
   let bd = Infinity;
   zs.forEach((z, i) => {
@@ -88,7 +112,10 @@ export function zoneMarkers(state: GameState, player: string): ZoneMarker[] {
   if (!nav) return [];
   return nav.zones.map((z, i) => {
     const [x, y] = zoneXY(state, i);
-    return { x, y, colour: STATUS_COLOURS[navair.zoneStatus(state, player, i).status], name: z.name };
+    const poly = SHAPES && SHAPES.length === nav.zones.length ? SHAPES[i] : undefined;
+    const narrows = z.kind === 'strait' || z.kind === 'canal';
+    const shut = nav.closed?.[i] !== undefined;
+    return { x, y, colour: STATUS_COLOURS[navair.zoneStatus(state, player, i).status], name: shut ? `${z.name} (closed)` : z.name, poly, strait: narrows, shut, km2: z.km2 };
   });
 }
 
@@ -97,9 +124,16 @@ export function fleetRoutes(state: GameState, player: string, sel: Set<number>):
   const out: [number, number, number, number][] = [];
   for (const f of state.navair?.fleets ?? []) {
     if (f.country !== player || f.days <= 0 || (sel.size && !sel.has(f.id))) continue;
-    const [x0, y0] = zoneXY(state, f.zone);
-    const [x1, y1] = zoneXY(state, f.to);
-    out.push([x0, y0, x1, y1]);
+    // Rework 7a: the route follows the sea areas still to pass.
+    const stops = [f.zone, ...(f.path ?? []).map(([z]) => z)];
+    if (stops[stops.length - 1] !== f.to) stops.push(f.to);
+    for (let k = 1; k < stops.length; k++) {
+      const [x0, y0] = zoneXY(state, stops[k - 1]);
+      const [x1, y1] = zoneXY(state, stops[k]);
+      // Do not draw across the whole map at the date line.
+      if (Math.abs(x1 - x0) > 180) continue;
+      out.push([x0, y0, x1, y1]);
+    }
   }
   return out;
 }
@@ -200,9 +234,11 @@ export function navyTabHtml(state: GameState, _world: WorldData, c: string, sel:
   const avgEq = fleets.length ? fleets.reduce((s, f) => s + f.eq * f.str, 0) / Math.max(1e-9, total) : 0;
   // Seas that matter: home zones, zones with your fleets, landing routes.
   const zones = new Set<number>([...homes, ...fleets.map((f) => f.zone), ...navair.landingZones(state, c).keys()]);
+  const rank = (z: number) => (homes.includes(z) ? homes.indexOf(z) : 999);
   const zoneRows = [...zones]
     .map((z) => ({ z, s: navair.zoneStatus(state, c, z) }))
-    .sort((a, b) => (b.s.E > 0 ? 1 : 0) - (a.s.E > 0 ? 1 : 0) || a.z - b.z)
+    // Rework 7a (many real seas per coast): enemy seas first, then seas with your ships, then by coastal economy.
+    .sort((a, b) => (b.s.E > 0 ? 1 : 0) - (a.s.E > 0 ? 1 : 0) || (b.s.F > 0 ? 1 : 0) - (a.s.F > 0 ? 1 : 0) || rank(a.z) - rank(b.z) || a.z - b.z)
     .slice(0, 8)
     .map(
       ({ z, s }) =>

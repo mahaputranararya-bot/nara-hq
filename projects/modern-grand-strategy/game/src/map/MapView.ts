@@ -103,6 +103,12 @@ export interface ZoneMarker {
   y: number;
   colour: number;
   name: string;
+  /** Rework 7a: the real sea area's outer rings (map units); drawn as a filled shape instead of a disc. */
+  poly?: [number, number][][];
+  /** Strait or canal (drawn brighter), and closed to shipping. */
+  strait?: boolean;
+  shut?: boolean;
+  km2?: number;
 }
 
 /** Stage 6 step 3: a trade route (exporter -> buyer) in map units, coloured by resource. */
@@ -256,6 +262,9 @@ export class MapView {
   private paths: number[][] = [];
   private readonly navalLayer = new Container();
   private readonly zoneLayer = new Graphics();
+  /** Rework 7a: real sea areas, filled in map units under the land (rebuilt only when colours change). */
+  private readonly seaFill = new Graphics();
+  private seaKey = '';
   private readonly zoneLabelLayer = new Container();
   private naval: NavalMarker[] = [];
   private zones: ZoneMarker[] = [];
@@ -366,6 +375,7 @@ export class MapView {
 
     this.world.addChild(
       this.graticule.mesh,
+      this.seaFill,
       fillMesh,
       this.provinceBorders.mesh,
       this.coastLines.mesh,
@@ -529,8 +539,33 @@ export class MapView {
     this.naval = markers;
     this.zones = zones;
     this.navLines = lines;
+    this.drawSeaFill();
     this.updateUnits();
     this.dirty = true;
+  }
+
+  /** Rework 7a: fills the real sea areas (soft status colours; straits brighter, closed ones red-edged). */
+  private drawSeaFill() {
+    const polys = this.zones.filter((z) => z.poly);
+    const key = polys.map((z) => `${z.colour}:${z.shut ? 1 : 0}`).join(',');
+    if (key === this.seaKey) return;
+    this.seaKey = key;
+    const g = this.seaFill.clear();
+    // Big areas first, straits last (on top).
+    const order = polys.map((z, i) => ({ z, i })).sort((a, b) => Number(!!a.z.strait) - Number(!!b.z.strait) || (b.z.km2 ?? 0) - (a.z.km2 ?? 0) || a.i - b.i);
+    for (const { z, i } of order) {
+      const none = z.colour === 0x6b7886;
+      // Neighbouring plain areas get slightly different shades so their real shapes show.
+      const shade = [0x1d3a52, 0x23445e, 0x1a3349, 0x274a63][i % 4];
+      const colour = z.strait ? 0x8fd0e8 : none ? shade : z.colour;
+      const alpha = z.strait ? 0.55 : none ? 1 : 0.42;
+      for (const ring of z.poly!) {
+        if (ring.length < 3) continue;
+        g.poly(ring.flat()).fill({ color: colour, alpha });
+        g.poly(ring.flat()).stroke({ width: z.shut ? 0.35 : 0.08, color: z.shut ? 0xff5a4a : 0x9fc4dc, alpha: z.shut ? 1 : 0.35 });
+      }
+    }
+    this.seaFill.visible = polys.length > 0;
   }
 
   /** Stage 6 step 3: trade routes (Resources map mode). */
@@ -661,9 +696,16 @@ export class MapView {
     for (const z of this.zones) {
       const [sx, sy] = this.toScreen(z.x, z.y);
       if (sx < -60 || sy < -60 || sx > w + 60 || sy > h + 60) continue;
-      const r = Math.max(10, Math.min(26, 7 * Math.sqrt(zoom)));
-      zg.circle(sx, sy, r).fill({ color: z.colour, alpha: 0.28 }).stroke({ width: 1.5, color: z.colour, alpha: 0.9 });
-      if (!showNames) continue;
+      const r = z.poly ? 3 : Math.max(10, Math.min(26, 7 * Math.sqrt(zoom)));
+      if (z.poly) {
+        // Rework 7a: the area itself is filled (seaFill); here only a small dot, names of big areas from zoom 1.6,
+        // straits and small seas from zoom 3.
+        if (z.strait) zg.circle(sx, sy, 3).fill({ color: z.shut ? 0xff5a4a : 0x8fd0e8 }).stroke({ width: 1, color: 0x0b1622 });
+        if (!showNames || ((z.strait || (z.km2 ?? 0) < 300_000) && zoom < 3)) continue;
+      } else {
+        zg.circle(sx, sy, r).fill({ color: z.colour, alpha: 0.28 }).stroke({ width: 1.5, color: z.colour, alpha: 0.9 });
+        if (!showNames) continue;
+      }
       let t = this.zoneLabels[li];
       if (!t) {
         t = this.zoneLabels[li] = new BitmapText({ text: '', style: { fontFamily: PROVINCE_FONT, fontSize: PROVINCE_FONT_SIZE } });

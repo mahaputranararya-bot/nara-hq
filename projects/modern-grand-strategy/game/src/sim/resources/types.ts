@@ -71,6 +71,8 @@ export interface ResNewsItem {
 }
 
 export interface ResourcesState {
+  /** Rework 7a: average extra sea distance (share) of traded volume per resource, from closed straits. */
+  detour?: number[];
   /** World price index per resource (1 = start price). */
   idx: number[];
   /** Last month's index (for food price inflation). */

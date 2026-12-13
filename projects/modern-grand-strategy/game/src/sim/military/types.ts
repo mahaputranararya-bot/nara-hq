@@ -15,6 +15,19 @@ export interface MilitaryMapInput {
   lon: number[];
   lat: number[];
   capitals: Record<string, number>;
+  /** Rework 7a: real sea areas (public/data/sea-areas.json), loaded next to the war map. */
+  seaAreas?: SeaAreasInput;
+}
+
+/** Rework 7a: the sea-area file (scripts/build-sea-areas.ts). */
+export interface SeaAreasInput {
+  areas: { id: string; name: string; kind: 'sea' | 'ocean' | 'strait' | 'canal'; lon: number; lat: number; km2: number; closed?: boolean; links: [number, number][]; coast: number[] }[];
+  /** Coastal province → its main area. */
+  provArea: Record<string, number>;
+  /** War-map sea crossing "a|b" → the area it crosses. */
+  linkArea: Record<string, number>;
+  /** Outer rings per area in map units (UI only). */
+  shapes?: [number, number][][][];
 }
 
 /** The map as kept in the state: land + sea neighbours in one list (sea marked). */

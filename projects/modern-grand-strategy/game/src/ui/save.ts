@@ -12,8 +12,10 @@ export const SAVE_FORMAT = 'daulat-save';
  *     production on the loaded day stays the same).
  * 5 = rework 6a politics depth (government types, factions, demands; version 3-4 saves are migrated on
  *     load: each country gets its start type from its old government type).
+ * 6 = rework 7a real sea areas (version 3-5 saves are migrated on load: fleets move from the old circle
+ *     zones to the nearest real sea area; see navair.migrateSeaAreas in main.ts).
  */
-export const SAVE_VERSION = 5;
+export const SAVE_VERSION = 6;
 /** Oldest save version this game can still read (province ids changed in version 3). */
 export const MIN_SAVE_VERSION = 3;
 

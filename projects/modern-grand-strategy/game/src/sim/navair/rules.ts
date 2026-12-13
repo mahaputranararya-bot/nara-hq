@@ -68,8 +68,27 @@ export const NO_JETS_Q = 0.6;
 /** Ground air defence techs: share of attacking air power stopped. */
 export const AD_TECH: Record<string, number> = { l_air_defence: 0.3, l_ew: 0.1 };
 
-/** Real forward deployments of US fleets (7th Fleet Japan, 5th Fleet Bahrain, 6th Fleet Mediterranean). */
-export const FORWARD: Record<string, string[]> = { USA: ['philippine', 'persian_gulf', 'c_med'] };
+/** Real forward deployments of US fleets (7th Fleet Japan, 5th Fleet Bahrain, 6th Fleet Mediterranean).
+ *  Each entry lists area ids to try: rework 7a sea areas first, then the old circle zones. */
+export const FORWARD: Record<string, string[][]> = {
+  USA: [
+    ['philippine_sea_off_japan', 'philippine'],
+    ['persian_gulf'],
+    ['ionian_sea', 'mediterranean_sea', 'c_med'],
+  ],
+  // Russia's Black Sea Fleet (Sevastopol / Novorossiysk) and Northern Fleet (Severomorsk) (rework 7a: real seas).
+  RUS: [['black_sea'], ['barents_sea']],
+};
+
+/** Rework 7a: sea areas and straits. */
+export const SEA = {
+  /** Detour factor on the area graph (centre-to-centre links already follow the sea). */
+  graphDetour: 1.15,
+  /** A rerouted trade flow keeps (direct km ÷ long-way km) ^ this of its weight. */
+  rerouteWeightPow: 2,
+  /** Freight cost: world price target × (1 + this × average extra sea distance of traded volume). */
+  detourPrice: 0.6,
+};
 
 export function ordinal(n: number): string {
   const s = n % 100 >= 11 && n % 100 <= 13 ? 'th' : n % 10 === 1 ? 'st' : n % 10 === 2 ? 'nd' : n % 10 === 3 ? 'rd' : 'th';

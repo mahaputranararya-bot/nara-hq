@@ -12,6 +12,12 @@ export interface SeaZone {
   closed?: boolean;
   /** Coastal provinces on this zone (sorted). */
   coast: number[];
+  /** Rework 7a (real sea areas): 'strait' / 'canal' areas can be closed by whoever rules them. */
+  kind?: 'sea' | 'ocean' | 'strait' | 'canal';
+  /** Rework 7a: neighbouring areas [area index, km between centres] (fleets sail along these links). */
+  links?: [number, number][];
+  /** Rework 7a: size of the area (km²). */
+  km2?: number;
 }
 
 export interface Fleet {
@@ -35,6 +41,8 @@ export interface Fleet {
   port: boolean;
   /** Days in a naval battle in a row. */
   fighting: number;
+  /** Rework 7a: areas still to pass while sailing, [area, days left when it gets there] (last = destination). */
+  path?: [number, number][];
 }
 
 export interface AirWing {
@@ -127,5 +135,7 @@ export interface NavAirState {
   ap: Record<string, Record<string, number>>;
   log: NavLogEntry[];
   logSeq: number;
+  /** Rework 7a: closed straits / canals: area index → the country that closed it. */
+  closed?: Record<string, string>;
   stats: { navalBattles: number; landingsBlocked: number; airDays: number; strikes: number };
 }

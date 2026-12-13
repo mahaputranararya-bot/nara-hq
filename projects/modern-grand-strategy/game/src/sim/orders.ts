@@ -230,6 +230,7 @@ export function applyOrder(state: GameState, o: Order): string | null {
     case 'rebase_wing':
     case 'build_fleet':
     case 'build_wing':
+    case 'close_strait':
       return applyNavAirOrder(state, o);
     case 'set_trade_policy':
     case 'build_site':

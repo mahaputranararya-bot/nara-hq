@@ -15,7 +15,7 @@ import { buildReport, money, takeSnapshot, type MonthlyReport, type Snapshot } f
 import { MilitaryPanel, WarPanel, battleProvinces, isFriend, militaryColours, orderMove, peaceDialogHtml, provinceMilitaryHtml, unitChips } from './military';
 import { friendSet } from '../sim/military/map';
 import type { NavalMarker, UnitChip, ZoneMarker } from '../map/MapView';
-import { fleetRoutes, navalColours, navalLegendHtml, navalMarkers, nearestZone, orderFleets, orderMission, provinceNavalHtml, zoneMarkers } from './navair';
+import { fleetRoutes, navalColours, navalLegendHtml, navalMarkers, nearestZone, orderFleets, orderMission, provinceNavalHtml, useSeaShapes, zoneMarkers } from './navair';
 import { DiplomacyPanel, declareWarnHtml, diploCardHtml, diplomacyColours, diplomacyLegendHtml, signed, tickerDiploNews, wireDiploCard } from './diplomacy';
 import { relationValue } from '../sim/diplomacy/relations';
 import { ResearchPanel, researchIdle } from './research';
@@ -194,6 +194,8 @@ export class GameUi {
   }
 
   private render() {
+    // Rework 7a: real sea-area shapes for the Sea & air map mode and right-click targets.
+    useSeaShapes(this.world.military?.seaAreas?.shapes);
     const c = this.world.countryById.get(this.playerId)!;
     this.root.innerHTML = `
       <div class="screen game-screen">

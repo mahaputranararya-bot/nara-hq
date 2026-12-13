@@ -57,5 +57,13 @@ export async function loadWorld(base = import.meta.env.BASE_URL): Promise<WorldD
   } catch {
     world.military = undefined; // the game runs without the land war
   }
+  // Rework 7a: real sea areas (without them the navy falls back to the old circle zones).
+  if (world.military) {
+    try {
+      world.military.seaAreas = await getJson<NonNullable<MilitaryMapInput['seaAreas']>>(`${dir}/sea-areas.json`);
+    } catch {
+      world.military.seaAreas = undefined;
+    }
+  }
   return world;
 }

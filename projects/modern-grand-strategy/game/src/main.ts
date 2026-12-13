@@ -126,6 +126,8 @@ async function continueGame() {
   research.ensureResearch(save.state);
   // Saves from before Stage 6 step 2 get fleets and air wings from the loaded date.
   navair.ensureNavAir(save.state, app.world.military);
+  // Rework 7a: saves with the old circle sea zones move their fleets to the real sea areas.
+  navair.migrateSeaAreas(save.state, app.world.military);
   // Saves from before Stage 6 step 3 get resources and trade from the loaded date (that day is neutral).
   resources.ensureResources(save.state, rentsFromInput(buildScenario({ countries: app.world.countries, provinces: app.world.provinces })));
   startGame(save.player, save.state, savedSpeed(save));

@@ -12,13 +12,15 @@ import { UNITS } from '../military/rules';
 import type { MilitaryMapInput } from '../military/types';
 import { pushEvent } from '../orders';
 import { startTechs } from '../research';
-import { AD_TECH, AIR_TECH, FORWARD, NAV, NAVAL_TECH, NO_JETS_Q, NO_PATROL_Q, ordinal } from './rules';
-import type { AirMission, AirWing, CountryNavAir, Fleet, NavAirState, NavLogEntry } from './types';
+import { AD_TECH, AIR_TECH, FORWARD, NAV, NAVAL_TECH, NO_JETS_Q, NO_PATROL_Q, SEA, ordinal } from './rules';
+import type { AirMission, AirWing, CountryNavAir, Fleet, NavAirState, NavLogEntry, SeaZone } from './types';
 import { buildZones, kmBetween, millerToLat } from './zones';
 import { airAi, navalAi } from './ai';
+import { hasGraph, provAreas, routeTable, seaDistances, seaPath, straitAllowed, type RouteInfo } from './sea';
 
 export * from './types';
-export { NAV, NAVAL_TECH, AIR_TECH, AD_TECH } from './rules';
+export { NAV, NAVAL_TECH, AIR_TECH, AD_TECH, SEA } from './rules';
+export * from './sea';
 export { ZONE_LIST, kmBetween } from './zones';
 export { landingZones } from './ai';
 
@@ -28,9 +30,11 @@ export type NavAirOrder =
   | { kind: 'air_mission'; country: string; wing: number; mission: AirMission; target?: string | null; zone?: number }
   | { kind: 'rebase_wing'; country: string; wing: number; province: number }
   | { kind: 'build_fleet'; country: string; zone: number }
-  | { kind: 'build_wing'; country: string; province: number };
+  | { kind: 'build_wing'; country: string; province: number }
+  /** Rework 7a: close (or open) a strait / canal you rule. */
+  | { kind: 'close_strait'; country: string; zone: number; close: boolean };
 
-export const NAVAIR_ORDER_KINDS = ['move_fleet', 'fleet_port', 'air_mission', 'rebase_wing', 'build_fleet', 'build_wing'];
+export const NAVAIR_ORDER_KINDS = ['move_fleet', 'fleet_port', 'air_mission', 'rebase_wing', 'build_fleet', 'build_wing', 'close_strait'];
 
 // ---------------------------------------------------------------- caches (pure functions of the state)
 
@@ -104,6 +108,12 @@ export function zoneKm(state: GameState, a: number, b: number): number {
 
 export function travelDays(state: GameState, a: number, b: number): number {
   if (a === b) return 0;
+  const nav = state.navair!;
+  if (hasGraph(nav)) {
+    const p = seaPath(nav, a, b);
+    if (!p) return Infinity;
+    return Math.max(1, Math.ceil((p.km * SEA.graphDetour) / NAV.fleetKmPerDay));
+  }
   return Math.max(1, Math.ceil((zoneKm(state, a, b) * NAV.detour) / NAV.fleetKmPerDay));
 }
 
@@ -115,14 +125,21 @@ function emptyCountry(): CountryNavAir {
 
 /** Zones of a country's coast, biggest coastal economy first. */
 export function homeZones(state: GameState, c: string): number[] {
+  return [...homeZoneGdp(state, c).entries()].sort((a, b) => b[1] - a[1] || a[0] - b[0]).map(([z]) => z);
+}
+
+/** Coastal economy of a country per zone (a province on several seas counts fully for its main sea, half for others). */
+export function homeZoneGdp(state: GameState, c: string): Map<number, number> {
   const nav = state.navair!;
   const gdp = new Map<number, number>();
+  const pa = provAreas(nav);
   for (const p of state.countries[c]?.econ?.provinces ?? []) {
-    const z = nav.provZone[p];
-    if (z === undefined) continue;
-    gdp.set(z, (gdp.get(z) ?? 0) + (state.provinces[p].econ?.gdp ?? 0) + 1);
+    const zs = pa.get(p);
+    if (!zs) continue;
+    // Rework 7a: a province on several seas counts for each (its main sea first).
+    for (const z of zs) gdp.set(z, (gdp.get(z) ?? 0) + ((state.provinces[p].econ?.gdp ?? 0) + 1) * (z === nav.provZone[p] ? 1 : 0.5));
   }
-  return [...gdp.entries()].sort((a, b) => b[1] - a[1] || a[0] - b[0]).map(([z]) => z);
+  return gdp;
 }
 
 /** Air bases: the capital, then held border and coastal provinces with the biggest economies. */
@@ -173,7 +190,7 @@ export function setupNavAir(state: GameState, mapIn: MilitaryMapInput): void {
   const coastal = state.provinces.map((p) => !!p.econ?.coastal);
   // Real latitudes (the war map keeps the projected y).
   const lat = mapIn.lat.map(millerToLat);
-  const { zones, linkZone, provZone } = buildZones({ ...mapIn, lat }, coastal);
+  const { zones, linkZone, provZone } = mapIn.seaAreas ? zonesFromAreas(mapIn.seaAreas, coastal) : buildZones({ ...mapIn, lat }, coastal);
   const nav: NavAirState = {
     zones,
     linkZone,
@@ -202,10 +219,16 @@ export function setupNavAir(state: GameState, mapIn: MilitaryMapInput): void {
     const homes = homeZones(state, c);
     if (homes.length && navy.points >= NAV.minPoints) {
       const n = clamp(Math.ceil(Math.sqrt(navy.points)), 1, NAV.maxFleets);
-      const fwd = (FORWARD[c] ?? []).map((id) => zoneIdx.get(id)).filter((z): z is number => z !== undefined);
+      const fwd = (FORWARD[c] ?? []).map((ids) => ids.map((id) => zoneIdx.get(id)).find((z) => z !== undefined)).filter((z): z is number => z !== undefined);
       const nHome = Math.max(1, n - fwd.length);
+      // Rework 7a: fleets start in open seas, not inside a strait or canal (unless the country has nothing else).
+      // Main bases sit on bigger seas: small gulfs (under 150,000 km²) count a third of their coast economy.
+      const sc = homeZoneGdp(state, c);
+      const score = (z: number) => (sc.get(z) ?? 0) * ((zones[z].km2 ?? 1e9) >= 150_000 ? 1 : 0.35);
+      const open = homes.filter((z) => zones[z].kind !== 'strait' && zones[z].kind !== 'canal').sort((a, b) => score(b) - score(a) || a - b);
+      const starts = open.length ? open : homes;
       for (let k = 0; k < n; k++) {
-        const z = k < nHome ? homes[k % homes.length] : fwd[k - nHome];
+        const z = k < nHome ? starts[k % starts.length] : fwd[k - nHome];
         newFleet(state, c, z, navy.points / n);
       }
       cn.navyPrice = navy.money / navy.points;
@@ -229,6 +252,65 @@ export function setupNavAir(state: GameState, mapIn: MilitaryMapInput): void {
     const cn = nav.countries[c];
     cn.blockade = cn.blockade0 = blockadeShare(state, c);
   }
+}
+
+/** Rework 7a: zones from the real sea-area file. */
+export function zonesFromAreas(sa: NonNullable<MilitaryMapInput['seaAreas']>, coastal: boolean[]): { zones: SeaZone[]; linkZone: Record<string, number>; provZone: Record<string, number> } {
+  const zones: SeaZone[] = sa.areas.map((a) => ({
+    id: a.id,
+    name: a.name,
+    lon: a.lon,
+    lat: a.lat,
+    ...(a.closed ? { closed: true } : {}),
+    kind: a.kind,
+    km2: a.km2,
+    links: a.links.map(([b, km]) => [b, km] as [number, number]),
+    coast: a.coast.filter((p) => p < coastal.length),
+  }));
+  const provZone: Record<string, number> = {};
+  for (const [p, z] of Object.entries(sa.provArea)) if (Number(p) < coastal.length) provZone[p] = z;
+  return { zones, linkZone: { ...sa.linkArea }, provZone };
+}
+
+/**
+ * Rework 7a: saves from before real sea areas (circle zones). The zones are replaced by the sea areas; fleets,
+ * wings on naval patrol and fleet builds move to the area nearest their old zone centre. Returns true if changed.
+ */
+export function migrateSeaAreas(state: GameState, mapIn: MilitaryMapInput | undefined): boolean {
+  const nav = state.navair;
+  if (!nav || !mapIn?.seaAreas || hasGraph(nav)) return false;
+  const coastal = state.provinces.map((p) => !!p.econ?.coastal);
+  const { zones, linkZone, provZone } = zonesFromAreas(mapIn.seaAreas, coastal);
+  const old = nav.zones;
+  const map = old.map((z) => {
+    // The new area with the old zone's name, else the nearest area centre (closed seas stay closed seas).
+    const same = zones.findIndex((n) => n.name === z.name);
+    if (same >= 0) return same;
+    let best = 0;
+    let bd = Infinity;
+    zones.forEach((n, i) => {
+      if (!!n.closed !== !!z.closed) return;
+      const d = kmBetween(z.lon, z.lat, n.lon, n.lat);
+      if (d < bd) ((bd = d), (best = i));
+    });
+    return best;
+  });
+  const m = (z: number) => (z >= 0 && z < map.length ? map[z] : z);
+  nav.zones = zones;
+  nav.linkZone = linkZone;
+  nav.provZone = provZone;
+  for (const f of nav.fleets) {
+    f.zone = m(f.zone);
+    f.home = m(f.home);
+    f.to = m(f.to);
+    if (f.days > 0) sailTo(state, f, f.to);
+    delete f.path;
+  }
+  for (const w of nav.wings) if (w.zone >= 0) w.zone = m(w.zone);
+  for (const b of nav.builds) if (b.kind === 'fleet') b.where = m(b.where);
+  nav.closed = {};
+  refreshPower(state);
+  return true;
 }
 
 /** Saves from before Stage 6 step 2: navy and air start from the loaded date. */
@@ -438,10 +520,27 @@ function safeHarbour(state: GameState, f: Fleet): number {
 
 export function sailTo(state: GameState, f: Fleet, z: number): void {
   if (z === f.zone && f.days === 0) return;
+  const nav = state.navair!;
   const from = f.zone;
-  f.to = z;
-  f.days = travelDays(state, from, z);
-  if (f.days === 0) f.zone = z;
+  if (hasGraph(nav)) {
+    // Rework 7a: sail along the area graph; each area on the way is reached after its share of the time.
+    const p = seaPath(nav, from, z);
+    if (!p) return;
+    const total = Math.max(1, Math.ceil((p.km * SEA.graphDetour) / NAV.fleetKmPerDay));
+    let acc = 0;
+    f.path = [];
+    for (let k = 1; k < p.path.length; k++) {
+      acc += p.legs[k - 1];
+      f.path.push([p.path[k], Math.max(0, total - Math.round((acc / Math.max(1, p.km)) * total))]);
+    }
+    f.to = z;
+    f.days = from === z ? 0 : total;
+    if (f.days === 0) ((f.zone = z), delete f.path);
+  } else {
+    f.to = z;
+    f.days = travelDays(state, from, z);
+    if (f.days === 0) f.zone = z;
+  }
   f.port = false;
   f.fighting = 0;
 }
@@ -470,7 +569,12 @@ export function navairDaily(state: GameState): void {
   for (const f of nav.fleets) {
     if (f.days <= 0) continue;
     f.days -= 1;
-    if (f.days === 0) f.zone = f.to;
+    // Rework 7a: the fleet moves area by area along its path.
+    while (f.path?.length && f.days <= f.path[0][1]) f.zone = f.path.shift()![0];
+    if (f.days === 0) {
+      f.zone = f.to;
+      delete f.path;
+    }
   }
   // Wings whose base was lost fly to a held base (none: the wing is lost).
   for (const w of nav.wings) {
@@ -484,6 +588,7 @@ export function navairDaily(state: GameState): void {
     airAi(state);
   }
   refreshPower(state);
+  if (nav.closed && Object.keys(nav.closed).length) checkStraits(state);
   if (activeWars(state).length === 0) {
     for (const f of nav.fleets) if (f.org < 1) ((f.org = Math.min(1, f.org + NAV.orgRecovery)), (f.fighting = 0));
     nav.wings = nav.wings.filter((w) => w.str > 0);
@@ -595,6 +700,87 @@ function airWar(state: GameState): void {
   }
 }
 
+// ---------------------------------------------------------------- straits (rework 7a)
+
+/** Why country c cannot close this strait now (null = it can): a strait or canal on its coast that it rules at sea. */
+export function canCloseStrait(state: GameState, c: string, zone: number): string | null {
+  const nav = state.navair;
+  const z = nav?.zones[zone];
+  if (!nav || !z) return 'No such sea area';
+  if (z.kind !== 'strait' && z.kind !== 'canal') return `${z.name} is open sea, not a strait`;
+  if (nav.closed?.[zone]) return `${z.name} is already closed`;
+  if (!z.coast.some((p) => state.provinces[p]?.controller === c)) return `You hold no coast on ${z.name}`;
+  const own = nav.fleets.some((f) => f.country === c && f.zone === zone && f.days === 0 && !f.port && f.str > 0);
+  if (!own) return `You need a fleet in ${z.name}`;
+  const s = zoneStatus(state, c, zone);
+  if (s.status !== 'ours' && s.status !== 'free') return `You need naval supremacy in ${z.name} (60% of the power there)`;
+  return null;
+}
+
+function setStrait(state: GameState, zone: number, by: string | null): void {
+  const nav = state.navair!;
+  nav.closed ??= {};
+  const name = nav.zones[zone].name;
+  const who = (c: string) => state.countries[c]?.econ?.name ?? c;
+  if (by) {
+    nav.closed[zone] = by;
+    pushEvent(state, { day: state.day, country: by, kind: 'war', text: `${who(by)} closes the ${name} to shipping` });
+  } else {
+    const was = nav.closed[zone];
+    delete nav.closed[zone];
+    if (was) pushEvent(state, { day: state.day, country: was, kind: 'war', text: `The ${name} is open to shipping again` });
+  }
+}
+
+/** Daily: a closed strait opens again when the closer no longer rules it (lost its fleet, supremacy or coast). */
+function checkStraits(state: GameState): void {
+  const nav = state.navair!;
+  for (const [k, c] of Object.entries(nav.closed ?? {})) {
+    const zone = Number(k);
+    const z = nav.zones[zone];
+    const own = nav.fleets.some((f) => f.country === c && f.zone === zone && f.days === 0 && !f.port && f.str > 0);
+    const s = zoneStatus(state, c, zone);
+    const coast = z.coast.some((p) => state.provinces[p]?.controller === c);
+    if (!own || !coast || (s.status !== 'ours' && s.status !== 'free')) setStrait(state, zone, null);
+  }
+}
+
+/** Is a closed strait shut for trade between countries a and b? (The closer's friends still pass.) */
+export function straitShutFor(state: GameState, zone: number, a: string, b: string): boolean {
+  const by = state.navair?.closed?.[zone];
+  if (!by) return false;
+  return !straitAllowed(friendsOf(state, by), a, b);
+}
+
+/**
+ * Rework 7a: sea routes for trade with today's closed straits (null = nothing closed). For a pair (exporter,
+ * buyer) it gives the direct km and today's km (Infinity = the flow cannot get through).
+ */
+export function tradeRoutes(state: GameState, exporters: string[]): ((a: string, b: string) => RouteInfo | null) | null {
+  const nav = state.navair;
+  if (!nav || !hasGraph(nav) || !nav.closed || !Object.keys(nav.closed).length) return null;
+  const memo = new Map<string, number[]>();
+  const areasOf = (c: string) => memo.get(c) ?? memo.set(c, homeZones(state, c)).get(c)!;
+  return routeTable(nav, exporters, areasOf, (z, a, b) => straitShutFor(state, z, a, b));
+}
+
+/** Rework 7a: the shortest sea-area path a trade flow from a to b takes today (for the map; [] = none / by land). */
+export function tradePath(state: GameState, a: string, b: string): number[] {
+  const nav = state.navair;
+  if (!nav || !hasGraph(nav)) return [];
+  const fa = homeZones(state, a);
+  const fb = new Set(homeZones(state, b));
+  if (!fa.length || !fb.size) return [];
+  const shut = new Set(Object.keys(nav.closed ?? {}).map(Number).filter((z) => straitShutFor(state, z, a, b)));
+  const { dist, prev } = seaDistances(nav, fa.filter((z) => !shut.has(z)), (z) => shut.has(z));
+  let end = -1;
+  for (const z of fb) if (!shut.has(z) && (end < 0 || dist[z] < dist[end])) end = z;
+  if (end < 0 || !Number.isFinite(dist[end])) return [];
+  const path = [end];
+  while (prev[path[0]] >= 0) path.unshift(prev[path[0]]);
+  return path;
+}
+
 // ---------------------------------------------------------------- monthly
 
 /** Share of the country's coastal economy in zones where the enemy has naval supremacy. */
@@ -604,12 +790,16 @@ export function blockadeShare(state: GameState, c: string): number {
   if (!econ || enemiesOf(state, c).size === 0) return 0;
   let all = 0;
   let cut = 0;
+  const pa = provAreas(nav);
   for (const p of econ.provinces) {
-    const z = nav.provZone[p];
-    if (z === undefined || state.provinces[p].controller !== c) continue;
+    const zs = pa.get(p);
+    if (!zs || state.provinces[p].controller !== c) continue;
     const g = state.provinces[p].econ?.gdp ?? 0;
     all += g;
-    if (zoneStatus(state, c, z).status === 'enemy') cut += g;
+    // Rework 7a: a province on several seas is cut off by the share of its seas the enemy rules.
+    let e = 0;
+    for (const z of zs) if (zoneStatus(state, c, z).status === 'enemy') e++;
+    cut += (g * e) / zs.length;
   }
   return all > 0 ? cut / all : 0;
 }
@@ -725,7 +915,12 @@ export function applyNavAirOrder(state: GameState, o: NavAirOrder): string | nul
       if (!z) return 'No such sea zone';
       const from = f.days > 0 ? f.to : f.zone;
       if (!!z.closed !== !!nav.zones[from].closed || (z.closed && from !== o.zone)) return `${z.closed ? z.name : nav.zones[from].name} is a closed sea: fleets cannot sail in or out`;
-      if (f.days > 0) {
+      if (f.days > 0 && hasGraph(nav)) {
+        // Rework 7a: turn around from the area it is passing now.
+        f.days = 0;
+        delete f.path;
+        sailTo(state, f, o.zone);
+      } else if (f.days > 0) {
         // Turn around: sail on from where it is now (approximately: from the zone it left).
         f.to = o.zone;
         f.days = travelDays(state, f.zone, o.zone);
@@ -770,6 +965,12 @@ export function applyNavAirOrder(state: GameState, o: NavAirOrder): string | nul
       if (!homeZones(state, o.country).includes(o.zone)) return 'New fleets are built in a sea zone on your own coast';
       const q = buildQuote(state, o.country, 'fleet')!;
       nav.builds.push({ country: o.country, kind: 'fleet', where: o.zone, str: q.str, daysLeft: q.months * 30, payPerMonth: q.cost / q.months, monthsToPay: q.months });
+      return null;
+    }
+    case 'close_strait': {
+      const why = o.close ? canCloseStrait(state, o.country, o.zone) : nav.closed?.[o.zone] === o.country ? null : 'You have not closed this strait';
+      if (why) return why;
+      setStrait(state, o.zone, o.close ? o.country : null);
       return null;
     }
     case 'build_wing': {

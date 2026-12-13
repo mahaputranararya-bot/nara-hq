@@ -454,3 +454,37 @@ or past its peak (e.g. some U.S. fields famous from history); shares are not rea
 (4,900 U.S. oil fields in Wikidata, few in Africa; many Chinese coal mines carry Chinese-script or pinyin names). Copper and
 bauxite are not separate resources in resources.json yet, so they have no sites. Better per-site output (USGS mineral
 facilities, national statistics, company reports) is a later data job.
+
+## 12. Sea areas (rework item 7a, 13 Dec 2026)
+
+**File:** `game/public/data/sea-areas.json` (388 KB), built by `game/scripts/build-sea-areas.ts` (about 10 s, no
+internet once `scripts/.cache/ne_10m_geography_marine_polys.geojson` is there; otherwise it fetches it from
+raw.githubusercontent.com/nvkelso/natural-earth-vector).
+
+**Source:** Natural Earth 1:10m physical vectors, *geography_marine_polys* (306 named seas, gulfs, bays, straits,
+channels, sounds and oceans). Licence: public domain (naturalearthdata.com terms). Marine Regions (IHO sea areas)
+was not used. No share-alike source.
+
+**Method (all deterministic):**
+1. A 0.2° grid from 60°S to 84°N. A cell is land when its centre is inside a game province (the 2,711 shapes); sea
+   pieces with no named sea in them (lakes) are dropped.
+2. Each sea cell takes the smallest Natural Earth polygon it lies in. Pieces under 40,000 km² are dissolved (except
+   Sea of Azov, Sea of Marmara, Gulf of Finland, Gulf of Riga); cells with no name grow from the nearest named cell.
+3. 15 straits/canals (list in `status.md`, run 19) are discs of 25-70 km around the narrows (positions from standard
+   atlases), plus the Natural Earth strait polygon of the same name where there is one (Malacca, Singapore Strait,
+   Bab el Mandeb, Bosporus, Dardanelles, Gibraltar, Øresund, Taiwan Strait). Each is linked to the seas at its two
+   ends (points in the script), and those two seas are not linked directly.
+4. Areas over 4 M km² are split by k-means on the sphere (seeded by farthest points) into parts of about 3 M km².
+5. Links: areas whose cells touch; distance = area centre → mean meeting point → other centre (km).
+6. Coasts: every point of a coastal province's outline looks at its grid cell and 4 neighbours; the province joins
+   every area found (tiny far hits under 2% dropped); main area = most hits. Great Lakes ports (Toronto) join the
+   Gulf of Saint Lawrence. War-map sea crossings take the area nearest their midpoint that both coasts touch.
+7. Outlines: cell boundaries, Douglas-Peucker 0.12° (0.04° for straits), outer rings only, map units.
+
+**Result:** 211 areas (196 seas/ocean parts, 15 straits/canals), 24,216 outline points; every coastal province has an
+area; the graph is connected except the Caspian (closed sea). Sizes: straits 1,000-250,000 km², named seas 36,000 km²
+(Azov) to 3.2 M km² (South China Sea), ocean parts 2-4 M km².
+
+**Estimated / our choices:** strait disc positions and radii, the 40,000 km² and 4 M km² thresholds, ocean part
+names ("off <country>" = the country with the most coast cells next to the part), link distances.
+

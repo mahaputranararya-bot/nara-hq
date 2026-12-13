@@ -1244,6 +1244,7 @@ async function main() {
     taxRateCounts: taxCounts,
     sources: [
       { name: 'Natural Earth (admin-1 states/provinces, admin-0 countries, populated places, coastline, 1:10m)', url: 'https://www.naturalearthdata.com/', licence: 'Public domain' },
+      { name: 'Natural Earth 1:10m marine polygons (geography_marine_polys: seas, gulfs, bays, straits, oceans), rework 7a sea areas', url: 'https://www.naturalearthdata.com/downloads/10m-physical-vectors/10m-geography-marine-polys/', licence: 'Public domain', note: 'Shapes of the 211 sea areas in sea-areas.json (built on a 0.2 degree grid by scripts/build-sea-areas.ts); ocean parts, strait discs and links are our own method.' },
       { name: 'World Bank Open Data (World Development Indicators)', url: 'https://data.worldbank.org/', licence: 'CC BY 4.0', note: 'Military indicators originally from SIPRI (spending) and IISS (armed forces); health spending from WHO GHED; education and R&D spending from UNESCO UIS; tax structure from IMF GFS; life expectancy, urban %, ages 65+ from UN.' },
       { name: 'Worldwide Governance Indicators (World Bank)', url: 'https://www.worldbank.org/en/publication/worldwide-governance-indicators', licence: 'CC BY 4.0' },
       { name: 'IMF World Economic Outlook (DataMapper API)', url: 'https://www.imf.org/external/datamapper', licence: 'IMF Copyright and Usage terms (free use with attribution; commercial reuse needs permission)' },

@@ -21,6 +21,7 @@ import { DIPLO } from '../diplomacy/rules';
 import { RULES } from '../defs';
 import { nameMatches } from '../provinceNames';
 import { chainsMonthly } from './chains';
+import { SEA, tradeRoutes } from '../navair';
 import { addSiteProduction, siteCapFactor, canBuildSite, sited, sitesIn, siteOutput, sitesMonthly, setupSites, startSiteProject, warFactor, SITES, SITE_INDEX } from './sites';
 
 export * from './data';
@@ -445,6 +446,7 @@ function computeTrade(state: GameState, start = false): void {
   const raw = rawProduction(state);
   const n = ids.length;
   const W = R.weights;
+  const routes = start ? null : tradeRoutes(state, ids);
   for (let r = 0; r < NR; r++) {
     const def = RESOURCES[r];
     const idx = start ? 1 : res.idx[r];
@@ -484,6 +486,9 @@ function computeTrade(state: GameState, start = false): void {
     let totBanned = 0;
     for (let a = 0; a < n; a++) ((totAvail += avail[a]), (totBanned += banned[a]));
     const whyOf: (ShortWhy | null)[] = new Array(nI).fill(null);
+    // Rework 7a: closed straits. A sea flow that must pass a strait shut for it takes the long way round
+    // (less wanted, and the extra distance raises the price) or, with no way round, cannot get through.
+    const extra = new Float64Array(nE * nI);
     for (let y = 0; y < nI; y++) {
       const i = I[y];
       const why: ShortWhy = { sanctions: 0, war: 0, blockade: 0, bans: 0, tight: 0 };
@@ -498,9 +503,18 @@ function computeTrade(state: GameState, start = false): void {
           why.sanctions += avail[e];
           continue;
         }
+        const route = routes && !m.nb[k] ? routes(ids[e], ids[i]) : null;
+        if (route && !Number.isFinite(route.km)) {
+          why.blockade += avail[e];
+          continue;
+        }
         const cr = res.countries[ids[e]];
         let v = 1 + W.tradeDeal * m.deal[k] + W.neighbour * m.nb[k] + W.union * m.union[k] + (W.relationPer100 * clamp(m.rel[k], -100, 100)) / 100;
         v = Math.max(W.minWeight, v) * Math.pow(1 - cr.tariff[r] / 100, 2);
+        if (route && route.km > route.km0) {
+          v *= Math.pow(route.km0 / route.km, SEA.rerouteWeightPow);
+          extra[x * nI + y] = route.km / Math.max(1, route.km0) - 1;
+        }
         w[x * nI + y] = v;
         if (!m.nb[k]) {
           sea[x * nI + y] = 1;
@@ -609,11 +623,15 @@ function computeTrade(state: GameState, start = false): void {
     // Results.
     const imp = new Float64Array(n);
     const exp = new Float64Array(n);
+    let fSum = 0;
+    let fExtra = 0;
     for (let x = 0; x < nE; x++)
       for (let y = 0; y < nI; y++) {
         const f = flow[x * nI + y];
-        if (f > 0) ((exp[E[x]] += f), (imp[I[y]] += f));
+        if (f > 0) ((exp[E[x]] += f), (imp[I[y]] += f), (fSum += f), (fExtra += f * extra[x * nI + y]));
       }
+    // Rework 7a: average extra sea distance of the traded volume (freight cost, feeds the price).
+    if (routes || res.detour) (res.detour ??= zeros())[r] = fSum > 0 ? fExtra / fSum : 0;
     let wp = 0;
     let wd = 0;
     let unmet = 0;
@@ -707,7 +725,9 @@ function updatePrices(state: GameState): void {
     // Demand that went unmet last month (buyers who could not get it) also pushes the price up, so a world shortage
     // and a falling price can never go together (B1).
     const unmet = 1 + clamp(res.worldShort[r] ?? 0, 0, 1);
-    const target = S > 0 ? clamp(Math.pow((D * unmet) / S / res.ratio0[r], 1 / e), R.priceMin, R.priceMax) : R.priceMax;
+    // Rework 7a: freight cost of trade taking the long way round a closed strait.
+    const freight = 1 + SEA.detourPrice * (res.detour?.[r] ?? 0);
+    const target = S > 0 ? clamp(Math.pow((D * unmet) / S / res.ratio0[r], 1 / e) * freight, R.priceMin, R.priceMax) : R.priceMax;
     res.idx[r] = clamp(res.idx[r] + (target - res.idx[r]) * R.priceMovePerMonth, R.priceMin, R.priceMax);
   }
 }
