@@ -1105,3 +1105,4 @@ Made without Nara during the automatic runs. Say if any should change.
 - 11 Dec ~22:00 WIB: play page republished (v10) with the fairer provinces and natural borders (item 4).
 - 12 Dec ~10:00 WIB: play page republished (v11) with resource sites on the map (items 5b and 5c).
 - 13 Dec ~01:00 WIB: play page republished (v12) with production chains, the politics engine and parties (items 5d, 6a, 6b).
+- 14 Dec ~01:10 WIB: play page republished (v13) with the full Politics screen and real sea areas with straits (items 6c, 6d, 7a, 7b).
