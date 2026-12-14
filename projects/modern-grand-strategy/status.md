@@ -930,7 +930,7 @@ Made without Nara during the automatic runs. Say if any should change.
   - **War score:** strike balance (damage dealt by each side) is averaged into the sea/air part.
   - **Deterrence line:** the computer does not advance into a nuclear power's land once its side holds 20% of it (retaking its own land is allowed). A nuclear power losing 20% of its land declares the alert by itself.
   - **Launch is an order** like every other: it flies at the start of the next day (pause-friendly, keeps games repeatable).
-  - **Checks:** tsc, 366 tests, build and all 28 smoke scripts pass; sim day ~11 ms in Node. `smoke-stage4` sometimes could not open the War panel with the W key at day 182 (it also failed once without this run's changes); it now clears the focus and presses again.
+  - **Checks:** tsc, 366 tests, build and all 25 smoke scripts pass; sim day ~11 ms in Node. `smoke-stage4` sometimes could not open the War panel with the W key at day 182 (it also failed once without this run's changes); it now clears the focus and presses again.
   - **Not done (notes):** no Desk cards for missiles yet; the province panel's condition numbers refresh monthly, not right after a strike; no separate missile ships (any fleet at sea can launch drones and cruise missiles).
 - **Run 22 (item 8, war visibility):**
   - **Azalea's decision (14 Dec):** with 4 runs left before Nara is back, item 7d (sea/air balance) is deferred until after items 8, 9 and 11 (marked in rework-plan.md, notes kept).
