@@ -15,7 +15,8 @@ import { money } from './report';
 import type { SidePanel } from './panels';
 import { battleRowHtml, goalsHtml, occupationLine, partsFor, partsListHtml, partsTip, scoreBarHtml, scoreChartHtml } from './warView';
 import { airTabHtml, navyTabHtml, orderMission, type NavAirHooks } from './navair';
-import { navair as navairSim } from '../sim';
+import { reportLine, strikeTabHtml, type StrikeUi } from './strike';
+import { navair as navairSim, missiles, type MType } from '../sim';
 const navairEnemies = (state: GameState, c: string) => navairSim.enemiesOf(state, c);
 const navairInRange = (state: GameState, w: Parameters<typeof navairSim.wingInRange>[1], t: string) => navairSim.wingInRange(state, w, 'superiority', t, -1);
 const navairZoneInRange = (state: GameState, w: Parameters<typeof navairSim.wingInRange>[1], z: number) => navairSim.wingInRange(state, w, 'naval', null, z);
@@ -164,9 +165,11 @@ export interface MilitaryHooks {
   province: () => number;
   /** Stage 6: fleets and air wings (Navy and Air tabs). */
   nav?: NavAirHooks;
+  /** Rework 9: Strike tab (defence-cover overlay on the map, the chosen target's province). */
+  strike?: { showCover: (on: boolean) => void; target: (prov: number) => void };
 }
 
-export type MilTab = 'army' | 'navy' | 'air';
+export type MilTab = 'army' | 'navy' | 'air' | 'strike';
 
 export class MilitaryPanel implements SidePanel {
   readonly id = 'military';
@@ -175,6 +178,9 @@ export class MilitaryPanel implements SidePanel {
   tab: MilTab = 'army';
   private buildZone = -1;
   private buildBase = -1;
+  /** Rework 9: Strike tab memory. */
+  readonly strikeUi: StrikeUi = { prov: -1, key: '', type: 'drone', n: 20, cover: false };
+  private seenProv = -1;
   constructor(
     private readonly host: HTMLElement,
     private readonly state: GameState,
@@ -198,6 +204,7 @@ export class MilitaryPanel implements SidePanel {
       return;
     }
     const scroll = this.host.querySelector('.div-list')?.scrollTop ?? 0;
+    if (this.tab === 'strike' && state.missiles) return this.updateStrike();
     if (this.tab !== 'army' && state.navair && this.hooks.nav) return this.updateNavAir(scroll);
     const econ = state.countries[c].econ!;
     const cm = mil.countries[c];
@@ -291,17 +298,105 @@ export class MilitaryPanel implements SidePanel {
   private tabsHtml(): string {
     if (!this.state.navair || !this.hooks.nav) return '';
     const t = (id: MilTab, name: string) => `<button class="mode-btn${this.tab === id ? ' on' : ''}" data-mil-tab="${id}" role="tab">${name}</button>`;
-    return `<div class="rs-tabs mil-tabs" role="tablist">${t('army', 'Army')}${t('navy', 'Navy')}${t('air', 'Air force')}</div>`;
+    return `<div class="rs-tabs mil-tabs" role="tablist">${t('army', 'Army')}${t('navy', 'Navy')}${t('air', 'Air force')}${this.state.missiles ? t('strike', 'Strike') : ''}</div>`;
   }
 
   private wireTabs() {
     this.host.querySelectorAll<HTMLElement>('[data-mil-tab]').forEach((b) =>
       b.addEventListener('click', () => {
+        const was = this.tab;
         this.tab = b.dataset.milTab as MilTab;
+        if (was === 'strike' && this.tab !== 'strike' && this.strikeUi.cover) ((this.strikeUi.cover = false), this.hooks.strike?.showCover(false));
         this.host.scrollTop = 0;
         this.update();
       }),
     );
+  }
+
+  /** Leaving the panel: switch the cover overlay off. */
+  closeStrike() {
+    if (this.strikeUi.cover) ((this.strikeUi.cover = false), this.hooks.strike?.showCover(false));
+  }
+
+  /** Rework 9: the Strike tab (design v0.3 §6.1). */
+  private updateStrike() {
+    const { state, country: c, world } = this;
+    const ui = this.strikeUi;
+    // Typing in the salvo box: do not re-render under the player's hands.
+    if (this.host.contains(document.activeElement) && (document.activeElement as HTMLElement).matches('[data-st-n], [data-st-range], [data-st-type]')) return;
+    const pick = this.hooks.province();
+    if (pick !== this.seenProv) {
+      this.seenProv = pick;
+      if (pick >= 0) {
+        const list = missiles.targetsIn(state, c, pick);
+        if (list.length) {
+          ui.prov = pick;
+          const best = list.find((t) => t.kind === 'building' && t.ref === 'air_defence') ?? list.find((t) => t.kind === 'power') ?? list[0];
+          ui.key = missiles.targetKey(best);
+          this.hooks.strike?.target(pick);
+        }
+      }
+    }
+    const scroll = this.host.scrollTop;
+    this.host.innerHTML = `<div class="sp-head"><div class="panel-title">Military</div><div class="panel-sub">Missiles and drones: pick a target, a salvo size, read the expected result, launch. Air defence stops part of each salvo; big salvos saturate it.</div></div>${this.tabsHtml()}${strikeTabHtml(state, world, c, ui)}`;
+    this.host.scrollTop = scroll;
+    this.wireTabs();
+    const q = <T extends Element>(sel: string) => this.host.querySelector<T>(sel);
+    this.host.querySelectorAll<HTMLElement>('[data-st-mix]').forEach((b) =>
+      b.addEventListener('click', () => {
+        queueOrder(state, { kind: 'set_missile_mix', country: c, mix: b.dataset.stMix as 'drone' | 'cruise' | 'ballistic' });
+        this.update();
+      }),
+    );
+    q('[data-st-cover]')?.addEventListener('click', () => {
+      ui.cover = !ui.cover;
+      this.hooks.strike?.showCover(ui.cover);
+      this.update();
+    });
+    this.host.querySelectorAll<HTMLElement>('[data-st-target]').forEach((b) =>
+      b.addEventListener('click', () => {
+        ui.key = b.dataset.stTarget!;
+        const p = Number(b.dataset.stProv);
+        if (p >= 0) {
+          this.hooks.focus(p);
+          this.hooks.strike?.target(p);
+        }
+        this.update();
+      }),
+    );
+    const setN = (v: number) => {
+      const max = Math.max(1, state.missiles!.countries[c].stock[ui.type]);
+      ui.n = Math.max(1, Math.min(max, Math.round(v) || 1));
+    };
+    q<HTMLSelectElement>('[data-st-type]')?.addEventListener('change', (e) => {
+      ui.type = (e.target as HTMLSelectElement).value as MType;
+      setN(ui.n);
+      (e.target as HTMLElement).blur();
+      this.update();
+    });
+    q<HTMLInputElement>('[data-st-n]')?.addEventListener('change', (e) => {
+      setN(Number((e.target as HTMLInputElement).value));
+      (e.target as HTMLElement).blur();
+      this.update();
+    });
+    q<HTMLInputElement>('[data-st-range]')?.addEventListener('change', (e) => {
+      setN(Number((e.target as HTMLInputElement).value));
+      (e.target as HTMLElement).blur();
+      this.update();
+    });
+    q('[data-st-launch]')?.addEventListener('click', () => {
+      const t = missiles.parseTargetKey(ui.key);
+      // An order like every other (applied at the start of the next day); the report comes back as a toast.
+      queueOrder(state, { kind: 'launch_strike', country: c, target: t, type: ui.type, n: ui.n });
+      this.hooks.toast(`Salvo ordered: ${ui.n} ${missiles.MISSILE[ui.type].short.toLowerCase()} at ${missiles.targetLabel(state, t)}. It flies at the start of the next day.`);
+      this.update();
+    });
+    this.host.querySelectorAll<HTMLElement>('[data-st-focus]').forEach((b) => b.addEventListener('click', () => this.hooks.focus(Number(b.dataset.stFocus))));
+    q<HTMLElement>('[data-st-alert]')?.addEventListener('click', (e) => {
+      queueOrder(state, { kind: 'nuclear_alert', country: c, war: (e.currentTarget as HTMLElement).dataset.stAlert! });
+      this.hooks.toast('Nuclear alert ordered: the enemy will grow war-weary, but the whole world will be alarmed.');
+      this.update();
+    });
   }
 
   /** Navy and Air tabs. */
@@ -464,6 +559,8 @@ export interface WarHooks {
   toast: (text: string, bad?: boolean) => void;
   /** Stage 5: a war without justification first shows its costs (and needs a confirmation). */
   confirmDeclare?: (target: string) => void;
+  /** Rework 9: open the Military panel's Strike tab. */
+  openStrike?: () => void;
 }
 
 export class WarPanel implements SidePanel {
@@ -571,6 +668,10 @@ export class WarPanel implements SidePanel {
           : '<div class="muted">You are at peace.</div>'
       }
       ${battles.length ? `<div class="sp-sec">Battle reports (last ${battles.length})</div><div class="br-list">${battles.map((b) => battleRowHtml(state, world, b, (x) => isFriend(state, c, x))).join('')}</div>` : ''}
+      ${(() => {
+        const st = (state.missiles?.log ?? []).filter((r) => r.by === c || isFriend(state, c, r.target) || isFriend(state, c, r.by)).slice(-15).reverse();
+        return st.length ? `<div class="sp-sec">Strike reports (last ${st.length}) <button class="link-btn" data-open-strike>Strike tab</button></div><div class="st-log">${st.map((r) => reportLine(state, world, r, c)).join('')}</div>` : '';
+      })()}
       <div class="sp-sec">Allies (defence pacts)</div>
       <div class="war-allies">${allies.length ? allies.map(nm).join(', ') : '<span class="muted">No military allies.</span>'}</div>
       <div class="sp-sec">Justify a war</div>
@@ -619,6 +720,8 @@ export class WarPanel implements SidePanel {
       this.update();
     });
     this.host.querySelectorAll<HTMLElement>('[data-peace]').forEach((b) => b.addEventListener('click', () => this.hooks.openPeace(b.dataset.peace!)));
+    this.host.querySelector('[data-open-strike]')?.addEventListener('click', () => this.hooks.openStrike?.());
+    this.host.querySelectorAll<HTMLElement>('.st-log [data-st-focus]').forEach((b) => b.addEventListener('click', () => this.hooks.focus?.(Number(b.dataset.stFocus))));
     this.host.querySelectorAll<HTMLElement>('[data-answer]').forEach((b) =>
       b.addEventListener('click', () => {
         queueOrder(state, { kind: 'answer_offer', country: c, uid: Number(b.dataset.answer), accept: b.dataset.yes === '1' });

@@ -7,6 +7,7 @@ import { MIL, TERRAIN, UNITS } from './rules';
 import type { BattleReport, Division, Fight, Terrain, WarMil } from './types';
 import { regionFE, regionOf, shareOf } from '../navair/air';
 import { homeZones, zoneStatus } from '../navair';
+import { strikeBalance } from '../missiles';
 
 export interface WhyInput {
   terrain: Terrain;
@@ -197,6 +198,9 @@ export function seaAirBalance(state: GameState, m: WarMil): number {
       parts.push(air / regions.size);
     }
   }
+  // Rework 9: missile strike balance (damage dealt by each side) counts in the same part.
+  const sb = strikeBalance(m);
+  if (sb !== null) parts.push(sb);
   return parts.length ? parts.reduce((s, v) => s + v, 0) / parts.length : 0;
 }
 

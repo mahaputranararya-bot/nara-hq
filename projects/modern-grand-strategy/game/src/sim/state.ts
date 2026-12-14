@@ -26,6 +26,7 @@ import type { NavAirState } from './navair/types';
 import { setupResources } from './resources';
 import type { ResourcesState } from './resources/types';
 import type { DeskState } from './desk';
+import { setupMissiles, type MissileState } from './missiles';
 
 export interface CountrySim {
   id: string;
@@ -86,6 +87,8 @@ export interface GameState {
   resources?: ResourcesState;
   /** Rework item 2: the player's Desk of decision cards (design v0.3 §1.3). Missing = filled in on the 1st. */
   desk?: DeskState;
+  /** Rework item 9: missile stocks, strike damage and reports (design v0.3 §6). Missing = off (old saves get it on load). */
+  missiles?: MissileState;
 }
 
 /** The data needed to start a game. Only ids and owners are required; everything else is optional. */
@@ -130,6 +133,7 @@ export function createInitialState(input: ScenarioInput, seed: number, player: s
   if (input.options?.research) setupResearch(state);
   if (input.options?.navy && input.military) setupNavAir(state, input.military);
   if (input.options?.resources) setupResources(state, rentsFromInput(input));
+  if (input.options?.navy && input.military) setupMissiles(state);
   return state;
 }
 

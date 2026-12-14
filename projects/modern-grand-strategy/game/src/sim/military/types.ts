@@ -139,6 +139,9 @@ export interface WarMil {
   lossB?: number;
   /** Rework 8: sea/air balance of side A (−1…1), refreshed weekly. */
   seaAir?: number;
+  /** Rework 9: strike damage points dealt by side A / side B (war score sea/air part). */
+  strikeA?: number;
+  strikeB?: number;
   /** Rework 8: the score formula of §5.2 is used (scoreOffset is the goals part at the start). */
   v8?: boolean;
   /** Rework 8: war score of side A on the 1st of each month (oldest first, capped at 120). */

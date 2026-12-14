@@ -20,6 +20,7 @@ import { applyDiplomacyOrder, type DiplomacyOrder } from './diplomacy/orders';
 import { applyResearchOrder, type ResearchOrder } from './research';
 import { applyNavAirOrder, type NavAirOrder } from './navair';
 import { applyResourceOrder, type ResourceOrder } from './resources';
+import { applyMissileOrder, type MissileOrder } from './missiles';
 
 export type Order =
   // Rework 6b: `deal` = parliament's support was bought by a Desk deal (skips the parliament check).
@@ -49,7 +50,9 @@ export type Order =
   /** Stage 6: fleets and air wings (navair/index.ts). */
   | NavAirOrder
   /** Stage 6: export ban / export tax per resource (resources/index.ts). */
-  | ResourceOrder;
+  | ResourceOrder
+  /** Rework item 9: strikes, missile plant mix, nuclear alert (missiles/index.ts). */
+  | MissileOrder;
 
 export function queueOrder(state: GameState, order: Order): void {
   state.orders.push(order);
@@ -232,6 +235,10 @@ export function applyOrder(state: GameState, o: Order): string | null {
     case 'build_wing':
     case 'close_strait':
       return applyNavAirOrder(state, o);
+    case 'launch_strike':
+    case 'set_missile_mix':
+    case 'nuclear_alert':
+      return applyMissileOrder(state, o);
     case 'set_trade_policy':
     case 'build_site':
       return applyResourceOrder(state, o);

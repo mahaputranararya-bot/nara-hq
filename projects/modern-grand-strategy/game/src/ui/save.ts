@@ -16,8 +16,10 @@ export const SAVE_FORMAT = 'daulat-save';
  *     zones to the nearest real sea area; see navair.migrateSeaAreas in main.ts).
  * 7 = rework 7c air regions (version 3-6 saves are migrated on load: air regions are added, defending wings
  *     guard their base's region and attacking wings fly over a front region; see navair.migrateAirRegions).
+ * 8 = rework 9 missiles (version 3-7 saves are migrated on load: estimated stocks, plants and air-defence sites
+ *     are added from the loaded day; see missiles.ensureMissiles in main.ts).
  */
-export const SAVE_VERSION = 7;
+export const SAVE_VERSION = 8;
 /** Oldest save version this game can still read (province ids changed in version 3). */
 export const MIN_SAVE_VERSION = 3;
 

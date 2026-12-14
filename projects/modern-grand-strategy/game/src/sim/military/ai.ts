@@ -12,6 +12,7 @@ import { recruit } from './orders';
 import { hashSeeds } from '../util';
 import { seaBlocked } from '../navair';
 import { wearyOf } from '../diplomacy/hooks';
+import { pastDeterrenceLine } from '../missiles/damage';
 
 /**
  * Offensive windows: every MIL.offensiveCycleDays each side of a war gets one window of
@@ -105,6 +106,8 @@ function aiCountry(state: GameState, c: string, enemies: Set<string>, friends: S
   }
   const mayAttack = (q: number) => {
     if (!enemies.has(ctrl(q)) || isProtectedCapital(state, q)) return false;
+    // §6.6 deterrence line: no advance into a nuclear power's land once 20% of it is held (retaking our own is fine).
+    if (!friends.has(state.provinces[q].owner) && pastDeterrenceLine(state, state.provinces[q].owner)) return false;
     if (autoDefend) return friends.has(state.provinces[q].owner);
     return anyAll || goals.has(q) || friends.has(state.provinces[q].owner);
   };

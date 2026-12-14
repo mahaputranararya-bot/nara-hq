@@ -13,6 +13,7 @@ import { INFRA_VIEWS, MAP_MODES, PROJECT_COLOURS, RAMP_CSS, formatModeValue, get
 import { BudgetPanel, EconomyPanel, TaxesPanel, projectRowsHtml, wireCancelButtons, type PanelId, type SidePanel } from './panels';
 import { buildReport, money, takeSnapshot, type MonthlyReport, type Snapshot } from './report';
 import { battleToastText, frontView, topWarHtml, warBulletin } from './warView';
+import { coverColours, strikeMarks, strikeToast } from './strike';
 import { MilitaryPanel, WarPanel, battleProvinces, isFriend, militaryColours, orderMove, peaceDialogHtml, provinceMilitaryHtml, unitChips } from './military';
 import { friendSet } from '../sim/military/map';
 import type { AirRegionView, AttackArrowView, FleetLine, NavalMarker, UnitChip, ZoneMarker } from '../map/MapView';
@@ -42,6 +43,8 @@ export interface GameUiActions {
   onMapMode(colours: (number | null)[] | null, stripes?: (number | null)[]): void;
   /** Stage 4: unit chips, battle markers and planned paths for the map. */
   onUnits(chips: UnitChip[], battles: number[], paths: number[][]): void;
+  /** Rework 9: strikes of the last days (gold = yours, red = against your side) and the chosen target (−1 = none). */
+  onStrikes?(marks: { prov: number; ours: boolean }[], target: number): void;
   /** Rework 8: the front line (pairs of provinces held by enemies) and attack arrows. */
   onFront?(pairs: [number, number][], arrows: AttackArrowView[]): void;
   /** Stage 6: fleet and air wing markers, sea zone discs, fleet routes. */
@@ -158,6 +161,10 @@ export class GameUi {
   private selFleets = new Set<number>();
   private selWings = new Set<number>();
   private navSeen = 0;
+  /** Rework 9: last strike report seen, the defence-cover overlay and the chosen strike target's province. */
+  private strikeSeen = 0;
+  private strikeCover = false;
+  private strikeProv = -1;
   private pendingPaths = new Map<number, number[]>();
   private battleSeen = 0;
   /** The player's provinces held by others / under attack at the last check (for warnings). */
@@ -197,6 +204,7 @@ export class GameUi {
     this.electionWarned = electionSoon(state, playerId);
     this.capitalBattles = new Set(battlesNearCapital(state, playerId));
     this.navSeen = state.navair?.logSeq ?? 0;
+    this.strikeSeen = state.missiles?.seq ?? 0;
     this.lostSeen = this.lostNow();
     this.attackedSeen = this.attackedNow();
     this.lastEvent = state.events[state.events.length - 1] ?? null;
@@ -567,6 +575,7 @@ export class GameUi {
 
   toggleSidePanel(id: PanelId) {
     if (this.sidePanel?.id === id) return this.closeSidePanel();
+    if (this.sidePanel?.id === 'military') ((this.sidePanel as MilitaryPanel).closeStrike(), (this.strikeProv = -1));
     const body = this.side.querySelector<HTMLElement>('.side-body')!;
     body.scrollTop = 0;
     this.side.classList.remove('hidden');
@@ -609,9 +618,19 @@ export class GameUi {
           refresh: () => this.syncNaval(),
           openRegion: (r) => this.openAirRegion(r),
         },
+        strike: {
+          showCover: (on) => {
+            this.strikeCover = on;
+            this.applyMode();
+          },
+          target: (p) => {
+            this.strikeProv = p;
+            this.syncMilitary(false);
+          },
+        },
       });
     else if (id === 'war')
-      this.sidePanel = new WarPanel(body, state, c, this.world, { openPeace: (w) => this.openPeace(w), toast: (t, bad) => this.toast(t, bad), confirmDeclare: (t) => this.openDeclare(t), focus: (p) => this.actions.onFocusProvince(p) });
+      this.sidePanel = new WarPanel(body, state, c, this.world, { openPeace: (w) => this.openPeace(w), toast: (t, bad) => this.toast(t, bad), confirmDeclare: (t) => this.openDeclare(t), focus: (p) => this.actions.onFocusProvince(p), openStrike: () => this.openMilTab('strike') });
     else if (id === 'trade') this.sidePanel = new TradePanel(body, state, c, this.world, { toast: (t, bad) => this.toast(t, bad), openCountry: (x) => this.openCountry(x) });
     else if (id === 'research') this.sidePanel = new ResearchPanel(body, state, c, { toast: (t, bad) => (this.toast(t, bad), this.updateRailHints()), openBudget: () => this.toggleSidePanel('budget') });
     else if (id === 'diplomacy') this.sidePanel = new DiplomacyPanel(body, state, c, this.world, { openCountry: (x) => this.openCountry(x), toast: (t, bad) => this.toast(t, bad) });
@@ -627,6 +646,8 @@ export class GameUi {
   }
 
   closeSidePanel() {
+    if (this.sidePanel?.id === 'military') (this.sidePanel as MilitaryPanel).closeStrike();
+    this.strikeProv = -1;
     this.sidePanel = null;
     this.side.classList.add('hidden');
     this.root.querySelectorAll<HTMLElement>('[data-panel]').forEach((b) => b.classList.remove('on'));
@@ -667,6 +688,13 @@ export class GameUi {
   }
 
   private applyMode() {
+    if (this.strikeCover && this.state.missiles) {
+      this.actions.onMapMode(coverColours(this.state, this.playerId));
+      this.actions.onTradeLines([]);
+      this.syncSites();
+      this.syncNaval();
+      return;
+    }
     if (this.mode === 'military') {
       const { fill, stripes } = militaryColours(this.state, this.world);
       this.actions.onMapMode(fill, stripes);
@@ -718,6 +746,7 @@ export class GameUi {
       else if (d.path.length) paths.push([d.prov, ...d.path]);
     }
     this.actions.onUnits(unitChips(this.state, this.world, this.playerId, this.selected), battleProvinces(this.state), paths);
+    this.actions.onStrikes?.(this.state.missiles ? strikeMarks(this.state, this.playerId) : [], this.strikeProv);
     const fv = frontView(this.state, this.world, (x) => isFriend(this.state, this.playerId, x));
     this.actions.onFront?.(fv.pairs, fv.arrows);
     this.updateWarBar();
@@ -789,7 +818,7 @@ export class GameUi {
   }
 
   /** Opens the Military panel on a tab (Army / Navy / Air force). */
-  openMilTab(tab: 'army' | 'navy' | 'air') {
+  openMilTab(tab: 'army' | 'navy' | 'air' | 'strike') {
     if (this.sidePanel?.id !== 'military') this.toggleSidePanel('military');
     const p = this.sidePanel as MilitaryPanel | null;
     if (p && p.tab !== tab) {
@@ -905,6 +934,17 @@ export class GameUi {
           const where = this.state.provinces[e.where]?.econ?.name ?? 'the coast';
           this.toast(won ? `${foe}'s landing at ${where} stopped: you rule the sea there` : `Landing at ${where} stopped: ${foe} has naval supremacy on that route`, !won);
         } else if (e.kind === 'naval_battle') this.toast(`${won ? 'Naval battle won' : 'Naval battle lost'} in ${nav.zones[e.where]?.name ?? 'the sea'} against ${foe}`, !won);
+      }
+    }
+    const ms = this.state.missiles;
+    if (ms) {
+      const fresh = ms.log.filter((r) => r.seq > this.strikeSeen && (r.by === this.playerId || isFriend(this.state, this.playerId, r.target)));
+      this.strikeSeen = ms.seq;
+      const r = fresh[fresh.length - 1];
+      if (r) {
+        const t = strikeToast(this.state, this.world, r, this.playerId, fresh.length - 1);
+        this.toast(t.text, t.bad);
+        if (this.strikeCover) this.applyMode();
       }
     }
     this.checkFrontWarnings();
@@ -1305,6 +1345,7 @@ export class GameUi {
     if (!asProvince && this.mode === 'naval' && nav?.provRegion && nav.provRegion[province] >= 0) return this.showAirRegion(nav.provRegion[province], province);
     this.closeSea();
     this.province = province;
+    if (this.sidePanel?.id === 'military' && (this.sidePanel as MilitaryPanel).tab === 'strike') this.sidePanel.update();
     if (this.site >= 0) {
       this.site = -1;
       this.syncSites();

@@ -10,6 +10,7 @@ import type { AirRegion, AirWing, NavAirState } from './types';
 import { NAV } from './rules';
 import { enemiesOf, friendsOf, hasTech, wingPower } from './index';
 import { kmBetween } from './zones';
+import { adLevel } from '../missiles/damage';
 
 export const AIR = {
   /** Range bonus per level of an airbase building at the wing's base (share of the range). */
@@ -213,10 +214,10 @@ export function regionCover(state: GameState, r: number): number {
 /** Air-defence cover of one province (§6.4): own sites 60% a level, neighbours' sites 30% a level, 1 − Π(1 − c). */
 export function provinceCover(state: GameState, p: number): number {
   const holder = state.provinces[p]?.controller;
-  let miss = Math.pow(1 - AIR.siteCover, state.provinces[p]?.econ?.buildings?.air_defence ?? 0);
+  let miss = Math.pow(1 - AIR.siteCover, adLevel(state, p));
   for (const [q, , sea] of state.military?.map.nb[p] ?? []) {
     if (sea || state.provinces[q].controller !== holder) continue;
-    const l = state.provinces[q].econ?.buildings?.air_defence ?? 0;
+    const l = adLevel(state, q);
     if (l) miss *= Math.pow(1 - AIR.siteCoverNb, l);
   }
   return 1 - miss;

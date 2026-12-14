@@ -35,3 +35,5 @@ export type { ResourceId, ResourceDef, ResourceOrder } from './resources';
 export * as resources from './resources';
 export type { DeskState, DeskCard, DeskOption, EffectLine } from './desk';
 export * as desk from './desk';
+export type { MissileState, MissileCountry, MType, Mix, StrikeTarget, StrikeReport, StrikePreview, TargetKind, MissileOrder } from './missiles';
+export * as missiles from './missiles';

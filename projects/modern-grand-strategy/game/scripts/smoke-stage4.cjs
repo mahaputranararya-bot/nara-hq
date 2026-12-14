@@ -210,7 +210,15 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
     if (leftEarly === false) problems.push('the moved division did not leave its province');
   }
   await page.keyboard.press('w');
-  await page.waitForSelector('.side-panel[data-panel="war"]');
+  // Now and then something else has the keys at this moment (seen in run 22 and 23, also without the
+  // run's changes): clear it and press again.
+  if (!(await page.waitForSelector('.side-panel[data-panel="war"]', { timeout: 5000 }).catch(() => null))) {
+    await clearModal();
+    await page.evaluate(() => window.__daulat.gameUi?.closeReport?.());
+    await page.evaluate(() => document.activeElement?.blur?.());
+    await page.keyboard.press('w');
+    await page.waitForSelector('.side-panel[data-panel="war"]');
+  }
   const warTxt = await page.textContent('.side-panel');
   if (!/Russia/.test(warTxt)) problems.push('War panel does not show the war with Russia');
   await overlaps('war panel');

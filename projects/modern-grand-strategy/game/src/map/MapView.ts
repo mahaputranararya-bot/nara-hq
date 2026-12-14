@@ -302,6 +302,9 @@ export class MapView {
   private chipPool: { c: Container; bg: Graphics; txt: BitmapText; key: string }[] = [];
   private chipRects: { prov: number; x0: number; y0: number; x1: number; y1: number }[] = [];
   private battles: number[] = [];
+  /** Rework 9: recent strikes and the chosen strike target. */
+  private strikes: { prov: number; ours: boolean }[] = [];
+  private strikeTarget = -1;
   private paths: number[][] = [];
   /** Rework 8: front line (two layers: dark edge + bright core) and attack arrows. */
   private frontEdge: LineLayer | null = null;
@@ -589,6 +592,16 @@ export class MapView {
     this.chips = chips;
     this.battles = battles;
     this.paths = paths;
+    this.updateUnits();
+    this.dirty = true;
+  }
+
+  /** Rework 9: strike markers (bursts: gold = yours, red = against your side) and the chosen target (ring). */
+  setStrikes(marks: { prov: number; ours: boolean }[], target: number) {
+    const same = target === this.strikeTarget && marks.length === this.strikes.length && marks.every((m, i) => m.prov === this.strikes[i].prov && m.ours === this.strikes[i].ours);
+    if (same) return;
+    this.strikes = marks;
+    this.strikeTarget = target;
     this.updateUnits();
     this.dirty = true;
   }
@@ -1183,6 +1196,28 @@ export class MapView {
     for (let k = used; k < this.chipPool.length; k++) this.chipPool[k].c.visible = false;
     this.chipRects = rects;
     this.drawNaval(w, h, zoom, g);
+    // Rework 9: strike bursts (8-point star) right of the province point; the chosen target gets a gold ring.
+    for (const m of this.strikes) {
+      const [px, py] = this.provPoint(m.prov);
+      if (px < -20 || py < -20 || px > w + 20 || py > h + 20) continue;
+      const bx = px + (small ? 12 : 16);
+      const by = py - (small ? 8 : 10);
+      const pts: number[] = [];
+      for (let k = 0; k < 16; k++) {
+        const r = k % 2 === 0 ? 9 : 4;
+        const a = (k * Math.PI) / 8;
+        pts.push(bx + Math.cos(a) * r, by + Math.sin(a) * r);
+      }
+      g.poly(pts).fill({ color: m.ours ? 0xffc04a : 0xff4a3a }).stroke({ width: 1.2, color: 0x0b1622 });
+      g.circle(bx, by, 2.5).fill({ color: 0xffffff });
+    }
+    if (this.strikeTarget >= 0) {
+      const [px, py] = this.provPoint(this.strikeTarget);
+      if (px > -40 && py > -40 && px < w + 40 && py < h + 40) {
+        g.circle(px, py, 14).stroke({ width: 2.5, color: 0xffd060 });
+        g.moveTo(px - 20, py).lineTo(px - 9, py).moveTo(px + 9, py).lineTo(px + 20, py).moveTo(px, py - 20).lineTo(px, py - 9).moveTo(px, py + 9).lineTo(px, py + 20).stroke({ width: 2, color: 0xffd060 });
+      }
+    }
     // Battle markers: crossed swords in a red disc, above the first chip.
     for (const p of this.battles) {
       const [px, py] = this.provPoint(p);

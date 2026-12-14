@@ -4,7 +4,7 @@ import './ui/styles.css';
 import { loadWorld, type WorldData } from './data/world';
 import { buildProvinceShapes } from './map/geometry';
 import { MapView } from './map/MapView';
-import { buildScenario, diplomacy, navair, research, resources, rentsFromInput, clockStep, createClock, DEFAULT_SPEED, createInitialState, dayToDate, formatDate, tick, type ClockState, type GameState, type Speed } from './sim';
+import { buildScenario, diplomacy, missiles, navair, research, resources, rentsFromInput, clockStep, createClock, DEFAULT_SPEED, createInitialState, dayToDate, formatDate, tick, type ClockState, type GameState, type Speed } from './sim';
 import { CountryPicker } from './ui/picker';
 import { GameUi } from './ui/game';
 import { showError, showLoading, showMenu, type MenuHandle } from './ui/menu';
@@ -141,6 +141,8 @@ async function continueGame() {
   navair.migrateAirRegions(save.state, app.world.military);
   // Saves from before Stage 6 step 3 get resources and trade from the loaded date (that day is neutral).
   resources.ensureResources(save.state, rentsFromInput(buildScenario({ countries: app.world.countries, provinces: app.world.provinces })));
+  // Rework 9: saves from before missiles get estimated stocks, plants and air-defence sites.
+  missiles.ensureMissiles(save.state);
   startGame(save.player, save.state, savedSpeed(save));
 }
 
@@ -194,6 +196,7 @@ function startGame(countryId: string, loaded?: GameState, speed: Speed = DEFAULT
     onSave: saveNow,
     onMapMode: (colours, stripes) => app.map.setProvinceColours(colours, stripes),
     onUnits: (chips, battles, paths) => app.map.setUnits(chips, battles, paths),
+    onStrikes: (marks, target) => app.map.setStrikes(marks, target),
     onFront: (pairs, arrows) => {
       app.map.setFront(pairs);
       app.map.setArrows(arrows);
