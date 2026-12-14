@@ -5,6 +5,8 @@ import type { WorldData } from '../data/world';
 import { GAME_NAME, GAME_VERSION, TAGLINE_DATE, TAGLINE_LEAD, brandUrl } from './brand';
 import { escapeHtml } from './format';
 import { mountMenuFx, type MapProjector } from './menuFx';
+import { audio } from '../audio/engine';
+import { SOUND_CREDIT, watchSoundControls } from './sound';
 
 export { showLoading } from './loading';
 
@@ -65,6 +67,7 @@ export function showMenu(root: HTMLElement, world: WorldData, actions: MenuActio
           ${actions.onTutorial ? `<button class="btn menu-btn${actions.tutorialNew ? ' menu-btn-new' : ''}" data-action="tutorial" title="A guided tour of the game, playing as Indonesia (about 10 minutes)"><span>Tutorial</span>${actions.tutorialNew ? '<small class="menu-new">New here? Start here</small>' : '<i class="menu-chev"></i>'}</button>` : ''}
           <button class="btn menu-btn" data-action="credits"><span>Data &amp; credits</span><i class="menu-chev"></i></button>
           <button class="btn menu-btn" data-action="about"><span>About</span><i class="menu-chev"></i></button>
+          <button class="btn menu-btn menu-sound" data-menu-sound title="Music and sound effects on or off (Shift+M)"><span>Sound</span><small>${audio.settings.on ? 'On' : 'Off'}</small></button>
         </nav>
       </div>
       <div class="menu-version">${GAME_VERSION}</div>
@@ -76,6 +79,8 @@ export function showMenu(root: HTMLElement, world: WorldData, actions: MenuActio
   root.querySelector('[data-action="tutorial"]')?.addEventListener('click', () => actions.onTutorial?.());
   root.querySelector('[data-action="credits"]')!.addEventListener('click', () => showCredits(root, world));
   root.querySelector('[data-action="about"]')!.addEventListener('click', () => showAbout(root, world));
+  root.querySelector('[data-menu-sound]')!.addEventListener('click', () => audio.toggle());
+  watchSoundControls();
   const cont = root.querySelector<HTMLButtonElement>('[data-action="continue"]')!;
   cont.addEventListener('click', () => {
     if (!cont.disabled) actions.onContinue();
@@ -136,6 +141,7 @@ export function showCredits(root: HTMLElement, world: WorldData) {
       <div class="modal-title">Data &amp; credits</div>
       <p>${GAME_NAME} is an original game. Real-world data is used as the starting point on 1 January 2025.</p>
       <ul class="source-list">${sources}</ul>
+      <p><b>Music and sound.</b> ${SOUND_CREDIT}</p>
       <p class="muted">Economy figures are the latest available year up to 2024. Leaders and alliances were compiled by
       the team and are marked <i>unverified</i> until they are checked against official sources.
       Borders follow Natural Earth's de facto view; disputed places are noted in each country's panel.</p>

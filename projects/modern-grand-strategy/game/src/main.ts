@@ -12,6 +12,10 @@ import { loadGame, OLD_SAVE_MESSAGE, savedSpeed, saveInfo, saveInfoLoadable, sto
 import { HELP_KEYS, panelForKey } from './ui/keys';
 import { Tutorial } from './ui/tutorial';
 import { TUTORIAL_COUNTRY, readTutorialStatus, type TutorialCtx } from './ui/tutorialSteps';
+import { audio } from './audio/engine';
+import { CONFIRM_ORDERS, CueWatcher } from './audio/watch';
+import { moodInputFrom, selectMood } from './audio/mood';
+import { setOrderListener } from './sim';
 
 const ui = document.getElementById('ui')!;
 const mapHost = document.getElementById('map')!;
@@ -30,6 +34,8 @@ interface App {
   tutorial: Tutorial | null;
   /** Save button clicks in this game (the tutorial's "Save" step watches it). */
   saves: number;
+  /** Rework 11: watches the game for sounds to play (null outside a game). */
+  sound: CueWatcher | null;
 }
 
 let app: App;
@@ -43,10 +49,11 @@ async function boot() {
   await nextFrame();
   const shapes = buildProvinceShapes(world.topology);
   const map = await MapView.create(mapHost, world, shapes);
-  app = { world, map, screen: 'loading', picker: null, gameUi: null, game: null, clock: createClock(), tutorial: null, saves: 0 };
+  app = { world, map, screen: 'loading', picker: null, gameUi: null, game: null, clock: createClock(), tutorial: null, saves: 0, sound: null };
   // Small hook for automated tests and debugging in the browser console.
   // (`__sovereign` is the old name, still used by scripts/screenshots.cjs.)
   (window as any).__daulat = (window as any).__sovereign = app;
+  setupSound();
   map.setCallbacks({
     onHover: (province, x, y) => {
       if (app.screen === 'game') app.gameUi?.showTooltip(province, x, y);
@@ -89,6 +96,8 @@ async function boot() {
 
 function goMenu(): MenuHandle {
   stopTutorial();
+  app.sound = null;
+  audio.setMood('menu');
   app.screen = 'menu';
   app.game = null;
   app.picker = null;
@@ -173,6 +182,8 @@ function startGame(countryId: string, loaded?: GameState, speed: Speed = DEFAULT
       countryId,
     );
   const game = app.game;
+  app.sound = new CueWatcher(game, countryId);
+  audio.setMood(selectMood(moodInputFrom(game, countryId)));
   app.clock = createClock();
   app.clock.speed = speed;
   app.map.setSelectedCountry(null);
@@ -346,13 +357,38 @@ function gameLoop(now: number) {
     if (days > 0) {
       updateHud();
       app.gameUi?.afterTick(newMonth);
+      if (app.sound) {
+        audio.cues(app.sound.check(app.game, newMonth));
+        audio.setMood(selectMood(moodInputFrom(app.game, app.game.player ?? '')));
+      }
     }
   }
   requestAnimationFrame(gameLoop);
 }
 
+/** Rework 11: sound starts on the first click or key (browser rule); buttons click softly; queued orders chime. */
+function setupSound() {
+  (window as any).__daulatAudio = audio;
+  const unlock = () => audio.unlock();
+  window.addEventListener('pointerdown', unlock, true);
+  window.addEventListener('keydown', unlock, true);
+  document.addEventListener('click', (e) => {
+    const t = e.target as HTMLElement | null;
+    if (t?.closest?.('button') && !(t.closest('button') as HTMLButtonElement).disabled) audio.cue('click');
+  });
+  setOrderListener((o) => {
+    if (app.screen === 'game' && (o as { country?: string }).country === app.game?.player && CONFIRM_ORDERS.has(o.kind)) audio.cue('confirm');
+  });
+}
+
 window.addEventListener('keydown', (e) => {
   if (!app || (e.target as HTMLElement)?.tagName === 'INPUT') return;
+  // Rework 11: Shift+M turns all sound on or off (on any screen; plain M still opens Military).
+  if (e.shiftKey && !e.ctrlKey && !e.metaKey && !e.altKey && e.code === 'KeyM') {
+    e.preventDefault();
+    audio.toggle();
+    return;
+  }
   if (app.screen === 'game') {
     if (app.gameUi?.isHelpOpen()) {
       // The help overlay is open: Esc or ? / H closes it; other keys wait.

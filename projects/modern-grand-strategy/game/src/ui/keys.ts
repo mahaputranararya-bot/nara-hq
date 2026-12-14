@@ -58,6 +58,9 @@ export const SHORTCUTS: { group: string; items: { keys: string[]; what: string }
   },
   {
     group: 'Help',
-    items: [{ keys: ['?', 'H'], what: 'Open or close this help' }],
+    items: [
+      { keys: ['?', 'H'], what: 'Open or close this help' },
+      { keys: ['Shift', 'M'], what: 'Sound on or off (volumes in the Menu)' },
+    ],
   },
 ];

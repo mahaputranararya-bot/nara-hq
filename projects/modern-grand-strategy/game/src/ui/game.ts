@@ -11,6 +11,8 @@ import { countryCardHtml, type LiveCountryNumbers } from './countryCard';
 import { escapeHtml, formatArea, formatPopulation } from './format';
 import { INFRA_VIEWS, MAP_MODES, PROJECT_COLOURS, RAMP_CSS, formatModeValue, getInfraView, legendFor, modeColours, provinceValue, setInfraView, type InfraView, type MapMode } from './mapModes';
 import { BudgetPanel, EconomyPanel, TaxesPanel, projectRowsHtml, wireCancelButtons, type PanelId, type SidePanel } from './panels';
+import { audio } from '../audio/engine';
+import { soundMenuHtml, syncSoundControls, watchSoundControls, wireSoundMenu } from './sound';
 import { buildReport, money, takeSnapshot, type MonthlyReport, type Snapshot } from './report';
 import { battleToastText, frontView, topWarHtml, warBulletin } from './warView';
 import { coverColours, strikeMarks, strikeToast } from './strike';
@@ -235,6 +237,7 @@ export class GameUi {
           <div class="tb-right">
             <div class="tb-warslot" data-warbar></div>
             <div class="tb-stats" data-stats></div>
+            <button class="tb-sound" data-sound aria-label="Sound on or off (Shift+M)"></button>
             <button class="tb-help${this.actions.helpHint ? ' tb-help-new' : ''}" data-help title="Help and keyboard shortcuts (?)" aria-label="Help and keyboard shortcuts">?</button>
             <button class="btn btn-ghost btn-small" data-save title="Save the game">Save</button>
             <button class="btn btn-ghost btn-small" data-menu>Menu</button>
@@ -246,6 +249,7 @@ export class GameUi {
           ${this.actions.onTutorial ? '<button class="btn" data-menu-tutorial>Tutorial</button>' : ''}
           <label class="check"><input type="checkbox" data-autopause ${this.autoPause ? 'checked' : ''}/> Pause when the monthly report opens</label>
           <label class="check"><input type="checkbox" data-autoslow ${this.autoSlow ? 'checked' : ''}/> Slow to normal speed when something urgent happens</label>
+          ${soundMenuHtml()}
           <button class="btn" data-exit>Exit to main menu</button>
         </div>
         <nav class="rail" aria-label="Government panels">
@@ -341,6 +345,10 @@ export class GameUi {
         /* storage blocked: this session only */
       }
     });
+    wireSoundMenu(this.menu);
+    q('[data-sound]').addEventListener('click', () => audio.toggle());
+    watchSoundControls();
+    syncSoundControls(this.root);
     q('[data-close-side]').addEventListener('click', () => this.closeSidePanel());
     this.root.querySelectorAll<HTMLButtonElement>('[data-panel]').forEach((b) => b.addEventListener('click', () => this.toggleSidePanel(b.dataset.panel as PanelId)));
     this.root.querySelectorAll<HTMLButtonElement>('[data-mode]').forEach((b) => b.addEventListener('click', () => this.setMapMode(b.dataset.mode as MapMode)));

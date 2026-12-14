@@ -54,8 +54,22 @@ export type Order =
   /** Rework item 9: strikes, missile plant mix, nuclear alert (missiles/index.ts). */
   | MissileOrder;
 
+/** Rework 11: an optional listener told when an order is queued (the UI plays the confirm chime). It never
+ * changes the game state; with no listener (tests, AI) nothing happens. */
+let orderListener: ((order: Order) => void) | null = null;
+export function setOrderListener(fn: ((order: Order) => void) | null): void {
+  orderListener = fn;
+}
+
 export function queueOrder(state: GameState, order: Order): void {
   state.orders.push(order);
+  if (orderListener) {
+    try {
+      orderListener(order);
+    } catch {
+      /* a listener never breaks the game */
+    }
+  }
 }
 
 /** Discretionary slider range (design §3.9): 0 … max(3 × start, start + 1) % GDP. */
