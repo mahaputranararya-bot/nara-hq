@@ -70,6 +70,8 @@ function startMatch(rivalCode, seed) {
   game.lastSwitchTime = 0;
   game.passLockUntil = 0;
   game.switchLockUntil = 0;
+  game.autoSwitchAt = -1;
+  game.oldKeys = null;
   game.shootUsed = false;
   game.phase = 'live';   // startFaceoff() switches this to 'faceoff'
   game.skaters = [];

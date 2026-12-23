@@ -232,15 +232,24 @@ function tryFakeShot(s) {
 // How well placed is this Sharks skater to stop the attack? (smaller = better)
 // Distance to a spot just in front of the puck carrier, on our net's side.
 // Someone already beaten (on the wrong side) has to catch up: worse.
-function defendCost(s) {
-  const puck = game.puck;
-  const target = puck.carrier || puck;
+// A rival pass is on its way: the man who will get it (or null)
+function rivalReceiver() {
+  const to = game.passTarget;
+  return !game.puck.carrier && to && to.team === 1 && game.time < game.passLockUntil ? to : null;
+}
+function defendSpot(s) {
+  const target = game.puck.carrier || rivalReceiver() || game.puck;
   const goal = GOALS[s.team];
   const ax = target.x + target.vx * 0.3;
   const ay = target.y + target.vy * 0.3;
   const toNet = Math.atan2(RINK.cy - ay, goal.lineX - ax);
-  let cost = Math.hypot(ax + Math.cos(toNet) * 1.4 - s.x, ay + Math.sin(toNet) * 1.4 - s.y);
-  if (puck.carrier && puck.carrier.team !== s.team && uOf(s.team, s.x) > uOf(s.team, ax) + 0.5) cost += CONFIG.SWITCH_BEATEN;
+  return { x: ax + Math.cos(toNet) * 1.4, y: ay + Math.sin(toNet) * 1.4, ax: ax };
+}
+function defendCost(s) {
+  const puck = game.puck;
+  const spot = defendSpot(s);
+  let cost = Math.hypot(spot.x - s.x, spot.y - s.y);
+  if ((puck.carrier ? puck.carrier.team !== s.team : rivalReceiver()) && uOf(s.team, s.x) > uOf(s.team, spot.ax) + 0.5) cost += CONFIG.SWITCH_BEATEN;
   if (s.downTimer > 0 || s.changing) cost += 20;
   return cost;
 }

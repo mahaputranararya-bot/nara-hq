@@ -232,21 +232,25 @@ function updateControlSwitch() {
   // never take you off a duel: near the carrier, on your feet, you stay.
   const me = game.controlled;
   const canSkate = me.downTimer <= 0 && !me.changing;
-  const wait = puck.carrier ? CONFIG.SWITCH_WAIT_DEFEND : CONFIG.SWITCH_MIN_TIME;
-  if (canSkate && game.time - game.lastSwitchTime < wait) return;
+  const since = game.time - game.lastSwitchTime;
+  if (canSkate && since < CONFIG.SWITCH_FAR_WAIT) return;
   if (canSkate && puck.carrier && distance(me, puck.carrier) < (isGoalSide(me, puck.carrier) ? CONFIG.SWITCH_DUEL : 1.6)) return;
-  // A rival pass on its way: wait and see who gets it. (Going to the man
-  // near the flying puck and then on to the right one = two jumps.)
-  const theirPass = !puck.carrier && game.passTarget && game.passTarget.team === 1 && game.time < game.passLockUntil;
-  if (canSkate && theirPass) return;
+  // A rival pass on its way: look at the man who will get it. (Going to the
+  // one near the flying puck and then on to the right one = two jumps.)
+  const theirPass = !!rivalReceiver();
+  // In a hurry (no waiting) only when somebody is MUCH better placed
+  const hurry = canSkate && (theirPass || since < CONFIG.SWITCH_WAIT);
 
   const aimX = puck.x + puck.vx * 0.25;
   const aimY = puck.y + puck.vy * 0.25;
-  const defending = !!puck.carrier;   // (a rival: ours was handled above)
+  const defending = !!puck.carrier || theirPass;   // (a rival: ours was handled above)
   const costOf = function (s) {
-    if (defending) return defendCost(s);
+    // The last men back count as farther away: when you take them up the
+    // ice, nobody is left in front of our net
+    const last = s !== me && puck.x > -RINK.blueLineFromCentre && sharksBehind(s) === 0 ? CONFIG.SWITCH_LAST : 0;
+    if (defending) return defendCost(s) + last;
     // A knocked-down player counts as far away (you get someone who can skate)
-    return Math.hypot(s.x - aimX, s.y - aimY) + (s.downTimer > 0 || s.changing ? 20 : 0);
+    return Math.hypot(s.x - aimX, s.y - aimY) + (s.downTimer > 0 || s.changing ? 20 : 0) + last;
   };
   const current = game.controlled;
   const currentDist = costOf(current);
@@ -260,7 +264,38 @@ function updateControlSwitch() {
       bestDist = d;
     }
   }
-  if (best !== current && bestDist + CONFIG.SWITCH_MARGIN < currentDist) setControlled(best);
+  if (best !== current && bestDist + (hurry ? CONFIG.SWITCH_FAR : CONFIG.SWITCH_MARGIN) < currentDist) {
+    setControlled(best);
+    game.autoSwitchAt = game.time;
+  }
+}
+
+// How many other Sharks are closer to our net than this one?
+function sharksBehind(s) {
+  let n = 0;
+  for (const o of game.skaters) {
+    if (o.team === 0 && o !== s && o.downTimer <= 0 && !o.changing && o.x < s.x) n++;
+  }
+  return n;
+}
+
+// Control just jumped to this skater by itself and you still hold the key
+// you pressed for the last one? Then he first does his job (stay between
+// the puck carrier and our net); a new key, or a short while, and he is yours.
+function keepsHisPlace(me, cmd) {
+  if (game.autoSwitchAt === game.time) game.oldKeys = { x: cmd.moveX, y: cmd.moveY };
+  const old = game.oldKeys;
+  const c = game.puck.carrier;
+  if (!old) return false;
+  if ((!old.x && !old.y) || cmd.moveX !== old.x || cmd.moveY !== old.y || (c && c.team === 0) ||
+      game.time - game.autoSwitchAt > CONFIG.SWITCH_GRACE) {
+    game.oldKeys = null;
+    return false;
+  }
+  const p = game.puck;
+  const spot = c ? defendSpot(me) : { x: p.x + p.vx * 0.25, y: p.y + p.vy * 0.25 };
+  aiSteer(me, spot.x, spot.y, true);
+  return true;
 }
 
 // The keyboard "command" for this step (see readCommand in input.js)
@@ -269,6 +304,7 @@ function handlePlayerInput(dt, cmd) {
   const me = game.controlled;
   me.moveX = cmd.moveX;
   me.moveY = cmd.moveY;
+  keepsHisPlace(me, cmd);
   if (cmd.change) requestLineChange(0, 'both', true);   // X: change lines now (lines.js)
   if (me.downTimer > 0) return;   // knocked down: wait to get up
   if (cmd.burst) tryBurst(me);

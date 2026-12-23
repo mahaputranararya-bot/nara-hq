@@ -44,6 +44,8 @@ const game = {
   controlled: null,  // the Sharks skater the keyboard is moving
   switchLockUntil: 0, // after switching by hand (E): the automatic switch waits until this time
   shootUsed: false,  // this SPACE press already fired a one-timer: let go first
+  autoSwitchAt: -1,   // when it last jumped by itself, and the keys you were holding then
+  oldKeys: null,      // (skaters.js keepsHisPlace)
   lastSwitchTime: 0, // when control last jumped to another Sharks skater
   passTarget: null,  // who the last pass was meant for
   passLockUntil: 0,  // keep control on the pass receiver until this time

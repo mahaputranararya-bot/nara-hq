@@ -298,7 +298,7 @@ function assignMarks(plan, team) {
   }
   // The puck is in our zone: the defenceman nearest our net guards the
   // slot (the dangerous area right in front of it) instead of marking
-  const guard = puckInOurZone(team) ? nearestDefenceToNet(mine, team) : null;
+  const guard = puckInOurZone(team) ? nearestDefenceToNet(mine, team) : mustCover(plan, team) ? lastFreeMan(mine, team) : null;
   if (guard) {
     guard.slotGuard = true;
     guard.markTarget = null;
@@ -330,6 +330,24 @@ function assignMarks(plan, team) {
   }
 }
 
+// Your skater is a defenceman, or already beaten: a team-mate takes the
+// place between the puck and our net, already before the puck is in our
+// zone. (Without this a rival often had a free shot after a lost faceoff.)
+function mustCover(plan, team) {
+  const c = game.puck.carrier;
+  if (team !== 0 || game.autoPlay || !c || c.team === team) return false;
+  const p = plan.presser;
+  return !!p && (!roleOf(p).forward || !isGoalSide(p, c));
+}
+function lastFreeMan(list, team) {
+  let best = null;
+  for (const s of list) {
+    if (s.downTimer > 0 || s.changing) continue;
+    if (!best || uOf(team, s.x) < uOf(team, best.x)) best = s;
+  }
+  return best;
+}
+
 function puckInOurZone(team) {
   return uOf(team, game.puck.x) < -TACTICS.BLUE_U;
 }
@@ -358,7 +376,7 @@ function slotSpot(s) {
   const dx = puck.x - goal.lineX;
   const dy = puck.y - RINK.cy;
   const d = Math.hypot(dx, dy) || 1;
-  const out = clamp(d * 0.45, 2.6, 6);
+  const out = clamp(d * 0.45, 2.6, puckInOurZone(s.team) ? 6 : 14);
   return { x: goal.lineX + (dx / d) * out, y: RINK.cy + (dy / d) * out };
 }
 

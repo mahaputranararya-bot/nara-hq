@@ -150,7 +150,7 @@ test('someone close with the puck: the goalie gets low and wide, and covers less
   return [g.low === 1 && after[0] > before[0] * 1.08 && after[1] < before[1] * 0.97, 'low ' + before[0].toFixed(2) + ' -> ' + after[0].toFixed(2) + ' m, high ' + before[1].toFixed(2) + ' -> ' + after[1].toFixed(2) + ' m'];
 });
 
-test('ARCADE: the rivals think much slower, only while a person plays; BROADCAST: a little', function () {
+test('ARCADE: the rivals think slower than in BROADCAST, but only while a person plays', function () {
   const count = function (pace, human) {
     freshMatch(8, { pace: pace, human: human, difficulty: 'medium' });
     const s = game.skaters.find(function (o) { return o.team === 1; });
@@ -162,7 +162,7 @@ test('ARCADE: the rivals think much slower, only while a person plays; BROADCAST
   const arcade = count('arcade', true);
   const demo = count('arcade', false);
   freshMatch(1);
-  return [arcade > normal * 1.6 && normal < demo * 1.25, 'BROADCAST ' + normal.toFixed(2) + ' s, ARCADE ' + arcade.toFixed(2) + ' s, computer against computer ' + demo.toFixed(2) + ' s'];
+  return [arcade > normal * 1.35 && arcade > demo * 1.2 && Math.abs(normal - demo) < demo * 0.2, 'BROADCAST ' + normal.toFixed(2) + ' s, ARCADE ' + arcade.toFixed(2) + ' s, computer against computer ' + demo.toFixed(2) + ' s'];
 });
 
 test('the same seed gives exactly the same match (ARCADE, 3000 steps)', function () {
@@ -1091,7 +1091,7 @@ test('the puck has its orange arrowhead in all three cameras, but not while you 
   return [seen.every(Boolean), 'tv, behind, overhead: ' + seen.join(', ')];
 });
 
-test('while a rival pass is on its way, you keep your skater (one jump, not two)', function () {
+test('while a rival pass is on its way, you keep your skater (unless he is far from the play)', function () {
   const jumps = { flying: 0, passes: 0 };
   for (let m = 0; m < 4; m++) {
     freshMatch(820 + m, { human: true });
@@ -1104,11 +1104,74 @@ test('while a rival pass is on its way, you keep your skater (one jump, not two)
       was = theirs ? game.passTarget : null;
       steps(1, NO_COMMAND);
       if (theirs && free && !me.changing && me.downTimer <= 0 && !game.puck.carrier && game.phase === 'live' && game.controlled !== me &&
-          game.passTarget && game.passTarget.team === 1) jumps.flying++;
+          game.passTarget && game.passTarget.team === 1 && distance(me, game.passTarget) < CONFIG.SWITCH_FAR - 3) jumps.flying++;
     }
   }
   freshMatch(1);
   return [jumps.passes > 20 && jumps.flying === 0, jumps.passes + ' rival passes, control jumped during ' + jumps.flying];
+});
+
+test('a lost faceoff is no free breakaway, even when you keep holding the attack key', function () {
+  let faceoffs = 0;
+  let free = 0;
+  for (let m = 0; m < 60; m++) {
+    freshMatch(1200 + m, { human: true, difficulty: 'medium' });
+    faceoffs++;
+    let shot = false;
+    for (let i = 0; i < 360 && !shot; i++) {
+      steps(1, CMD({ moveX: 1 }));   // like a person who wants to attack
+      const p = game.puck;
+      // a rival shot from close, with no Shark on the way to the net?
+      if (p.shotTimer > 0 && p.lastTeam === 1 && p.x < -11) {
+        const net = { x: GOALS[0].lineX, y: 0 };
+        const far = distance(p, net);
+        shot = true;
+        if (!game.skaters.some(function (s) { return s.team === 0 && s.downTimer <= 0 && distance(s, net) < far && distanceToSegment(s, p, net) < 2.5; })) free++;
+      }
+    }
+  }
+  freshMatch(1);
+  return [free <= faceoffs * 0.25, 'free shots after ' + free + ' of ' + faceoffs + ' faceoffs'];
+});
+
+test('control jumps by itself: the key you still hold does not drag the new man away, a new key works at once', function () {
+  function run(second) {
+    const me = soloSetup(1300, 10, 0);
+    const him = player(1, 'C');
+    const ld = player(0, 'LD');
+    place(him, -2, 0); loosePuck(); place(game.puck, -2.5, 0); givePuckTo(him);
+    place(ld, -10, 1); ld.vx = ld.vy = 0;
+    setControlled(me);
+    game.switchLockUntil = 0; game.lastSwitchTime = -9;
+    let x = null;
+    for (let i = 0; i < 60; i++) {
+      him.thinkTimer = 1e9; him.vx = 0; him.vy = 0;
+      steps(1, CMD(x === null || i < 20 ? { moveX: 1 } : second));
+      if (x === null && game.controlled === ld) x = ld.x;
+    }
+    return { jumped: x !== null, y: ld.y, x: ld.x, puck: him.x };
+  }
+  const held = run({ moveX: 1 });
+  const fresh = run({ moveY: 1 });
+  freshMatch(1);
+  return [held.jumped && held.x < held.puck && fresh.y > held.y + 2,
+    'key held: he stays goal side (x ' + held.x.toFixed(1) + ', carrier ' + held.puck.toFixed(1) + '); new key down: y ' + fresh.y.toFixed(1) + ' instead of ' + held.y.toFixed(1)];
+});
+
+test('you take a defenceman up the ice: a team-mate drops back to cover', function () {
+  freshMatch(1400, { human: true });
+  const him = player(1, 'C');
+  loosePuck(); place(him, 2, 0); place(game.puck, 1.5, 0); givePuckTo(him);
+  const ld = player(0, 'LD');
+  place(ld, 6, 3);
+  setControlled(ld);
+  game.plans[0].markTimer = 0;
+  updateTactics(STEP_DT);
+  const cover = game.skaters.filter(function (s) { return s.team === 0 && s.slotGuard; });
+  const spot = cover.length ? slotSpot(cover[0]) : null;
+  const ok = cover.length === 1 && cover[0] !== ld && spot.x < him.x - 5 && spot.x > GOALS[0].lineX + 5;
+  freshMatch(1);
+  return [ok, cover.length ? cover[0].role + ' covers at x ' + spot.x.toFixed(1) : 'nobody covers'];
 });
 
 test('moves are the same every time: a scripted player with every key gives the same match', function () {

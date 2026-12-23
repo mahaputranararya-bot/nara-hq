@@ -262,6 +262,10 @@ defence (left and right). You control one Sharks skater at a time (the orange ri
 - When the Sharks have the puck, you control whoever carries it.
 - Otherwise you control the Sharks skater nearest the puck. Control only switches when
   another skater is clearly closer, so it doesn't jump around.
+- When control jumps by itself while you still hold a key, that key doesn't drag the new man out of
+  position: he keeps his place between the puck and your net. Press any other direction and he is
+  yours at once (after 1.5 seconds he follows the old key too).
+- Do you take a defenceman up the ice, or are you beaten? Then a teammate drops back to cover.
 - After a pass, you control the receiver.
 
 The computer plays your 4 teammates and the whole rival team like a real team: one player

@@ -143,8 +143,12 @@ const CONFIG = {
 
   // --- Switching which Sharks skater you control ---
   SWITCH_MARGIN: 3.1,       // the other skater must be this much closer to the puck to switch (stops flicker)
-  SWITCH_MIN_TIME: 0.6,     // and at least this long since the last switch (loose puck)...
-  SWITCH_WAIT_DEFEND: 1.0,  // ...or this long while the rivals carry it
+  SWITCH_WAIT: 1.0,         // and at least this long since the last switch
+  SWITCH_FAR: 13,           // somebody is THIS much closer (you are far from the play): don't wait for a rival
+  SWITCH_FAR_WAIT: 0.6,     // pass to land, and wait only this long
+  SWITCH_LAST: 3,           // outside our zone the last man back counts as this much farther away (he should stay back)
+  SWITCH_GRACE: 1.5,        // control jumped by itself: a key you still hold from before doesn't move the new
+                            // man for this long, he keeps his place (press any other direction: he is yours at once)
   SWITCH_DUEL: 3,           // this close to the puck carrier you keep your skater
   SWITCH_BEATEN: 4,         // while defending, a skater the carrier already passed counts as this much farther away
   PASS_LOCK_TIME: 1.2,      // after a pass, control stays on the receiver for this long
@@ -212,7 +216,7 @@ const CONFIG = {
     shotPower:  [0.87, 0.95, 1.00, 1.03, 1.05],  // how hard they shoot (1 = normal) <- "shooting" rating
     accuracy:   [0.57, 0.72, 0.80, 0.83, 0.86],  // computer aim (0 = wild, 1 = perfect) <- "shooting"
     goalie:     [0.85, 0.92, 1.00, 1.10, 1.14],  // goalie quickness (1 = normal)    <- "goalie" rating
-    aggression: [0.30, 0.50, 0.62, 0.68, 0.76],  // how hard the computer chases, pokes and shoots
+    aggression: [0.30, 0.50, 0.62, 0.73, 0.78],  // how hard the computer chases, pokes and shoots
                                                  //   <- the average of the three ratings ("overall")
   },
   EASY_BELOW: 70,           // overall rating below this = EASY
@@ -307,9 +311,9 @@ const PACES = {
     RATING_SPEED: [0.94, 0.96, 1.00, 1.00, 1.01],   // = RATINGS.speed above
     // How long the rivals take to react when you play (1 = normal). ARCADE is
     // much faster, but YOUR reaction time stays the same. So the rivals react
-    // slower here (about 0.3 s, like a person); without this an average
+    // slower here (about a quarter of a second); without this an average
     // player hardly ever won.
-    RIVAL_THINK: 2.05,
+    RIVAL_THINK: 1.3,
   },
   broadcast: {
     label: 'BROADCAST',
@@ -324,9 +328,9 @@ const PACES = {
     // With a small burst, raw skating speed matters more: a speed rating of
     // 90 is 1.5% quicker than 75 (in ARCADE they are equal)
     RATING_SPEED: [0.94, 0.98, 1.00, 1.015, 1.025],
-    // Computer skaters look where they go (AI_LOOK), which helps the rivals
-    // more than you. A little more thinking time brings the balance back
-    RIVAL_THINK: 1.17,
+    // A touch quicker than normal: your team-mates cover for you now (tactics.js
+    // mustCover), so the rivals get far fewer free chances
+    RIVAL_THINK: 0.9,
   },
 };
 const PACE_ORDER = ['broadcast', 'arcade'];
