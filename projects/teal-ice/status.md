@@ -1,6 +1,6 @@
 # Teal Ice: status
 
-## Start here (last updated 23 Dec 2026, after round 5)
+## Start here (last updated 23 Dec 2026, after round 6)
 **What it is:** "NHL 27 — Firas Edition", a 3D ice hockey game for the browser, a private gift from Nara
 to his friend Firas. You play the Sharks, 5 against 5, against any of 31 rivals. It lives in `v2/`.
 (`game/` is version 1, "Teal Ice": finished, simple, shareable. Leave it alone.)
@@ -10,33 +10,34 @@ and in the game under Esc -> CONTROLS.
 
 **Finished:** 3D arena, players and crowd (plus Classic 2D on V) · three cameras (C) · pause menu with
 settings · aimed and lifted shots, passes, one-timers, fakes, shield, poke, body check, shot block ·
-stamina and line changes · three strategies · 31 rivals with five playing styles · goalies with their
-own moves, real rebounds · goal replay and a free-camera instant replay · crowd, music and sounds · own logos and sounds · hints for new players.
+stamina and line changes · three strategies · 31 rivals with five playing styles and
+habits of their own · goalies with their own moves, real rebounds · goal replay and a free-camera
+instant replay · crowd, music and sounds · own logos and sounds · hints for new players.
 
-**Balance now** (how often a computer stand-in for a person wins, 200 matches each, average MEDIUM 600):
+**Balance now** (how often a computer stand-in for a person wins, 200 matches each, average MEDIUM 1240):
 
 | | EASY | MEDIUM | HARD |
 |---|---|---|---|
-| Average player | 86% | 54% | 24% |
-| Beginner | 53% | 15% | 6% |
-| Good player | 98% | 80% | 56% |
+| Average player | 89% | 51% | 27% |
+| Beginner | 51% | 18% | 9% |
+| Good player | 95% | 77% | 57% |
 
 **Still weak:** often nobody is open for the puck carrier (three ideas tried, none helped: leave it) ·
-about 40% of the goals still come from a man with nobody in front of him · rivals with the same shape
-of ratings (Dallas and Chicago) play the same on EASY / MEDIUM / HARD ·
-everything is measured with stand-ins, nobody has played it for real yet.
+speed is measured without a real graphics card · everything is measured with stand-ins, nobody has
+played it for real yet.
 
 **Waiting for Nara:**
 1. Play 2-3 matches on MEDIUM and say what feels wrong. Try a WALL rival and a HITTERS rival (the team
-   screen shows the style), and hold SPACE after your own shot to bang in the rebound.
+   screen shows how they play). Try a one-timer (E, then quickly hold SPACE) and a rebound (hold SPACE
+   after your own shot).
 2. Penalties with power plays, and offside: yes or no? (Not started, on purpose.)
 3. Parked: graphics round 3.
 
-**Run the tests:** double-click `v2/tests/gameplay-tests.html` (76, the rules, some seconds) and
-`v2/tests/unbreakable-tests.html` (18, the whole game, about a minute). Both must say all passed.
+**Run the tests:** double-click `v2/tests/gameplay-tests.html` (78, the rules, some seconds) and
+`v2/tests/unbreakable-tests.html` (19, the whole game, about a minute). Both must say all passed.
 
 **Where the details are:** `v2/README.md` (keys, settings, what each file does) · below in this file:
-"Deeper gameplay" and Rounds 2-5 (newest at the end) · the plans `PLAN-v2.md`, `PLAN-v2-gameplay.md`.
+"Deeper gameplay" and Rounds 2-6 (newest at the end) · the plans `PLAN-v2.md`, `PLAN-v2-gameplay.md`.
 Everything under this line is the old diary, oldest first.
 
 ---
@@ -1675,3 +1676,90 @@ rivals think slower. Earlier samples of nearly the same code gave 46% and 48% on
 Changed tests: "ARCADE: rivals think slower than BROADCAST" asks for 1.15 times (was 1.35), because the
 BROADCAST rivals now think slower too; "nothing piles up" got stricter (no growth at all, was +2).
 One slip: `2265fdb` was pushed with a failing pile-up test. It was no real leak; fixed in `5cdf4d6`.
+
+## Round 6 (23 Dec 2026): one-timers for people, no hiccups, rivals that are not twins
+"Before" is `85799a1` (end of round 5) unless it says otherwise. All numbers are computer stand-ins.
+From now on all 19 test suites run before every push that changes the game.
+
+### 1. What round 5 made worse
+- **Free goals of the rivals.** The cause was one long pass. The WALL and RUSHERS styles leave a man up
+  the ice, and he stood 9 m past the red line, behind your whole defence. That gave 0.85 goals a match,
+  against 0.10 in round 4. Now he waits at the red line. Goals with nobody in front: 42% -> 29%
+  (600 matches), the same as before round 5.
+- One-timers are 26% of the rivals' goals, middle distance 13%, close 7%, deflection 7%, rebound 5%.
+- The styles are equally hard again: 45% to 55% wins each (1240 matches together).
+- **ARCADE:** 56% -> 51% on MEDIUM (600 matches).
+- **Tried, taken out:** fewer long passes (hardly helped); your last man staying near the waiting man
+  (made it worse: 39% wins).
+
+### 2. One-timers
+They hardly worked for a person. The passes were on their way for about 0.3 s, and SPACE had to be down
+0.12 s before the puck came: 91% of the passes were too quick. And the corner key made your man skate
+out of the pass (38% arrived, 69% normally).
+- Now he goes to meet the pass by himself while you hold SPACE. If the puck is quicker than his wind-up,
+  he finishes the wind-up first. SPACE up to 0.12 s too late still counts.
+- The key hints show "E, SPACE quickly: one-timer" while you still have the puck.
+
+| At every chance: goal within 4 s (about 300 each) | before | now |
+|---|---|---|
+| Quick hands (SPACE 0.08-0.2 s after E) | not measured | 17% |
+| Average hands (0.15-0.35 s) | 4% | 13-14% |
+| Slow hands (0.27-0.45 s) | not measured | 5% |
+| Just carrying on instead | 7% | 6-11% |
+
+- A one-timer that is really shot goes in 18-24% of the time, a normal shot from the same distance 8-9%.
+- No sure trick: with perfect timing 22% of the tries. From 4-6 m about 30-50% go in, but that is rare.
+- An average stand-in that uses them wins 56-58% instead of 51% (600 matches). A good one: 78%, was 77%.
+
+### 3. Speed (the game's own work per frame, no graphics card, LOW)
+| Camera | `2108513` | now |
+|---|---|---|
+| TV | 2.38 ms | 2.40 ms |
+| BEHIND | 2.35 ms | 2.55 ms |
+| OVERHEAD | 2.70 ms | 2.56 ms |
+
+(Two runs of 3600 frames each. The same code twice already differs by 6-15%.) So nothing is more than
+10% slower. A frame may take 16.7 ms. The rules take 0.2 ms, Classic 2D 0.7 ms.
+Two hiccups found, both older than round 3, both gone:
+- The first replay loaded the banners and the scoreboard at that moment (15-27 ms). Now the title screen
+  loads everything.
+- Every line change sent all 22 names and numbers again (9 ms). Now only the new ones (4 ms).
+
+### 4. The team screen
+No colour codes and file names any more. HOW THEY PLAY is a box right under the team's name. The line
+about the data files only shows when something is wrong in them. The README explains how to change both.
+
+### 5. No more twins
+Every rival has one to three small habits, decided by its team code: quick passes or carrying the puck,
+more or fewer body checks, shooting from close or farther. Never against its own style.
+
+| MEDIUM, 200 matches each (they were the same team) | Dallas | Chicago | Florida |
+|---|---|---|---|
+| Shots | 18 | 14 | 17 |
+| Body checks tried | 1.9 | 4.1 | 7.8 |
+| You win | 51% | 51% | 47% |
+
+### Balance on the final code (200 matches each, average MEDIUM 1240, ARCADE MEDIUM 600; round 5 in brackets)
+
+| Sharks played by | EASY | MEDIUM | HARD | BY TEAM |
+|---|---|---|---|---|
+| Average stand-in | 89% (86) | 51% (54) | 27% (24) | 49% (48) |
+| Beginner stand-in | 51% (53) | 18% (15) | 9% (6) | not measured |
+| Good stand-in | 95% (98) | 77% (80) | 57% (56) | not measured |
+| ARCADE: average stand-in | 89% (84) | 51% (56) | 33% (33) | 56% (53) |
+
+`RIVAL_THINK` is 1.22 (was 1.3), ARCADE still 1.6; the styles' own `think` numbers changed too.
+
+### What got worse, or is not sure
+- About 4.4 goals a match (4.7 in round 5, 5.1 in round 4).
+- HARD may be getting a little easier for the average player: 20%, 24%, 27% in three rounds.
+- With slow hands a one-timer is not worth it: half of the passes do not arrive.
+- BEHIND may be a little slower (3-8%, at most 0.2 ms).
+- The hiccups are measured here, not seen on a real laptop.
+
+### How it was tested
+`gameplay-tests.html` 78 (2 new), `unbreakable-tests.html` 19 (1 new). All 19 suites clean before each
+of the five pushes. Once 18 of 19 were clean, so nothing was pushed: a check waited 0.4 s by the clock,
+too short when the computer is busy. It now waits for 0.4 s of the match. The rule itself was right 300
+times out of 300.
+Changed test: "a rival that is one goal behind" now adds the rival's own habits to the number it expects.
