@@ -65,6 +65,32 @@ function broken() {
 // ---------------------------------------------------------------------
 //  Keys at bad moments
 // ---------------------------------------------------------------------
+// (Has to be the first test: it looks at what the very first picture loaded)
+test('no hiccup during play: the first picture loads the whole arena, a line change sends only the new shirts', function () {
+  if (!useView('3d')) return [true, 'no 3D on this computer'];
+  const missing = [];
+  let things = 0;
+  NHL.r3d.scene.traverseVisible(function (o) {
+    if (!o.isMesh) return;
+    things++;
+    for (const m of [].concat(o.material)) {
+      const how = NHL.r3d.renderer.properties.get(m);
+      if (!how || !how.currentProgram) missing.push(o.parent.name || o.type);
+    }
+  });
+  live('LAK', 5);
+  const whole = modelCache.plate.texture.version;   // goes up when the whole picture of shirts is sent
+  let changes = 0;
+  const count = function () { changes++; };
+  NHL.events.on('lineChange', count);
+  requestLineChange(0, 'both', true);
+  frames(60 * 8);
+  NHL.events.off('lineChange', count);
+  const right = game.skaters.every(function (s, i) { return modelCache.plate.who[i] === cellOwner(teamOf(s), s.player); });
+  return [things > 20 && !missing.length && changes > 0 && right && modelCache.plate.texture.version === whole,
+    things + ' things, not loaded: ' + (missing.join(', ') || 'none') + '; ' + changes + ' changes, shirts right: ' + right + ', whole picture sent again ' + (modelCache.plate.texture.version - whole) + ' times'];
+});
+
 test('losing the window with keys held: the match pauses and nobody keeps skating', function () {
   live();
   key('KeyD', true); key('Space', true); frames(4);

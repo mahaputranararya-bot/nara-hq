@@ -223,16 +223,16 @@ function startingPlayerOf(s) {
   return L.skaters[k] ? L.skaters[k].player : s.player;
 }
 
-// After line changes: repaint the names and numbers of the players on the
-// ice and on the benches (one shared picture, see paintPlayerCell)
+// After line changes: new names and numbers for the players on the ice and
+// on the benches (one shared picture, see repaintPlayerCells in models.js)
 function repaintLineCells() {
-  game.skaters.forEach(function (s, i) { paintPlayerCell(i, teamOf(s), s.player); });
+  const cells = game.skaters.map(function (s, i) { return [i, teamOf(s), s.player]; });
   players3d.bench.forEach(function (shape, k) {
     const seat = shape.userData.bench;
     const team = game.teams[seat.team];
-    if (team) paintPlayerCell(game.skaters.length + game.goalies.length + k, team, benchPlayer(team, seat.i));
+    if (team) cells.push([game.skaters.length + game.goalies.length + k, team, benchPlayer(team, seat.i)]);
   });
-  players3d.cellsDirty = false;
+  players3d.cellsDirty = !repaintPlayerCells(cells);   // (not all done? go on in the next frame)
 }
 NHL.events.on('lineChange', function () { players3d.cellsDirty = true; });
 

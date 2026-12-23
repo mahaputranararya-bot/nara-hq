@@ -59,7 +59,7 @@
 //
 //  Provides: MODEL (sizes), mergeParts, bodyMaterial, buildSkaterModel,
 //            buildGoalieModel, plateMaterial, paintPlayerCell,
-//            disposeModel, pruneModelCache, modelCache
+//            repaintPlayerCells, disposeModel, pruneModelCache, modelCache
 //  Needs:    THREE, COLORS, CONFIG
 // =====================================================================
 
@@ -325,7 +325,7 @@ function plateMaterial() {
   material.customProgramCacheKey = function () { return 'player-plates'; };
   material.userData.noMirror = true;
   material.userData.noShadow = true;
-  modelCache.plate = { material: material, canvas: canvas, texture: texture };
+  modelCache.plate = { material: material, canvas: canvas, texture: texture, who: [] };   // who[i] = the player in cell i
   return material;
 }
 
@@ -336,9 +336,49 @@ function cellOffset(i) {
   return [col / MODEL.ATLAS_COLS, 1 - (row + 1) / MODEL.ATLAS_ROWS];
 }
 
+// After a line change: paint only the cells with another player in them,
+// and send only those to the graphics card. (Sending the whole picture
+// took a moment, dozens of times per match.) At most 3 per frame: when
+// everybody changes at once it is still done within a tenth of a second.
+// list = [[cell, team, player], ...]. Returns true when all of them are right.
+let cellPatch = null;   // a small spare canvas, one cell big
+function repaintPlayerCells(list) {
+  plateMaterial();
+  const plate = modelCache.plate;
+  const wrong = list.filter(function (c) { return plate.who[c[0]] !== cellOwner(c[1], c[2]); });
+  if (!wrong.length) return true;
+  const changed = wrong.slice(0, 3);
+  const W = MODEL.CELL_W;
+  const H = MODEL.CELL_H;
+  if (!cellPatch) {
+    cellPatch = document.createElement('canvas');
+    cellPatch.width = W;
+    cellPatch.height = H;
+  }
+  const c = cellPatch.getContext('2d');
+  const version = plate.texture.version;
+  changed.forEach(function (one, k) {
+    const i = one[0];
+    paintPlayerCell(i, one[1], one[2]);
+    const x = (i % MODEL.ATLAS_COLS) * W;
+    const y = Math.floor(i / MODEL.ATLAS_COLS) * H;
+    c.clearRect(0, 0, W, H);
+    c.drawImage(plate.canvas, x, y, W, H, 0, 0, W, H);
+    plate.texture.version = version;                              // (not the whole picture again)
+    plate.texture.generateMipmaps = k === changed.length - 1;     // (the smaller copies: once, at the end)
+    // The graphics card counts rows from the bottom
+    NHL.r3d.renderer.copyTextureToTexture(new THREE.Vector2(x, plate.canvas.height - y - H), { image: cellPatch }, plate.texture);
+  });
+  return changed.length === wrong.length;
+}
+function cellOwner(team, player) {
+  return team.code + (player ? player.number + player.name : '');
+}
+
 // Paint one player's cell
 function paintPlayerCell(i, team, player) {
   plateMaterial();
+  modelCache.plate.who[i] = cellOwner(team, player);
   const W = MODEL.CELL_W;
   const H = MODEL.CELL_H;
   const p = modelCache.plate.canvas.getContext('2d');

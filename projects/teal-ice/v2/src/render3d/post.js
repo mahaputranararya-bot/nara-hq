@@ -38,6 +38,7 @@ const POST3D = {
 const post3d = {
   composer: null,   // null = draw straight to the screen
   fxaa: null,       // the FXAA pass (needs to know the picture size)
+  warm: '',         // the graphics level for which everything has been loaded once
 };
 
 function hasPostTools() {
@@ -100,8 +101,24 @@ function resizePost3d() {
 // Draw the 3D picture (with or without the finishing passes)
 function renderPost3d(dt) {
   const r3d = NHL.r3d;
+  const unseen = post3d.warm !== gfx() ? drawEverythingOnce() : [];
   if (post3d.composer) post3d.composer.render(dt);
   else r3d.renderer.render(r3d.scene, r3d.camera);
+  for (const o of unseen) o.frustumCulled = true;
+}
+
+// Three.js skips things outside the picture, and loads what they need on
+// the graphics card the first time they come into view. For the banners
+// and the big scoreboard that was the start of the first replay: a hiccup.
+// So the very first picture (on the title screen) draws everything,
+// also what you can't see yet.
+function drawEverythingOnce() {
+  const list = [];
+  NHL.r3d.scene.traverse(function (o) {
+    if (o.isMesh && o.frustumCulled) { o.frustumCulled = false; list.push(o); }
+  });
+  post3d.warm = gfx();
+  return list;
 }
 
 onGraphicsChange(function () {

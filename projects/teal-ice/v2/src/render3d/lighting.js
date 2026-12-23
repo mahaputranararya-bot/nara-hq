@@ -162,6 +162,7 @@ function relight3d() {
   if (!lights3d.envMap) return;
   lights3d.envMap = makeArenaEnvironment(NHL.r3d.renderer);
   NHL.r3d.scene.environment = lights3d.envMap;
+  post3d.warm = '';   // (and everything has to be loaded again, post.js)
 }
 
 // Real shadows on MEDIUM and HIGH (different sharpness), blob shadows on LOW
