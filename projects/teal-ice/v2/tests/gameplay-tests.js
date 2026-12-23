@@ -161,8 +161,10 @@ test('ARCADE: the rivals think slower than in BROADCAST, but only while a person
   const normal = count('broadcast', true);
   const arcade = count('arcade', true);
   const demo = count('arcade', false);
+  const demo2 = count('broadcast', false);
   freshMatch(1);
-  return [arcade > normal * 1.35 && arcade > demo * 1.2 && Math.abs(normal - demo) < demo * 0.2, 'BROADCAST ' + normal.toFixed(2) + ' s, ARCADE ' + arcade.toFixed(2) + ' s, computer against computer ' + demo.toFixed(2) + ' s'];
+  // (in BROADCAST they may think a bit faster than in a computer match: that keeps MEDIUM even)
+  return [arcade > normal * 1.35 && arcade > demo * 1.1 && Math.abs(demo - demo2) < demo * 0.05 && normal > demo * 0.7, 'BROADCAST ' + normal.toFixed(2) + ' s, ARCADE ' + arcade.toFixed(2) + ' s, computer against computer ' + demo.toFixed(2) + ' s'];
 });
 
 test('the same seed gives exactly the same match (ARCADE, 3000 steps)', function () {
@@ -1104,7 +1106,7 @@ test('while a rival pass is on its way, you keep your skater (unless he is far f
       was = theirs ? game.passTarget : null;
       steps(1, NO_COMMAND);
       if (theirs && free && !me.changing && me.downTimer <= 0 && !game.puck.carrier && game.phase === 'live' && game.controlled !== me &&
-          game.passTarget && game.passTarget.team === 1 && distance(me, game.passTarget) < CONFIG.SWITCH_FAR - 3) jumps.flying++;
+          game.passTarget && game.passTarget.team === 1 && distance(me, game.passTarget) < CONFIG.SWITCH_FAR - CONFIG.SWITCH_BEATEN) jumps.flying++;   // (a beaten man counts as farther away)
     }
   }
   freshMatch(1);

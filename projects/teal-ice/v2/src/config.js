@@ -146,8 +146,8 @@ const CONFIG = {
   SWITCH_WAIT: 1.0,         // and at least this long since the last switch
   SWITCH_FAR: 13,           // somebody is THIS much closer (you are far from the play): don't wait for a rival
   SWITCH_FAR_WAIT: 0.6,     // pass to land, and wait only this long
-  SWITCH_LAST: 3,           // outside our zone the last man back counts as this much farther away (he should stay back)
-  SWITCH_GRACE: 1.5,        // control jumped by itself: a key you still hold from before doesn't move the new
+  SWITCH_LAST: 8,           // outside our zone the last man back counts as this much farther away (he should stay back)
+  SWITCH_GRACE: 1.1,        // control jumped by itself: a key you still hold from before doesn't move the new
                             // man for this long, he keeps his place (press any other direction: he is yours at once)
   SWITCH_DUEL: 3,           // this close to the puck carrier you keep your skater
   SWITCH_BEATEN: 4,         // while defending, a skater the carrier already passed counts as this much farther away
@@ -216,7 +216,7 @@ const CONFIG = {
     shotPower:  [0.87, 0.95, 1.00, 1.03, 1.05],  // how hard they shoot (1 = normal) <- "shooting" rating
     accuracy:   [0.57, 0.72, 0.80, 0.83, 0.86],  // computer aim (0 = wild, 1 = perfect) <- "shooting"
     goalie:     [0.85, 0.92, 1.00, 1.10, 1.14],  // goalie quickness (1 = normal)    <- "goalie" rating
-    aggression: [0.26, 0.44, 0.62, 0.73, 0.78],  // how hard the computer chases, pokes and shoots
+    aggression: [0.26, 0.44, 0.62, 0.71, 0.77],  // how hard the computer chases, pokes and shoots
                                                  //   <- the average of the three ratings ("overall")
   },
   EASY_BELOW: 70,           // overall rating below this = EASY
@@ -313,7 +313,7 @@ const PACES = {
     // much faster, but YOUR reaction time stays the same. So the rivals react
     // slower here (about a quarter of a second); without this an average
     // player hardly ever won.
-    RIVAL_THINK: 1.3,
+    RIVAL_THINK: 1.2,
   },
   broadcast: {
     label: 'BROADCAST',
@@ -330,7 +330,7 @@ const PACES = {
     RATING_SPEED: [0.94, 0.98, 1.00, 1.015, 1.025],
     // A touch quicker than normal: your team-mates cover for you now (tactics.js
     // mustCover), so the rivals get far fewer free chances
-    RIVAL_THINK: 0.9,
+    RIVAL_THINK: 0.79,
   },
 };
 const PACE_ORDER = ['broadcast', 'arcade'];
