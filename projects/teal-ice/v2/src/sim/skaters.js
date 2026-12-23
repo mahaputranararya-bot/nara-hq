@@ -65,6 +65,8 @@ function makeSkater(team, x, y, facing, entry) {
     aiTargetX: x,         // where the AI wants to skate
     aiTargetY: y,
     aiHurry: false,       // full speed, or cruise?
+    lookX: Math.cos(facing), lookY: Math.sin(facing),   // which way the AI turns his body (ai.js aiLook)
+    watching: false,      // in position: he looks at the puck
     aiChargeGoal: 0,      // how much the AI will charge its next shot
     stuckTime: 0,         // how long the AI has been carrying the puck without getting anywhere
   };
@@ -122,9 +124,14 @@ function updateSkaterPhysics(s, dt) {
   // 1. Turn to face where we're pushing (not instantly, so turns take time)
   // Winding up a shot: keep facing the net, so up / down can pick the corner
   const aiming = s.charging && game.puck.carrier === s && canAimAtNet(s);
-  if (pushing || aiming) {
-    const wanted = aiming ? netAngleFor(s) : Math.atan2(s.moveY, s.moveX);
+  // You: where you push. The computer: where it wants to look (ai.js aiLook).
+  const byAI = CONFIG.AI_LOOK && (s !== game.controlled || game.autoPlay);
+  const looking = byAI && s.downTimer <= 0;
+  if (!looking) { s.lookX = Math.cos(s.facing); s.lookY = Math.sin(s.facing); s.watching = false; }
+  if (pushing || aiming || looking) {
+    const wanted = aiming ? netAngleFor(s) : looking ? Math.atan2(s.lookY, s.lookX) : Math.atan2(s.moveY, s.moveX);
     s.facing = turnToward(s.facing, wanted, CONFIG.TURN_SPEED * balance * dt);
+    if (aiming) { s.lookX = Math.cos(s.facing); s.lookY = Math.sin(s.facing); }   // (and stay that way after the shot)
   }
 
   // 2. Push: speed up in the direction of the input

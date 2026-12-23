@@ -150,7 +150,7 @@ test('someone close with the puck: the goalie gets low and wide, and covers less
   return [g.low === 1 && after[0] > before[0] * 1.08 && after[1] < before[1] * 0.97, 'low ' + before[0].toFixed(2) + ' -> ' + after[0].toFixed(2) + ' m, high ' + before[1].toFixed(2) + ' -> ' + after[1].toFixed(2) + ' m'];
 });
 
-test('ARCADE: the rivals think slower only while a person plays; BROADCAST: never', function () {
+test('ARCADE: the rivals think much slower, only while a person plays; BROADCAST: a little', function () {
   const count = function (pace, human) {
     freshMatch(8, { pace: pace, human: human, difficulty: 'medium' });
     const s = game.skaters.find(function (o) { return o.team === 1; });
@@ -162,7 +162,7 @@ test('ARCADE: the rivals think slower only while a person plays; BROADCAST: neve
   const arcade = count('arcade', true);
   const demo = count('arcade', false);
   freshMatch(1);
-  return [arcade > normal * 1.6 && Math.abs(demo - normal) < normal * 0.1, 'BROADCAST ' + normal.toFixed(2) + ' s, ARCADE ' + arcade.toFixed(2) + ' s, computer against computer ' + demo.toFixed(2) + ' s'];
+  return [arcade > normal * 1.6 && normal < demo * 1.25, 'BROADCAST ' + normal.toFixed(2) + ' s, ARCADE ' + arcade.toFixed(2) + ' s, computer against computer ' + demo.toFixed(2) + ' s'];
 });
 
 test('the same seed gives exactly the same match (ARCADE, 3000 steps)', function () {
@@ -716,6 +716,7 @@ function duel(seed, x, y, mx, my) {
   const him = player(1, 'C');
   place(him, x, y);
   him.facing = Math.atan2(my - y, mx - x);
+  him.lookX = Math.cos(him.facing); him.lookY = Math.sin(him.facing);
   me.facing = Math.atan2(y - my, x - mx);
   loosePuck();
   place(game.puck, stickPoint(him).x, stickPoint(him).y);
@@ -1023,6 +1024,43 @@ test('the rival coach reacts late in the match: behind = ATTACK, ahead = DEFEND'
   game.score = [1, 2]; const ahead = strategyNameOf(1);
   game.score = [2, 2]; const tied = strategyNameOf(1);
   return [early === 'balanced' && behind === 'attack' && ahead === 'defend' && tied === 'balanced', [early, behind, ahead, tied].join(' / ')];
+});
+
+test('computer skaters look where they go or at the puck: far less swinging left and right', function () {
+  // A swing = the body turns more than 30 degrees one way and back within 0.6 s
+  function swings(look) {
+    const keep = CONFIG.AI_LOOK;
+    CONFIG.AI_LOOK = look;
+    let n = 0;
+    let minutes = 0;
+    for (let m = 0; m < 4; m++) {
+      freshMatch(700 + m);
+      const past = game.skaters.map(function () { return []; });
+      const wait = game.skaters.map(function () { return 0; });
+      for (let i = 0; i < 60 * 60; i++) {
+        steps(1, NO_COMMAND);
+        game.skaters.forEach(function (s, k) {
+          if (game.phase !== 'live' || s.downTimer > 0) { past[k].length = 0; return; }
+          minutes += 1 / 3600;
+          past[k].push(s.facing);
+          if (past[k].length > 37) past[k].shift();
+          if (past[k].length < 37 || wait[k]-- > 0) return;
+          let turned = 0, high = 0, low = 0;
+          for (let j = 1; j < 37; j++) {
+            turned += wrapAngle(past[k][j] - past[k][j - 1]);
+            high = Math.max(high, turned);
+            low = Math.min(low, turned);
+            if ((high > 0.52 && turned < high - 0.52) || (low < -0.52 && turned > low + 0.52)) { n++; wait[k] = 30; break; }
+          }
+        });
+      }
+    }
+    CONFIG.AI_LOOK = keep;
+    return n / minutes;
+  }
+  const before = swings(false);
+  const now = swings(true);
+  return [now < before * 0.6, 'swings per skater per minute: ' + before.toFixed(0) + ' -> ' + now.toFixed(0)];
 });
 
 test('moves are the same every time: a scripted player with every key gives the same match', function () {

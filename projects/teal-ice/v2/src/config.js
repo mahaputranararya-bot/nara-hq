@@ -189,6 +189,8 @@ const CONFIG = {
   // --- Computer players ---
   AI_SHOOT_RANGE: 16.6,     // the AI shoots when about this close to the goal (and has an angle)
   AI_POINT_RANGE: 21,       // point shots (through traffic) from up to this far
+  AI_LOOK_SMOOTH: 0.1,      // how fast that look follows (per step): lower = calmer
+  AI_LOOK: true,            // computer skaters look where they go, or at the puck (not at every little push)
   AI_AIM_ERROR: 0.30,       // biggest aiming mistake (radians) for a team with accuracy 0.
                             // Phase 2 (5v5) raised it from 0.14: with 5 attackers the
                             // computer reached the slot so often that games had 15-20 goals.
@@ -307,7 +309,7 @@ const PACES = {
     // much faster, but YOUR reaction time stays the same. So the rivals react
     // slower here (about 0.3 s, like a person); without this an average
     // player hardly ever won.
-    RIVAL_THINK: 1.9,
+    RIVAL_THINK: 2.05,
   },
   broadcast: {
     label: 'BROADCAST',
@@ -322,7 +324,9 @@ const PACES = {
     // With a small burst, raw skating speed matters more: a speed rating of
     // 90 is 1.5% quicker than 75 (in ARCADE they are equal)
     RATING_SPEED: [0.94, 0.98, 1.00, 1.015, 1.025],
-    RIVAL_THINK: 1,
+    // Computer skaters look where they go (AI_LOOK), which helps the rivals
+    // more than you. A little more thinking time brings the balance back
+    RIVAL_THINK: 1.17,
   },
 };
 const PACE_ORDER = ['broadcast', 'arcade'];

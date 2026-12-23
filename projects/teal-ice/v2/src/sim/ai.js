@@ -468,6 +468,24 @@ function aiSteer(s, tx, ty, hurry) {
     s.moveX = pushX / len;
     s.moveY = pushY / len;
   }
+  aiLook(s, dx, dy, d);
+}
+
+// Where a computer skater turns his body: the way he is going, or, once he
+// is in position without the puck, at the puck (ready for a pass). Not
+// toward every little push: that made them swing left and right all the time.
+function aiLook(s, dx, dy, d) {
+  const puck = game.puck;
+  if (puck.carrier === s) s.watching = false;
+  else if (d < 1.6) s.watching = true;
+  else if (d > 3.2) s.watching = false;
+  if (s.watching) { dx = puck.x - s.x; dy = puck.y - s.y; }
+  const len = Math.hypot(dx, dy);
+  if (len < 0.3) return;   // (keep looking the way he looked)
+  // Follow it smoothly: a target that jumps for a moment doesn't turn him
+  const k = CONFIG.AI_LOOK_SMOOTH;
+  s.lookX += (dx / len - s.lookX) * k;
+  s.lookY += (dy / len - s.lookY) * k;
 }
 
 // If a net is in the way, go around it: first out to its side, then

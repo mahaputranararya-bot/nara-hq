@@ -216,6 +216,9 @@ function lineUpForFaceoff() {
       s.vx = 0;
       s.vy = 0;
       s.facing = team === 0 ? 0 : Math.PI;
+      s.lookX = team === 0 ? 1 : -1;
+      s.lookY = 0;
+      s.watching = false;
       s.charging = false;
       s.charge = 0;
       s.noPickupTimer = 0;
