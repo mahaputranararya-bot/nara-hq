@@ -1171,3 +1171,36 @@ Fixed after Azalea played it (23 Dec):
   together. (One pause check failed once because the test reloaded the page too quickly on a busy
   machine; it passes alone 2 of 2 and the test now waits half a second.)
   Shots: `h-c-*.png`, `h-r-*.png`, `h-a2-ring-overlap.png`.
+
+## Deeper gameplay (23 Dec 2026)
+Goal (Nara): make what is there deep and good to play before adding anything new. Judged by playing
+(real key events, all three cameras, pictures at the key moments: `h-p0-sheet-*.png`), a shooting
+lab, and hundreds of matches. Besides computer-vs-computer there is now an **"average human"
+stand-in**: a simple bot that plays through the real key commands, sees the ice 0.27 s late, only
+has 8 directions, sometimes presses the wrong way and never passes perfectly. It is a stand-in,
+NOT data from real people. (Scripts: scratchpad `h/`: `bench.js`, `bot.js`, `lab.js`, `probe.js`,
+`play.js`, `runall.sh`.)
+
+**The 10 biggest gameplay weaknesses, worst first (measured before any change):**
+1. **Shooting is all or nothing.** Standing in the exact middle 5-9 m out with a 0.8 s charge
+   scores 100% of the time, also against HARD; from almost every other spot 0%. You can't choose a
+   corner. Of about 650 shots from farther than 11 m, almost none went in. The goalie saved only 17%
+   of the stand-in's close shots.
+2. **Defending = bumping into people.** Touching the carrier pops the puck loose at random; no
+   poke check, no shot block, no key to switch skater. While defending you are on the wrong side
+   of the puck carrier 49% of the time.
+3. **Carrying the puck is pinball.** An average hold is 1.2 s, 54% are under 0.75 s, and you have
+   no way to protect or fake with the puck.
+4. **Half of your passes get cut off** (24.5 of 46 per match), and nothing shows who will get the
+   pass or whether the lane is open.
+5. **No one-timers:** the puck has to arrive first, then you start charging.
+6. **Team-mates don't help enough:** somebody at the front of the net only 18% of the time in the
+   attacking zone, two Sharks closer than 2.5 m 20% of the time, nobody open 22% of the time.
+7. **STRATEGY changes almost nothing** (4.65-2.87 vs 4.56-3.20 goals).
+8. **EASY is hopeless for the rival:** 196-4 computer vs computer, 199-1 for the stand-in.
+9. **You never learn why:** no message when you are poked, checked, cut off or tired.
+10. **Goalies are simple:** they never come out, never stretch, and a soft shot is always smothered.
+
+**Before (HEAD `37fd385`, 200 matches each):** computer vs computer EASY 98% wins (6.7-0.5 goals),
+MEDIUM 68% (4.5-3.3), HARD 26% (3.2-4.9). Average-human stand-in: EASY 100% (8.4-1.6), MEDIUM 70%
+(7.0-5.0), HARD 42% (6.1-6.9).
