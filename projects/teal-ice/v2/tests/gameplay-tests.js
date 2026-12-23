@@ -1091,6 +1091,26 @@ test('the puck has its orange arrowhead in all three cameras, but not while you 
   return [seen.every(Boolean), 'tv, behind, overhead: ' + seen.join(', ')];
 });
 
+test('while a rival pass is on its way, you keep your skater (one jump, not two)', function () {
+  const jumps = { flying: 0, passes: 0 };
+  for (let m = 0; m < 4; m++) {
+    freshMatch(820 + m, { human: true });
+    let was = null;
+    for (let i = 0; i < 60 * 60; i++) {
+      const me = game.controlled;
+      const theirs = !game.puck.carrier && game.passTarget && game.passTarget.team === 1 && game.time + STEP_DT < game.passLockUntil;
+      const free = me.downTimer <= 0 && !me.changing;
+      if (theirs && game.passTarget !== was) jumps.passes++;
+      was = theirs ? game.passTarget : null;
+      steps(1, NO_COMMAND);
+      if (theirs && free && !me.changing && me.downTimer <= 0 && !game.puck.carrier && game.phase === 'live' && game.controlled !== me &&
+          game.passTarget && game.passTarget.team === 1) jumps.flying++;
+    }
+  }
+  freshMatch(1);
+  return [jumps.passes > 20 && jumps.flying === 0, jumps.passes + ' rival passes, control jumped during ' + jumps.flying];
+});
+
 test('moves are the same every time: a scripted player with every key gives the same match', function () {
   function run() {
     freshMatch(51, { human: true });

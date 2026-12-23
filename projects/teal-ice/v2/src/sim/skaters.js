@@ -235,6 +235,10 @@ function updateControlSwitch() {
   const wait = puck.carrier ? CONFIG.SWITCH_WAIT_DEFEND : CONFIG.SWITCH_MIN_TIME;
   if (canSkate && game.time - game.lastSwitchTime < wait) return;
   if (canSkate && puck.carrier && distance(me, puck.carrier) < (isGoalSide(me, puck.carrier) ? CONFIG.SWITCH_DUEL : 1.6)) return;
+  // A rival pass on its way: wait and see who gets it. (Going to the man
+  // near the flying puck and then on to the right one = two jumps.)
+  const theirPass = !puck.carrier && game.passTarget && game.passTarget.team === 1 && game.time < game.passLockUntil;
+  if (canSkate && theirPass) return;
 
   const aimX = puck.x + puck.vx * 0.25;
   const aimY = puck.y + puck.vy * 0.25;
