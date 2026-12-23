@@ -333,7 +333,7 @@ const PACES = {
     RATING_SPEED: [0.94, 0.98, 1.00, 1.015, 1.025],
     // A touch slower than normal, so that an average player wins about half
     // of the matches on MEDIUM
-    RIVAL_THINK: 1.3,
+    RIVAL_THINK: 1.22,
   },
 };
 const PACE_ORDER = ['broadcast', 'arcade'];

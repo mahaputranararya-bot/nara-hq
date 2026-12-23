@@ -14,9 +14,11 @@
 //
 //    Change the ratings and the style changes with them. It says nothing
 //    about the real teams: the ratings are invented.
-//    The team screen shows the style and its line (render2d/screens.js).
+//    On top of that every rival has a few small habits of its own (HABITS),
+//    so two teams with the same style are not twins.
+//    The team screen shows all of it (render2d/screens.js).
 //
-//  Provides: STYLES, styleNameFor, styleOf, rivalPace
+//  Provides: STYLES, HABITS, styleNameFor, habitsOf, habitWords, styleOf, rivalPace
 //  Needs:    game (state.js), strategyNameOf (tactics.js), at run time
 // =====================================================================
 
@@ -67,10 +69,61 @@ function styleNameFor(team) {
   return team.shooting === worst ? 'hitters' : 'rushers';
 }
 
-// The style a team plays with in this match (the Sharks: yours to decide)
+// ---------------------------------------------------------------------
+//  HABITS: small fixed differences inside a style
+// ---------------------------------------------------------------------
+// Two rivals with the same style should still not be twins. Each one has
+// its own habits, decided by its team code (so always the same).
+// Each habit: [less, more]. by = times the number of its style; think =
+// evens out the strength; say = the words on the team screen.
+const HABITS = {
+  pass:  [{ by: 0.6,  think: 0.97, say: 'carry the puck' },    { by: 1.6,  think: 1.08, say: 'quick passes' }],
+  check: [{ by: 0.45, think: 1,    say: 'few body checks' },   { by: 2,    think: 1.04, say: 'more body checks' }],
+  range: [{ by: 0.85, think: 1,    say: 'shoot from close' },  { by: 1.15, think: 1,    say: 'shoot from farther' }],
+};
+// (what a style is known for is not up for change)
+const OWN_THING = { passers: 'pass', hitters: 'check', shooters: 'range' };
+const HABIT_KEY = 2702;   // only mixes the letters (found by trying: with this one no two rivals are twins)
+
+// The habits of a rival: { pass, check, range }, each less (-1), normal (0) or more (1)
+function habitsOf(team) {
+  let n = 0;
+  for (const letter of team.code) n = (n * HABIT_KEY + letter.charCodeAt(0)) % 6007;
+  const habits = {};
+  for (const name in HABITS) {
+    if (OWN_THING[team.style] === name) continue;
+    habits[name] = n % 3 - 1;
+    n = Math.floor(n / 3);
+  }
+  return habits;
+}
+
+// In words, for the team screen: "quick passes, few body checks" (or '')
+function habitWords(team) {
+  const habits = habitsOf(team);
+  return Object.keys(habits).filter(function (k) { return habits[k] !== 0; })
+    .map(function (k) { return HABITS[k][habits[k] < 0 ? 0 : 1].say; }).join(', ');
+}
+
+// The style a team plays with in this match, with its habits mixed in
+// (the Sharks: yours to decide). Put together once per rival.
+const mixedStyles = {};
 function styleOf(team) {
   const rival = team === 1 && game.teams[1];
-  return (rival && STYLES[rival.style]) || STYLES.plain;
+  if (!rival || !STYLES[rival.style]) return STYLES.plain;
+  const key = rival.code + rival.style;
+  if (!mixedStyles[key]) {
+    const mix = Object.assign({}, STYLES[rival.style]);
+    const habits = habitsOf(rival);
+    for (const name in habits) {
+      if (habits[name] === 0) continue;
+      const h = HABITS[name][habits[name] < 0 ? 0 : 1];
+      mix[name] *= h.by;
+      mix.think *= h.think;
+    }
+    mixedStyles[key] = mix;
+  }
+  return mixedStyles[key];
 }
 
 // How slowly the rival decides because of its style. Behind at the end of

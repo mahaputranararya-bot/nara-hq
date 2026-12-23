@@ -1342,6 +1342,28 @@ test('the styles really play differently: passers pass, shooters shoot from far,
     ', men up the ice ' + (W.back / W.looks).toFixed(1) + ' / ' + (F.back / F.looks).toFixed(1)];
 });
 
+test('two rivals with the same style are not twins: each has its own fixed habits, never against its style', function () {
+  const seen = {};
+  let twins = 0;
+  let wrong = 0;
+  for (const t of NHL.RIVALS) {
+    const habits = habitsOf(t);
+    const key = t.style + JSON.stringify(habits);
+    if (seen[key]) twins++;
+    seen[key] = true;
+    if (JSON.stringify(habitsOf(t)) !== JSON.stringify(habits) || OWN_THING[t.style] in habits) wrong++;
+  }
+  const styleIn = function (code) {
+    freshMatch(3, { rival: code, difficulty: 'medium' });
+    return JSON.stringify([styleOf(1).pass, styleOf(1).check, styleOf(1).range]);
+  };
+  const D = styleIn('DAL');   // the same three ratings: they used to be twins
+  const C = styleIn('CHI');
+  const mine = styleOf(0) === STYLES.plain;
+  return [twins <= 3 && wrong === 0 && D !== C && D === styleIn('DAL') && mine,   // (a few twins may come when you change ratings)
+    twins + ' twins of 31; Dallas ' + D + ', Chicago ' + C];
+});
+
 test('a rival that is one goal behind at the end stops being patient, one that leads or is level does not', function () {
   const pace = function (score, clock, period) {
     freshMatch(9, { rival: 'WPG', human: true, difficulty: 'medium' });   // a WALL: the most patient style
@@ -1353,7 +1375,10 @@ test('a rival that is one goal behind at the end stops being patient, one that l
   const last = CONFIG.NUM_PERIODS;
   const behind = pace([2, 1], 30, last);
   const others = [pace([1, 1], 30, last), pace([1, 2], 30, last), pace([2, 1], 90, last), pace([2, 1], 30, 1)];
-  return [behind === 1 && others.every(function (x) { return x === STYLES.wall.think; }), 'behind ' + behind + ', otherwise ' + others.join(' ')];
+  let usual = STYLES.wall.think;   // its style, times its own habits
+  const habits = habitsOf(findTeam('WPG'));
+  for (const k in habits) if (habits[k]) usual *= HABITS[k][habits[k] < 0 ? 0 : 1].think;
+  return [behind === 1 && usual > 1.2 && others.every(function (x) { return near(x, usual); }), 'behind ' + behind + ', otherwise ' + others.join(' ')];
 });
 
 // ---------------------------------------------------------------------

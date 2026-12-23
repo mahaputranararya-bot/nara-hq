@@ -277,21 +277,23 @@ function drawTeamPanel(team) {
   // How they play (sim/styles.js): what to expect, so it gets the best spot
   const style = STYLES[team.style];
   ctx.fillStyle = '#14363b';
-  ctx.fillRect(x + 22, y + 150, w - 44, 88);
+  ctx.fillRect(x + 22, y + 146, w - 44, 104);
   ctx.fillStyle = COLORS.orange;
-  ctx.fillRect(x + 22, y + 150, 5, 88);
-  drawText('HOW THEY PLAY', x + 42, y + 168, 13, '#9fc7cc', 'left', FONT_TEXT);
-  drawText(style.label, x + 42, y + 192, 26, COLORS.orange, 'left');
-  drawTextToFit(style.line, x + 42, y + 220, 16, w - 78, COLORS.white, 'left', FONT_TEXT);
+  ctx.fillRect(x + 22, y + 146, 5, 104);
+  drawText('HOW THEY PLAY', x + 42, y + 163, 13, '#9fc7cc', 'left', FONT_TEXT);
+  drawText(style.label, x + 42, y + 186, 26, COLORS.orange, 'left');
+  drawTextToFit(style.line, x + 42, y + 212, 16, w - 78, COLORS.white, 'left', FONT_TEXT);
+  const habits = habitWords(team);
+  if (habits) drawTextToFit('Also: ' + habits, x + 42, y + 234, 14, w - 78, '#7fe3e8', 'left', FONT_TEXT);
 
   // Ratings (made-up game ratings, 1 to 99)
-  drawStatBar('SPEED', team.speed, x + 22, y + 270);
-  drawStatBar('SHOOTING', team.shooting, x + 22, y + 306);
-  drawStatBar('GOALIE', team.goalie, x + 22, y + 342);
-  drawStatBar('OVERALL', team.overall, x + 22, y + 378);
+  drawStatBar('SPEED', team.speed, x + 22, y + 280);
+  drawStatBar('SHOOTING', team.shooting, x + 22, y + 314);
+  drawStatBar('GOALIE', team.goalie, x + 22, y + 348);
+  drawStatBar('OVERALL', team.overall, x + 22, y + 382);
 
   const goalie = team.lineup.goalie;
-  drawTextToFit('Goalie:  #' + goalie.number + ' ' + goalie.name + '   ·   ' + team.players.length + ' players', x + 22, y + 419, 14, w - 40, '#9fc7cc', 'left', FONT_TEXT);
+  drawTextToFit('Goalie:  #' + goalie.number + ' ' + goalie.name + '   ·   ' + team.players.length + ' players', x + 22, y + 421, 14, w - 40, '#9fc7cc', 'left', FONT_TEXT);
 }
 
 // A labelled bar for a 1-99 rating

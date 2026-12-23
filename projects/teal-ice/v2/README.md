@@ -335,6 +335,8 @@ bottom of the team screen says where.
   about equal: PASSERS. Shooting is the best one: SHOOTERS. Goalie is the best one: WALL.
   Speed is the best one: RUSHERS, or HITTERS when shooting is also the worst one. It says
   nothing about the real teams. The numbers behind each style are in `src/sim/styles.js`.
+  Every rival also has one to three small habits of its own ("Also: quick passes"), decided by its
+  short code and the same in every match, so two teams with the same ratings still play differently.
 - The Sharks (`SJS`) are always your team.
 
 ## Change how the game feels: `src/config.js`

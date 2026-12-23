@@ -16,8 +16,8 @@
 //    The average of the three ("overall") sets the label on the
 //    team-select screen: below 70 = EASY, 70 to 81 = MEDIUM, 82+ = HARD.
 //    (The exact rules are in src/config.js, under RATINGS.)
-//    They also decide how a rival plays: the STYLE on the team-select
-//    screen (see src/sim/styles.js).
+//    They also decide how a rival plays, as the team-select screen
+//    says (see src/sim/styles.js).
 //
 //  Rules so the game can read this file:
 //    - Keep the commas, quotes and brackets exactly like the lines below.
