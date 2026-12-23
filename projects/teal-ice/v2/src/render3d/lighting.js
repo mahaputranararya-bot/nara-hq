@@ -156,6 +156,14 @@ function buildLights3d() {
   onGraphicsChange(applyShadowLevel);
 }
 
+// The 3D picture was lost and is back (views.js): the reflections were a
+// picture made on the graphics card, so they have to be made again.
+function relight3d() {
+  if (!lights3d.envMap) return;
+  lights3d.envMap = makeArenaEnvironment(NHL.r3d.renderer);
+  NHL.r3d.scene.environment = lights3d.envMap;
+}
+
 // Real shadows on MEDIUM and HIGH (different sharpness), blob shadows on LOW
 function applyShadowLevel(level) {
   const r3d = NHL.r3d;

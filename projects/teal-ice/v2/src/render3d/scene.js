@@ -47,6 +47,7 @@ NHL.r3d = {
   renderer: null,
   scene: null,
   camera: null,
+  lost: false,        // true while the laptop has dropped the 3D picture (views.js)
   contextMsaa: false, // true if the canvas itself smooths edges (chosen once, at start)
 };
 

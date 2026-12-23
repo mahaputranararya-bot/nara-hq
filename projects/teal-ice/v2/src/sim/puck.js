@@ -540,7 +540,9 @@ function updateShooting(s, dt, cmd) {
     s.charging = false;
     s.charge = 0;
   }
-  if (!hasPuck) {
+  // The puck is gone, or SPACE went up without us seeing it (you paused, or
+  // the window lost focus): no wind-up. (It used to hang there.)
+  if (!hasPuck || (!cmd.shootHeld && !game.autoPlay)) {
     s.charging = false;
     s.charge = 0;
   }

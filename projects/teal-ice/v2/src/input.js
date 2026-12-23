@@ -37,6 +37,20 @@ const shootButton = {
 
 window.addEventListener('keydown', function (e) {
   if (NO_SCROLL_KEYS.indexOf(e.code) >= 0) e.preventDefault();
+  // Keys together with Cmd / Windows belong to the computer, and on a Mac
+  // the browser never tells us when they go up: let go of everything, or a
+  // skater would keep skating on his own.
+  if (e.metaKey || e.code === 'MetaLeft' || e.code === 'MetaRight') {
+    releaseAllKeys();
+    return;
+  }
+  // Ctrl sits right under SHIFT (burst). In a match Ctrl + S / D / E / R must
+  // not open "save page" or reload: they count as S / D / E / R. In the
+  // menus these are browser shortcuts, not game keys.
+  if (e.ctrlKey || e.altKey) {
+    if (game.screen !== 'play' || game.paused) return;
+    e.preventDefault();
+  }
   if (!e.repeat) justPressed[e.code] = true;  // holding a key repeats keydown; ignore repeats
   repeatPressed[e.code] = true;
   keys[e.code] = true;
@@ -70,6 +84,15 @@ document.addEventListener('visibilitychange', function () {
     releaseAllKeys();
     NHL.events.emit('focusLost');
   }
+});
+
+// Ctrl + W (skating up with a finger on Ctrl) closes the tab and no page can
+// stop that, but the browser asks first if we want it to. Only while a match
+// is really being played: paused, or in the menus, closing is just closing.
+window.addEventListener('beforeunload', function (e) {
+  if (game.screen !== 'play' || game.paused || game.phase === 'over') return;
+  e.preventDefault();
+  e.returnValue = '';
 });
 
 function releaseAllKeys() {

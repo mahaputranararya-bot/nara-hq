@@ -32,13 +32,42 @@ NHL.views = {
   shown: '',         // which canvas is showing (so we only change the page when needed)
   noteText: '',      // the short "3D VIEW" / "CLASSIC 2D VIEW" note after pressing V
   noteTimer: 0,
+  wait3d: false,     // the laptop dropped the 3D picture: go back to 3D when it returns
 };
+
+// A laptop can drop the 3D picture at any time (after sleep, or when the
+// graphics driver restarts) and give it back a moment later. Without this
+// you would play on in the dark: so the match pauses, the Classic 2D view
+// takes over, and 3D returns by itself.
+function watchFor3dLoss() {
+  const canvas = NHL.r3d.canvas;
+  canvas.addEventListener('webglcontextlost', function (e) {
+    e.preventDefault();   // "yes, please give it back"
+    NHL.r3d.lost = true;
+    if (NHL.views.mode !== '3d') return;
+    NHL.views.mode = '2d';
+    NHL.views.wait3d = true;
+    if (game.screen === 'play') setPaused(true, true);
+    showNote('3D PICTURE LOST: CLASSIC 2D FOR NOW');
+  });
+  // (Three.js listens too, and has already set itself up again here)
+  canvas.addEventListener('webglcontextrestored', function () {
+    NHL.r3d.lost = false;
+    relight3d();
+    if (!NHL.views.wait3d) return;
+    NHL.views.wait3d = false;
+    NHL.views.mode = '3d';
+    resetCamera3d();
+    showNote('3D PICTURE IS BACK');
+  });
+}
 
 function tryStart3d() {
   const views = NHL.views;
   if (views.tried3d) return views.has3d;
   views.tried3d = true;
   views.has3d = start3dWorld();
+  if (views.has3d) watchFor3dLoss();
   if (!views.has3d) {
     console.info('NHL 27: the 3D view is not available (' + NHL.r3d.failReason + '). Using the Classic 2D view.');
   }
@@ -80,6 +109,11 @@ function toggleView() {
   if (views.mode === '3d') {
     views.mode = '2d';
     showNote('CLASSIC 2D VIEW  (V to switch)');
+  } else if (NHL.r3d.lost) {
+    views.wait3d = !views.wait3d;
+    showNote(views.wait3d ? '3D COMES BACK WHEN THE LAPTOP IS READY' : 'STAYING IN CLASSIC 2D');
+    rememberView(views.wait3d ? '3d' : '2d');
+    return;
   } else if (tryStart3d()) {
     views.mode = '3d';
     resetCamera3d();   // start right at the puck instead of swooping across the rink

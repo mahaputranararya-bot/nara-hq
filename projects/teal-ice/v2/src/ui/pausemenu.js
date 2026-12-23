@@ -239,8 +239,8 @@ function updatePauseMenu(dt) {
     }
     return;
   }
-  if (wasPressed('KeyQ')) {   // the old shortcut still works
-    goToScreen('title');
+  if (wasPressed('KeyQ')) {   // the shortcut to quit. It asks first: Q is also the poke key
+    pauseMenu.confirm = 'quit';
     return;
   }
   if (wasPressed('KeyP')) {
