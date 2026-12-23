@@ -1,6 +1,6 @@
 # Teal Ice: status
 
-## Start here (last updated 23 Dec 2026, after round 4)
+## Start here (last updated 23 Dec 2026, after round 5)
 **What it is:** "NHL 27 — Firas Edition", a 3D ice hockey game for the browser, a private gift from Nara
 to his friend Firas. You play the Sharks, 5 against 5, against any of 31 rivals. It lives in `v2/`.
 (`game/` is version 1, "Teal Ice": finished, simple, shareable. Leave it alone.)
@@ -10,31 +10,33 @@ and in the game under Esc -> CONTROLS.
 
 **Finished:** 3D arena, players and crowd (plus Classic 2D on V) · three cameras (C) · pause menu with
 settings · aimed and lifted shots, passes, one-timers, fakes, shield, poke, body check, shot block ·
-stamina and line changes · three strategies · goalies with their own moves · goal replay and a
-free-camera instant replay · crowd, music and sounds · own logos and sounds · hints for new players.
+stamina and line changes · three strategies · 31 rivals with five playing styles · goalies with their
+own moves, real rebounds · goal replay and a free-camera instant replay · crowd, music and sounds · own logos and sounds · hints for new players.
 
-**Balance now** (how often a computer stand-in for a person wins, 200-300 matches each):
+**Balance now** (how often a computer stand-in for a person wins, 200 matches each, average MEDIUM 600):
 
 | | EASY | MEDIUM | HARD |
 |---|---|---|---|
-| Average player | 86% | 49% | 20% |
-| Beginner | 53% | 18% | 7% |
-| Good player | 93% | 79% | 57% |
+| Average player | 86% | 54% | 24% |
+| Beginner | 53% | 15% | 6% |
+| Good player | 98% | 80% | 56% |
 
 **Still weak:** often nobody is open for the puck carrier (three ideas tried, none helped: leave it) ·
-an average player gives away more free shots after a faceoff (16%) than the computer team (10%) ·
+about 40% of the goals still come from a man with nobody in front of him · rivals with the same shape
+of ratings (Dallas and Chicago) play the same on EASY / MEDIUM / HARD ·
 everything is measured with stand-ins, nobody has played it for real yet.
 
 **Waiting for Nara:**
-1. Play 2-3 matches on MEDIUM and say what feels wrong.
+1. Play 2-3 matches on MEDIUM and say what feels wrong. Try a WALL rival and a HITTERS rival (the team
+   screen shows the style), and hold SPACE after your own shot to bang in the rebound.
 2. Penalties with power plays, and offside: yes or no? (Not started, on purpose.)
 3. Parked: graphics round 3.
 
-**Run the tests:** double-click `v2/tests/gameplay-tests.html` (67, the rules, some seconds) and
+**Run the tests:** double-click `v2/tests/gameplay-tests.html` (76, the rules, some seconds) and
 `v2/tests/unbreakable-tests.html` (18, the whole game, about a minute). Both must say all passed.
 
 **Where the details are:** `v2/README.md` (keys, settings, what each file does) · below in this file:
-"Deeper gameplay" and Rounds 2-4 (newest at the end) · the plans `PLAN-v2.md`, `PLAN-v2-gameplay.md`.
+"Deeper gameplay" and Rounds 2-5 (newest at the end) · the plans `PLAN-v2.md`, `PLAN-v2-gameplay.md`.
 Everything under this line is the old diary, oldest first.
 
 ---
@@ -1587,3 +1589,89 @@ BEHIND camera glides, a key press shows something at once). Full run on the fina
 failures, 5 minutes, zero console errors.
 Changed tests: the ARCADE thinking-time test follows the new times; "while a rival pass is on its way"
 now counts a beaten man as 4 m farther, like the rule itself does.
+
+## Round 5 (23 Dec 2026): rivals that differ, goals from more places, a real last push
+"Before" is `cd65068` (end of round 4). All numbers are computer stand-ins, not people.
+
+### 1. The 31 rivals
+On MEDIUM every rival was exactly the same team. On BY TEAM they were stronger or weaker, but played
+the same way. Now each has a style that follows from its three ratings (`src/sim/styles.js`), shown in
+one line on the team screen: PASSERS (6 teams), SHOOTERS (6), WALL (9), RUSHERS (7), HITTERS (3).
+
+| How far 10 rivals are apart, BY TEAM (100 matches each) | before | now |
+|---|---|---|
+| Passes per shot | 4% | 112% |
+| Share of long shots | 20% | 94% |
+| How far out they shoot | 3% | 22% |
+| Hits | 98% | 255% |
+
+(Apart = most minus least, as a share of the average.) On MEDIUM: shots 15 to 27 a match, hits 2 to 6,
+passes 57 to 93. You win 40% to 61% against them, 52% on average.
+EASY / MEDIUM / HARD now set a rival's AVERAGE to 60 / 75 / 90; it keeps its strong and weak sides.
+
+### 2. Where goals come from
+Found: a quarter of the average stand-in's goals were a gift. It stood next to the goalie and took his
+pass. In a test that worked 40 times out of 40, now 0 out of 40.
+
+| Average stand-in, MEDIUM | before (300) | now (600) |
+|---|---|---|
+| Goalie's pass stolen | 24% | 0% |
+| Alone, nobody in front | 46% | 39% |
+| Close | 8% | 23% |
+| Rebound | 1% | 11% |
+| Past his man | 14% | 11% |
+| Middle distance | 2% | 11% |
+| Deflection | 2% | 5% |
+
+Rivals now: alone 42% (29% before), one-timer 21% (28%), middle 10%, close 7%, deflection 5%, rebound 4%,
+long 4%. So "alone" is still right around the 40% line, and for the rivals it went UP.
+- Goalies hold fewer pucks (56% -> 38% of saves) and are off balance for a moment after a save.
+- Your last man backs up in front of a rush. The goalie's pass can't be taken right next to him.
+- After your own shot, hold SPACE: a rebound goes straight at the net. A stand-in that does this wins
+  9 to 11 points more often. A new key hint shows it.
+- Trick shots (200 tries each, best trick): MEDIUM 52% -> 56%, HARD 43% -> 45-53%. No sure one.
+- **Tried, taken out:** defenders who back up earlier, more screens, slower goalies.
+
+### 3. The last 50 seconds, rival one goal behind
+It already switched to ATTACK, and that works: it ties 31% of the time, 27% if it doesn't (1200 matches).
+Only the WALL teams hardly pressed (26% against 25%). Now they hurry too: 32%. All rivals: 35% (800 each).
+
+### 4. Two small things
+- OVERHEAD: the puck is drawn 1.6 times as wide and its arrow is bigger. The camera did not come closer:
+  players would be 5-18% bigger but out of the picture 2 to 7 times as often.
+- The white spot with a jagged edge on the ice is not in the game: in the full-size picture it is
+  smooth. The edge came from shrinking the picture for viewing. Nothing changed.
+
+### 5. Reading everything again
+- Fixed: clearing the puck out of your own end said "WIDE" (461 of 473 of those messages, for a beginner
+  stand-in that clears a lot). A shot after a save now says ON THE REBOUND! instead of ONE-TIMER!.
+- Fixed: a skater could keep an old "guard the net" note after getting another job. Comments updated.
+- Left alone: some small unused functions from before this work (`darkerColor`, `tubeBetween`,
+  `opponentsOf`, `drawControlsHelp`, `CAMERA_NAMES`). They do no harm.
+
+### Balance on the final code (200 matches each, average MEDIUM 600, average BY TEAM 400; round 4 in brackets)
+
+| Sharks played by | EASY | MEDIUM | HARD | BY TEAM |
+|---|---|---|---|---|
+| Average stand-in | 86% (86) | 54% (49) | 24% (20) | 48% |
+| Beginner stand-in | 53% (53) | 15% (18) | 6% (7) | 19% |
+| Good stand-in | 98% (93) | 80% (79) | 56% (57) | not measured |
+| ARCADE: average stand-in | 84% (86) | 56% (44) | 33% (26) | 53% |
+
+`RIVAL_THINK` is 1.3 (was 0.79), ARCADE 1.6 (was 1.2): without the free goals you scored less, so the
+rivals think slower. Earlier samples of nearly the same code gave 46% and 48% on MEDIUM, so read it as
+"about 50%".
+
+### What got worse, or is not sure
+- A little less scoring: about 4.7 goals a match, was 5.1.
+- ARCADE is easier than it was (MEDIUM 56%, was 44%).
+- The best trick shot may be a few points better on HARD.
+- The average stand-in never tries a one-timer, so its 0% there says nothing about people.
+
+### How it was tested
+`gameplay-tests.html` 76 (9 new), `unbreakable-tests.html` 18. Full run on the final code: 19 suites.
+17 passed at once; the two pause-menu suites failed one check that still expected the old HARD rule
+(every goalie the same). It now works out the right number for that rival, and fails on the old code.
+Changed tests: "ARCADE: rivals think slower than BROADCAST" asks for 1.15 times (was 1.35), because the
+BROADCAST rivals now think slower too; "nothing piles up" got stricter (no growth at all, was +2).
+One slip: `2265fdb` was pushed with a failing pile-up test. It was no real leak; fixed in `5cdf4d6`.
