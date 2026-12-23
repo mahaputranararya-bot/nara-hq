@@ -142,6 +142,39 @@ function aiThink(s) {
     // The puck is right here and nobody has poked it yet: try
     if (carrier && carrier.team !== s.team) aiMaybePoke(s, carrier);
   }
+  if (carrier !== s && !s.changing) keepSpace(s);
+}
+
+// Two team-mates on the same spot are one team-mate too many: whoever has
+// the less urgent job gives way (carrier, then first chaser, then second
+// chaser, then the slot guard, then the rest). Not in a scramble at a net.
+function jobRank(s) {
+  const plan = game.plans[s.team];
+  if (s === game.puck.carrier) return 0;
+  if (s === plan.presser) return 1;
+  if (s === plan.helper) return 2;
+  if (s.slotGuard) return 3;
+  return 4 + game.skaters.indexOf(s) / 10;
+}
+
+function keepSpace(s) {
+  const puck = game.puck;
+  const T = TACTICS;
+  for (const goal of GOALS) {
+    if (Math.hypot(puck.x - goal.lineX, puck.y - RINK.cy) < T.SCRAMBLE_RADIUS) return;
+  }
+  const rank = jobRank(s);
+  let pushX = 0;
+  let pushY = 0;
+  for (const o of game.skaters) {
+    if (o === s || o.team !== s.team || o.changing || jobRank(o) >= rank) continue;
+    const d = distance(s, o);
+    if (d >= T.SPACE || d < 0.01) continue;
+    const k = (T.SPACE - d) * T.SPACE_PUSH / d;
+    pushX += (s.x - o.x) * k;
+    pushY += (s.y - o.y) * k;
+  }
+  if (pushX || pushY) setAiTarget(s, s.aiTargetX + pushX, s.aiTargetY + pushY, s.aiHurry);
 }
 
 // After a goal: the scorer glides (arms up, see render3d/animate.js) and his

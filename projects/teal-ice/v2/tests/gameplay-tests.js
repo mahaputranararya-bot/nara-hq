@@ -768,6 +768,25 @@ test('a puck carried within reach of the goalie: he pokes it away about half the
   return [poked >= 10 && poked <= 30 && down === 0, 'poked ' + poked + ' of 40 standing, ' + down + ' of 40 down'];
 });
 
+test('team-mates give way: two Sharks within 2.5 m of each other in under 27% of the moments (4 matches)', function () {
+  let close = 0;
+  let seen = 0;
+  for (let m = 0; m < 4; m++) {
+    freshMatch(60 + m, { difficulty: 'medium' });
+    game.autoPlay = true;
+    startFaceoff();
+    for (let i = 0; i < 60 * 150; i++) {
+      updateMatch(STEP_DT);
+      if (i % 12 || game.phase !== 'live') continue;
+      const mates = game.skaters.filter(function (s) { return s.team === 0; });
+      seen++;
+      if (mates.some(function (a, k) { return mates.some(function (b, j) { return j > k && distance(a, b) < 2.5; }); })) close++;
+    }
+  }
+  freshMatch(1);
+  return [close / seen < 0.27, Math.round(100 * close / seen) + '% of ' + seen + ' moments'];
+});
+
 test('X works during a faceoff (fresh players take the spots at once) and in the break (done at the next faceoff)', function () {
   freshMatch(5);
   startFaceoff();

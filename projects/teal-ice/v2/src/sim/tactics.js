@@ -64,6 +64,8 @@ const TACTICS = {
   MARK_KEEP_BONUS: 2.5,  // keep the same marking pairs unless a new pair is this much better (metres)
   CROWD_RADIUS: 5,       // "near the puck" means closer than this (metres)
   SCRAMBLE_RADIUS: 7,    // a puck this close to a net is a scramble: crowding is allowed there
+  SPACE: 4,              // team-mates closer than this give way to each other (ai.js keepSpace)...
+  SPACE_PUSH: 3,         // ...by this many metres for every metre too close
   HELP_BEATEN: 7,        // the second man: a player already beaten counts as this much farther (metres)
   CHEAT_U: 9,            // ATTACK: where the forward waits for a long pass (u)
   CHASE_FROM: -2,        // ATTACK: two players chase the carrier from here up the ice (u, metres)

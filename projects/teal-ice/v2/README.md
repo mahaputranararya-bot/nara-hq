@@ -153,7 +153,7 @@ browser remembers them:
 
 | Setting | Choices |
 |---|---|
-| **Game speed** | **BROADCAST** (the default): close to a real NHL game on TV. Top skating speed about 11 m/s (40 km/h), a small burst (about 13 m/s), the hardest slapshot about 48 m/s (173 km/h, near the real record). **ARCADE**: the original fast feel (14 m/s, a big burst to 23 m/s, rocket shots up to 78 m/s) |
+| **Game speed** | **BROADCAST** (the default): close to a real NHL game on TV. Top skating speed about 11 m/s (40 km/h), a small burst (about 13 m/s), the hardest slapshot about 48 m/s (173 km/h, near the real record). **ARCADE**: the original fast feel (14 m/s, a big burst to 23 m/s, rocket shots up to 78 m/s). Harder than BROADCAST |
 | **Difficulty** | **BY TEAM** (the rival's own ratings, the EASY / MEDIUM / HARD on the team cards), or **EASY / MEDIUM / HARD** for every rival |
 | **View** | 3D or Classic 2D (same as **V**) |
 | **Camera** | TV / BEHIND PLAYER / OVERHEAD (same as **C**; 3D view only) |
@@ -200,13 +200,14 @@ shadow where it is over the ice. The numbers are in "Puck height" in `src/config
 ### Shooting, goalies and the small moves
 - **Where to shoot from:** close and in the middle is best; from the side or far away the chance is
   small. No spot always scores. Against a MEDIUM goalie, all alone with a full charge and a corner
-  picked: about 6 of 10 from 5 m, 4 of 10 from 7 m, 2 of 10 from 9 m, 1 of 10 from 12 m.
+  picked: about 6-7 of 10 from 5 m, 5 of 10 from 7 m, 3 of 10 from 9 m, 1 of 10 from 12 m.
 - **What makes a shot worse** (the circle in the net grows, with the reason): an opponent on you,
   skating fast across, being off balance or tired, holding a full charge too long.
 - **How to beat the goalie:** make him move (skate or pass across, then shoot at once: a
   one-timer), put a team-mate in front of him (a **screen**: he reacts later), or fake (Q).
   Hard shots leave rebounds, off the pads to the side they hit. He covers soft shots, and falls on
-  a loose puck in his crease.
+  a loose puck in his crease. Carry the puck right up to him and he pokes it away about half the
+  time (not when he fell for a fake, or when you shield it).
 - **The duel:** a poke (Q) beats someone winding up a shot. A shield (hold Q) beats a poke. A body
   check (R) beats a shield. Skating away or a pass (E) beats a check.
 - **Short messages** tell you why you lost the puck, why a pass was cut off, or that your legs are
@@ -236,7 +237,7 @@ numbers on the bench change).
 - **Automatic** (on by default): when the players on the ice get tired and the bench is
   rested, the tired ones skate to their bench door and fresh ones jump on, but only when the
   puck is out of your own zone (or you have it). At a faceoff the change is instant.
-- **X** (or CHANGE LINES NOW in the pause menu) changes the line AND the pair right away.
+- **X** (or CHANGE LINES NOW in the pause menu) changes the line AND the pair right away. It also works while everyone waits for a faceoff.
 - The skater you control is never taken off while he has the puck; otherwise you are switched
   to a teammate who stays on. The computer changes its lines the same way.
 - **Esc -> LINES & STRATEGY** shows who is on the ice and everyone's energy, turns

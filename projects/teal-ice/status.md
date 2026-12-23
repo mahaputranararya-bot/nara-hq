@@ -1205,21 +1205,85 @@ NOT data from real people. (Scripts: scratchpad `h/`: `bench.js`, `bot.js`, `lab
 MEDIUM 68% (4.5-3.3), HARD 26% (3.2-4.9). Average-human stand-in: EASY 100% (8.4-1.6), MEDIUM 70%
 (7.0-5.0), HARD 42% (6.1-6.9).
 
-### What was done about each weakness (23 Dec, all pushed)
+### What was done about each weakness (23 Dec 2026)
 New rules live in two small files, `src/sim/shooting.js` and `src/sim/moves.js`; the numbers are at
-the top of each. **Only one new key: Q.** E and SPACE now also do something without the puck.
+the top of each. **Only one new key: Q.** E and SPACE now also do something without the puck, and up
+/ down picks the corner while you charge. "Before" is HEAD `37fd385`, "now" is the final code.
+Unless it says otherwise: MEDIUM, Broadcast speed, 24-30 matches per number.
 
 | # | Weakness | What changed | Evidence |
 |---|---|---|---|
-| 1 | Shooting all or nothing | Up / down picks the corner while you charge. Every shot has a spread that grows under pressure, on the move, off balance, tired, or held too long; a circle in the net shows it. Point shots through traffic work | Alone, full charge, picked corner, MEDIUM: 58% at 5 m, 43% at 7 m, 20% at 9 m, 10% at 12 m (was 100% in the middle, 0% elsewhere). Best of 144 repeatable tricks: about 68% on MEDIUM (was 98%), 60 tries each |
-| 2 | Defending = bumping | Q pokes, SPACE without the puck blocks shots, E switches to the best placed team-mate, bumping rarely takes the puck. A beaten chaser goes back to the slot, a second man covers | "On the wrong side" 49% -> 41% of the time; pucks lost to pokes and bumps 13 -> 8 per match for the stand-in |
-| 3 | Pinball | Hold Q to shield (a check beats it), Q while charging is a fake | Short holds are now mostly quick passes by choice; real losses about 12 per match |
-| 4 | Half your passes cut off | A fast pass is only cut off by a stick or skates in its way. A ring shows who gets the pass, orange and broken = risky | Passes that arrive: 45% -> 66% for the stand-in |
-| 5 | No one-timers | Hold SPACE while the pass comes | Tested with real keys, 3D and 2D |
-| 6 | Team-mates don't help | A forward screens the goalie, a team-mate steps in when you are beaten, the control switch is calmer | Net front 20% -> 37% of the time (computer team); quick double switches 15 -> 3 per match |
-| 7 | STRATEGY did nothing | ATTACK: two chasers, defence deep, one joins the rush, one waits up the ice. DEFEND: one chases, two lines fall back. The rival coach also changes late in the match | Goals for-against, computer teams, 100 matches: ATTACK 3.0-2.1, BALANCED 2.5-1.7, DEFEND about 1.8-1.0 (80 matches) |
-| 8 | EASY hopeless | EASY column of the ratings raised a little | EASY rival now scores about 2 per match (was 1.6 against the stand-in, 0.5 against the computer) |
-| 9 | You never learn why | One short message ("POKED WHILE WINDING UP", "PASS CUT OFF: A STICK IN THE LANE", "TIRED LEGS"...), with a tip the first 3 times | Pictures `h-p1-sheet-*.png` |
-| 10 | Simple goalies | They come out to cut the angle, get "set", are screened, stretch a pad or glove, leave rebounds to the side, fall on loose pucks, poke when you come too close | Tests; no spot scores more than 28% in real matches |
+| 1 | Shooting all or nothing | You pick the corner. Every shot has a spread that grows under pressure, on the move, off balance, tired, or held too long; a circle in the net shows it. Point shots through traffic work | Alone against the goalie, standing in the middle, 0.8 s charge, UP (60 shots each): 68% at 5 m, 52% at 7 m, 28% at 9 m, 7% at 12 m (was 100% at 5-9 m, about 0% elsewhere). In matches the best spot (close slot) scores 24-26% |
+| 2 | Defending = bumping | Q pokes, SPACE without the puck blocks shots, E switches to the best placed team-mate, bumping rarely takes the puck. A beaten helper races back to the slot | On the wrong side of the carrier: computer team 51% -> 38% of the time, stand-in only 49% -> 45%. Pucks lost to pokes and bumps per match: 27 -> 16 (computer), 13 -> 8 (stand-in) |
+| 3 | Pinball | Hold Q to shield the puck (a check beats it), Q while charging is a fake | An average hold is still about 1.2 s, but short holds are now mostly quick passes you chose |
+| 4 | Half your passes cut off | A fast pass is only cut off by a stick or skates in its way. A ring shows who gets the pass; orange and broken = risky | Passes that reach a team-mate: 46% -> 63% (stand-in) |
+| 5 | No one-timers | Hold SPACE while the pass comes | Works with real keys in 3D and 2D |
+| 6 | Team-mates don't help | A forward screens the goalie, team-mates give way to each other, the control switch is calmer | Two Sharks within 2.5 m: 25% -> about 19% of the moments (60 matches). Net front filled: computer team 20% -> 45%, stand-in's team only 16% -> 22%. Double control switches within 0.6 s: 15 -> 3 per match. **Worse:** the computer carrier has nobody open 40% of the time (was 30%), because the rivals cover better |
+| 7 | STRATEGY did nothing | ATTACK: two chasers, defence deep, one joins the rush, one waits up the ice. DEFEND: one chases, two lines fall back. The rival coach also changes late in the match | See the balance table: ATTACK and DEFEND look different and cost something, but see "What still feels weak" |
+| 8 | EASY hopeless for the rival | EASY ratings raised a little | Rival goals per match on EASY: 1.6 -> 2.0 against the stand-in, 0.5 -> 0.9 against the computer. The stand-in now wins 78% (was 100%), the computer 96% (was 98%) |
+| 9 | You never learn why | One short message ("POKED WHILE WINDING UP", "TIRED LEGS"...) with a tip the first 3 times, and a small KEY HINTS strip with what the keys do right now (Settings turns it off) | Pictures `h-p1-sheet-*.png`, `h-strip-sheet.png` |
+| 10 | Simple goalies | They come out to cut the angle, get "set", can be screened, stretch a pad or glove, leave rebounds to the side, fall on loose pucks, poke when you come too close | Tests on the test page |
 
-The pace, the check strength and how often lines change were NOT touched.
+Also fixed on the way: **X did nothing during a faceoff.** Now the fresh players take the spots at
+once; in the break between periods it is remembered for the next faceoff.
+
+The skating pace, the check strength and how often lines change were NOT touched. ARCADE keeps its
+skating, shot and pass speeds, but its goalies are slower now (3.0 m/s and 0.16 s reaction, was 4.0
+and 0.12), because the new goalie made ARCADE too low-scoring.
+
+**Balance on the final code** (wins, goals for-against; the stand-ins are bots, NOT real people):
+
+| Sharks played by | EASY | MEDIUM | HARD | matches each |
+|---|---|---|---|---|
+| Computer | 96% (4.1-0.9) | 64% (2.0-1.5) | 38% (1.5-2.0) | 200 |
+| Average stand-in | 78% (4.1-2.0) | 49% (3.4-3.3) | 25% (2.7-4.1) | 200 |
+| Beginner stand-in | 46% (2.7-2.7) | 10% (1.9-5.2) | 6% (1.3-5.9) | 100 |
+| Good stand-in | 95% (6.2-1.5) | 85% (5.2-2.4) | 66% (4.5-3.1) | 100 |
+| ARCADE: computer | 100% (5.7-0.8) | 50% (1.8-1.8) | 30% (1.5-2.4) | 60 |
+| ARCADE: average stand-in | 73% (4.4-2.8) | 20% (3.3-5.6) | 5% (2.2-6.6) | 60 |
+
+| STRATEGY on MEDIUM (200 matches each) | ATTACK | BALANCED | DEFEND |
+|---|---|---|---|
+| Computer | 65% (2.6-1.8) | 64% (2.0-1.5) | 53% (1.1-1.0) |
+| Average stand-in | 49% (3.5-3.3) | 49% (3.4-3.3) | 62% (3.4-2.8) |
+
+A win rate from 100 matches can be 10 points off by luck, from 200 matches 7 points.
+
+### What still feels weak
+- **ARCADE is too hard for an average player** on MEDIUM (20%) and HARD (5%). It was 40% on MEDIUM
+  before this round (40 matches). BROADCAST, the default, is fine.
+- **One trick still works too often:** alone against the goalie, cutting across the slot and shooting
+  low scores 68-73% (best of 144 tricks, 60 tries each; the best were 97-98% before). In a match a
+  defender is usually there.
+- **STRATEGY for a human:** ATTACK gives the stand-in no better result than BALANCED, and DEFEND
+  looks like the best choice on MEDIUM. For the computer the trade is real (fewer goals both ways).
+- While you defend, you are still on the wrong side 45% of the time, and your own team fills the net
+  front much less than the computer's does.
+- Computer skaters change direction sharply about 20% more often than before (129 against 108 per
+  minute). It may look nervous; only watching can tell.
+- All of this is measured with bots. Nobody has played it for real yet.
+
+### How it was tested (23 Dec)
+Full run on the final code, all in headless Chromium from file://: 18 suites, 0 failures, 6 minutes
+(4 at a time): test page 54/54, flow 3D 72 and 2D 71, pause 27 / 25, lines 12 / 10, instant replay
+13 / 10, new moves with real keys 9 / 9 / 9 (3D TV, 3D behind, 2D), the same match with or without 3D
+(LOW and MEDIUM), all three cameras, ring under the right skater. Zero console errors.
+Test page `tests/gameplay-tests.html`: 54 tests (33 before this round).
+Three checks in the scratchpad scripts were changed, none to hide a game bug: "post is hit" now
+looks at 7 stretches instead of 1 (aimed shots hit the post 1.4 times per 4 minutes, was 5.7);
+"settings remembered" no longer touches the storage before the page exists (that made Chrome lose it
+in 13 of 40 reloads; without it the game kept its settings in 80 of 80); "X calls a line change"
+also accepts a change that is already finished. The ARCADE test now expects the new goalie numbers.
+
+### Questions for Nara (after this round)
+1. **Is it fun?** Please play 2-3 matches on MEDIUM. Is choosing the corner with up / down easy, and
+   is Q (poke / shield / fake) useful or one key too many?
+2. **ARCADE:** should it be made easier? It is now harder than BROADCAST for an average player.
+3. **Not started, needs your OK:** penalties with power plays (they would give a real price to
+   checking everybody), offside (more like real hockey, but it stops play more often and
+   takes away the long pass to a waiting forward).
+
+### What's next
+- Nara's play-test, then fix what he feels first.
+- ARCADE balance, the slot trick, and a clearer reason to choose ATTACK.
+- Graphics round 3 stays parked.
