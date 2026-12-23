@@ -1299,23 +1299,67 @@ A win rate from 200 matches can be 7 points off by luck, from 100 matches 10.
 | The WHY message sat on top of the play | It is one line on the bottom row now, next to the key hints | If it were always on screen, it would cover the puck / your skater / the carrier: TV 3.5 / 7.5 / 6.1% -> 1.2 / 1.4 / 1.3% of the time; behind 7.9 / 44.8 / 19.3% -> under 1%; overhead and 2D 3-6% -> 0. Pictures: it doesn't touch the note bar, minimap or key hints |
 | Messages stayed after the moment was over | Every message has its own "is this still true?" rule and fades at once when it isn't, or when you wind up a shot | "You lost it" while you already have the puck again: 0% of the message time |
 | BEHIND PLAYER: defending was blind | When the puck comes into your end, the camera glides behind and above your own net. It never turns round, so the arrow keys keep their meaning | Rival carries it in your end (1894 pictures): your net in the picture 0% -> 79%, puck 85% -> 100%. The camera also turns slower (37 -> 23 degrees per second at its fastest 5%). Players are smaller there (128 -> 58 pixels tall; TV has 78) |
-| ARCADE too hard | The rivals think slower in ARCADE while a person plays. Speeds, shots and passes are untouched | Average stand-in EASY / MEDIUM / HARD: 73 / 20 / 5% (60 matches) -> 86 / 43 / 27% (200 each) |
+| ARCADE too hard | The rivals think slower in ARCADE while a person plays. Speeds, shots and passes are untouched | Average stand-in EASY / MEDIUM / HARD: 73 / 20 / 5% (60 matches) -> 86 / 42 / 31% (200 each) |
 | One trick scored too often | The goalie stays out longer and gets low and wide when you carry it close; shooting while cutting across is less exact | Best 3 of 144 tricks alone against the MEDIUM goalie, tried again 200 times each: 65 / 61 / 56% -> 52 / 45 / 38%. (Round 1 said 68-73%: that was partly luck of picking the best) |
 | ATTACK was not worth choosing | Two hunt the puck in their half and poke boldly, two go for loose pucks, a second man comes to the net. The price: beaten hunters don't race back, and legs tire 1.6 times as fast | See the table below |
-| Computer skaters looked nervous | They turn their body to where they are going, or to the puck once they are in position, not to every small push | Swings left and right within 0.6 s: 54 -> 21 per skater per minute (40 matches) |
+| Computer skaters looked nervous | They turn their body to where they are going, or to the puck once they are in position, not to every small push | Swings left and right within 0.6 s: 54 -> about 21 per skater per minute (40 matches; 48 in the version before round 1) |
+| You couldn't tell which rival has the puck (TV camera) | The small orange arrowhead over the puck now shows in the TV camera too | In TV the puck is about 7 pixels wide, fully hidden 10% of the time while a rival carries it, and 30% of the time another player is right next to it. Seen in pictures only, not measured with people |
+| Control jumped to another skater, and then again | While a rival pass is on its way you keep your skater, so control moves once, to the right man | Jumps you didn't ask for: 22 -> 19 per minute; those within a second of the last one: about 5 -> 2 per minute (40 matches, average stand-in) |
 
 **One goal BEHIND with 90 seconds left, MEDIUM: how often the Sharks still tie it or better**
-(800 tries each; 3.5 points off is luck)
+(600 tries each on the final code; 4 points off is luck)
 
 | Sharks played by | ATTACK | BALANCED | DEFEND |
 |---|---|---|---|
-| Good stand-in | 45% | 36% | 33% |
-| Average stand-in | 24% | 25% | 26% |
+| Good stand-in | 45% | 40% | 33% |
+| Average stand-in | 27% | 27% | 26% |
+| Computer | 33% | 29% | 14% |
 
-ATTACK pays off for somebody who passes to the extra men. The average stand-in passes little, so for
-him it only means more goals at both ends. One goal AHEAD, DEFEND keeps the lead most often for the
-average stand-in (75%, BALANCED 66%, ATTACK 63%); for the good one the three are about equal.
+So ATTACK pays off a little for somebody who passes to the extra men. For the average stand-in it only
+means more goals at both ends. One goal AHEAD, how often they keep the lead (ATTACK / BALANCED /
+DEFEND): average 65 / 69 / 74%, good 82 / 84 / 85%, computer 75 / 76 / 81%.
 
-**BROADCAST balance (was to stay the same):** average stand-in MEDIUM 49% (2.9-3.0 goals, 400
-matches), HARD 25% (400), EASY about 80% (200); before 47-52%, 20-24%, 77-78%. The steadier
-skaters helped the rivals more than you, so they now think 1.17 times slower here as well.
+**Balance on the final code** (wins, goals for-against, STRATEGY BALANCED)
+
+| Sharks played by | EASY | MEDIUM | HARD | matches each |
+|---|---|---|---|---|
+| Computer | 97% (3.8-0.8) | 66% (2.2-1.5) | 38% (1.4-2.1) | 200 |
+| Average stand-in | 83% (3.7-1.7) | 53% (3.0-3.0) | 23% (2.2-4.0) | 200 |
+| Beginner stand-in | 56% (2.5-2.4) | 13% (1.6-4.1) | 2% (1.1-5.8) | 100 |
+| Good stand-in | 91% (5.8-1.5) | 83% (4.6-2.0) | 69% (3.7-2.7) | 100 |
+| ARCADE: computer | 96% (5.3-0.9) | 51% (2.2-1.8) | 38% (1.9-2.3) | 100 |
+| ARCADE: average stand-in | 86% (4.5-2.1) | 42% (3.3-3.7) | 31% (3.1-4.4) | 200 |
+
+BROADCAST was meant to stay the same, and does within luck. There are about 10% fewer goals, because
+the goalie is better in close. The steadier skaters helped the rivals more than you, so the rivals now
+also think 1.17 times slower in BROADCAST (only while a person plays).
+
+### What still feels weak (after round 2)
+- **Nobody open for the computer carrier: not solved** (35-38% of the time, was 40% by the same count,
+  30% before round 1). Tried: a wider search for free ice, sticking to a choice, and a man who comes
+  close for a short pass. None helped, the last made it worse, so all three were taken out again. Lanes
+  narrower than the limit (1.9 m) do get cut off more: of the computer's passes about 80% arrive above
+  2 m, about half below 1.2 m. Part of the reason is the forward who now stands in front of the net.
+- The computer's steering itself still flips as often as before (about 125 per minute); you no longer
+  see it because the body doesn't follow every flip.
+- STRATEGY makes no difference for an average player who is behind.
+- A beginner has almost no chance on MEDIUM (13%) and HARD (2%); EASY is right for him.
+- In the BEHIND camera players are small while you defend, and your own net is out of the picture 21%
+  of the time.
+- All of this is measured with bots. Nobody has played it for real yet.
+
+### How it was tested (round 2)
+Test page `tests/gameplay-tests.html`: 64 tests (54 before).
+Changed tests: "ARCADE: the rivals think slower..." now allows a little in BROADCAST, because that is
+the new rule; `duel()` also sets where the parked opponent looks (he turned away before shooting).
+
+### Questions for Nara
+1. **Please play 2-3 matches on MEDIUM** (TV camera, then BEHIND). Is defending fun now? Do the orange
+   arrowhead over the puck and the one-line messages help, or are they too much?
+2. **ARCADE:** does it feel fair now?
+3. **Still waiting for your OK:** penalties with power plays, offside.
+
+### What's next
+- Nara's play-test, then fix what he feels first.
+- Better support for the puck carrier (needs a different idea: moving together, not only standing free).
+- Graphics round 3 stays parked.
