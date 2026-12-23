@@ -8,9 +8,9 @@
 //    - A small teal arrowhead floats over the head of the skater YOU
 //      control (when two Sharks stand close together you still know
 //      which one is you).
-//    - A small orange arrowhead floats over the puck in the BEHIND
-//      PLAYER and OVERHEAD cameras, where the puck is small or hidden
-//      behind a player. (In the TV camera you can see it.)
+//    - A small orange arrowhead floats over the puck when you don't have
+//      it, so you always see who to poke or check. (The puck itself is
+//      only about 7 pixels wide in the TV camera.)
 //    - If your skater or the puck is outside the picture, an arrow at the
 //      edge of the screen points to it: "YOU" or "PUCK 14 m" (how far the
 //      puck is from your skater).
@@ -33,6 +33,7 @@ const POINTERS = {
   PUCK_COLOR: '#ff9a3c',
   HEAD_GAP: 0.05,      // the arrowhead floats this far above your skater's helmet (metres)
   PUCK_GAP: 0.4,      // ...and above the puck
+  PUCK_SIZE: { tv: 8, behind: 8, overhead: 6 },   // how big the puck's arrowhead is in each camera (pixels)
 };
 
 let pointerVector = null;
@@ -132,8 +133,8 @@ function drawPointers3d(alpha) {
   if (!seen.seen) {
     const far = you ? Math.round(Math.hypot(you.x - puck.x, you.y - puck.y)) : 0;
     drawEdgeArrow(seen.dirX, seen.dirY, 'PUCK' + (you ? '\n' + far + ' m' : ''), P.PUCK_COLOR);
-  } else if (cameraMode() !== 'tv') {
+  } else {
     const at = projectToScreen(q.x, q.y, (puck.z || 0) + P.PUCK_GAP);
-    if (!at.behind) drawMarker(at.x, at.y, cameraMode() === 'overhead' ? 6 : 8, P.PUCK_COLOR);
+    if (!at.behind) drawMarker(at.x, at.y, P.PUCK_SIZE[cameraMode()] || 7, P.PUCK_COLOR);
   }
 }

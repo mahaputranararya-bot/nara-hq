@@ -178,8 +178,8 @@ Three cameras for the 3D view; **C** changes it during play:
   puck and everyone coming at you. It never turns around, so the keys always mean the same.
 - **OVERHEAD**: straight above the ice, the whole width of the rink in view.
 
-A small teal arrowhead floats over your skater, and (BEHIND PLAYER and OVERHEAD) an orange one
-over the puck. If you or the puck are outside the picture, an arrow at the edge of the screen
+A small teal arrowhead floats over your skater, and an orange one over the puck when you don't
+have it. If you or the puck are outside the picture, an arrow at the edge of the screen
 points the way: "YOU", or "PUCK 14 m".
 
 **Esc -> INSTANT REPLAY** plays the last 7 seconds again with a camera you fly around the puck

@@ -1063,6 +1063,34 @@ test('computer skaters look where they go or at the puck: far less swinging left
   return [now < before * 0.6, 'swings per skater per minute: ' + before.toFixed(0) + ' -> ' + now.toFixed(0)];
 });
 
+test('the puck has its orange arrowhead in all three cameras, but not while you carry it', function () {
+  // (this page has no 3D: stand-ins for the camera and the drawing)
+  const keep = { marker: drawMarker, camera: NHL.gameSettings.camera };
+  window.PLAYER3D = { HEAD_TOP: 1.9 };
+  window.blendedSim = function (b) { return { x: b.x, y: b.y }; };
+  window.projectToScreen = function (x, y) { return { x: 640 + x * 10, y: 360 + y * 10, behind: false }; };
+  let colors = [];
+  drawMarker = function (x, y, size, color) { colors.push(color); };
+  const seen = [];
+  for (const mode of ['tv', 'behind', 'overhead']) {
+    NHL.gameSettings.camera = mode;
+    const d = duel(5, 5, 2, 0, 0);
+    game.phase = 'live';
+    colors = []; drawPointers3d(1);
+    const his = colors.indexOf(POINTERS.PUCK_COLOR) >= 0;
+    loosePuck(); givePuckTo(d.me);
+    colors = []; drawPointers3d(1);
+    seen.push(his && colors.indexOf(POINTERS.PUCK_COLOR) < 0);
+  }
+  drawMarker = keep.marker;
+  NHL.gameSettings.camera = keep.camera;
+  delete window.projectToScreen;
+  delete window.PLAYER3D;
+  delete window.blendedSim;
+  freshMatch(1);
+  return [seen.every(Boolean), 'tv, behind, overhead: ' + seen.join(', ')];
+});
+
 test('moves are the same every time: a scripted player with every key gives the same match', function () {
   function run() {
     freshMatch(51, { human: true });
