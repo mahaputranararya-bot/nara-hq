@@ -17,6 +17,7 @@
 // dt    = real seconds since the last frame (for menu animations)
 function draw2d(alpha, dt) {
   VIEW2D.alpha = alpha;
+  updateSmooth(alpha, dt);
   resetCanvasTransform();
   if (game.screen === 'title') drawTitleScreen();
   else if (game.screen === 'credits') drawCreditsScreen();

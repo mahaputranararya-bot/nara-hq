@@ -389,34 +389,38 @@ function replayCamera(cam, dt, alpha) {
 // scorer (mostly from the near side and centre ice, like a TV handheld
 // camera) and pick the one where no other player blocks the view and the
 // camera is not squeezed against the boards.
-function cutDirection(s) {
-  const towardCentre = s.x > 0 ? -1 : 1;
-  const base = Math.atan2(4.6, towardCentre * 2.6);   // the usual spot: near side, toward centre ice
-  let best = null;
+function cutScore(s, a, turn) {
+  const dirX = Math.cos(a);
+  const dirY = Math.sin(a);
+  const cx = s.x + dirX * 5.3;
+  const cy = s.y + dirY * 5.3;
+  let score = Math.abs(turn) * 0.6;   // prefer the usual spot
+  // squeezed against the boards (or outside the rink)
+  score += Math.max(0, Math.abs(cx) - 26) * 2 + Math.max(0, Math.abs(cy) - 11) * 2;
+  if (dirY < 0) score += 1.5;   // from the far side we would look into the near-side camera
+  // players standing between the camera and the scorer
+  for (const o of game.skaters.concat(game.goalies)) {
+    if (o === s) continue;
+    const vx = s.x - cx;
+    const vy = s.y - cy;
+    const len2 = vx * vx + vy * vy;
+    const k = clamp(((o.x - cx) * vx + (o.y - cy) * vy) / len2, 0, 1);
+    if (k >= 0.97) continue;
+    const d = Math.hypot(cx + vx * k - o.x, cy + vy * k - o.y);
+    if (d < 1.1) score += (1.1 - d) * 4;
+    if (k < 0.45 && d < 1.8) score += (1.8 - d) * 3;   // right in front of the lens
+  }
+  return score;
+}
+function cutDirection(s, usual, now) {
+  let best = usual;
   let bestScore = Infinity;
   for (const turn of [0, -0.45, 0.45, -0.9, 0.9, 1.35, -1.35]) {
-    const a = base + turn;
-    const dir = { x: Math.cos(a), y: Math.sin(a) };
-    const cx = s.x + dir.x * 5.3;
-    const cy = s.y + dir.y * 5.3;
-    let score = Math.abs(turn) * 0.6;   // prefer the usual spot
-    // squeezed against the boards (or outside the rink)
-    score += Math.max(0, Math.abs(cx) - 26) * 2 + Math.max(0, Math.abs(cy) - 11) * 2;
-    if (dir.y < 0) score += 1.5;   // from the far side we would look into the near-side camera
-    // players standing between the camera and the scorer
-    for (const o of game.skaters.concat(game.goalies)) {
-      if (o === s) continue;
-      const vx = s.x - cx;
-      const vy = s.y - cy;
-      const len2 = vx * vx + vy * vy;
-      const k = clamp(((o.x - cx) * vx + (o.y - cy) * vy) / len2, 0, 1);
-      if (k <= 0.05 || k >= 0.97) continue;
-      const d = Math.hypot(cx + vx * k - o.x, cy + vy * k - o.y);
-      if (d < 1.1) score += (1.1 - d) * 4;
-    }
+    let score = cutScore(s, usual + turn, turn);
+    if (now !== undefined) score += Math.abs(usual + turn - now) * 1.2;   // already rolling: rather stay near where it is
     if (score < bestScore) {
       bestScore = score;
-      best = dir;
+      best = usual + turn;
     }
   }
   return best;
@@ -425,7 +429,11 @@ function cutDirection(s) {
 function goalCutCamera(cam, dt, t, shakeX, shakeY) {
   const s = game.lastScorer;
   const C = CAMERA3D;
-  if (!broadcastCam.cut) broadcastCam.cut = { x: s.x, y: s.y, dir: cutDirection(s) };   // the cut: jump straight there
+  if (!broadcastCam.cut) {   // the cut: jump straight there
+    const usual = Math.atan2(4.6, (s.x > 0 ? -1 : 1) * 2.6);   // near side, toward centre ice
+    const a = cutDirection(s, usual);
+    broadcastCam.cut = { x: s.x, y: s.y, usual: usual, a: a, va: 0, h: 1.55, vh: 0 };
+  }
   const cut = broadcastCam.cut;
   const share = 1 - Math.exp(-3 * dt);
   cut.x += (s.x - cut.x) * share;
@@ -433,14 +441,24 @@ function goalCutCamera(cam, dt, t, shakeX, shakeY) {
   // stand a few metres from the scorer (on the side picked at the cut),
   // drifting slowly closer
   const reach = 5.3 - t * 0.7;
-  const px = clamp(cut.x + cut.dir.x * reach, -27, 27);
-  const pz = clamp(cut.y + cut.dir.y * reach, -10, 11.4);
+  // Team-mates come to celebrate: walk around them if they get in the way...
+  const round = springTo(cut.a, cutDirection(s, cut.usual, cut.a), cut.va, 0.7, dt);
+  cut.a = round.value;
+  cut.va = round.speed;
+  const px = clamp(cut.x + Math.cos(cut.a) * reach, -27, 27);
+  const pz = clamp(cut.y + Math.sin(cut.a) * reach, -10, 11.4);
+  // ...and lift the camera over anybody right in front of the lens
+  let near = 9;
+  for (const o of game.skaters.concat(game.goalies)) if (o !== s) near = Math.min(near, Math.hypot(o.x - px, o.y - pz));
+  const up = springTo(cut.h, lerp(3, 1.55, clamp((near - 1.4) / 1.4, 0, 1)), cut.vh, 0.35, dt);
+  cut.h = up.value;
+  cut.vh = up.speed;
   const fov = C.CUT_FOV - Math.min(6, t * 3);
   if (Math.abs(cam.fov - fov) > 0.01) {
     cam.fov = fov;
     cam.updateProjectionMatrix();
   }
-  cam.position.set(px + shakeX * 0.3, 1.55 + shakeY * 0.3, pz);
+  cam.position.set(px + shakeX * 0.3, cut.h + shakeY * 0.3, pz);
   cam.lookAt(cut.x, 1.05, cut.y);
 }
 

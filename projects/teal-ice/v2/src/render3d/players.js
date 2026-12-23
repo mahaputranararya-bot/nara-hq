@@ -64,8 +64,7 @@ function blendedSim(o, alpha) {
 }
 
 function blendedFacing3d(s, alpha) {
-  if (s.pfacing === undefined) return s.facing;
-  return s.pfacing + wrapAngle(s.facing - s.pfacing) * alpha;
+  return smoothFacing(s);   // (smooth.js)
 }
 
 // Materials are made once per colour and shared
@@ -391,7 +390,7 @@ function updatePlayers3d(alpha, dt) {
   });
 
   const puck = game.puck;
-  const pp = blendedSim(puck, alpha);
+  const pp = smoothPuck(alpha);   // (smooth.js: it slides onto a blade instead of jumping)
   simTo3d(pp.x, pp.y, 0, players3d.puck.position);
   // A flying puck (lifted shot, saucer pass): raise the disc, keep its shadow on the ice
   const pz = puck.pz === undefined || Math.abs((puck.z || 0) - puck.pz) > 1 ? (puck.z || 0) : lerp(puck.pz, puck.z || 0, alpha);

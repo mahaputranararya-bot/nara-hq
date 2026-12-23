@@ -47,13 +47,15 @@ const PLAY_CAMS = {
     SIDE_KEEP: 0.8,     // share of his sideways spot the camera copies (stays off the side boards)
     PUCK_PULL: 0.25,    // the look point leans this share toward the puck
     FOV: 56,
-    FOLLOW: 5,          // how quickly it catches up (bigger = tighter)
+    TIME: 0.34,         // about how many seconds it takes to glide to a new skater...
+    TIME_BACK: 0.2,     // ...and to one who stands behind the camera: hurry, you can't see him
+    LEAD: 0.18,         // looks this many seconds ahead of your skating, so it doesn't lag behind
     MAX_X: 28.6,        // never behind the end boards
     // THE PUCK IS BEHIND YOU (or wide to the side)? The camera backs up
     // and rises until the puck is in the picture again:
     BACK_MAX: 19,       // at most this far behind your skater
     RISE: 0.42,         // this much higher for every extra metre back
-    PULL_SPEED: 2.2,    // how quickly it backs up / comes closer again
+    PULL_TIME: 0.55,    // about how many seconds it takes to back up / come closer again
     // DEFENDING IN YOUR OWN END: the spot behind and above your own net
     HOME: {
       LEAD: 0.5,        // looks this many seconds ahead of a rush, so your net shows in time
@@ -66,6 +68,7 @@ const PLAY_CAMS = {
       SIDE: 0.45,       // follows the puck sideways this much
       FOV: 55,
       TIME: 0.9,        // about how many seconds the glide takes to settle
+      STAY: 5,          // once back there, the puck must come this much farther out before it leaves again
     },
   },
   OVERHEAD: {
@@ -82,9 +85,12 @@ const PLAY_CAMS = {
 const playCam = {
   x: 0, y: 0,           // the smoothed spot the camera follows (game metres)
   lookY: 0,
+  vx: 0, vy: 0, vLook: 0, vBack: 0,   // the speed of the glide (BEHIND PLAYER)
+  deep: 0,              // BEHIND PLAYER: how far it wants to be at the defending spot
   back: 7.2,            // BEHIND PLAYER: how far behind your skater it is right now
   home: 0,              // BEHIND PLAYER: 0 = behind you, 1 = the defending spot behind your net
   homeSpeed: 0,
+  time: 0.34,           // BEHIND PLAYER: how long the glide takes right now
   mode: '',             // the mode used last frame (a new mode jumps straight there)
 };
 
@@ -128,23 +134,35 @@ function behindCamera(cam, dt, alpha, jump, shakeX, shakeY) {
   const who = game.controlled || (game.puck && game.puck.carrier) || game.puck;
   if (!who) return;
   const p = blendedSim(who, alpha);
-  const puck = game.puck ? blendedSim(game.puck, alpha) : p;
+  const puck = game.puck ? smoothPuck(alpha) : p;
   const dir = teamDir(0);   // the Sharks (you) attack this way
-  // (control jumped to a skater far away? glide there quicker)
-  const far = Math.hypot(p.x - playCam.x, p.y - playCam.y);
-  const share = jump ? 1 : 1 - Math.exp(-(C.FOLLOW + Math.max(0, far - 3) * 0.8) * Math.min(dt, 0.1));
-  playCam.x += (p.x - playCam.x) * share;
-  playCam.y += (p.y - playCam.y) * share;
-  const wantLook = lerp(p.y, puck.y, C.PUCK_PULL);
-  playCam.lookY += (wantLook - playCam.lookY) * share;
+  // A spring (springTo, camera.js): when control jumps to another skater
+  // it glides over there, instead of whipping across the rink
+  playCam.time = lerp(playCam.time, (p.x - cam.position.x) * dir < 2 ? C.TIME_BACK : C.TIME, jump ? 1 : 0.2);
+  const time = playCam.time;
+  const glideTo = function (from, to, speed) {
+    return jump ? { value: to, speed: 0 } : springTo(from, to, speed, time, Math.min(dt, 0.1));
+  };
+  const gx = glideTo(playCam.x, p.x + (who.vx || 0) * C.LEAD, playCam.vx);
+  const gy = glideTo(playCam.y, p.y + (who.vy || 0) * C.LEAD, playCam.vy);
+  const gl = glideTo(playCam.lookY, lerp(p.y, puck.y, C.PUCK_PULL), playCam.vLook);
+  playCam.x = gx.value; playCam.vx = gx.speed;
+  playCam.y = gy.value; playCam.vy = gy.speed;
+  playCam.lookY = gl.value; playCam.vLook = gl.speed;
   // Back up until the puck fits in the picture (smoothly)
   const wantBack = behindBackFor(playCam.x, playCam.y, playCam.lookY, puck, dir);
-  playCam.back += (wantBack - playCam.back) * (jump ? 1 : 1 - Math.exp(-C.PULL_SPEED * Math.min(dt, 0.1)));
+  const gb = springTo(playCam.back, wantBack, playCam.vBack, C.PULL_TIME, Math.min(dt, 0.1));
+  playCam.back = jump ? wantBack : gb.value;
+  playCam.vBack = jump ? 0 : gb.speed;
   const v = behindView(playCam.x, playCam.y, playCam.lookY, playCam.back, dir);
   // The puck is in your end: glide to the spot behind your net
   const H = C.HOME;
   const coming = game.puck ? clamp(game.puck.vx, -10, 10) * H.LEAD : 0;
-  const deep = clamp((-(puck.x + coming) * dir - H.FROM) / (H.FULL - H.FROM), 0, 1);
+  const depth = -(puck.x + coming) * dir - H.FROM;   // metres into your half
+  // (it leaves later than it came, so a puck going to and fro over the
+  // blue line doesn't swing the camera to and fro as well)
+  playCam.deep = clamp(jump ? 0 : playCam.deep, clamp(depth / (H.FULL - H.FROM), 0, 1), clamp((depth + H.STAY) / (H.FULL - H.FROM), 0, 1));
+  const deep = playCam.deep;
   const glide = springTo(playCam.home, deep, playCam.homeSpeed, H.TIME, Math.min(dt, 0.1));
   playCam.home = jump ? deep : clamp(glide.value, 0, 1);
   playCam.homeSpeed = jump ? 0 : glide.speed;

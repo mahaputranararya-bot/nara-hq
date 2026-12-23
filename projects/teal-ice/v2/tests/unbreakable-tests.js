@@ -233,6 +233,87 @@ test('a tap on SPACE instead of holding it: the game says so, twice at most', fu
 });
 
 // ---------------------------------------------------------------------
+//  Smooth to watch (one minute of a match, every frame looked at)
+// ---------------------------------------------------------------------
+test('nothing jumps in the picture: the puck slides onto a blade, bodies turn instead of snapping round', function () {
+  useView('2d');
+  live('EDM', 21);
+  game.autoPlay = true;
+  let puckJump = 0;
+  let turn = 0;
+  let last = null;
+  let pickups = 0;
+  const count = function () { pickups++; };
+  NHL.events.on('pickup', count);
+  for (let i = 0; i < 60 * 60; i++) {
+    frames(1);
+    if (game.phase !== 'live' || replay.active) { last = null; continue; }
+    const p = smoothPuck(NHL.loop.state.accumulator / NHL.loop.STEP);   // exactly where it was drawn
+    const v = Math.hypot(game.puck.vx, game.puck.vy);
+    const f = game.skaters.map(smoothFacing);
+    if (last) {
+      puckJump = Math.max(puckJump, Math.hypot(p.x - last.x, p.y - last.y) - Math.max(v, last.v) / 60);
+      f.forEach(function (a, k) { turn = Math.max(turn, Math.abs(wrapAngle(a - last.f[k]))); });
+    }
+    last = { x: p.x, y: p.y, v: v, f: f };
+  }
+  return [pickups > 15 && puckJump < 0.65 && turn < 0.3, pickups + ' pickups, biggest puck jump ' + puckJump.toFixed(2) + ' m, biggest turn in one frame ' + Math.round(turn * 57.3) + ' degrees'];
+});
+
+test('BEHIND PLAYER: when control jumps across the rink the camera glides there', function () {
+  if (!useView('3d')) return [true, 'no 3D on this computer'];
+  NHL.gameSettings.camera = 'behind';
+  live();
+  loosePuck();
+  const mine = game.skaters.filter(function (s) { return s.team === 0; });
+  mine[0].x = mine[0].px = 14; mine[0].y = mine[0].py = 8;
+  mine[1].x = mine[1].px = -4; mine[1].y = mine[1].py = -8;
+  givePuckTo(mine[0]); frames(60);
+  const cam = NHL.r3d.camera.position;
+  mine[1].x = mine[1].px = cam.x - 6; mine[1].y = mine[1].py = -8;
+  loosePuck(); givePuckTo(mine[1]);
+  let step = 0;
+  let there = -1;
+  let old = { x: cam.x, z: cam.z };
+  for (let i = 0; i < 60; i++) {
+    game.puck.carrier = mine[1];
+    frames(1);
+    step = Math.max(step, Math.hypot(cam.x - old.x, cam.z - old.z));
+    old = { x: cam.x, z: cam.z };
+    const at = projectToScreen(mine[1].x, mine[1].y, 0.9);
+    if (there < 0 && !at.behind && Math.abs(at.x - 640) < 640 && Math.abs(at.y - 360) < 360) there = i;
+  }
+  NHL.gameSettings.camera = 'tv';
+  return [step < 2 && there >= 0 && there < 30, 'biggest step ' + step.toFixed(2) + ' m per frame, you are in the picture after ' + (there / 60).toFixed(2) + ' s'];
+});
+
+test('a key press shows something at once: pass, shot, poke, body check', function () {
+  useView('2d');
+  const slow = [];
+  function react(name, code, hasPuck, seen) {
+    live();
+    loosePuck();
+    const me = game.controlled;
+    const him = game.skaters.find(function (s) { return s.team === 1; });
+    if (hasPuck) givePuckTo(me);
+    else { him.x = him.px = me.x + 1.7; him.y = him.py = me.y; me.facing = me.pfacing = 0; givePuckTo(him); setControlled(me); }
+    game.puck.pickupTime = -9;
+    frames(2);
+    key(code, true);
+    if (code === 'Space') { frames(10); key(code, false); }
+    let n = 0;
+    while (n < 20 && !seen(me)) { frames(1); n++; }
+    key(code, false);
+    if (n > 3) slow.push(name + ' ' + n + ' frames');
+  }
+  react('pass', 'KeyE', true, function (me) { return game.puck.carrier !== me; });
+  react('shot', 'Space', true, function (me) { return game.puck.carrier !== me; });
+  react('poke', 'KeyQ', false, function (me) { return me.pokeTimer > 0; });
+  react('check', 'KeyR', false, function (me) { return me.checkTimer > 0 || me.checkCooldown > 0; });
+  return [slow.length === 0, slow.join(', ') || 'all within 3 frames (0.05 s)'];
+});
+
+// ---------------------------------------------------------------------
 //  Settings, storage, window
 // ---------------------------------------------------------------------
 test('every camera with every speed, difficulty and strategy, changed during one match', function () {

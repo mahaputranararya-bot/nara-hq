@@ -128,7 +128,7 @@ function drawPointers3d(alpha) {
   }
   const puck = game.puck;
   if (puck.carrier && puck.carrier === you) return;   // you have it: your own marker is enough
-  const q = blendedSim(puck, alpha);
+  const q = smoothPuck(alpha);   // where it is drawn (smooth.js)
   const seen = findOnScreen(q.x, q.y, puck.z || 0);
   if (!seen.seen) {
     const far = you ? Math.round(Math.hypot(you.x - puck.x, you.y - puck.y)) : 0;

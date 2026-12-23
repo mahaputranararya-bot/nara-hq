@@ -253,6 +253,7 @@ function draw3d(alpha, dt) {
   info.autoReset = false;   // count everything this frame: shadows, reflection, glow
   info.reset();
   updateMenuPreview3d(dt);
+  updateSmooth(alpha, dt);   // no jumps in the picture (smooth.js)
   updatePlayers3d(alpha, dt);
   if (typeof updateNets3d === 'function') updateNets3d(dt);
   updateEffects3d(dt);

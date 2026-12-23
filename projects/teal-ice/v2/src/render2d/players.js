@@ -28,13 +28,13 @@ function blendedPos(o) {
 }
 
 function blendedFacing(s) {
-  if (s.pfacing === undefined) return s.facing;
-  return s.pfacing + wrapAngle(s.facing - s.pfacing) * VIEW2D.alpha;
+  return smoothFacing(s);   // (smooth.js)
 }
 
 function drawPuck() {
   const puck = game.puck;
-  const p = blendedPos(puck);
+  const spot = smoothPuck(VIEW2D.alpha);   // (smooth.js: it slides onto a blade instead of jumping)
+  const p = worldToScreen(spot.x, spot.y);
   // Drawn a bit bigger than the puck really is (0.07 m = about 1.4 pixels), so you can see it
   const r = Math.max(4, toPixels(puck.radius));
   // Height (lifted shot, saucer pass): the shadow stays on the ice, the
