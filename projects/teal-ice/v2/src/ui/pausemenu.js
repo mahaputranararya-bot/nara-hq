@@ -538,7 +538,7 @@ const CAMERA_LIST = ['tv', 'behind', 'overhead'];
 const CAMERA_LABELS = { tv: 'TV', behind: 'BEHIND PLAYER', overhead: 'OVERHEAD' };
 const CAMERA_HELP = {
   tv: 'TV: the broadcast camera up in the stands (C changes the camera during play).',
-  behind: 'BEHIND PLAYER: low behind you, looking at the net you attack. W skates toward that net (C changes).',
+  behind: 'BEHIND PLAYER: low behind you, looking at the net you attack. W skates toward that net. In your end it rises behind your own net (C changes).',
   overhead: 'OVERHEAD: high above the ice, the whole width of the rink in view (C changes).',
 };
 

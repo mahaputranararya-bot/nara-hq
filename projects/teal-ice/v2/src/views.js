@@ -107,8 +107,9 @@ function drawViewNote(dt) {
   views.noteTimer -= dt;
   ctx.globalAlpha = Math.min(1, views.noteTimer / 0.4);
   ctx.fillStyle = 'rgba(8, 14, 16, 0.85)';
-  ctx.fillRect(VIEW_W / 2 - 220, VIEW_H - 64, 440, 40);
-  drawText(views.noteText, VIEW_W / 2, VIEW_H - 44, 18, COLORS.orange);
+  // (above the bottom row with the key hints and the WHY messages, render2d/aim.js)
+  ctx.fillRect(VIEW_W / 2 - 220, VIEW_H - 78, 440, 40);
+  drawText(views.noteText, VIEW_W / 2, VIEW_H - 58, 18, COLORS.orange);
   ctx.globalAlpha = 1;
 }
 

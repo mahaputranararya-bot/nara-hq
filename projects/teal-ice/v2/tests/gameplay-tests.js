@@ -962,6 +962,72 @@ test('moves are the same every time: a scripted player with every key gives the 
 });
 
 // ---------------------------------------------------------------------
+//  WHY messages and the BEHIND PLAYER camera
+// ---------------------------------------------------------------------
+test('every WHY message fits on the bottom row, right of the key hints', function () {
+  freshMatch(3, { human: true });
+  const long = [['PASS CUT OFF: A STICK IN THE LANE', 'An orange broken ring means: risky pass'],
+    ['SHOT BLOCKED', 'Move him first: skate across, pass, or fake (Q)'], ['TIRED LEGS', 'Slower, weaker, less accurate. X changes the lines'], ['GOOD POKE!', '']];
+  game.screen = 'play';
+  let ok = true;
+  let widest = 0;
+  for (const m of long) {
+    why.told = {};
+    sayWhy('test', m[0], m[1]);
+    const b = whyBox();
+    widest = Math.max(widest, b.w);
+    ok = ok && why.text === m[0] && b.y - b.h / 2 >= 685 && b.y + b.h / 2 <= VIEW_H && b.x >= AIM.ROW_LEFT && b.x + b.w <= AIM.ROW_RIGHT && b.w < AIM.ROW_RIGHT - AIM.ROW_LEFT;
+  }
+  why.timer = 0;
+  return [ok, 'widest ' + Math.round(widest) + ' pixels'];
+});
+
+test('a WHY message goes away when it is over: you got the puck, or you wind up a shot', function () {
+  const me = soloSetup(4, 0, 0);
+  const him = game.skaters.find(function (s) { return s.team === 1; });
+  game.screen = 'play';
+  game.puck.carrier = him;
+  NHL.events.emit('pokeMiss', { skater: me, why: 'reach' });
+  updateWhy(0.1);
+  const up = why.text === 'TOO FAR FOR A POKE' && why.timer > 1;
+  game.puck.carrier = me;
+  updateWhy(0.02);
+  const goneWithPuck = why.timer <= AIM.FADE;
+  me.entry.energy = 0.1;
+  why.tiredFor = null;
+  updateWhy(0.02);
+  const tired = why.text === 'TIRED LEGS' && why.timer > 1;
+  me.charging = true;
+  updateWhy(0.12);
+  updateWhy(0.02);
+  const goneCharging = why.timer <= AIM.FADE;
+  me.charging = false;
+  why.timer = 0;
+  return [up && goneWithPuck && tired && goneCharging, [up, goneWithPuck, tired, goneCharging].join(' ')];
+});
+
+test('BEHIND camera, puck in your end: puck, your net and every spot around them are in the picture, and it never turns around', function () {
+  const fov = PLAY_CAMS.BEHIND.HOME.FOV;
+  let missing = 0;
+  let turned = 0;
+  let checked = 0;
+  for (const px of [-10, -16, -22, -27, -29]) for (const py of [-11, -5, 0, 6, 11]) for (const yx of [-4, -14, -24]) {
+    const puck = { x: px, y: py };
+    for (const k of [0, 0.25, 0.5, 0.75, 1]) {
+      const v = behindHome(behindView(yx, 3, 3, 9, 1), k, puck, 3, 1);
+      if (v.at.x <= v.from.x) turned++;
+    }
+    const v = behindHome(behindView(yx, 3, 3, 9, 1), 1, puck, 3, 1);
+    for (const spot of [[px, py], [-27.13, 0], [yx, 3]]) {
+      checked++;
+      const s = spotOnScreen(v.from, v.at, fov, spot[0], 0.3, spot[1]);
+      if (s.behind || Math.abs(s.x) > 0.98 || Math.abs(s.y) > 0.96) missing++;
+    }
+  }
+  return [missing === 0 && turned === 0, checked + ' spots, ' + missing + ' outside the picture, turned around ' + turned + ' times'];
+});
+
+// ---------------------------------------------------------------------
 //  Run them all
 // ---------------------------------------------------------------------
 (function runAll() {

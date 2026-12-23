@@ -173,7 +173,9 @@ Three cameras for the 3D view; **C** changes it during play:
   zooms out a little to keep your own skater in the picture too.
 - **BEHIND PLAYER**: low behind your skater, looking at the net you attack. The keys turn with it:
   **W** skates toward that net, **A / D** go left / right on the screen. When the puck is behind
-  you, the camera backs up and rises until you can see it.
+  you, the camera backs up and rises until you can see it. When the puck comes into your end it
+  glides to a spot above the glass behind your own net, so you can defend: you see your net, the
+  puck and everyone coming at you. It never turns around, so the keys always mean the same.
 - **OVERHEAD**: straight above the ice, the whole width of the rink in view.
 
 A small teal arrowhead floats over your skater, and (BEHIND PLAYER and OVERHEAD) an orange one
@@ -210,8 +212,8 @@ shadow where it is over the ice. The numbers are in "Puck height" in `src/config
   time (not when he fell for a fake, or when you shield it).
 - **The duel:** a poke (Q) beats someone winding up a shot. A shield (hold Q) beats a poke. A body
   check (R) beats a shield. Skating away or a pass (E) beats a check.
-- **Short messages** tell you why you lost the puck, why a pass was cut off, or that your legs are
-  tired. The first times they add a tip with the key.
+- **Short messages** (on the bottom row, next to the key hints) tell you why you lost the puck, why a pass was cut off, or that your legs are
+  tired. The first times they add a tip with the key. They go away as soon as they are over.
 - The computer players use the same moves; HARD teams use them more.
 
 ### Body checks (R)

@@ -14,7 +14,10 @@
 //      open; orange and broken = an opponent is in the lane.
 //    - WHY messages: one short line when you lose the puck, a pass is
 //      cut off, a poke misses, a shot goes wide or is blocked, or your
-//      legs are tired. The first times it adds a tip with the key.
+//      legs are tired. The first times it adds a tip with the key. It
+//      sits on the bottom row beside the key hints, where the cameras
+//      never put the puck or your skater, and it goes away as soon as it
+//      is no longer true ("TOO FAR FOR A POKE" when you have the puck).
 //
 //    - KEY HINTS: a small strip at the bottom with what the keys do right
 //      now (Q, E and SPACE do something else with and without the puck).
@@ -23,7 +26,8 @@
 //    It only reads the game and listens to its events (NHL.events). It
 //    never changes a match.
 //
-//  Provides: AIM, drawAimAids, drawKeyHints, drawWhy, updateWhy, sayWhy, why
+//  Provides: AIM, drawAimAids, drawKeyHints, drawWhy, updateWhy, sayWhy,
+//            whyBox, why
 //  Needs:    ctx / drawText (view.js), game, NHL.events, aimPreview
 //            (sim/shooting.js), passChoiceFor (sim/skaters.js),
 //            energyOf (sim/lines.js)
@@ -39,7 +43,10 @@ const AIM = {
   SHOW: 1.7,          // seconds a WHY message stays
   TIPS: 3,            // the tip under a message is shown this many times, then only the message
   TIRED: 0.3,         // below this energy: "TIRED LEGS"
-  Y: 528,             // height on the screen (above the arrows and notes at the bottom edge)
+  ROW_Y: 703,         // the bottom row: key hints on the left, the WHY message right of them
+  ROW_LEFT: 430,      // the message starts here at the earliest (the key hints end before it)...
+  ROW_RIGHT: 1130,    // ...and ends here at the latest ("SOUND OFF" is on the right)
+  FADE: 0.18,         // seconds to fade out
 };
 
 // The marks. project(x, y, height) gives screen coordinates:
@@ -141,7 +148,7 @@ function hintsNow() {
 
 function drawKeyHints() {
   if (!NHL.gameSettings.keyHints || game.autoPlay || game.phase !== 'live' || !game.controlled) return;
-  const y = VIEW_H - 17;
+  const y = AIM.ROW_Y;
   const turned = typeof cameraTurnsKeys === 'function' && cameraTurnsKeys();
   let x = 16;
   ctx.save();
@@ -164,53 +171,90 @@ function drawKeyHints() {
 // ---------------------------------------------------------------------
 //  WHY messages
 // ---------------------------------------------------------------------
-const why = { text: '', tip: '', good: false, timer: 0, told: {}, pass: null, shot: null, tiredSaid: false };
+const why = { id: '', text: '', tip: '', good: false, timer: 0, age: 0, still: null, told: {}, pass: null, shot: null };
 
-function sayWhy(id, text, tip, good) {
+// Is the thing the message is about still going on? One of these goes
+// with every message; when it says no, the message fades out at once.
+const STILL = {
+  theyHaveIt: function () { return !!game.puck.carrier && game.puck.carrier.team === 1; },
+  weLostIt: function () { return !game.puck.carrier || game.puck.carrier.team === 1; },
+  notMine: function () { return game.puck.carrier !== game.controlled; },
+  iHaveIt: function () { return game.puck.carrier === game.controlled; },
+  sameLegs: function () { return !!game.controlled && game.controlled.entry === why.tiredFor && energyOf(game.controlled) < AIM.TIRED + 0.05; },
+};
+
+function sayWhy(id, text, tip, good, still) {
   if (game.autoPlay || game.screen !== 'play') return;
   // Something bad a moment ago is not replaced by small talk
   if (why.timer > AIM.SHOW - 0.35 && !why.good && id === 'tired') return;
   why.told[id] = (why.told[id] || 0) + 1;
   why.text = text;
   why.tip = tip && why.told[id] <= AIM.TIPS ? tip : '';
+  why.id = id;
   why.good = !!good;
+  why.still = still || null;
+  why.age = 0;
   why.timer = AIM.SHOW + (why.tip ? 0.9 : 0);
 }
 
 function updateWhy(dt) {
   why.timer = Math.max(0, why.timer - dt);
+  why.age += dt;
   if (game.phase !== 'live' || game.autoPlay) return;
+  // Over? Away with it. And while you wind up a shot you look at the net,
+  // so nothing old stays up then either.
+  const old = (why.still && !why.still()) || (game.controlled && game.controlled.charging && why.age > 0.1);
+  if (old && why.timer > AIM.FADE) why.timer = AIM.FADE;
   // A shot of yours that nobody stopped or touched: it went wide
   if (why.shot && game.time - why.shot.at > 0.9) {
     const reason = why.shot.reason;
     why.shot = null;
-    sayWhy('wide', 'WIDE' + (reason ? ': ' + reason : ''), reason ? 'The circle in the net shows how sure your shot is' : '');
+    sayWhy('wide', 'WIDE' + (reason ? ': ' + reason : ''), reason ? 'The circle in the net shows how sure your shot is' : '', false, STILL.notMine);
   }
   const me = game.controlled;
   if (me && energyOf(me) < AIM.TIRED) {
     if (why.tiredFor !== me.entry) {
       why.tiredFor = me.entry;
-      sayWhy('tired', 'TIRED LEGS', 'Slower, weaker, less accurate. X changes the lines');
+      sayWhy('tired', 'TIRED LEGS', 'Slower, weaker, less accurate. X changes the lines', false, STILL.sameLegs);
     }
   }
 }
 
+// Where the message goes: one line on the bottom row. Returns
+// { x, y, w, h, textW } (y = the middle of the line).
+function whyBox() {
+  ctx.font = 'bold 18px ' + FONT_TEXT;
+  const textW = ctx.measureText(why.text).width;
+  ctx.font = '15px ' + FONT_TEXT;
+  const tipW = why.tip ? ctx.measureText(why.tip).width + 16 : 0;
+  const w = Math.min(textW + tipW + 30, AIM.ROW_RIGHT - AIM.ROW_LEFT);
+  return { x: clamp(VIEW_W / 2 - w / 2, AIM.ROW_LEFT, AIM.ROW_RIGHT - w), y: AIM.ROW_Y, w: w, h: 26, textW: textW };
+}
+
 function drawWhy() {
   if (why.timer <= 0 || game.phase !== 'live' || !why.text) return;
-  ctx.globalAlpha = Math.min(1, why.timer / 0.3);
-  const y = AIM.Y;
-  ctx.font = 'bold 22px ' + FONT_TEXT;
-  const w1 = ctx.measureText(why.text).width;
-  ctx.font = '15px ' + FONT_TEXT;
-  const w = Math.max(w1, why.tip ? ctx.measureText(why.tip).width : 0) + 44;
-  const h = why.tip ? 58 : 36;
-  ctx.fillStyle = 'rgba(6, 12, 14, 0.78)';
-  roundedRectPath(VIEW_W / 2 - w / 2, y - 18, w, h, 8);
+  const b = whyBox();
+  const color = why.good ? AIM.GOOD : AIM.BAD;
+  ctx.globalAlpha = Math.min(1, why.timer / AIM.FADE);
+  ctx.fillStyle = 'rgba(6, 12, 14, 0.86)';
+  roundedRectPath(b.x, b.y - b.h / 2, b.w, b.h, 6);
   ctx.fill();
-  ctx.fillStyle = why.good ? AIM.GOOD : AIM.BAD;
-  ctx.fillRect(VIEW_W / 2 - w / 2, y - 10, 4, h - 16);
-  drawText(why.text, VIEW_W / 2, y, 21, why.good ? AIM.GOOD : '#ffffff', 'center', FONT_TEXT);
-  if (why.tip) drawText(why.tip, VIEW_W / 2, y + 25, 15, '#cfe9ec', 'center', FONT_TEXT);
+  // It lights up for a moment when it is new: you notice it from the corner of your eye
+  if (why.age < 0.4) {
+    ctx.save();
+    ctx.globalAlpha *= 0.55 * (1 - why.age / 0.4);
+    ctx.fillStyle = color;
+    ctx.fill();
+    ctx.restore();
+  }
+  ctx.fillStyle = color;
+  ctx.fillRect(b.x, b.y - b.h / 2 + 4, 4, b.h - 8);
+  ctx.font = 'bold 18px ' + FONT_TEXT;
+  ctx.fillStyle = why.good ? AIM.GOOD : '#ffffff';
+  ctx.textAlign = 'left';
+  ctx.textBaseline = 'middle';
+  ctx.fillText(why.text, b.x + 14, b.y + 1);
+  if (why.tip) drawTextToFit(why.tip, b.x + 14 + b.textW + 16, b.y + 1, 15, b.w - b.textW - 42, '#cfe9ec', 'left', FONT_TEXT);
   ctx.globalAlpha = 1;
 }
 
@@ -225,30 +269,30 @@ NHL.events.on('faceoff', function () { why.timer = 0; why.pass = null; why.shot 
 NHL.events.on('steal', function (e) {
   why.pass = null;
   if (isYou(e.from)) {
-    if (e.charging) sayWhy('pokeCharge', 'POKED WHILE WINDING UP', 'Shoot earlier, or press Q to fake');
-    else if (e.poke) sayWhy('poked', 'POKED OFF THE PUCK', 'Hold Q to shield it with your body');
-    else sayWhy('contact', 'LOST IT IN THE CONTACT', 'Hold Q to shield it, or pass (E) sooner');
-  } else if (isYou(e.stealer) && e.poke) sayWhy('goodPoke', 'GOOD POKE!', '', true);
+    if (e.charging) sayWhy('pokeCharge', 'POKED WHILE WINDING UP', 'Shoot earlier, or press Q to fake', false, STILL.weLostIt);
+    else if (e.poke) sayWhy('poked', 'POKED OFF THE PUCK', 'Hold Q to shield it with your body', false, STILL.weLostIt);
+    else sayWhy('contact', 'LOST IT IN THE CONTACT', 'Hold Q to shield it, or pass (E) sooner', false, STILL.weLostIt);
+  } else if (isYou(e.stealer) && e.poke) sayWhy('goodPoke', 'GOOD POKE!', '', true, function () { return !STILL.theyHaveIt(); });
 });
 NHL.events.on('bodyCheck', function (e) {
-  if (isYou(e.target)) sayWhy('checked', e.hadPuck ? 'CHECKED OFF THE PUCK' : 'KNOCKED DOWN', e.hadPuck ? 'Pass or turn away before he gets to you' : '');
+  if (isYou(e.target)) sayWhy('checked', e.hadPuck ? 'CHECKED OFF THE PUCK' : 'KNOCKED DOWN', e.hadPuck ? 'Pass or turn away before he gets to you' : '', false, STILL.weLostIt);
 });
 NHL.events.on('goaliePoke', function (e) {
-  if (e.goalie.team === 1 && !game.autoPlay) sayWhy('gpoke', 'THE GOALIE POKED IT AWAY', 'Too close: shoot or pass before the crease');
+  if (e.goalie.team === 1 && !game.autoPlay) sayWhy('gpoke', 'THE GOALIE POKED IT AWAY', 'Too close: shoot or pass before the crease', false, STILL.weLostIt);
 });
 NHL.events.on('pokeMiss', function (e) {
   if (!isYou(e.skater)) return;
-  if (e.why === 'shield') sayWhy('shielded', 'HE IS SHIELDING IT', 'A body check (R) beats a shield');
-  else if (e.why === 'reach') sayWhy('reach', 'TOO FAR FOR A POKE', 'Get within a stick length and face him');
+  if (e.why === 'shield') sayWhy('shielded', 'HE IS SHIELDING IT', 'A body check (R) beats a shield', false, STILL.theyHaveIt);
+  else if (e.why === 'reach') sayWhy('reach', 'TOO FAR FOR A POKE', 'Get within a stick length and face him', false, STILL.theyHaveIt);
 });
 NHL.events.on('fakeShot', function (e) {
   if (!isYou(e.skater)) return;
-  if (e.goalieBit) sayWhy('fakeG', 'THE GOALIE BIT!', '', true);
-  else if (e.defender) sayWhy('fakeD', 'HE FELL FOR IT!', '', true);
+  if (e.goalieBit) sayWhy('fakeG', 'THE GOALIE BIT!', '', true, STILL.iHaveIt);
+  else if (e.defender) sayWhy('fakeD', 'HE FELL FOR IT!', '', true, STILL.iHaveIt);
 });
 NHL.events.on('shotBlock', function (e) {
-  if (isYou(e.skater)) sayWhy('block', 'BLOCKED!', '', true);
-  else if (why.shot) sayWhy('blocked', 'SHOT BLOCKED', 'Move him first: skate across, pass, or fake (Q)');
+  if (isYou(e.skater)) sayWhy('block', 'BLOCKED!', '', true, function () { return !STILL.theyHaveIt(); });
+  else if (why.shot) sayWhy('blocked', 'SHOT BLOCKED', 'Move him first: skate across, pass, or fake (Q)', false, STILL.notMine);
   why.shot = null;
 });
 NHL.events.on('shot', function (e) {
@@ -267,7 +311,7 @@ NHL.events.on('pickup', function (e) {
   const p = why.pass;
   why.pass = null;
   if (!p || e.team === 0) return;
-  if (!p.open) sayWhy('cut', 'PASS CUT OFF: A STICK IN THE LANE', 'An orange broken ring means: risky pass');
-  else if (p.room < 2) sayWhy('covered', 'PASS CUT OFF: HE WAS COVERED', '');
-  else sayWhy('missed', 'THEY GOT TO THE PASS FIRST', 'Skate to meet the pass');
+  if (!p.open) sayWhy('cut', 'PASS CUT OFF: A STICK IN THE LANE', 'An orange broken ring means: risky pass', false, STILL.theyHaveIt);
+  else if (p.room < 2) sayWhy('covered', 'PASS CUT OFF: HE WAS COVERED', '', false, STILL.theyHaveIt);
+  else sayWhy('missed', 'THEY GOT TO THE PASS FIRST', 'Skate to meet the pass', false, STILL.theyHaveIt);
 });

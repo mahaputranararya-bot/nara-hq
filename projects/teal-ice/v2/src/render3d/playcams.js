@@ -12,6 +12,11 @@
 //      turned too (input.js): W / Up = skate toward the net you attack,
 //      A / D = left / right on the screen. When the puck is behind you,
 //      the camera backs up and rises until you can see it.
+//      DEFENDING: when the puck comes into your end, the camera glides
+//      back and up to a spot above the glass behind your own net. You
+//      see your net, the puck and everyone coming at you. It never turns
+//      around, so the keys keep their meaning the whole match (turning
+//      it would swap left and right in the middle of a duel).
 //    - OVERHEAD: high above the ice looking almost straight down, the
 //      whole width of the rink in the picture (good for passing). It
 //      hides the roof beams and the jumbotron that would be in the way.
@@ -21,10 +26,11 @@
 //    menus use their own cameras whatever mode is picked.
 //
 //  Provides: PLAY_CAMS, CAMERA_MODES, CAMERA_NAMES, playCam,
-//            playCamera3d, cameraTurnsKeys, behindView, behindBackFor
+//            playCamera3d, cameraTurnsKeys, behindView, behindBackFor,
+//            behindHome
 //  Needs:    THREE camera (camera.js passes it in), blendedSim
 //            (players.js), game, NHL.gameSettings, NHL.views, teamDir,
-//            clamp, lerp, spotOnScreen (camera.js), showRoof3d (arena.js)
+//            clamp, lerp, spotOnScreen / springTo (camera.js), showRoof3d (arena.js)
 // =====================================================================
 
 'use strict';
@@ -48,6 +54,19 @@ const PLAY_CAMS = {
     BACK_MAX: 19,       // at most this far behind your skater
     RISE: 0.42,         // this much higher for every extra metre back
     PULL_SPEED: 2.2,    // how quickly it backs up / comes closer again
+    // DEFENDING IN YOUR OWN END: the spot behind and above your own net
+    HOME: {
+      LEAD: 0.5,        // looks this many seconds ahead of a rush, so your net shows in time
+      FROM: 1,          // the puck this far into your half: the camera starts to glide back...
+      FULL: 9,          // ...and this far in: it is all the way there
+      X: 35.5,          // metres from centre ice (the goal line is at 27.13, the boards at 30.5)
+      HEIGHT: 10.5,
+      LOOK_X: 22,       // looks at this spot in front of the net...
+      LOOK_PUCK: 0.3,   // ...leaning this share toward the puck
+      SIDE: 0.45,       // follows the puck sideways this much
+      FOV: 55,
+      TIME: 0.9,        // about how many seconds the glide takes to settle
+    },
   },
   OVERHEAD: {
     HEIGHT: 31,         // metres above the ice
@@ -64,6 +83,8 @@ const playCam = {
   x: 0, y: 0,           // the smoothed spot the camera follows (game metres)
   lookY: 0,
   back: 7.2,            // BEHIND PLAYER: how far behind your skater it is right now
+  home: 0,              // BEHIND PLAYER: 0 = behind you, 1 = the defending spot behind your net
+  homeSpeed: 0,
   mode: '',             // the mode used last frame (a new mode jumps straight there)
 };
 
@@ -116,13 +137,35 @@ function behindCamera(cam, dt, alpha, jump, shakeX, shakeY) {
   playCam.y += (p.y - playCam.y) * share;
   const wantLook = lerp(p.y, puck.y, C.PUCK_PULL);
   playCam.lookY += (wantLook - playCam.lookY) * share;
-  setFov(cam, C.FOV);
   // Back up until the puck fits in the picture (smoothly)
   const wantBack = behindBackFor(playCam.x, playCam.y, playCam.lookY, puck, dir);
   playCam.back += (wantBack - playCam.back) * (jump ? 1 : 1 - Math.exp(-C.PULL_SPEED * Math.min(dt, 0.1)));
   const v = behindView(playCam.x, playCam.y, playCam.lookY, playCam.back, dir);
+  // The puck is in your end: glide to the spot behind your net
+  const H = C.HOME;
+  const coming = game.puck ? clamp(game.puck.vx, -10, 10) * H.LEAD : 0;
+  const deep = clamp((-(puck.x + coming) * dir - H.FROM) / (H.FULL - H.FROM), 0, 1);
+  const glide = springTo(playCam.home, deep, playCam.homeSpeed, H.TIME, Math.min(dt, 0.1));
+  playCam.home = jump ? deep : clamp(glide.value, 0, 1);
+  playCam.homeSpeed = jump ? 0 : glide.speed;
+  behindHome(v, playCam.home, puck, playCam.lookY, dir);
+  setFov(cam, lerp(C.FOV, H.FOV, playCam.home));
   cam.position.set(v.from.x + shakeX, v.from.h + shakeY, v.from.y);
   cam.lookAt(v.at.x + shakeX * 0.5, v.at.h, v.at.y);
+}
+
+// Move the view v toward the defending spot (k: 0 = not at all, 1 = there)
+function behindHome(v, k, puck, lookY, dir) {
+  if (k <= 0) return v;
+  const H = PLAY_CAMS.BEHIND.HOME;
+  const lookX = -dir * H.LOOK_X;
+  v.from.x = lerp(v.from.x, -dir * H.X, k);
+  v.from.h = lerp(v.from.h, H.HEIGHT, k);
+  v.from.y = lerp(v.from.y, puck.y * H.SIDE, k);
+  v.at.x = lerp(v.at.x, lookX + (puck.x - lookX) * H.LOOK_PUCK, k);
+  v.at.h = lerp(v.at.h, 0, k);
+  v.at.y = lerp(v.at.y, lerp(lookY, puck.y, 0.5) * 0.6, k);
+  return v;
 }
 
 // Where the BEHIND PLAYER camera stands and looks when it is "back" metres behind you
