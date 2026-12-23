@@ -1,5 +1,44 @@
 # Teal Ice: status
 
+## Start here (last updated 23 Dec 2026, after round 4)
+**What it is:** "NHL 27 — Firas Edition", a 3D ice hockey game for the browser, a private gift from Nara
+to his friend Firas. You play the Sharks, 5 against 5, against any of 31 rivals. It lives in `v2/`.
+(`game/` is version 1, "Teal Ice": finished, simple, shareable. Leave it alone.)
+
+**How to open it:** double-click `v2/index.html`. No internet, no installs. All keys are in `v2/README.md`
+and in the game under Esc -> CONTROLS.
+
+**Finished:** 3D arena, players and crowd (plus Classic 2D on V) · three cameras (C) · pause menu with
+settings · aimed and lifted shots, passes, one-timers, fakes, shield, poke, body check, shot block ·
+stamina and line changes · three strategies · goalies with their own moves · goal replay and a
+free-camera instant replay · crowd, music and sounds · own logos and sounds · hints for new players.
+
+**Balance now** (how often a computer stand-in for a person wins, 200-300 matches each):
+
+| | EASY | MEDIUM | HARD |
+|---|---|---|---|
+| Average player | 86% | 49% | 20% |
+| Beginner | 53% | 18% | 7% |
+| Good player | 93% | 79% | 57% |
+
+**Still weak:** often nobody is open for the puck carrier (three ideas tried, none helped: leave it) ·
+an average player gives away more free shots after a faceoff (16%) than the computer team (10%) ·
+everything is measured with stand-ins, nobody has played it for real yet.
+
+**Waiting for Nara:**
+1. Play 2-3 matches on MEDIUM and say what feels wrong.
+2. Penalties with power plays, and offside: yes or no? (Not started, on purpose.)
+3. Parked: graphics round 3.
+
+**Run the tests:** double-click `v2/tests/gameplay-tests.html` (67, the rules, some seconds) and
+`v2/tests/unbreakable-tests.html` (18, the whole game, about a minute). Both must say all passed.
+
+**Where the details are:** `v2/README.md` (keys, settings, what each file does) · below in this file:
+"Deeper gameplay" and Rounds 2-4 (newest at the end) · the plans `PLAN-v2.md`, `PLAN-v2-gameplay.md`.
+Everything under this line is the old diary, oldest first.
+
+---
+
 **CEO:** Games CEO · **Started:** 29 Nov 2026 · **Last updated:** 2 Dec 2026 (v2 Phase 5 done, Phase 4 audio built)
 **Spec (source of truth):** `projects/teal-ice/spec.md` · **Guide for Nara:** `projects/teal-ice/README.md`
 
@@ -1473,3 +1512,78 @@ receiver, because that is the new rule.
 - Nara's play-test, then fix what he feels first.
 - The open man: probably needs team-mates who react to their marker, not better spots.
 - Graphics round 3 stays parked.
+
+## Round 4 (23 Dec 2026): smooth to watch, no key trick, last try for the open man
+"Before" is HEAD `511c99a` (end of round 3).
+
+### 1. Motion
+Two whole matches per camera were recorded as drawn, 60 frames a second, before and after, and looked
+at as picture strips (rush, defending, goal, check, one-timer, line change).
+
+| What | before | now |
+|---|---|---|
+| Biggest jump of the puck in one frame (a pickup) | 2.0 m | 0.4 m |
+| Puck jumps per minute | 37-39 | 6-9, all small |
+| Biggest turn of a body in one frame (pass, one-timer) | about 165 degrees | 14 degrees |
+| Computer skaters turning to and fro (each, per minute) | 13-15 | 8-10 |
+| BEHIND camera: top speed when control jumps | 360-427 m/s | 66-76 m/s |
+| BEHIND camera: hardest jerk | 21,000-24,000 m/s2 | about 1,100 m/s2 |
+| Goal close-up: somebody right in front of the lens | 15% of the time | 4% (21 goals) |
+
+- New file `src/smooth.js`: the drawn puck slides onto the blade, the drawn body turns quickly instead
+  of snapping. Only the picture; the match never reads it.
+- BEHIND: a spring instead of a whip, and once it is behind your net it waits until the puck is 5 m
+  farther out before it leaves (no more swinging when the puck crosses the blue line to and fro).
+- The goal camera steps aside or lifts when a team-mate gets in the way.
+- **Fine from the start:** the TV and OVERHEAD cameras; checks and line changes; the time from a key to
+  something visible (12 actions measured: 1 to 5 frames, under a tenth of a second, same as before).
+- **Price:** in BEHIND, right after control jumps you are out of the picture a little longer (1.3% ->
+  2-3% of the time, at most about a third of a second at a time).
+
+### 2. Holding the attack key
+The doubt was right, but small: over 300 matches each, holding for a moment won 57%, normal play 51%.
+Now 48% against 49%. Somebody who ALWAYS holds it wins 29% (38% before), so it never was a winning
+trick. The help after a jump now lasts 1.1 s (was 1.5).
+
+### 3. Open man, last try: taken out
+Team-mates who cut away from their marker, and come short when the carrier is under pressure (8
+versions, 40 matches each). Cutting made it worse: nobody open 37% -> 42-52% for the computer, 25% ->
+30-35% for the average stand-in. Coming short changed nothing (37-39%, 25-26%). The marker simply
+follows, and a man who runs away from him also runs out of the passing lane. It was never in the game.
+
+### 4. Free shots after a lost faceoff: hardly any gain in the end
+| Average stand-in, MEDIUM, the same 300 matches | before | now |
+|---|---|---|
+| Free shot after a faceoff | 15.0% | 16.0% |
+| Free shot after a lost puck | 17.4% | 15.1% |
+| The same, holding the attack key (faceoff / lost puck) | 11.5% / 14.4% | 14.7% / 14.0% |
+
+Control now goes much less readily to your last man back (`SWITCH_LAST` 8, was 3). With the rivals
+unchanged that helped (17.7% -> 14.6% and 16.5% -> 14.2%), but then you won too much, and the faster
+rivals that bring MEDIUM back to even took most of it away again. (Round 3 said 18%: only 60 matches.)
+The computer team: 9-11%.
+
+### Balance on the final code (200 matches each, average MEDIUM 300; round 3 in brackets)
+
+| Sharks played by | EASY | MEDIUM | HARD |
+|---|---|---|---|
+| Average stand-in | 86% (89) | 49% (47) | 20% (25) |
+| Beginner stand-in | 53% (55) | 18% (21) | 7% (4) |
+| Good stand-in | 93% (96) | 79% (81) | 57% (59) |
+| ARCADE: average stand-in | 86% (85) | 44% (45) | 26% (27) |
+
+Fewer free shots made it easier for you, so the rivals think a bit faster (`RIVAL_THINK` 0.79, was 0.9;
+ARCADE 1.2, was 1.3), and the strongest are a touch calmer (aggression .71, was .73).
+
+### What got worse, or is not sure
+- HARD: 20% for the average stand-in, was 25% (it may be luck, but it is not easier).
+- While holding the attack key there are more free shots after a faceoff than in round 3 (14.7%, was 11.5%).
+- "Smooth" is measured and seen in strips, not felt by a person on a real laptop.
+- Seen once in 200 ARCADE matches: a skater overlapping the boards by some centimetres for 1/60 s. Left.
+
+### How it was tested
+`gameplay-tests.html` 67, `unbreakable-tests.html` 18 (three new: nothing jumps in the picture, the
+BEHIND camera glides, a key press shows something at once). Full run on the final code: 19 suites, 0
+failures, 5 minutes, zero console errors.
+Changed tests: the ARCADE thinking-time test follows the new times; "while a rival pass is on its way"
+now counts a beaten man as 4 m farther, like the rule itself does.

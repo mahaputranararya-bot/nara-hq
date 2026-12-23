@@ -55,7 +55,7 @@ const PLAY_CAMS = {
     // and rises until the puck is in the picture again:
     BACK_MAX: 19,       // at most this far behind your skater
     RISE: 0.42,         // this much higher for every extra metre back
-    PULL_TIME: 0.55,    // about how many seconds it takes to back up / come closer again
+    PULL_TIME: 0.38,    // about how many seconds it takes to back up / come closer again
     // DEFENDING IN YOUR OWN END: the spot behind and above your own net
     HOME: {
       LEAD: 0.5,        // looks this many seconds ahead of a rush, so your net shows in time
