@@ -159,7 +159,7 @@ browser remembers them:
 | **Camera** | TV / BEHIND PLAYER / OVERHEAD (same as **C**; 3D view only) |
 | **3D graphics** | AUTO / LOW / MEDIUM / HIGH (same as **G**) |
 | **Sound** | On / off (same as **M**); **Sound settings...** opens the sound screen (same as **O**) |
-| **Key hints** | On / off: the small strip at the bottom that shows what SPACE, E, Q and R do right now (with and without the puck) |
+| **Key hints** | On / off: the small strip at the bottom that shows what SPACE, E, Q and R do right now (with and without the puck). A key you have never tried is orange until you press it once |
 | **Minimap** | On / off (same as **N**) |
 | **FPS counter** | On / off (same as **F**) |
 

@@ -176,6 +176,49 @@ test('every key at every moment (2D): the match always goes on', function () {
 });
 
 // ---------------------------------------------------------------------
+//  The first time somebody plays
+// ---------------------------------------------------------------------
+test('a first-time player: starts against an EASY team, sees the keys, and a new key is lit up until he tries it', function () {
+  const easy = NHL.gameSettings.difficulty === 'team' && NHL.RIVALS[0].difficulty === 'EASY';
+  const texts = [];
+  const real = window.drawText;
+  window.drawText = function (t) { texts.push(String(t)); return real.apply(null, arguments); };
+  useView('2d');
+  goToScreen('select'); frames(2);
+  const line = texts.join(' ');
+  const taught = ['WASD', 'SPACE hold', 'E pass', 'Q poke', 'R body check', 'SHIFT', 'Esc pause'].filter(function (k) { return line.indexOf(k) < 0; });
+  for (const k in knownKeys) delete knownKeys[k];
+  live();
+  startFaceoff(); texts.length = 0; frames(2);
+  const atFaceoff = texts.indexOf('skate') >= 0;
+  window.drawText = real;
+  until(function () { return game.phase === 'live'; });
+  const before = !knownKeys.KeyR && !knownKeys.R;
+  tap('KeyR');
+  const after = knownKeys.R === true && !knownKeys.Q;
+  return [easy && !taught.length && atFaceoff && before && after,
+    'easy first rival ' + easy + ', missing on the team screen: ' + (taught.join(', ') || 'nothing') + ', strip at the faceoff ' + atFaceoff + ', R learned ' + after];
+});
+
+test('a tap on SPACE instead of holding it: the game says so, twice at most', function () {
+  live();
+  let said = 0;
+  let taps = 0;
+  const count = function (e) { if (e.team === 0 && e.power < AIM.TAP) taps++; };
+  NHL.events.on('shot', count);
+  for (let i = 0; i < 8 && taps < 4; i++) {
+    until(function () { return game.phase === 'live'; });
+    quick(60);
+    until(function () { return game.phase === 'live'; });
+    loosePuck(); givePuckTo(game.controlled); game.puck.pickupTime = -9;
+    why.timer = 0; why.id = '';
+    key('Space', true); quick(1); key('Space', false); quick(2);
+    if (why.id === 'tap') said++;
+  }
+  return [taps >= 4 && said === 2, 'said ' + said + ' times in ' + taps + ' taps'];
+});
+
+// ---------------------------------------------------------------------
 //  Settings, storage, window
 // ---------------------------------------------------------------------
 test('every camera with every speed, difficulty and strategy, changed during one match', function () {

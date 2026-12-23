@@ -42,6 +42,7 @@ const AIM = {
   BAD: '#ff9a3c',
   SHOW: 1.7,          // seconds a WHY message stays
   TIPS: 3,            // the tip under a message is shown this many times, then only the message
+  TAP: 0.12,          // a shot with less power than this was only a tap on SPACE
   TIRED: 0.3,         // below this energy: "TIRED LEGS"
   ROW_Y: 703,         // the bottom row: key hints on the left, the WHY message right of them
   ROW_LEFT: 430,      // the message starts here at the earliest (the key hints end before it)...
@@ -130,6 +131,7 @@ function drawTag(text, x, y, color) {
 //  KEY HINTS
 // ---------------------------------------------------------------------
 const HINTS = {
+  faceoff: [['WASD', 'skate'], ['SPACE', 'hold, let go: shoot'], ['E', 'pass'], ['SHIFT', 'burst']],
   charging: [['UP / DOWN', 'corner'], ['LET GO', 'shoot'], ['Q', 'fake']],
   puck: [['SPACE', 'shoot'], ['E', 'pass'], ['Q', 'shield'], ['SHIFT', 'burst']],
   passComing: [['SPACE', 'hold: one-timer'], ['UP / DOWN', 'corner']],
@@ -137,7 +139,29 @@ const HINTS = {
   loose: [['SHIFT', 'burst'], ['E', 'switch']],
 };
 
+// A key you have never pressed in a match is lit up in orange, until you
+// try it once. The browser remembers which ones you know.
+const HINT_KEYS = {
+  WASD: ['KeyW', 'KeyA', 'KeyS', 'KeyD', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'],
+  SPACE: ['Space'], E: ['KeyE'], Q: ['KeyQ'], R: ['KeyR'], SHIFT: ['ShiftLeft', 'ShiftRight'],
+};
+const KNOWN_SAVE_KEY = 'nhl27-firas-known-keys';
+const knownKeys = {};
+try {
+  for (const k of (window.localStorage.getItem(KNOWN_SAVE_KEY) || '').split(' ')) if (HINT_KEYS[k]) knownKeys[k] = true;
+} catch (err) { /* saving is blocked: every key just starts lit up again */ }
+
+function learnKeys() {
+  if (game.phase !== 'live') return;
+  for (const k in HINT_KEYS) {
+    if (knownKeys[k] || !HINT_KEYS[k].some(isDown)) continue;
+    knownKeys[k] = true;
+    try { window.localStorage.setItem(KNOWN_SAVE_KEY, Object.keys(knownKeys).join(' ')); } catch (err) { /* fine */ }
+  }
+}
+
 function hintsNow() {
+  if (game.phase === 'faceoff') return 'faceoff';
   const me = game.controlled;
   const puck = game.puck;
   if (puck.carrier === me) return me.charging ? 'charging' : 'puck';
@@ -147,7 +171,9 @@ function hintsNow() {
 }
 
 function drawKeyHints() {
-  if (!NHL.gameSettings.keyHints || game.autoPlay || game.phase !== 'live' || !game.controlled) return;
+  if (game.autoPlay || !game.controlled || (game.phase !== 'live' && game.phase !== 'faceoff')) return;
+  learnKeys();
+  if (!NHL.gameSettings.keyHints || introActive()) return;
   const y = AIM.ROW_Y;
   const turned = typeof cameraTurnsKeys === 'function' && cameraTurnsKeys();
   let x = 16;
@@ -158,10 +184,16 @@ function drawKeyHints() {
     const kw = ctx.measureText(key).width + 12;
     ctx.font = '14px ' + FONT_TEXT;
     const tw = ctx.measureText(h[1]).width;
+    const isNew = !!HINT_KEYS[h[0]] && !knownKeys[h[0]];
     ctx.fillStyle = 'rgba(6, 12, 14, 0.72)';
     roundedRectPath(x, y - 11, kw + tw + 20, 22, 5);
     ctx.fill();
-    drawText(key, x + 6 + (kw - 12) / 2, y + 1, 13, AIM.RISK, 'center', FONT_TEXT);
+    if (isNew) {
+      ctx.fillStyle = AIM.RISK;
+      roundedRectPath(x, y - 11, kw, 22, 5);
+      ctx.fill();
+    }
+    drawText(key, x + 6 + (kw - 12) / 2, y + 1, 13, isNew ? '#10181a' : AIM.RISK, 'center', FONT_TEXT);
     drawText(h[1], x + kw + 6, y + 1, 14, '#e8f4f5', 'left', FONT_TEXT);
     x += kw + tw + 28;
   }
@@ -299,6 +331,8 @@ NHL.events.on('shot', function (e) {
   why.pass = null;
   why.shot = isYou(e.skater) ? { at: game.time, reason: shotWhy.reason } : null;
   if (e.oneTimer && isYou(e.skater)) sayWhy('one', 'ONE-TIMER!', '', true);
+  // Just tapped the key? Say twice a match that holding it makes the shot hard
+  else if (isYou(e.skater) && e.power < AIM.TAP && (why.told.tap || 0) < 2) sayWhy('tap', 'SOFT SHOT', 'Hold SPACE longer, then let go', false, STILL.notMine);
 });
 for (const name of ['save', 'goal', 'post', 'deflection', 'pickup']) {
   NHL.events.on(name, function () { why.shot = null; });

@@ -229,8 +229,8 @@ function drawSelectScreen(dt) {
 
   drawText('Arrow keys / WASD to choose,  SPACE or Enter to play,  Esc to go back',
     VIEW_W / 2, 612, 19, COLORS.white, 'center', FONT_TEXT);
-  drawText('In the game:  WASD skate  |  hold SPACE shoot  |  E pass  |  SHIFT burst  |  P pause  |  V view',
-    VIEW_W / 2, 645, 16, '#9fc7cc', 'center', FONT_TEXT);
+  drawText('WASD skate   |   SPACE hold, let go: shoot   |   E pass   |   Q poke / shield   |   R body check   |   SHIFT burst   |   Esc pause',
+    VIEW_W / 2, 648, 17, COLORS.white, 'center', FONT_TEXT);
   drawDataStatus(692);
 }
 
