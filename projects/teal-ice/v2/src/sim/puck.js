@@ -217,15 +217,17 @@ function distToGoalLine(s, angle) {
 // How high a shot of this power (0..1) aims to be at the net. A short tap
 // stays on the ice; a longer charge goes higher (and harder). Not every
 // shot goes exactly where it should: weaker shooters miss by more.
-function plannedHeight(power) {
+// (over = the goalie is down on the ice: lift it over him, see shooting.js)
+function plannedHeight(power, over) {
+  if (over) return CONFIG.SHOT_HIGH;
   if (power < CONFIG.SHOT_LIFT_FROM) return 0;
   return lerp(CONFIG.SHOT_LOW, CONFIG.SHOT_HIGH, (power - CONFIG.SHOT_LIFT_FROM) / (1 - CONFIG.SHOT_LIFT_FROM));
 }
-function shotHeightFor(s, power) {
-  if (power < CONFIG.SHOT_LIFT_FROM) return 0;
+function shotHeightFor(s, power, over) {
+  if (power < CONFIG.SHOT_LIFT_FROM && !over) return 0;
   const t = (power - CONFIG.SHOT_LIFT_FROM) / (1 - CONFIG.SHOT_LIFT_FROM);
   const wobble = CONFIG.SHOT_HEIGHT_ERROR * (0.6 + t) * (1.4 - statsOf(s).accuracy);
-  return Math.max(0, plannedHeight(power) + randomBetween(-1, 1) * wobble);
+  return Math.max(0, plannedHeight(power, over) + randomBetween(-1, 1) * wobble);
 }
 
 // Deflections: a shot that passes right by another player's stick blade

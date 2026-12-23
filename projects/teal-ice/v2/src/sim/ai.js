@@ -260,7 +260,7 @@ function aiMaybePoke(s, carrier) {
   if (off > MOVES.POKE_ANGLE) return false;
   const a = statsOf(s).aggression;
   let want = MOVES.POKE_AI * a * a * 2 * strategyOf(s.team).bold;
-  if (isShielded(carrier, s)) want *= 0.3;
+  if (isShielded(carrier, s) || onFarHip(carrier, s)) want *= 0.3;
   else if (carrier.charging) want *= 1.6;
   if (randomBetween(0, 1) >= want) return false;
   tryPoke(s);

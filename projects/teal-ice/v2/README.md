@@ -122,12 +122,12 @@ allows it).
 | **W A S D** or **arrow keys** | Skate (you glide on ice, so plan your turns) |
 | **SPACE** (hold, then let go) | Charge a shot, then shoot. While you hold it, **up / down picks the corner** (no key = a safer spot; in the BEHIND PLAYER camera it is left / right). Full power takes about 1 second. A quick tap stays on the ice; the longer you hold, the **harder and higher** the shot. The circle in the net shows where it goes and how far it can miss |
 | **E** | Pass. Hold a direction (or face it) and the best teammate that way gets the puck: the ring at his feet shows who (teal = open, orange and broken = a stick in the lane). You then control the receiver. If an opponent's stick is in the way, the pass is flipped over it (a **saucer pass**) |
-| **Q** with the puck (hold) | **Shield** the puck: your body goes between it and the nearest opponent. You are slower, and a body check still beats you |
-| **Q** while charging a shot | **Fake**: you keep the puck. The goalie (and a defender in front of you) may fall for it |
-| **Q** without the puck | **Poke check**: knock the puck off his stick. Get within a stick length and face him. A miss makes you slow for a moment |
+| **Q** with the puck (hold) | **Shield** the puck: your body goes between it and the nearest opponent, also when he comes from the front. You are slower, and a body check still beats you |
+| **Q** while charging a shot | **Fake**: you keep the puck. The goalie (and a defender in front of you) may fall for it. Then he is down on the ice for a moment: a short, quick shot goes over him |
+| **Q** without the puck | **Poke check**: knock the puck off his stick. Press when he is a stick length away. A bit early still counts (your stick stays out for a moment), but then he sees it coming. A miss makes you slow, and the next poke takes longer. Hammering Q does not help |
 | **E** without the puck | **Switch** to the team-mate who is best placed to defend |
-| **SPACE** without the puck (hold) | They have it: down on one knee to **block a shot**. A pass is coming to you: a **one-timer**, shot the moment it arrives (up / down picks the corner) |
-| **SHIFT** | Speed burst. The ring around you shows when it's ready again |
+| **SPACE** without the puck (hold) | They have it: he stays between the puck and our net by himself and goes down on one knee to **block the shot**. Hold it early: nobody can react to a quick shot. A pass is coming to you: a **one-timer**, shot the moment it arrives (up / down picks the corner) |
+| **SHIFT** | Speed burst. With the puck, defenders close to you react a moment late. The ring around you shows when it's ready again |
 | **X** | **Change lines now**: your line and defence pair skate to the bench and the fresh ones jump on (see Lines below) |
 | **R** | **Body check**: lunge at the closest opponent in front of you. Hit him hard and he goes down for about a second and loses the puck. Miss and you are off balance for a moment |
 | **C** (during a match) | Camera: **TV**, **BEHIND PLAYER**, **OVERHEAD** (3D view; also in Esc -> Settings -> CAMERA; the browser remembers it) |

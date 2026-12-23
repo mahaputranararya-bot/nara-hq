@@ -59,7 +59,7 @@
 //    lineChange   one player went off and a fresh one came on  { team, skater, unit, on (player), off (player) }
 //    deflection   a stick tipped a shot       { skater, team, teammate (true = tipped toward the net), x, y, z }
 //    steal        the puck is knocked loose  { stealer, from, poke (a poke check, Q), charging (he was winding up) }
-//    pokeMiss     a poke check missed        { skater, why ('reach', 'early', 'shield' or 'stick') }
+//    pokeMiss     a poke check missed        { skater, why ('reach', 'early', 'seen', 'shield' or 'stick') }
 //    fakeShot     a shot was faked           { skater, team, goalieBit, defender (who fell for it, or null) }
 //    shotBlock    a body stopped a shot      { skater, team, shooter, kneeling }
 //    manualSwitch you switched skater with E { skater }

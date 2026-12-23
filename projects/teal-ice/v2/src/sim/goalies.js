@@ -49,6 +49,7 @@ function makeGoalie(team, player) {
     ignorePuckTimer: 0,  // right after clearing the puck, don't block our own pass
     down: 0,             // 1 = dropped into the butterfly (for a low shot), 0 = standing ready
     downTimer: 0,        // how long he stays down
+    stuck: 0,            // > 0: he fell for a fake and can hardly push across
     readHeight: 0,       // how high he thinks the shot will arrive (metres)
     out: CONFIG.GOALIE_OFFSET, // how far in front of the goal line he stands
     shotComing: false,   // he has seen a shot and is trying to stop it
@@ -72,6 +73,7 @@ function resetGoalie(g) {
   g.holdTimer = 0;
   g.down = 0;
   g.downTimer = 0;
+  g.stuck = 0;
   g.readHeight = 0;
   g.out = CONFIG.GOALIE_OFFSET;
   g.shotComing = false;
@@ -150,6 +152,7 @@ function updateGoalie(g, dt) {
 
   // 1. Look at the puck every now and then (reaction time)
   g.downTimer = Math.max(0, g.downTimer - dt);
+  g.stuck = Math.max(0, g.stuck - dt);
   if (g.downTimer <= 0) g.down = 0;
   g.lookTimer -= dt;
   if (g.lookTimer <= 0) {
@@ -178,7 +181,7 @@ function updateGoalie(g, dt) {
   }
 
   // 2. Slide toward that spot, but no faster than top speed
-  const maxStep = CONFIG.GOALIE_SPEED * quickness * dt;
+  const maxStep = CONFIG.GOALIE_SPEED * quickness * (g.stuck > 0 ? 0.25 : 1) * dt;
   const step = clamp(g.targetY - g.y, -maxStep, maxStep);
   g.y += step;
   g.vy = dt > 0 ? step / dt : 0;

@@ -238,6 +238,9 @@ function animateSkater(shape, s, dt) {
     crouch = Math.max(crouch, centre ? 0.78 : 0.6);
   }
 
+  // SPACE held without the puck: low and ready in the shooting lane
+  if (s.guard && !s.blocking) crouch = Math.max(crouch, 0.8);
+
   // --- Celebration ---
   const kind = celebrationKind(game.lastScorer);
   const celebrateTarget = !scoringTeam ? 0 : (isScorer ? 1 : 0.55);

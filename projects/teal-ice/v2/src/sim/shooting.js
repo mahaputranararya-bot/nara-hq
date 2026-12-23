@@ -40,6 +40,7 @@ const SHOOTING = {
   PRESS_DIST: 1.9,
   OFF_BALANCE: 0.6,       // +60% off balance (after a missed check or a big turn)
   TIRED: 2.2,             // +31% when completely out of energy
+  OVER_FROM: 0.15,        // over a goalie who is down: with at least this much wind-up
   HELD_FROM: 0.5,         // holding a FULL charge longer than this makes your aim shake...
   HELD: 0.6,              // ...up to +60% (after one more second)
   ONE_TIMER: 0.35,        // +35% for shooting a pass right out of the air
@@ -118,7 +119,14 @@ function aimedShot(s, power, pushY, oneTimer) {
   const y = aimSpot(s, pushY);
   const spread = shotSpread(s, oneTimer);
   const angle = Math.atan2(y - game.puck.y, goal.lineX - game.puck.x) + spreadError(spread);
-  shoot(s, power, angle, undefined, oneTimer);
+  shoot(s, power, angle, shotHeightFor(s, power, goalieIsDown(s, power)), oneTimer);
+}
+
+// The goalie is down on the ice (a fake, a rebound)? Then your shooter lifts
+// the puck over his pads, just like the computer's shooters do. (Not with a
+// quick tap: that one always stays on the ice.)
+function goalieIsDown(s, power) {
+  return power >= SHOOTING.OVER_FROM && !!game.goalies[1 - s.team].down;
 }
 
 // For the drawing: where would the shot of this charging skater go?
@@ -130,7 +138,7 @@ function aimPreview(s) {
   const goal = attackGoalOf(s);
   preview.x = goal.lineX;
   preview.y = aimSpot(s, s.aimPush || 0);
-  preview.height = plannedHeight(s.charge);
+  preview.height = plannedHeight(s.charge, goalieIsDown(s, s.charge));
   preview.miss = shotSpread(s) * Math.hypot(goal.lineX - game.puck.x, preview.y - game.puck.y);
   preview.charge = s.charge;
   preview.reason = shotWhy.reason;

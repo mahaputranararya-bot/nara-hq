@@ -865,12 +865,63 @@ test('Q pokes the puck off his stick, but rarely when he shields it', function (
   return [open > 30 && open < 65 && shielded < 18, 'worked ' + open + ' of 80, against a shield ' + shielded + ' of 80'];
 });
 
-test('a missed poke costs balance and has a cooldown', function () {
+test('a missed poke costs balance and has a cooldown (your stick stays out for a moment first)', function () {
   const d = duel(44, 8, 0, 0, 0);   // much too far away
-  const ev = catchEvents(['pokeMiss'], function () { steps(1, CMD({ poke: true })); });
+  const ev = catchEvents(['pokeMiss'], function () { steps(1, CMD({ poke: true })); parkedSteps(Math.ceil(MOVES.POKE_OUT * 60) + 1, NO_COMMAND); });
   const slow = d.me.offBalance;
-  const again = tryPoke(d.me);
+  parkedSteps(50, NO_COMMAND);   // about a second after the press: still waiting
+  const again = tryPoke(d.me) || d.me.pokeOut > 0;
   return [ev.length === 1 && ev[0][1].why === 'reach' && slow > 0.2 && !again && game.puck.carrier === d.him, 'off balance ' + slow.toFixed(2) + ' s'];
+});
+
+test('the poke is fair for human hands: a bit early still counts, but he sees a stick that waits for him; and you turn to the puck', function () {
+  // He skates at you; you press this long before the puck is in reach
+  const tryIt = function (early, facing) {
+    let got = 0;
+    for (let i = 0; i < 60; i++) {
+      const gap = MOVES.POKE_STRETCH + 0.05 + 6 * early;
+      const d = duel(700 + i, gap, 0, 0, 0);
+      place(game.puck, stickPoint(d.him).x, 0);
+      const shift = distance(d.him, game.puck);
+      place(d.him, gap + shift, 0);
+      d.him.facing = Math.PI;
+      place(game.puck, stickPoint(d.him).x, 0);
+      d.me.facing = facing;
+      const ev = catchEvents(['steal'], function () {
+        for (let k = 0; k < 25; k++) {
+          d.him.vx = -6; d.him.vy = 0;
+          d.him.thinkTimer = 1e9; d.him.aiTargetX = -20; d.him.aiTargetY = 0;
+          d.him.free = true;
+          parkedSteps(1, CMD({ poke: k === 0 }));
+        }
+      });
+      if (ev.length && ev[0][1].poke) got++;
+    }
+    return got;
+  };
+  const r = { now: tryIt(0.02, 0), early: tryIt(0.1, 0), tooEarly: tryIt(0.27, 0), turned: tryIt(0.1, 2.6) };
+  return [r.now >= 22 && r.early >= 14 && r.tooEarly <= 12 && r.tooEarly < r.now / 2 && r.turned >= 8, 'of 60: right on time ' + r.now + ', 0.1 s early ' + r.early + ', much too early ' + r.tooEarly + ', facing away ' + r.turned];
+});
+
+test('holding Q also guards the puck from someone who comes from the FRONT, but not from two sides', function () {
+  let plain = 0;
+  let held = 0;
+  for (let i = 0; i < 80; i++) {
+    for (const hold of [false, true]) {
+      const me = soloSetup(800 + i, 0, 0);
+      const him = player(1, 'C');
+      place(him, 2.6, 0.2); him.facing = Math.PI;
+      parkedSteps(20, CMD({ protect: hold }));
+      place(him, me.x + 1.9, me.y + 0.2); him.facing = Math.PI;
+      if (tryPoke(him)) { if (hold) held++; else plain++; }
+    }
+  }
+  const me = soloSetup(801, 0, 0);
+  place(player(1, 'C'), 1.9, 0.2);
+  parkedSteps(20, CMD({ protect: true }));
+  const side = Math.sign(game.puck.y - me.y);
+  const second = { x: me.x + 0.4, y: me.y + side * 2 };
+  return [plain > 30 && held < plain / 2 && onFarHip(me, player(1, 'C')) && !onFarHip(me, second), 'poked off the puck ' + plain + ' of 80, with Q held ' + held];
 });
 
 test('holding Q with the puck puts it on the side away from the opponent, and you are slower', function () {
@@ -897,6 +948,35 @@ test('Q while charging is a fake: you keep the puck and the goalie can bite', fu
   return [kept === 30 && bites > 10 && bites < 28, 'kept the puck ' + kept + ' of 30, the goalie bit ' + bites + ' times'];
 });
 
+test('a goalie who bites is stuck for a moment, and a short shot goes over him (a tap stays low)', function () {
+  let moved = 0;
+  let free = 0;
+  let bit = 0;
+  const heights = [];
+  for (let i = 0; i < 40 && bit < 12; i++) {
+    const me = soloSetup(900 + i, 18, 0);
+    me.facing = netAngleFor(me);
+    parkedSteps(25, CMD({ shootHeld: true }));
+    const g = game.goalies[1];
+    steps(1, CMD({ shootHeld: true, poke: true }));
+    if (!g.down) continue;
+    bit++;
+    let y = g.y;
+    g.targetY = 1; g.lookTimer = 9;
+    parkedSteps(12, NO_COMMAND);
+    moved = Math.max(moved, Math.abs(g.y - y));
+    parkedSteps(15, CMD({ shootHeld: true, moveY: -1 }));
+    const ev = catchEvents(['shot'], function () { parkedSteps(1, CMD({ shootReleased: true, moveY: -1 })); });
+    if (ev.length) heights.push(ev[0][1].height);
+    const h = game.goalies[0];
+    y = h.y; h.targetY = 1; h.lookTimer = 9;
+    for (let k = 0; k < 12; k++) updateGoalie(h, STEP_DT);
+    free = Math.max(free, Math.abs(h.y - y));
+  }
+  const low = heights.length ? Math.min.apply(null, heights) : 0;
+  return [bit >= 10 && moved < free * 0.4 && heights.length === bit && low > 0.7 && !goalieIsDown({ team: 0 }, 0.05), 'he moved ' + moved.toFixed(2) + ' m in 0.2 s (normally ' + free.toFixed(2) + '), lowest of ' + heights.length + ' short shots ' + low.toFixed(2) + ' m'];
+});
+
 test('SPACE without the puck: down on one knee, and the shot is blocked', function () {
   let kneel = 0;
   let stand = 0;
@@ -912,6 +992,30 @@ test('SPACE without the puck: down on one knee, and the shot is blocked', functi
   }
   CONFIG.DEFLECT_OPPONENT = keep;
   return [kneel >= 11 && stand < 3, 'kneeling blocked ' + kneel + ' of 12 shots just beside him, standing ' + stand];
+});
+
+test('SPACE held early: he stays in the shooting lane by himself, and goes down when they wind up', function () {
+  const off = function () { const p = game.puck; return distanceToSegment(game.controlled, p, { x: GOALS[0].lineX, y: RINK.cy }); };
+  const run = function (hold) {
+    const d = duel(950, -14, 1, -18, 3.5);       // you stand about 1 m beside the lane
+    d.me.facing = 0;
+    const before = off();
+    let worst = 0;
+    let kneltEarly = false;
+    for (let i = 0; i < 70; i++) {
+      d.him.y += 0.03; d.him.py = d.him.y;        // he skates across the ice
+      place(game.puck, stickPoint(d.him).x, stickPoint(d.him).y);
+      parkedSteps(1, CMD({ shootHeld: hold }));
+      if (d.me.blocking) kneltEarly = true;
+      if (i > 40) worst = Math.max(worst, off());
+    }
+    d.him.charging = true;
+    parkedSteps(1, CMD({ shootHeld: hold }));
+    return { before: before, worst: worst, early: kneltEarly, knee: d.me.blocking };
+  };
+  const a = run(true);
+  const b = run(false);
+  return [a.worst < 0.5 && !a.early && a.knee && b.worst > 0.7 && !b.knee, 'never more than ' + a.worst.toFixed(2) + ' m beside the lane (without SPACE ' + b.worst.toFixed(2) + ' m), on his knee: ' + a.knee];
 });
 
 test('one-timer: SPACE held while the pass comes shoots it the moment it arrives', function () {
@@ -962,6 +1066,52 @@ test('E without the puck switches to a well placed team-mate, and it sticks for 
   const first = game.controlled;
   parkedSteps(30, NO_COMMAND);
   return [first === back && game.controlled === back && d.me !== back, 'now ' + first.role];
+});
+
+test('E also works while a RIVAL pass is on its way, and right after an automatic switch it keeps that man', function () {
+  // 1. Their pass is flying
+  let d = duel(49, -8, 0, 3, 0);
+  place(player(0, 'LD'), -13, 0.5);
+  const to = player(1, 'LW');
+  place(to, -4, 6);
+  passPuck(d.him, to);
+  steps(3, NO_COMMAND);
+  const flying = !game.puck.carrier && game.time < game.passLockUntil;
+  let was = game.controlled;
+  steps(1, CMD({ switchTo: true }));
+  const works = flying && game.controlled !== was;
+  // 2. The game switched a moment before your finger came down
+  d = duel(50, -8, 0, -6, 0);
+  game.switchLockUntil = 0;
+  game.lastSwitchTime = -9;
+  const front = player(0, 'RD');
+  place(front, -12, 0);
+  updateControlSwitch();
+  const auto = game.controlled === front;
+  parkedSteps(12, NO_COMMAND);
+  steps(1, CMD({ switchTo: true }));
+  const kept = game.controlled === front;
+  parkedSteps(6, NO_COMMAND);
+  steps(1, CMD({ switchTo: true }));
+  const next = game.controlled !== front;
+  return [works && auto && kept && next, 'during their pass: ' + works + ', keeps the new man: ' + kept + ', a second press goes on: ' + next];
+});
+
+test('a burst with the puck: defenders close to you react a moment late, others do not', function () {
+  const me = soloSetup(51, 0, 0);
+  const close = player(1, 'LD');
+  const far = player(1, 'RD');
+  place(close, 3.5, 1);
+  place(far, 12, -3);
+  close.thinkTimer = far.thinkTimer = 0.1;
+  tryBurst(me);
+  const withPuck = close.thinkTimer;
+  const other = far.thinkTimer;
+  loosePuck();
+  me.burstCooldown = 0;
+  close.thinkTimer = 0.1;
+  tryBurst(me);
+  return [near(withPuck, 0.1 + MOVES.BURST_SURPRISE) && other === 0.1 && close.thinkTimer === 0.1, 'close: ' + withPuck.toFixed(2) + ' s, far: ' + other.toFixed(2) + ' s, without the puck: ' + close.thinkTimer.toFixed(2) + ' s'];
 });
 
 test('the automatic switch prefers a defender in front of the carrier over a beaten one', function () {
@@ -1316,13 +1466,14 @@ test('the styles really play differently: passers pass, shooters shoot from far,
   let now = null;
   const count = [
     ['pass', function (e) { if (e.team === 1) now.passes++; }],
-    ['shot', function (e) { if (e.team === 1) { now.shots++; if (Math.hypot(e.x - GOALS[0].lineX, e.y - RINK.cy) > 12) now.far++; } }],
+    ['shot', function (e) { if (e.team === 1) { now.shots++; if (Math.hypot(e.x - GOALS[0].lineX, e.y - RINK.cy) > 14) now.far++; } }],
     ['bodyCheck', function (e) { if (e.hitter.team === 1) now.hits++; }],
   ];
   count.forEach(function (c) { NHL.events.on(c[0], c[1]); });
   for (const code of ['DAL', 'EDM', 'WPG', 'SEA']) {   // one of each kind
-    now = seen[code] = { passes: 0, shots: 0, far: 0, hits: 0, back: 0, looks: 0 };
-    for (let m = 0; m < 4; m++) {
+    now = seen[code] = { passes: 0, shots: 0, far: 0, hits: 0, back: 0, looks: 0, n: code === 'DAL' || code === 'EDM' ? 16 : 4 };
+    // (long shots are rare: with 4 matches, and counting from 12 m, this was luck)
+    for (let m = 0; m < now.n; m++) {
       freshMatch(1500 + m, { rival: code, difficulty: 'medium' });
       for (let i = 0; i < 60 * 60 * 3 && game.phase !== 'over'; i++) {
         steps(1);
@@ -1335,10 +1486,10 @@ test('the styles really play differently: passers pass, shooters shoot from far,
   }
   count.forEach(function (c) { NHL.events.off(c[0], c[1]); });
   const P = seen.DAL, F = seen.EDM, W = seen.WPG, H = seen.SEA;
-  const ok = P.passes / P.shots > 1.5 * F.passes / F.shots && F.far > 1.5 * P.far && H.hits > 1.3 * F.hits &&
+  const ok = P.passes / P.shots > 1.5 * F.passes / F.shots && F.far > 1.5 * P.far && H.hits / H.n > 1.3 * F.hits / F.n &&
     W.back / W.looks < F.back / F.looks - 0.3;
   return [ok, 'passes per shot ' + (P.passes / P.shots).toFixed(1) + ' / ' + (F.passes / F.shots).toFixed(1) +
-    ', shots from beyond 12 m ' + P.far + ' / ' + F.far + ', hits ' + H.hits + ' / ' + F.hits +
+    ', shots from beyond 14 m ' + P.far + ' / ' + F.far + ', hits per match ' + (H.hits / H.n).toFixed(1) + ' / ' + (F.hits / F.n).toFixed(1) +
     ', men up the ice ' + (W.back / W.looks).toFixed(1) + ' / ' + (F.back / F.looks).toFixed(1)];
 });
 

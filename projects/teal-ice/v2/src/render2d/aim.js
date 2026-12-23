@@ -146,7 +146,7 @@ const HINTS = {
   puck: [['SPACE', 'shoot'], ['E', 'pass'], ['Q', 'shield'], ['SHIFT', 'burst']],
   chance: [['SPACE', 'shoot'], ['E, SPACE', 'quickly: one-timer'], ['Q', 'shield']],
   passComing: [['SPACE', 'hold: one-timer'], ['UP / DOWN', 'corner']],
-  defend: [['Q', 'poke'], ['R', 'check'], ['SPACE', 'block'], ['E', 'switch']],
+  defend: [['Q', 'poke'], ['R', 'check'], ['SPACE', 'hold: block'], ['E', 'switch']],
   rebound: [['SPACE', 'hold: bang it in'], ['UP / DOWN', 'corner']],
   loose: [['SHIFT', 'burst'], ['E', 'switch']],
 };
@@ -333,11 +333,12 @@ NHL.events.on('goaliePoke', function (e) {
 NHL.events.on('pokeMiss', function (e) {
   if (!isYou(e.skater)) return;
   if (e.why === 'shield') sayWhy('shielded', 'HE IS SHIELDING IT', 'A body check (R) beats a shield', false, STILL.theyHaveIt);
-  else if (e.why === 'reach') sayWhy('reach', 'TOO FAR FOR A POKE', 'Get within a stick length and face him', false, STILL.theyHaveIt);
+  else if (e.why === 'reach') sayWhy('reach', 'TOO FAR FOR A POKE', 'Wait until he is a stick length away', false, STILL.theyHaveIt);
+  else if (e.why === 'seen') sayWhy('seen', 'POKED TOO EARLY: HE SAW IT', 'Press Q when he is a stick length away', false, STILL.theyHaveIt);
 });
 NHL.events.on('fakeShot', function (e) {
   if (!isYou(e.skater)) return;
-  if (e.goalieBit) sayWhy('fakeG', 'THE GOALIE BIT!', '', true, STILL.iHaveIt);
+  if (e.goalieBit) sayWhy('fakeG', 'THE GOALIE BIT!', 'Quick, a short SPACE: it goes over him', true, STILL.iHaveIt);
   else if (e.defender) sayWhy('fakeD', 'HE FELL FOR IT!', '', true, STILL.iHaveIt);
 });
 NHL.events.on('shotBlock', function (e) {

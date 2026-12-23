@@ -54,10 +54,12 @@ function makeSkater(team, x, y, facing, entry) {
     offBalance: 0,        // > 0 after a missed check: slow to push and turn
     // The moves (moves.js):
     pokeTimer: 0,         // > 0 while the stick is stretched out in a poke check
+    pokeOut: 0,           // > 0 while YOUR poke can still catch the puck
     pokeCooldown: 0,      // > 0 while the next poke isn't ready
     shield: 0,            // -1..1: the puck is carried around that side of the body
     shieldWant: false,    // wants to shield the puck (Q held)
     blocking: false,      // down on one knee to block a shot
+    guard: false,         // SPACE held without the puck: he stays in the shooting lane
     windup: 0,            // how long SPACE has been held waiting for a pass (one-timer)
     aiBlock: 0,           // > 0 while a computer player blocks
     // Computer-player memory:
@@ -87,6 +89,7 @@ function maxSpeedOf(s) {
   if (s.checkTimer > 0) top *= 1.15;   // the lunge of a body check
   if (s.shieldWant) top *= MOVES.SHIELD_SPEED;
   if (s.blocking) top *= MOVES.BLOCK_SPEED;
+  else if (s.guard) top *= MOVES.GUARD_SPEED;
   return top * statsOf(s).speed * tiredFactor(s);   // tired = slower (lines.js)
 }
 
@@ -99,6 +102,7 @@ function tryBurst(s) {
   // A quick shove in the facing direction makes the burst feel instant
   s.vx += Math.cos(s.facing) * CONFIG.BURST_KICK;
   s.vy += Math.sin(s.facing) * CONFIG.BURST_KICK;
+  surpriseBurst(s);   // (moves.js)
   NHL.events.emit('burst', { skater: s });   // (the effects throw up ice behind the skates)
   return true;
 }
@@ -128,8 +132,10 @@ function updateSkaterPhysics(s, dt) {
   const byAI = CONFIG.AI_LOOK && (s !== game.controlled || game.autoPlay);
   const looking = byAI && s.downTimer <= 0;
   if (!looking) { s.lookX = Math.cos(s.facing); s.lookY = Math.sin(s.facing); s.watching = false; }
-  if (pushing || aiming || looking) {
-    const wanted = aiming ? netAngleFor(s) : looking ? Math.atan2(s.lookY, s.lookX) : Math.atan2(s.moveY, s.moveX);
+  // Your poke: he turns to the puck with his stick out, also when he skates back
+  const poking = s.pokeOut > 0 && s.downTimer <= 0 && distance(s, game.puck) < MOVES.POKE_LOOK;
+  if (pushing || aiming || looking || poking) {
+    const wanted = poking ? Math.atan2(game.puck.y - s.y, game.puck.x - s.x) : aiming ? netAngleFor(s) : looking ? Math.atan2(s.lookY, s.lookX) : Math.atan2(s.moveY, s.moveX);
     s.facing = turnToward(s.facing, wanted, CONFIG.TURN_SPEED * balance * dt);
     if (aiming) { s.lookX = Math.cos(s.facing); s.lookY = Math.sin(s.facing); }   // (and stay that way after the shot)
   }
@@ -312,6 +318,7 @@ function handlePlayerInput(dt, cmd) {
   playerMoves(me, dt, cmd);   // Q, E and SPACE without the puck (moves.js)
   if (game.controlled !== me) return;   // switched to someone else
   meetPass(me);
+  guardLane(me, cmd);
   updateShooting(me, dt, cmd);
   if (cmd.pass && game.puck.carrier === me && game.phase === 'live') {
     const choice = passChoiceFor(me, cmd.moveX, cmd.moveY);
@@ -404,7 +411,7 @@ function tryToSteal(stealer, carrier) {
   if (game.time - puck.pickupTime < CONFIG.POSSESSION_GRACE) return;
   stealer.stealTimer = CONFIG.STEAL_RETRY_TIME;
   // Just bumping him rarely works: poke (Q) or check (R) him
-  const chance = CONFIG.STEAL_CHANCE * lerp(0.6, 1.4, statsOf(stealer).aggression) * (isShielded(carrier, stealer) ? 0.25 : 1);
+  const chance = CONFIG.STEAL_CHANCE * lerp(0.6, 1.4, statsOf(stealer).aggression) * (isShielded(carrier, stealer) ? 0.25 : onFarHip(carrier, stealer) ? 0.5 : 1);
   if (randomBetween(0, 1) < chance) {
     knockLoose(stealer, carrier, false);   // (moves.js)
   }
