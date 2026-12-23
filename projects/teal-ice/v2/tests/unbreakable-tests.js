@@ -407,6 +407,19 @@ test('match after match against different teams: nothing piles up', function () 
   const has3d = useView('3d');
   const info = has3d ? NHL.r3d.renderer.info.memory : { geometries: 0, textures: 0 };
   const count = function () { return { g: info.geometries, t: info.textures, d: document.getElementsByTagName('*').length }; };
+  // Some things are only sent to the graphics card the first time they are
+  // seen. Show everything once, so that only real growth is counted.
+  const showAll = function () {
+    if (!has3d) return;
+    const hidden = [];
+    NHL.r3d.scene.traverse(function (o) {
+      if (!o.visible || o.frustumCulled) hidden.push([o, o.visible, o.frustumCulled]);
+      o.visible = true;
+      o.frustumCulled = false;
+    });
+    NHL.r3d.renderer.render(NHL.r3d.scene, NHL.r3d.camera);
+    hidden.forEach(function (h) { h[0].visible = h[1]; h[0].frustumCulled = h[2]; });
+  };
   let first = null;
   let wrong = '';
   const n = 8;
@@ -417,11 +430,11 @@ test('match after match against different teams: nothing piles up', function () 
     if (!until(function () { return game.screen === 'end'; }, 3000)) wrong = 'match ' + i + ' never ends';
     frames(3);
     wrong = wrong || broken();
-    if (i === 1) { live('LAK', 5); frames(2); first = count(); }
+    if (i === 1) { live('LAK', 5); frames(2); showAll(); first = count(); }
   }
-  live('LAK', 5); frames(2);
+  live('LAK', 5); frames(2); showAll();
   const last = count();
-  return [!wrong && last.g <= first.g + 2 && last.t <= first.t + 2 && last.d <= first.d,
+  return [!wrong && last.g <= first.g && last.t <= first.t && last.d <= first.d,
     wrong || n + ' matches; 3D shapes ' + first.g + ' -> ' + last.g + ', pictures ' + first.t + ' -> ' + last.t];
 });
 
