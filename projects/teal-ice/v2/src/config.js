@@ -155,6 +155,11 @@ const CONFIG = {
   GOALIE_RADIUS: 0.40,      // body size: 0.8 m across, about a real goalie in the butterfly
   GOALIE_OFFSET: 0.93,      // how far in front of the goal line he stands when the puck is close or wide
   GOALIE_OUT: 1.2,          // ...and how far he comes OUT to cut the angle when it is in front, farther away
+  GOALIE_DEEP_AT: 1.3,      // the puck this close: he stands deep...
+  GOALIE_FAR_AT: 3,         // ...this far: all the way out
+  GOALIE_LOW_AT: 4.5,       // someone carries the puck this close to the net: he gets low and wide...
+  GOALIE_LOW_TIME: 0.35,    // ...in this many seconds...
+  GOALIE_LOW_WIDER: 0.12,   // ...and covers this much more along the ice, but less up high
   GOALIE_OUT_SPEED: 2.0,    // how fast he moves out and back in (metres per second)
   GOALIE_RANGE: 0.85,       // how far the goalie can slide sideways (stays inside the posts)
   GOALIE_SPEED: 4.0,        // top sliding speed (low enough that a quick corner shot can beat them)
@@ -302,7 +307,7 @@ const PACES = {
     // much faster, but YOUR reaction time stays the same. So the rivals react
     // slower here (about 0.3 s, like a person); without this an average
     // player hardly ever won.
-    RIVAL_THINK: 1.75,
+    RIVAL_THINK: 1.9,
   },
   broadcast: {
     label: 'BROADCAST',

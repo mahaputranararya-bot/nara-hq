@@ -121,6 +121,35 @@ test('the same seed gives exactly the same match (BROADCAST, 3000 steps)', funct
   return [a === snapshot(), 'score ' + game.score.join('-')];
 });
 
+test('no sure goal: cutting across the slot, alone against a MEDIUM goalie, scores about half the time at most (150 tries)', function () {
+  let goals = 0;
+  for (let i = 0; i < 150; i++) {
+    const me = soloSetup(900 + i, 15, -5 + (i % 5) * 0.2);
+    applyMatchDifficulty();
+    me.vx = 6; me.vy = 5;
+    const out = catchEvents(['goal'], function () {
+      const run = 38 + (i % 7);
+      parkedSteps(run, CMD({ moveX: 0.77, moveY: 0.64 }));
+      parkedSteps(4, CMD({ moveX: 0.77, moveY: 0.64, shootHeld: true }));
+      parkedSteps(8, CMD({ moveY: 1, shootHeld: true }));
+      parkedSteps(1, CMD({ moveY: 1, shootReleased: true }));
+      parkedSteps(40, NO_COMMAND, function () { return game.phase !== 'live'; });
+    });
+    if (out.length) goals++;
+  }
+  return [goals >= 30 && goals <= 95, goals + ' goals of 150'];
+});
+
+test('someone close with the puck: the goalie gets low and wide, and covers less up high', function () {
+  const me = soloSetup(31, 23.5, 0.5);
+  const g = game.goalies[1];
+  game.puck.pickupTime = game.time;
+  const before = [goalieReachAt(g, 0.1), goalieReachAt(g, 1.0)];
+  for (let i = 0; i < 30; i++) { me.x = 23.5; me.y = 0.5; me.vx = 0; me.vy = 0; g.pokeWait = 1; place(game.puck, 24, 0.5); updateGoalie(g, STEP_DT); }
+  const after = [goalieReachAt(g, 0.1), goalieReachAt(g, 1.0)];
+  return [g.low === 1 && after[0] > before[0] * 1.08 && after[1] < before[1] * 0.97, 'low ' + before[0].toFixed(2) + ' -> ' + after[0].toFixed(2) + ' m, high ' + before[1].toFixed(2) + ' -> ' + after[1].toFixed(2) + ' m'];
+});
+
 test('ARCADE: the rivals think slower only while a person plays; BROADCAST: never', function () {
   const count = function (pace, human) {
     freshMatch(8, { pace: pace, human: human, difficulty: 'medium' });

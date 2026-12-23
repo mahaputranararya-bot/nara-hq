@@ -56,6 +56,7 @@ function makeGoalie(team, player) {
     limbTried: false,    // one stretch per shot
     misread: 0,          // how wrong he guesses where this shot goes (metres)
     screens: 0,          // players who blocked his view of the last shot
+    low: 0,              // 1 = low and wide for someone in close
     pokeWait: 0,         // > 0 until he can lunge at the puck again
     looseTime: 0,        // how long a loose puck has been lying in his crease
   };
@@ -78,6 +79,7 @@ function resetGoalie(g) {
   g.limbTried = false;
   g.screens = 0;
   g.pokeWait = 0;
+  g.low = 0;
   g.looseTime = 0;
 }
 
@@ -117,6 +119,8 @@ function goalieScreens(g, shooter) {
 //   In the butterfly: pads flat on the ice (wider than standing), but the
 //   top corners are open. That's why a high shot beats a goalie who
 //   dropped, and a low shot beats one who stayed up too late.
+//   Someone in close with the puck: he gets low with his pads spread
+//   (g.low 0..1). Along the ice he covers more, up high less.
 function goalieReachAt(g, z) {
   const R = g.radius;
   if (z > CONFIG.CROSSBAR_HEIGHT + 0.2) return 0;   // over his head
@@ -125,9 +129,10 @@ function goalieReachAt(g, z) {
     if (z < 0.85) return R * 0.85;
     return R * 0.5;
   }
-  if (z < 0.45) return R;
-  if (z < 0.9) return R * 0.9;
-  return g.readHeight > 0.7 ? R * 0.85 : R * 0.6;
+  const low = g.low * CONFIG.GOALIE_LOW_WIDER;
+  if (z < 0.45) return R * (1 + low);
+  if (z < 0.9) return R * (0.9 + low * 0.4);
+  return (g.readHeight > 0.7 ? R * 0.85 : R * 0.6) * (1 - low * 0.6);
 }
 
 function updateGoalie(g, dt) {
@@ -163,6 +168,13 @@ function updateGoalie(g, dt) {
   }
   if (goalieCovers(g, dt)) return;
   goaliePokes(g, dt);
+  // Someone in close with the puck: low and wide (he stays so while the shot is on its way)
+  if (!g.shotComing) {
+    const c = game.puck.carrier;
+    const front = (game.puck.x - goal.lineX) * goal.opens;
+    const close = c && c.team !== g.team && front > 0 && Math.hypot(front, game.puck.y - RINK.cy) < CONFIG.GOALIE_LOW_AT;
+    g.low = clamp(g.low + (close ? dt : -dt) / CONFIG.GOALIE_LOW_TIME, 0, 1);
+  }
 
   // 2. Slide toward that spot, but no faster than top speed
   const maxStep = CONFIG.GOALIE_SPEED * quickness * dt;
@@ -196,7 +208,9 @@ function goalieTargetOut(g) {
   if (front <= 0.5) return CONFIG.GOALIE_OFFSET * 0.8;
   const d = Math.hypot(front, puck.y - RINK.cy);
   const straight = front / d;                      // 1 = right in front, 0 = along the goal line
-  const far = clamp((d - 2.5) / 3.5, 0, 1);        // closer than 2.5 m: deep, 6 m and more: all the way out
+  // Close: deep. From about 3 m: all the way out. (He used to back up
+  // earlier, and that opened both corners for a shot from 2-4 m.)
+  const far = clamp((d - CONFIG.GOALIE_DEEP_AT) / (CONFIG.GOALIE_FAR_AT - CONFIG.GOALIE_DEEP_AT), 0, 1);
   return lerp(CONFIG.GOALIE_OFFSET, CONFIG.GOALIE_OUT, far * clamp(straight * 1.6 - 0.4, 0, 1));
 }
 

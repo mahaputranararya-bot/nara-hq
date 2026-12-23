@@ -153,7 +153,7 @@ browser remembers them:
 
 | Setting | Choices |
 |---|---|
-| **Game speed** | **BROADCAST** (the default): close to a real NHL game on TV. Top skating speed about 11 m/s (40 km/h), a small burst (about 13 m/s), the hardest slapshot about 48 m/s (173 km/h, near the real record). **ARCADE**: the original fast feel (14 m/s, a big burst to 23 m/s, rocket shots up to 78 m/s). Harder than BROADCAST |
+| **Game speed** | **BROADCAST** (the default): close to a real NHL game on TV. Top skating speed about 11 m/s (40 km/h), a small burst (about 13 m/s), the hardest slapshot about 48 m/s (173 km/h, near the real record). **ARCADE**: the original fast feel (14 m/s, a big burst to 23 m/s, rocket shots up to 78 m/s). The rivals react a bit slower here, because you have less time too |
 | **Difficulty** | **BY TEAM** (the rival's own ratings, the EASY / MEDIUM / HARD on the team cards), or **EASY / MEDIUM / HARD** for every rival |
 | **View** | 3D or Classic 2D (same as **V**) |
 | **Camera** | TV / BEHIND PLAYER / OVERHEAD (same as **C**; 3D view only) |
@@ -202,11 +202,12 @@ shadow where it is over the ice. The numbers are in "Puck height" in `src/config
 ### Shooting, goalies and the small moves
 - **Where to shoot from:** close and in the middle is best; from the side or far away the chance is
   small. No spot always scores. Against a MEDIUM goalie, all alone with a full charge and a corner
-  picked: about 6-7 of 10 from 5 m, 5 of 10 from 7 m, 3 of 10 from 9 m, 1 of 10 from 12 m.
+  picked: about 5 of 10 from 5 to 7 m, 3 of 10 from 9 m, 1 of 10 from 12 m.
 - **What makes a shot worse** (the circle in the net grows, with the reason): an opponent on you,
   skating fast across, being off balance or tired, holding a full charge too long.
 - **How to beat the goalie:** make him move (skate or pass across, then shoot at once: a
-  one-timer), put a team-mate in front of him (a **screen**: he reacts later), or fake (Q).
+  one-timer), get close and lift it (he gets low and wide when you are close, so the top is more
+  open), put a team-mate in front of him (a **screen**: he reacts later), or fake (Q).
   Hard shots leave rebounds, off the pads to the side they hit. He covers soft shots, and falls on
   a loose puck in his crease. Carry the puck right up to him and he pokes it away about half the
   time (not when he fell for a fake, or when you shield it).
