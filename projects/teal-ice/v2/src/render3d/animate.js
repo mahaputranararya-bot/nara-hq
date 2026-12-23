@@ -243,8 +243,12 @@ function animateSkater(shape, s, dt) {
   const celebrateTarget = !scoringTeam ? 0 : (isScorer ? 1 : 0.55);
   A.celebrate = approach(A.celebrate, celebrateTarget, 6, dt);
   const upright = A.celebrate;
-  const kneelWanted = isScorer && kind === 2 ? 1 : 0;
-  A.kneel = approach(A.kneel, kneelWanted, 5, dt);
+  const kneelWanted = (isScorer && kind === 2) || (s.blocking && !phaseGoal) ? 1 : 0;   // (or blocking a shot)
+  A.kneel = approach(A.kneel, kneelWanted, s.blocking ? 14 : 5, dt);
+  // Poke check: he leans in and stretches the stick out with one hand
+  const poke = (s.pokeTimer || 0) > 0 ? 1 : 0;
+  A.poke = approach(A.poke || 0, poke, poke ? 22 : 7, dt);
+  lean += A.poke * 0.45;
   A.lean = approach(A.lean, (lean - A.stop * 0.3) * (1 - upright * 0.75) - (isScorer && kind === 1 ? 0.2 * upright : 0), 6, dt);
   A.crouch = approach(A.crouch, crouch * (1 - upright * 0.5), 6, dt);
 
@@ -296,7 +300,7 @@ function animateSkater(shape, s, dt) {
   rig.stick.rotation.set(0, A.swing, A.lift);
   const T = MODEL.STICK_PIVOT;
   const pump = A.pump;
-  rig.stick.position.set(T[0] - A.raise * 0.15 + pump * 0.05, T[1] + A.raise * 0.75 + pump * 0.25, T[2] - A.raise * 0.1);
+  rig.stick.position.set(T[0] - A.raise * 0.15 + pump * 0.05 + (A.poke || 0) * 0.5, T[1] + A.raise * 0.75 + pump * 0.25, T[2] - A.raise * 0.1);
 
   // Body: turn (facing) + roll; torso leans and twists against the stride
   rig.turn.rotation.order = 'YXZ';
@@ -352,10 +356,15 @@ function updateStickPose(A, s, dt, carrying, k, pushing, kind, isScorer) {
     // Stickhandling: the puck goes side to side; the blade stays on it
     const own = s.player ? (Number(s.player.number) || 0) * 0.7 : 0;   // everyone at his own rhythm
     handle = ANIM.HANDLE * Math.sin(game.time * 8.5 + own);
-    const reach = CONFIG.SKATER_RADIUS + CONFIG.STICK_REACH;
+    // Shielding (s.shield, moves.js): around the side of the body, held still
+    const shield = s.shield || 0;
+    handle *= 1 - Math.abs(shield) * 0.8;
+    const reach = CONFIG.SKATER_RADIUS + CONFIG.STICK_REACH * (1 - 0.35 * Math.abs(shield));
+    const around = shield * MOVES.SHIELD_TURN;
     const T = MODEL.STICK_PIVOT;
-    const toPuck = Math.atan2(-(handle - T[2]), reach - T[0]);
-    swing = toPuck - rigPoints.restBlade;
+    const toPuck = Math.atan2(-(reach * Math.sin(around) + handle - T[2]), reach * Math.cos(around) - T[0]);
+    swing = clamp(toPuck - rigPoints.restBlade, -1.7, 1.7);
+    twist = -shield * 0.25;
     lift = 0.04;
   } else if (puck && !puck.carrier && !s.charging && game.phase === 'live') {
     // A loose puck close in front: reach for it with the stick
@@ -376,10 +385,26 @@ function updateStickPose(A, s, dt, carrying, k, pushing, kind, isScorer) {
     }
   }
   A.handle = approach(A.handle, handle, 20, dt);
-  if (s.charging) {
+  if ((A.poke || 0) > 0.05 && puck) {
+    // Reach for the puck, blade flat on the ice
+    const right = -(puck.x - s.x) * Math.sin(s.facing) + (puck.y - s.y) * Math.cos(s.facing);
+    const ahead = (puck.x - s.x) * Math.cos(s.facing) + (puck.y - s.y) * Math.sin(s.facing);
+    swing = lerp(swing, clamp(Math.atan2(-right, Math.max(0.5, ahead)) - rigPoints.restBlade, -1, 1), A.poke);
+    lift = 0;
+    free = 1;
+    rate = 24;
+  }
+  if (s.blocking && !carrying) {
+    swing = 0.95;   // the stick lies flat across the lane
+    lift = 0;
+    free = 0;
+  }
+  // Winding up: a shot, or a ONE-TIMER while the pass is on its way (s.windup)
+  const windup = s.charging ? s.charge : (s.windup || 0) > 0.05 && !carrying ? clamp(s.windup * 1.2, 0.1, 0.8) : -1;
+  if (windup >= 0) {
     // Wind-up: back to the left side and up. More charge = bigger wind-up;
     // the upper body coils and the weight goes onto the back leg.
-    const w = clamp(s.charge, 0, 1);
+    const w = clamp(windup, 0, 1);
     swing = 0.35 + w * 1.75;
     lift = 0.2 + w * 1.1;
     twist = 0.2 + w * 0.5;

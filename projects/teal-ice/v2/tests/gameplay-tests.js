@@ -641,6 +641,278 @@ test('goal replay: players blocking the glass camera -> another angle is picked'
 });
 
 // ---------------------------------------------------------------------
+//  DEEPER GAMEPLAY: aiming, goalies, moves, passes, strategy
+// ---------------------------------------------------------------------
+function CMD(o) { return Object.assign({}, NO_COMMAND, o || {}); }
+// Steps with the others parked where they are (their thinking stopped)
+function parkedSteps(n, cmd, stop) {
+  for (let i = 0; i < n; i++) {
+    for (const s of game.skaters) {
+      if (s === game.controlled || s.free) continue;
+      s.thinkTimer = 1e9; s.vx = 0; s.vy = 0; s.aiTargetX = s.x; s.aiTargetY = s.y;
+    }
+    steps(1, cmd);
+    if (stop && stop()) return i + 1;
+  }
+  return n;
+}
+function player(team, role) {
+  return game.skaters.find(function (s) { return s.team === team && s.role === role; });
+}
+function catchEvents(names, run) {
+  const seen = [];
+  const fns = names.map(function (name) { const f = function (e) { seen.push([name, e]); }; NHL.events.on(name, f); return [name, f]; });
+  run();
+  fns.forEach(function (p) { NHL.events.off(p[0], p[1]); });
+  return seen;
+}
+// The rival centre with the puck at (x, y), you at (mx, my) facing him
+function duel(seed, x, y, mx, my) {
+  const me = soloSetup(seed, mx, my);
+  const him = player(1, 'C');
+  place(him, x, y);
+  him.facing = Math.atan2(my - y, mx - x);
+  me.facing = Math.atan2(y - my, x - mx);
+  loosePuck();
+  place(game.puck, stickPoint(him).x, stickPoint(him).y);
+  givePuckTo(him);
+  game.puck.pickupTime = -9;
+  setControlled(me);
+  game.switchLockUntil = 1e9;
+  return { me: me, him: him };
+}
+
+test('aiming: UP picks the top corner, DOWN the bottom one, no key a safer spot', function () {
+  const me = soloSetup(40, 17, 0);
+  const up = aimSpot(me, -1);
+  const down = aimSpot(me, 1);
+  const none = aimSpot(me, 0);
+  return [up < -0.6 && down > 0.6 && Math.abs(none) < Math.abs(up) && up > GOALS[1].top && down < GOALS[1].bottom,
+    'up ' + up.toFixed(2) + ', down ' + down.toFixed(2) + ', none ' + none.toFixed(2) + ' (posts at 0.915)'];
+});
+
+test('a shot is less sure under pressure, on the move, tired and off balance', function () {
+  const me = soloSetup(41, 17, 0);
+  const calm = shotSpread(me);
+  me.vy = 9; const moving = shotSpread(me); me.vy = 0;
+  me.offBalance = 1; const off = shotSpread(me); me.offBalance = 0;
+  const keep = me.entry.energy;
+  me.entry.energy = 0; const tired = shotSpread(me); me.entry.energy = keep;
+  const o = player(1, 'C'); place(o, 17, 1.4); const pressed = shotSpread(me);
+  return [moving > calm * 1.3 && off > calm * 1.3 && tired > calm * 1.2 && pressed > calm * 1.3,
+    [calm, moving, off, tired, pressed].map(function (v) { return v.toFixed(3); }).join(' / ') + ' (calm / moving / off balance / tired / pressed)'];
+});
+
+test('no spot scores every time: 300 full shots from 5 places against a MEDIUM goalie', function () {
+  const spots = [[22, 0], [20, 0], [19, 4], [18, 0], [15, 0]];
+  const got = spots.map(function (p, k) {
+    let goals = 0;
+    for (let i = 0; i < 60; i++) {
+      const me = soloSetup(1000 + k * 100 + i, p[0], p[1]);
+      me.facing = netAngleFor(me);
+      parkedSteps(50, CMD({ shootHeld: true, moveY: i % 2 ? 0.4 : -0.4 }));
+      const ev = catchEvents(['goal'], function () { steps(1, CMD({ shootReleased: true, moveY: i % 2 ? 1 : -1 })); parkedSteps(70, NO_COMMAND, function () { return game.phase !== 'live'; }); });
+      if (ev.length) goals++;
+    }
+    return Math.round(goals / 60 * 100);
+  });
+  return [got.every(function (g) { return g <= 80; }) && got[3] > 0 && got[4] < got[1], 'goals % at 5, 7, 8 (wide), 9 and 12 m out: ' + got.join(', ')];
+});
+
+test('the goalie comes out to cut the angle, and goes back in when the puck is close', function () {
+  soloSetup(42, 14, 0);
+  parkedSteps(90, NO_COMMAND);
+  const far = GOALS[1].lineX - game.goalies[1].x;
+  soloSetup(42, 23.5, 3);
+  parkedSteps(90, NO_COMMAND);
+  const close = GOALS[1].lineX - game.goalies[1].x;
+  return [far > close + 0.15, 'out ' + far.toFixed(2) + ' m for a puck 12 m away, ' + close.toFixed(2) + ' m when it is close'];
+});
+
+test('a screened goalie reacts later', function () {
+  function react(screen) {
+    let sum = 0;
+    for (let i = 0; i < 20; i++) {
+      const me = soloSetup(60 + i, 12, 0);
+      if (screen) { place(player(0, 'LW'), 23, 0); place(player(1, 'LD'), 20, 0.1); }
+      goalieSeesShot(game.goalies[1], me, false);
+      sum += game.goalies[1].lookTimer;
+    }
+    return sum / 20;
+  }
+  const clear = react(false);
+  const screened = react(true);
+  return [screened > clear + 0.08, 'reaction ' + clear.toFixed(3) + ' s, through a screen ' + screened.toFixed(3) + ' s'];
+});
+
+test('the goalie falls on a loose puck in his crease', function () {
+  soloSetup(43, 0, 0);
+  loosePuck();
+  const g = game.goalies[1];
+  place(game.puck, g.x - 0.75, 0.2);
+  const ev = catchEvents(['goalieCover'], function () { parkedSteps(60, NO_COMMAND); });
+  return [ev.length === 1, ev.length ? 'covered' : 'not covered'];
+});
+
+test('Q pokes the puck off his stick, but rarely when he shields it', function () {
+  let open = 0;
+  let shielded = 0;
+  for (let i = 0; i < 80; i++) {
+    let d = duel(100 + i, 1.9, 0, 0, 0);
+    if (tryPoke(d.me)) open++;
+    d = duel(100 + i, 1.4, 0, 0, 0);
+    d.him.shield = 1;
+    d.him.facing = 0.2;
+    place(game.puck, stickPoint(d.him).x + 0.5, stickPoint(d.him).y * 0.3);   // his body is in between
+    if (tryPoke(d.me)) shielded++;
+  }
+  return [open > 30 && open < 65 && shielded < 18, 'worked ' + open + ' of 80, against a shield ' + shielded + ' of 80'];
+});
+
+test('a missed poke costs balance and has a cooldown', function () {
+  const d = duel(44, 8, 0, 0, 0);   // much too far away
+  const ev = catchEvents(['pokeMiss'], function () { steps(1, CMD({ poke: true })); });
+  const slow = d.me.offBalance;
+  const again = tryPoke(d.me);
+  return [ev.length === 1 && ev[0][1].why === 'reach' && slow > 0.2 && !again && game.puck.carrier === d.him, 'off balance ' + slow.toFixed(2) + ' s'];
+});
+
+test('holding Q with the puck puts it on the side away from the opponent, and you are slower', function () {
+  const me = soloSetup(45, 0, 0);
+  place(player(1, 'C'), 0.5, 1.7);   // he comes from the right (down the screen)
+  const fast = maxSpeedOf(me);
+  parkedSteps(20, CMD({ protect: true }));
+  const side = game.puck.y - me.y;
+  const slow = maxSpeedOf(me);
+  return [side < -0.3 && slow < fast * 0.8 && isShielded(me, player(1, 'C')) && game.puck.carrier === me, 'puck ' + side.toFixed(2) + ' m to the far side, top speed ' + fast.toFixed(1) + ' -> ' + slow.toFixed(1)];
+});
+
+test('Q while charging is a fake: you keep the puck and the goalie can bite', function () {
+  let kept = 0;
+  let bites = 0;
+  for (let i = 0; i < 30; i++) {
+    const me = soloSetup(200 + i, 18, 0);
+    me.facing = netAngleFor(me);
+    parkedSteps(25, CMD({ shootHeld: true }));
+    const ev = catchEvents(['fakeShot', 'shot'], function () { steps(1, CMD({ shootHeld: true, poke: true })); });
+    if (ev.length === 1 && ev[0][0] === 'fakeShot' && game.puck.carrier === me) kept++;
+    if (ev[0] && ev[0][1].goalieBit) { bites++; if (!game.goalies[1].down) kept = -99; }
+  }
+  return [kept === 30 && bites > 10 && bites < 28, 'kept the puck ' + kept + ' of 30, the goalie bit ' + bites + ' times'];
+});
+
+test('SPACE without the puck: down on one knee, and the shot is blocked', function () {
+  let kneel = 0;
+  let stand = 0;
+  const keep = CONFIG.DEFLECT_OPPONENT;
+  CONFIG.DEFLECT_OPPONENT = 0;   // only the body, not a lucky stick
+  for (let i = 0; i < 12; i++) {
+    for (const block of [true, false]) {
+      const d = duel(300 + i, -14, 0, -18, 0.75);
+      parkedSteps(12, CMD({ shootHeld: block }));
+      const ev = catchEvents(['shotBlock'], function () { shoot(d.him, 0.7, Math.PI, 0.1); parkedSteps(30, CMD({ shootHeld: block })); });
+      if (ev.length) { if (block) kneel++; else stand++; }
+    }
+  }
+  CONFIG.DEFLECT_OPPONENT = keep;
+  return [kneel >= 11 && stand < 3, 'kneeling blocked ' + kneel + ' of 12 shots just beside him, standing ' + stand];
+});
+
+test('one-timer: SPACE held while the pass comes shoots it the moment it arrives', function () {
+  const me = soloSetup(46, 18, -6);
+  const rw = player(0, 'RW');
+  place(rw, 19, 4); rw.facing = -1.6;
+  passPuck(me, rw);
+  let shotAt = -1;
+  let pickAt = -1;
+  const ev = catchEvents(['shot', 'pickup'], function () { parkedSteps(60, CMD({ shootHeld: true, moveY: 0 }), function () { return game.puck.shotTimer > 0; }); });
+  ev.forEach(function (e, i) { if (e[0] === 'pickup' && pickAt < 0) pickAt = i; if (e[0] === 'shot') shotAt = i; });
+  const s = ev[shotAt];
+  return [!!s && s[1].oneTimer && s[1].skater === rw && pickAt >= 0, s ? 'shot by ' + s[1].skater.role + ' at power ' + s[1].power.toFixed(2) : 'no shot'];
+});
+
+test('E without the puck switches to a well placed team-mate, and it sticks for a moment', function () {
+  const d = duel(47, -8, 0, 3, 0);   // you are beaten (behind him)
+  game.switchLockUntil = 0;
+  const back = player(0, 'LD');
+  place(back, -13, 0.5);
+  steps(1, CMD({ switchTo: true }));
+  const first = game.controlled;
+  parkedSteps(30, NO_COMMAND);
+  return [first === back && game.controlled === back && d.me !== back, 'now ' + first.role];
+});
+
+test('the automatic switch prefers a defender in front of the carrier over a beaten one', function () {
+  const d = duel(48, -8, 0, -6, 0);   // 2 m behind him
+  game.switchLockUntil = 0;
+  game.lastSwitchTime = -9;
+  const front = player(0, 'RD');
+  place(front, -12, 0);               // 4 m in front of him
+  updateControlSwitch();
+  return [game.controlled === front && d.me !== front, 'you control ' + game.controlled.role];
+});
+
+test('a fast pass is only cut off by a stick or skates in its way', function () {
+  function pickedOff(side) {
+    const me = soloSetup(49, 0, 0);
+    const him = player(1, 'C');
+    place(him, 3, side); him.facing = Math.PI / 2 * (side > 0 ? 1 : -1);   // faces away from the lane
+    const rw = player(0, 'RW'); place(rw, 12, 0);
+    passPuck(me, rw); game.puck.vz = 0;   // (flat, not a saucer)
+    let who = null;
+    parkedSteps(60, NO_COMMAND, function () { who = game.puck.carrier; return !!who; });
+    return who === him;
+  }
+  return [pickedOff(0.1) && !pickedOff(0.75), 'in the lane: cut off; 0.75 m beside it, facing away: not'];
+});
+
+test('STRATEGY: ATTACK sends two chasers and leaves a forward up the ice; DEFEND falls back', function () {
+  function shape(name) {
+    NHL.gameSettings.strategy = name;
+    let deepest = 0;
+    let chasers = 0;
+    let n = 0;
+    for (let m = 0; m < 6; m++) {
+      freshMatch(500 + m);
+      for (let i = 0; i < 60 * 60; i++) {
+        steps(1, NO_COMMAND);
+        const c = game.puck.carrier;
+        if (game.phase !== 'live' || !c || c.team !== 1) continue;
+        if (c.x > 7) { n++; if (game.plans[0].helper) chasers++; for (const s of game.skaters) if (s.team === 0) deepest += s.x / 5; }
+      }
+    }
+    NHL.gameSettings.strategy = 'balanced';
+    return { x: deepest / n, two: chasers / n };
+  }
+  const a = shape('attack');
+  const d = shape('defend');
+  return [a.x > d.x + 3 && a.two > 0.6 && d.two < a.two - 0.3,
+    'rival has it in his end: the Sharks stand at x ' + a.x.toFixed(1) + ' (ATTACK) or ' + d.x.toFixed(1) + ' (DEFEND); second chaser ' + Math.round(a.two * 100) + '% / ' + Math.round(d.two * 100) + '%'];
+});
+
+test('the rival coach reacts late in the match: behind = ATTACK, ahead = DEFEND', function () {
+  freshMatch(50);
+  const early = strategyNameOf(1);
+  game.period = 3; game.clock = 30;
+  game.score = [2, 1]; const behind = strategyNameOf(1);
+  game.score = [1, 2]; const ahead = strategyNameOf(1);
+  game.score = [2, 2]; const tied = strategyNameOf(1);
+  return [early === 'balanced' && behind === 'attack' && ahead === 'defend' && tied === 'balanced', [early, behind, ahead, tied].join(' / ')];
+});
+
+test('moves are the same every time: a scripted player with every key gives the same match', function () {
+  function run() {
+    freshMatch(51, { human: true });
+    for (let i = 0; i < 2400; i++) {
+      const k = i % 90;
+      steps(1, CMD({ moveX: k < 60 ? 1 : -1, moveY: Math.sin(i / 40), poke: k === 20, protect: k > 25 && k < 45, switchTo: k === 10, pass: k === 70, check: k === 50, burst: k === 5, shootHeld: k > 72 && k < 88, shootReleased: k === 88 }));
+    }
+    return snapshot();
+  }
+  return [run() === run(), 'score ' + game.score.join('-')];
+});
+
+// ---------------------------------------------------------------------
 //  Run them all
 // ---------------------------------------------------------------------
 (function runAll() {

@@ -286,12 +286,16 @@ function draw3d(alpha, dt) {
     drawFpsCounter();
     return;
   }
-  if (!replayActive()) drawPointers3d(alpha);   // where you and the puck are (pointers.js)
+  if (!replayActive()) {
+    drawPointers3d(alpha);   // where you and the puck are (pointers.js)
+    drawAimAids(projectToScreen);   // shot and pass targets (render2d/aim.js)
+  }
   for (const s of game.skaters) drawPowerBar3d(s, alpha);
   drawMinimap(alpha);   // N shows / hides it (render2d/minimap.js)
   drawScorebug3d();
   if (game.phase === 'goal') drawGoalBanner3d();
   else drawBroadcast3d(dt);   // faceoff cards, intermission box (broadcast.js)
+  if (!game.paused && !replayActive()) drawWhy();
   if (game.paused) drawPauseOverlay();
   drawMuteIcon();
   drawFpsCounter();

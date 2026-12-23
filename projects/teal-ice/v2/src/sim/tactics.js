@@ -64,6 +64,8 @@ const TACTICS = {
   MARK_KEEP_BONUS: 2.5,  // keep the same marking pairs unless a new pair is this much better (metres)
   CROWD_RADIUS: 5,       // "near the puck" means closer than this (metres)
   SCRAMBLE_RADIUS: 7,    // a puck this close to a net is a scramble: crowding is allowed there
+  CHEAT_U: 9,            // ATTACK: where the forward waits for a long pass (u)
+  CHASE_FROM: -2,        // ATTACK: two players chase the carrier from here up the ice (u, metres)
   LANE_CLEAR: 1.9,       // a passing lane is open if no opponent is closer than this to it (metres).
                          // A stick reaches about 2 m from a skater's middle, so less would get picked off.
   // Landmarks in team-relative u (metres from centre ice toward the goal we attack)
@@ -188,8 +190,10 @@ function chooseHelper(plan, team) {
     const goal = GOALS[team];
     const beaten = Math.hypot(p.x - goal.lineX, p.y - RINK.cy) > Math.hypot(carrier.x - goal.lineX, carrier.y - RINK.cy) + 0.8;
     need = beaten || distance(p, carrier) > 5.5 || p.downTimer > 0 ||
-      (strategyOf(team).chasers > 1 && uOf(team, carrier.x) > -2);
+      (strategyOf(team).chasers > 1 && uOf(team, carrier.x) > TACTICS.CHASE_FROM);
   }
+  // DEFEND: only one player goes after the puck outside our half, the rest fall back
+  if (need && strategyOf(team).trap && uOf(team, carrier.x) > 0) need = false;
   if (!need) {
     if (plan.helper && game.time - plan.helpSince > 0.6) plan.helper = null;
     return;
@@ -391,10 +395,10 @@ function positionSpot(s) {
     spot = attackSpot(s, puck.carrier || puck.heldBy || puck);
   } else if (s === plan.cheater && uOf(team, puck.x) < 0) {
     // Waiting near the red line, on the side away from the puck
-    return teamPoint(team, 1.5, (vOf(team, puck.y) > 0 ? -1 : 1) * 6);
+    return teamPoint(team, TACTICS.CHEAT_U, (vOf(team, puck.y) > 0 ? -1 : 1) * 6);
   } else if (s.slotGuard) {
     return slotSpot(s);
-  } else if (strategyOf(team).trap && !(s.markTarget && puckInOurZone(team) && !roleOf(s).forward)) {
+  } else if (strategyOf(team).trap && !(s.markTarget && puckInOurZone(team))) {
     return trapSpot(s);
   } else if (s.markTarget) {
     spot = markSpot(s, s.markTarget);
@@ -413,16 +417,16 @@ function positionSpot(s) {
 //             forward waits up the ice for a long pass.
 //             More chances... for both teams, and tired legs.
 //   DEFEND    one player chases, the others fall back into two lines
-//             between the puck and our net; in our end everybody packs the
-//             slot and blocks shots; on the attack only two go deep.
+//             between the puck and our net and block more shots; on the
+//             attack only two go deep.
 //             Few chances for them... and few for you.
 //   BALANCED  in between.
 // The rival's coach reacts too: behind late in the match he plays ATTACK,
 // protecting a lead he plays DEFEND.
 const STRATEGIES = {
   balanced: { pinch: 0,    chasers: 1, cheat: false, join: false, trap: false, high: false, block: 1 },
-  attack:   { pinch: 4,    chasers: 2, cheat: true,  join: true,  trap: false, high: false, block: 0.7 },
-  defend:   { pinch: -1.8, chasers: 1, cheat: false, join: false, trap: true,  high: true,  block: 1.8 },
+  attack:   { pinch: 6,    chasers: 2, cheat: true,  join: true,  trap: false, high: false, block: 0.7 },
+  defend:   { pinch: -1.8, chasers: 1, cheat: false, join: false, trap: true,  high: true,  block: 1.2 },
 };
 const RIVAL_LATE = 50;   // the rival's coach changes his plan in the last seconds of the last period
 
@@ -438,13 +442,13 @@ function strategyOf(team) {
 }
 
 // DEFEND strategy: two lines between the puck and our net. Forwards in the
-// first line, defence in the second. In our own end they pack the slot.
+// first line, defence in the second. (In our own end they mark as usual.)
 function trapSpot(s) {
   const team = s.team;
   const role = roleOf(s);
   const pu = uOf(team, game.puck.x);
   const pv = vOf(team, game.puck.y);
-  if (pu < -TACTICS.BLUE_U) {
+  if (pu < -TACTICS.BLUE_U) {   // in our end with nobody to mark: near the slot
     return teamPoint(team, -TACTICS.GOAL_U + (role.forward ? 9.5 : 4.5), role.lane * (role.forward ? 3.8 : 2.2) + pv * 0.3);
   }
   if (role.forward) return teamPoint(team, clamp(pu - 6, -13, 4), role.lane * 5.5 + pv * 0.25);

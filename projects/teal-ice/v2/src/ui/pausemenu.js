@@ -47,9 +47,9 @@ const STRATEGY_SAVE_KEY = 'nhl27-firas-strategy';      // 'balanced', 'attack' o
 const STRATEGY_ORDER = ['balanced', 'attack', 'defend'];
 const CAMERA_SAVE_KEY = 'nhl27-firas-camera';          // 'tv', 'behind' or 'overhead'
 const STRATEGY_HELP = {
-  balanced: 'BALANCED: the defence hold the blue line when you attack.',
-  attack: 'ATTACK: the defence pinch in deep to help score, but the other team gets more breakaways.',
-  defend: 'DEFEND: the defence stay back at the blue line and behind the play: safer, fewer chances.',
+  balanced: 'BALANCED: one player chases the puck, the defence hold the blue line when you attack.',
+  attack: 'ATTACK: two chase the puck, a defenceman joins the rush. More goals... for them too, and tired legs.',
+  defend: 'DEFEND: one chases, the rest fall back in two lines. Fewer chances for them, and fewer for you.',
 };
 
 const pauseMenu = {

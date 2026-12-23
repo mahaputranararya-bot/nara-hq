@@ -192,13 +192,15 @@ const CONFIG = {
   // level: speed 75 and 90 are now equal and "aggression" is flatter (a
   // tiny difference there decides 5v5 games), and the goalie rating
   // matters more (90 = 10% quicker than 75).
+  // The EASY column (60) was raised a little in Dec 2026: an EASY rival now
+  // scores about 2 goals a match instead of being hopeless.
   RATINGS: {
     points:     [50,   60,   75,   90,   99],
     speed:      [0.94, 0.96, 1.00, 1.00, 1.01],  // skating speed (1 = normal)       <- "speed" rating
-    shotPower:  [0.87, 0.92, 1.00, 1.03, 1.05],  // how hard they shoot (1 = normal) <- "shooting" rating
-    accuracy:   [0.57, 0.66, 0.80, 0.83, 0.86],  // computer aim (0 = wild, 1 = perfect) <- "shooting"
-    goalie:     [0.85, 0.90, 1.00, 1.10, 1.14],  // goalie quickness (1 = normal)    <- "goalie" rating
-    aggression: [0.30, 0.40, 0.62, 0.68, 0.76],  // how hard the computer chases, pokes and shoots
+    shotPower:  [0.87, 0.95, 1.00, 1.03, 1.05],  // how hard they shoot (1 = normal) <- "shooting" rating
+    accuracy:   [0.57, 0.72, 0.80, 0.83, 0.86],  // computer aim (0 = wild, 1 = perfect) <- "shooting"
+    goalie:     [0.85, 0.92, 1.00, 1.10, 1.14],  // goalie quickness (1 = normal)    <- "goalie" rating
+    aggression: [0.30, 0.50, 0.62, 0.68, 0.76],  // how hard the computer chases, pokes and shoots
                                                  //   <- the average of the three ratings ("overall")
   },
   EASY_BELOW: 70,           // overall rating below this = EASY
@@ -304,7 +306,7 @@ const PACES = {
     AI_SHOOT_RANGE: 15.0, AI_AIM_ERROR: 0.30,
     // With a small burst, raw skating speed matters more: a speed rating of
     // 90 is 1.5% quicker than 75 (in ARCADE they are equal)
-    RATING_SPEED: [0.94, 0.96, 1.00, 1.015, 1.025],
+    RATING_SPEED: [0.94, 0.98, 1.00, 1.015, 1.025],
   },
 };
 const PACE_ORDER = ['broadcast', 'arcade'];

@@ -120,11 +120,17 @@ function drawSkater(s) {
 
   // Stick: from the right hand forward, with the blade where the game
   // holds the puck (stickPoint)
-  const reach = toPixels(s.radius + CONFIG.STICK_REACH);
+  // (around the side of the body when he shields the puck, stretched out
+  // in a poke check, flat on the ice when he blocks a shot)
+  const poke = (s.pokeTimer || 0) / MOVES.POKE_TIME;
+  const reach = toPixels(s.radius + CONFIG.STICK_REACH * (1 - 0.35 * Math.abs(s.shield || 0)) + 0.8 * poke);
+  const stickAngle = facing + (s.shield || 0) * MOVES.SHIELD_TURN + (s.blocking ? 0.9 : 0);
+  const sx = Math.cos(stickAngle);
+  const sy = Math.sin(stickAngle);
   const handX = p.x - fy * 8 * k;
   const handY = p.y + fx * 8 * k;
-  const bladeX = p.x + fx * (reach - k) - fy * 4 * k;
-  const bladeY = p.y + fy * (reach - k) + fx * 4 * k;
+  const bladeX = p.x + sx * (reach - k) - sy * 4 * k;
+  const bladeY = p.y + sy * (reach - k) + sx * 4 * k;
   ctx.strokeStyle = '#3a2a1a';
   ctx.lineWidth = Math.max(2, 3 * k);
   ctx.lineCap = 'round';
@@ -138,6 +144,15 @@ function drawSkater(s) {
   ctx.moveTo(bladeX, bladeY);
   ctx.lineTo(bladeX - fy * 7 * k, bladeY + fx * 7 * k);
   ctx.stroke();
+  if (s.blocking) {
+    // Down on one knee: the leg pads fill the lane
+    ctx.strokeStyle = team.secondary;
+    ctx.lineWidth = 7 * k;
+    ctx.beginPath();
+    ctx.moveTo(p.x + fx * 5 * k - fy * 15 * k, p.y + fy * 5 * k + fx * 15 * k);
+    ctx.lineTo(p.x + fx * 5 * k + fy * 15 * k, p.y + fy * 5 * k - fx * 15 * k);
+    ctx.stroke();
+  }
 
   // Shoulders: an oval that is wide across the body, with a stripe
   ctx.save();

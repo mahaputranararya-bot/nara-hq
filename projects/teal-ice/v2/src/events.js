@@ -50,7 +50,7 @@
 //                 Always fired together with 'shot', 'pass' or 'steal'.
 //    shot         a skater shoots             { skater, team, power (0..1), speed, x, y, angle,
 //                                              lift (upward speed), height (aimed height at the net), oneTimer }
-//    pass         a pass                      { from, to, team, speed, byGoalie, saucer (lifted over a stick) }
+//    pass         a pass                      { from, to, team, speed, byGoalie, saucer (lifted over a stick), open (nobody in the lane) }
 //    checkStart   a skater lunges into a body check (R)  { skater, target (or null) }
 //    bodyCheck    a check knocked someone down  { hitter, target, power (0..1), hadPuck, x, y }
 //                                              -> hit sound, crowd "ooh", small camera shake

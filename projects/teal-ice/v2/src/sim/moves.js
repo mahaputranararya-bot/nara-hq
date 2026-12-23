@@ -90,6 +90,7 @@ function playerMoves(me, dt, cmd) {
   // SPACE without the puck
   const theirs = puck.carrier ? puck.carrier.team !== me.team : puck.lastTeam === 1 - me.team;
   if (!cmd.shootHeld) game.shootUsed = false;
+  else if (mine && me.blocking) game.shootUsed = true;   // you blocked it and got it: don't start a shot by accident
   const holding = live && !mine && cmd.shootHeld && !game.shootUsed;
   me.blocking = holding && theirs;
   if (holding && !theirs) me.windup += dt;

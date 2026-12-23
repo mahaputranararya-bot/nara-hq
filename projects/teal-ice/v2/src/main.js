@@ -69,7 +69,10 @@ function tick(now) {
 
   // Looks-only animations use the real time (capped, after a freeze)
   const lookDt = Math.min(elapsed, 0.1);
-  if (game.screen === 'play' && !game.paused) updateEffects(lookDt);
+  if (game.screen === 'play' && !game.paused) {
+    updateEffects(lookDt);
+    if (!replayActive()) updateWhy(lookDt);   // the WHY messages (render2d/aim.js)
+  }
   else if (game.screen === 'end') updateConfetti(lookDt);
 
   // Sounds that follow the game every frame: skates, crowd, music (audio/crowd.js)

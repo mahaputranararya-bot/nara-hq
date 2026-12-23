@@ -44,8 +44,10 @@ function drawPlayScreen() {
   drawParticles();
   for (const s of game.skaters) drawPowerBar(s);
   ctx.restore();
+  if (!replayActive()) drawAimAids(worldToScreen);   // shot and pass targets (aim.js)
   drawHud();
   drawMatchMessages();
+  if (!game.paused && !replayActive()) drawWhy();
   if (game.paused) drawPauseOverlay();
   drawMuteIcon();
 }

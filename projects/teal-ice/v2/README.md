@@ -120,8 +120,13 @@ allows it).
 | Key | What it does |
 |---|---|
 | **W A S D** or **arrow keys** | Skate (you glide on ice, so plan your turns) |
-| **SPACE** (hold, then let go) | Charge a shot, then shoot. Full power takes about 1 second. A quick tap stays on the ice; the longer you hold, the **harder and higher** the shot (full charge = top shelf, sometimes off the crossbar) |
-| **E** | Pass. Hold a direction (or face it) and the best teammate that way gets the puck. You then control the receiver. If an opponent's stick is in the way, the pass is flipped over it (a **saucer pass**) |
+| **SPACE** (hold, then let go) | Charge a shot, then shoot. While you hold it, **up / down picks the corner** (no key = a safer spot; in the BEHIND PLAYER camera it is left / right). Full power takes about 1 second. A quick tap stays on the ice; the longer you hold, the **harder and higher** the shot. The circle in the net shows where it goes and how far it can miss |
+| **E** | Pass. Hold a direction (or face it) and the best teammate that way gets the puck: the ring at his feet shows who (teal = open, orange and broken = a stick in the lane). You then control the receiver. If an opponent's stick is in the way, the pass is flipped over it (a **saucer pass**) |
+| **Q** with the puck (hold) | **Shield** the puck: your body goes between it and the nearest opponent. You are slower, and a body check still beats you |
+| **Q** while charging a shot | **Fake**: you keep the puck. The goalie (and a defender in front of you) may fall for it |
+| **Q** without the puck | **Poke check**: knock the puck off his stick. Get within a stick length and face him. A miss makes you slow for a moment |
+| **E** without the puck | **Switch** to the team-mate who is best placed to defend |
+| **SPACE** without the puck (hold) | They have it: down on one knee to **block a shot**. A pass is coming to you: a **one-timer**, shot the moment it arrives (up / down picks the corner) |
 | **SHIFT** | Speed burst. The ring around you shows when it's ready again |
 | **X** | **Change lines now**: your line and defence pair skate to the bench and the fresh ones jump on (see Lines below) |
 | **R** | **Body check**: lunge at the closest opponent in front of you. Hit him hard and he goes down for about a second and loses the puck. Miss and you are off balance for a moment |
@@ -191,6 +196,22 @@ goes in); a defender's stick can knock it off line. In 3D you see the puck fly w
 shadow on the ice; in Classic 2D a flying puck is drawn bigger and higher, with a small
 shadow where it is over the ice. The numbers are in "Puck height" in `src/config.js`.
 
+### Shooting, goalies and the small moves
+- **Where to shoot from:** close and in the middle is best; from the side or far away the chance is
+  small. No spot always scores. Against a MEDIUM goalie, all alone with a full charge and a corner
+  picked: about 6 of 10 from 5 m, 4 of 10 from 7 m, 2 of 10 from 9 m, 1 of 10 from 12 m.
+- **What makes a shot worse** (the circle in the net grows, with the reason): an opponent on you,
+  skating fast across, being off balance or tired, holding a full charge too long.
+- **How to beat the goalie:** make him move (skate or pass across, then shoot at once: a
+  one-timer), put a team-mate in front of him (a **screen**: he reacts later), or fake (Q).
+  Hard shots leave rebounds, off the pads to the side they hit. He covers soft shots, and falls on
+  a loose puck in his crease.
+- **The duel:** a poke (Q) beats someone winding up a shot. A shield (hold Q) beats a poke. A body
+  check (R) beats a shield. Skating away or a pass (E) beats a check.
+- **Short messages** tell you why you lost the puck, why a pass was cut off, or that your legs are
+  tired. The first times they add a tip with the key.
+- The computer players use the same moves; HARD teams use them more.
+
 ### Body checks (R)
 Press **R** near an opponent (in front of you, within about 3 m) to lunge into a body check.
 If you hit him while lunging, hard enough, he goes down on the ice for about a second (he
@@ -218,8 +239,12 @@ numbers on the bench change).
 - The skater you control is never taken off while he has the puck; otherwise you are switched
   to a teammate who stays on. The computer changes its lines the same way.
 - **Esc -> LINES & STRATEGY** shows who is on the ice and everyone's energy, turns
-  AUTO LINE CHANGES on or off, and sets the STRATEGY: BALANCED, ATTACK (your defence pinch in
-  deep: more chances, more breakaways against) or DEFEND (your defence stay back).
+  AUTO LINE CHANGES on or off, and sets the STRATEGY: BALANCED, ATTACK or DEFEND.
+  - **ATTACK**: two players chase the puck in their end, the defence come in deep and one joins the
+    rush, one forward waits up the ice. More goals for you and for them. Good when you are behind.
+  - **DEFEND**: one player chases, the others fall back in two lines and only two go deep on the
+    attack. Far fewer goals at both ends. Good when you protect a lead.
+  - The rival's coach does the same in the last 50 seconds of the third period.
 - Real NHL teams dress 4 lines and 3 pairs; this roster has 2 + 2, which also fits the 5
   seats on each 3D bench exactly. The numbers are at the top of `src/sim/lines.js`.
 
@@ -316,8 +341,8 @@ explained in `index.html`.
 | `roster.js`, `data/teams.js` | The data you edit (players, teams) |
 | `src/config.js` | All tuning numbers and colours, and the shared `NHL` object |
 | `src/events.js` | The "announce / listen" system: the game announces things like `goal` or `shot`, and sounds and effects listen |
-| `src/sim/` | The game logic: rink, skaters, puck, goalies, computer players, match rules. It never draws and never plays sounds. `tactics.js` is each team's "coach" (who chases the puck, who marks whom, where each position stands, who is the best pass); `ai.js` is each computer player |
-| `src/render2d/` | The Classic top-down drawing, the menus, the scoreboard and the minimap |
+| `src/sim/` | The game logic: rink, skaters, puck, goalies, computer players, match rules. It never draws and never plays sounds. `tactics.js` is each team's "coach" (who chases the puck, who marks whom, where each position stands, who is the best pass); `ai.js` is each computer player; `shooting.js` is aiming and how sure a shot is; `moves.js` is the poke check, shield, fake, block, one-timer and switching by hand |
+| `src/render2d/` | The Classic top-down drawing, the menus, the scoreboard and the minimap. `aim.js` draws the shot and pass targets and the WHY messages (both views) |
 | `src/render3d/` | The 3D view (uses `lib/three.min.js`). `scene.js` the renderer and "camera film", `quality.js` the graphics levels (G) and FPS counter (F), `lighting.js` the arena lights, shadows and reflections, `ice.js` the ice and skate marks, `rink.js` the boards, ads and glass, `arena.js` the stands, LED ribbon and roof, `crowd.js` the fans, `jumbotron.js`, `nets.js`, `models.js` builds the players from shapes, `animate.js` moves their arms, legs and sticks, `players.js` puts them on the ice (and on the benches), `mirror.js` their mirror image in the ice, `benches.js` the team benches and penalty boxes, `effects.js` spray, puck trail, goal lamps and confetti, `camera.js` the TV camera, the intro, celebration and replay cameras, `menus.js` the menus over the live arena, `playcams.js` the BEHIND PLAYER and OVERHEAD cameras, `pointers.js` the arrows that show where you and the puck are, `broadcast.js` the TV graphics (matchup card, faceoff strip, period box score), `post.js` glow and smooth edges, `frame.js` draws each frame |
 | `src/views.js` | Picks 3D or Classic 2D, and the V key |
 | `lib/` | Three.js r159, the free 3D library, and `three-examples.js` (extra Three.js tools for glow, smooth edges and the ice reflection, converted to a plain script). MIT licence in `lib/THREE-LICENSE.txt`. Saved inside the folder, so no internet is needed |

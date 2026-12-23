@@ -470,6 +470,7 @@ function passPuck(from, to) {
   const aimX = to.x + to.vx * lead;
   const aimY = to.y + to.vy * lead;
   const angle = Math.atan2(aimY - puck.y, aimX - puck.x);
+  const open = passValue(from.team, to).open;   // (only for the messages)
   if (puck.carrier) loosePuck();
   puck.heldBy = null;
   puck.lastTeam = from.team;
@@ -487,7 +488,7 @@ function passPuck(from, to) {
   game.passTarget = to;
   game.passLockUntil = game.time + CONFIG.PASS_LOCK_TIME;
   if (to.team === 0) setControlled(to);   // your control follows your pass
-  NHL.events.emit('pass', { from: from, to: to, team: to.team, speed: speed, byGoalie: !bySkater, saucer: saucer });
+  NHL.events.emit('pass', { from: from, to: to, team: to.team, speed: speed, byGoalie: !bySkater, saucer: saucer, open: open });
   NHL.events.emit('puckHit', { by: from, power: 0.25 });
 }
 

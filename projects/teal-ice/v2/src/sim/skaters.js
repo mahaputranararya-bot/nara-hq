@@ -8,7 +8,7 @@
 //
 //  Provides: makeSkater, teamOf, statsOf, maxSpeedOf, tryBurst,
 //            updateSkaterPhysics, stickPoint, setControlled,
-//            updateControlSwitch, handlePlayerInput, updateContacts,
+//            updateControlSwitch, handlePlayerInput, passChoiceFor, updateContacts,
 //            bump, tryToSteal, tryCheck, checkTargetFor, landCheck,
 //            updateCheckTimers
 //  Needs:    CONFIG, game, GOALS, keepInsideRink, collideWithSegment,
@@ -259,15 +259,20 @@ function handlePlayerInput(dt, cmd) {
   if (game.controlled !== me) return;   // switched to someone else
   updateShooting(me, dt, cmd);
   if (cmd.pass && game.puck.carrier === me && game.phase === 'live') {
-    // Pass the way you're pushing the keys (or the way you face, if you
-    // aren't pushing): the best teammate in that direction gets it.
-    const pushing = Math.hypot(cmd.moveX, cmd.moveY) > 0.1;
-    const choice = bestPassTarget(me, {
-      dirX: pushing ? cmd.moveX : Math.cos(me.facing),
-      dirY: pushing ? cmd.moveY : Math.sin(me.facing),
-    });
+    const choice = passChoiceFor(me, cmd.moveX, cmd.moveY);
     if (choice.target) passPuck(me, choice.target);
   }
+}
+
+// Who gets the pass if you press E now? Pass the way you're pushing the
+// keys (or the way you face, if you aren't pushing): the best teammate in
+// that direction. (The mark at his feet, render2d/aim.js, uses this too.)
+function passChoiceFor(me, moveX, moveY) {
+  const pushing = Math.hypot(moveX, moveY) > 0.1;
+  return bestPassTarget(me, {
+    dirX: pushing ? moveX : Math.cos(me.facing),
+    dirY: pushing ? moveY : Math.sin(me.facing),
+  });
 }
 
 
