@@ -40,6 +40,7 @@ const AIM = {
   RISK: '#ff9a3c',
   GOOD: '#5fe08a',
   BAD: '#ff9a3c',
+  REBOUND_HINT: 9,    // a loose puck this close to their net (metres): the rebound hint
   SHOW: 1.7,          // seconds a WHY message stays
   TIPS: 3,            // the tip under a message is shown this many times, then only the message
   TAP: 0.12,          // a shot with less power than this was only a tap on SPACE
@@ -136,6 +137,7 @@ const HINTS = {
   puck: [['SPACE', 'shoot'], ['E', 'pass'], ['Q', 'shield'], ['SHIFT', 'burst']],
   passComing: [['SPACE', 'hold: one-timer'], ['UP / DOWN', 'corner']],
   defend: [['Q', 'poke'], ['R', 'check'], ['SPACE', 'block'], ['E', 'switch']],
+  rebound: [['SPACE', 'hold: bang it in'], ['UP / DOWN', 'corner']],
   loose: [['SHIFT', 'burst'], ['E', 'switch']],
 };
 
@@ -167,6 +169,8 @@ function hintsNow() {
   if (puck.carrier === me) return me.charging ? 'charging' : 'puck';
   if (!puck.carrier && game.passTarget === me && game.time < game.passLockUntil) return 'passComing';
   if (puck.carrier ? puck.carrier.team === 1 : puck.lastTeam === 1) return 'defend';
+  // Our shot is on its way or came back off the goalie: be ready for the rebound
+  if (!puck.carrier && !puck.heldBy && puck.lastTeam === 0 && distance(puck, { x: GOALS[1].lineX, y: RINK.cy }) < AIM.REBOUND_HINT) return 'rebound';
   return 'loose';
 }
 

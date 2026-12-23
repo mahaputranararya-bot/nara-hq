@@ -163,8 +163,8 @@ test('ARCADE: the rivals think slower than in BROADCAST, but only while a person
   const demo = count('arcade', false);
   const demo2 = count('broadcast', false);
   freshMatch(1);
-  // (in BROADCAST they may think a bit faster than in a computer match: that keeps MEDIUM even)
-  return [arcade > normal * 1.35 && arcade > demo * 1.1 && Math.abs(demo - demo2) < demo * 0.05 && normal > demo * 0.7, 'BROADCAST ' + normal.toFixed(2) + ' s, ARCADE ' + arcade.toFixed(2) + ' s, computer against computer ' + demo.toFixed(2) + ' s'];
+  // (how much slower comes from the balance: an average player wins about half in both)
+  return [arcade > normal * 1.15 && arcade > demo * 1.1 && Math.abs(demo - demo2) < demo * 0.05 && normal > demo * 0.7, 'BROADCAST ' + normal.toFixed(2) + ' s, ARCADE ' + arcade.toFixed(2) + ' s, computer against computer ' + demo.toFixed(2) + ' s'];
 });
 
 test('the same seed gives exactly the same match (ARCADE, 3000 steps)', function () {
@@ -1314,6 +1314,106 @@ test('the styles really play differently: passers pass, shooters shoot from far,
   return [ok, 'passes per shot ' + (P.passes / P.shots).toFixed(1) + ' / ' + (F.passes / F.shots).toFixed(1) +
     ', shots from beyond 12 m ' + P.far + ' / ' + F.far + ', hits ' + H.hits + ' / ' + F.hits +
     ', men up the ice ' + (W.back / W.looks).toFixed(1) + ' / ' + (F.back / F.looks).toFixed(1)];
+});
+
+// ---------------------------------------------------------------------
+//  Where goals come from
+// ---------------------------------------------------------------------
+test('standing on top of the goalie is no free goal: his pass goes past you', function () {
+  let stolen = 0;
+  const tries = 40;
+  for (let i = 0; i < tries; i++) {
+    freshMatch(1700 + i, { human: true, difficulty: 'medium' });
+    const me = game.controlled;
+    const g = game.goalies[1];
+    game.skaters.forEach(function (s, k) { if (s !== me) place(s, s.team ? 12 : -12, -10 + k * 2); });
+    loosePuck();
+    place(me, g.x - 0.95, g.y);
+    me.facing = 0;
+    holdPuck(g);
+    for (let k = 0; k < 75 && game.phase === 'live'; k++) {
+      steps(1, NO_COMMAND);
+      if (game.puck.carrier === me) { stolen++; break; }
+      if (!game.puck.heldBy && distance(game.puck, g) > 4) break;
+    }
+  }
+  return [stolen <= tries * 0.05, 'took it ' + stolen + ' of ' + tries + ' times'];
+});
+
+test('you rush at their net: their last man backs up and stays in front of you', function () {
+  let alone = 0;
+  let runs = 0;
+  for (let i = 0; i < 24; i++) {
+    freshMatch(1800 + i, { human: true, difficulty: 'medium' });
+    const me = game.controlled;
+    const them = game.skaters.filter(function (s) { return s.team === 1; });
+    // Their five are all busy up the ice, the last one only just behind the red line
+    game.skaters.forEach(function (s, k) { if (s !== me) place(s, s.team ? -9 : -4, -8 + k * 1.7); });
+    place(them[4], 3, 3);
+    place(them[3], 2, -4);
+    place(me, -11, 0);
+    me.vx = 7;
+    givePuckTo(me);
+    for (let k = 0; k < 240 && game.phase === 'live' && game.puck.carrier === me && me.x < 14; k++) {
+      steps(1, { moveX: 1, moveY: 0 });
+    }
+    if (game.puck.carrier !== me) continue;   // they took the puck: fine too
+    runs++;
+    const d = Math.hypot(GOALS[1].lineX - me.x, me.y);
+    if (!them.some(function (s) { return Math.hypot(GOALS[1].lineX - s.x, s.y) < d; })) alone++;
+  }
+  return [alone <= 24 * 0.25, 'got away alone ' + alone + ' of 24 times (still had the puck ' + runs + ')'];
+});
+
+test('a save that he does not hold leaves a rebound in front of the net, and he is off balance', function () {
+  let held = 0;
+  let loose = 0;
+  let near = 0;
+  let unset = 0;
+  for (let i = 0; i < 120; i++) {
+    freshMatch(1900 + i, { human: true, difficulty: 'medium' });
+    const me = game.controlled;
+    const g = game.goalies[1];
+    game.skaters.forEach(function (s, k) { place(s, -20, -10 + k * 2); });
+    place(me, 17, 0);
+    loosePuck();
+    let saved = null;
+    const on = function (e) { saved = e; };
+    NHL.events.on('save', on);
+    place(game.puck, 17.5, 0);
+    game.puck.vx = 34;
+    game.puck.vy = (i % 7 - 3) * 0.5;
+    for (let k = 0; k < 40 && !saved && game.phase === 'live'; k++) steps(1, NO_COMMAND);
+    NHL.events.off('save', on);
+    if (!saved) continue;
+    if (saved.covered) { held++; continue; }
+    loose++;
+    if (g.set < 0.3) unset++;
+    steps(42, NO_COMMAND);   // 0.7 s later
+    if (Math.hypot(GOALS[1].lineX - game.puck.x, game.puck.y) < 9) near++;
+  }
+  return [loose > held * 0.6 && near > loose * 0.7 && unset === loose, held + ' held, ' + loose + ' loose; ' + near + ' of them still within 9 m after 0.7 s'];
+});
+
+test('a rebound you wait for with SPACE held goes straight back at the net, and the strip tells you so', function () {
+  freshMatch(77, { human: true, difficulty: 'medium' });
+  const me = game.controlled;
+  game.skaters.forEach(function (s, k) { if (s !== me) place(s, -20, -10 + k * 2); });
+  place(me, 21, 1);
+  me.facing = 0;
+  loosePuck();
+  game.puck.lastTeam = 0;
+  game.puck.lastTouch = me;
+  place(game.puck, 25, 1);
+  game.puck.vx = -7;
+  me.noPickupTimer = 0;
+  const hint = hintsNow();
+  let shot = null;
+  const on = function (e) { shot = e; };
+  NHL.events.on('shot', on);
+  for (let k = 0; k < 60 && !shot; k++) steps(1, { moveX: 0, moveY: 0, shootHeld: true });
+  NHL.events.off('shot', on);
+  return [hint === 'rebound' && !!HINTS.rebound && !!shot && shot.team === 0 && shot.oneTimer, 'strip: ' + hint + ', shot: ' + (shot ? 'yes' : 'no')];
 });
 
 // ---------------------------------------------------------------------

@@ -69,6 +69,7 @@ const TACTICS = {
   HELP_BEATEN: 7,        // the second man: a player already beaten counts as this much farther (metres)
   CHEAT_U: 9,            // ATTACK: where the forward waits for a long pass (u)
   CHASE_FROM: -2,        // ATTACK: two players chase the carrier from here up the ice (u, metres)
+  RUSH_SPEED: 3,         // the puck carrier comes at our net faster than this: a RUSH
   LANE_CLEAR: 1.9,       // a passing lane is open if no opponent is closer than this to it (metres).
                          // A stick reaches about 2 m from a skater's middle, so less would get picked off.
   // Landmarks in team-relative u (metres from centre ice toward the goal we attack)
@@ -335,9 +336,15 @@ function assignMarks(plan, team) {
 // zone. (Without this a rival often had a free shot after a lost faceoff.)
 function mustCover(plan, team) {
   const c = game.puck.carrier;
-  if (team !== 0 || game.autoPlay || !c || c.team === team) return false;
+  if (!c || c.team === team) return false;
+  if (isRush(team, c)) return true;
+  if (team !== 0 || game.autoPlay) return false;
   const p = plan.presser;
   return !!p && (!roleOf(p).forward || !isGoalSide(p, c));
+}
+// Does this puck carrier come at our net with speed?
+function isRush(team, carrier) {
+  return -carrier.vx * teamDir(team) > TACTICS.RUSH_SPEED;
 }
 function lastFreeMan(list, team) {
   let best = null;

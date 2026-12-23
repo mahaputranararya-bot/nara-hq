@@ -178,10 +178,12 @@ const CONFIG = {
   GOALIE_LIMB_MISS: 0.8,    // at full stretch he misses it this often (less when it is closer to him)
   GOALIE_MISREAD: 1.2,      // the biggest mistake (metres) in guessing where a shot goes
   GOALIE_READ_SPEED: 13,    // a loose puck coming at the net faster than this is "a shot": the goalie slides to meet it
-  GOALIE_BOUNCE: 0.4,       // rebounds keep this share of the shot's speed
+  GOALIE_BOUNCE: 0.22,      // rebounds keep this share of the shot's speed (they stay in front of the net)
   GOALIE_COVER_SPEED: 30,   // shots slower than this are easy: he usually smothers them...
-  GOALIE_HOLD_SOFT: 0.75,   // ...this often; at top shot speed only GOALIE_HOLD_HARD
-  GOALIE_HOLD_HARD: 0.2,
+  GOALIE_HOLD_SOFT: 0.45,   // ...this often; at top shot speed only GOALIE_HOLD_HARD
+  GOALIE_HOLD_HARD: 0.1,
+  GOALIE_SAVE_SET: 1,       // after a rebound he is this much off balance (0 = not at all)...
+  GOALIE_SAVE_LOOK: 0.2,    // ...and needs this many seconds more before he looks up again
   GOALIE_POKE_REACH: 1.35,  // someone carries the puck this close to him: he lunges with his stick...
   GOALIE_POKE_CHANCE: 0.5,  // ...and gets it this often...
   GOALIE_POKE_WAIT: 0.9,    // ...once in this many seconds
@@ -189,6 +191,8 @@ const CONFIG = {
   GOALIE_FALL_REACH: 1.15,  // ...and this close to him (metres)...
   GOALIE_FALL_TIME: 0.35,   // ...for this long: he falls on it
   GOALIE_HOLD_TIME: 0.8,    // how long a goalie holds a covered puck before passing it out
+  GOALIE_CLEAR_ROOM: 2.2,   // an opponent this close to him (metres) can't grab that pass...
+  GOALIE_CLEAR_TIME: 0.25,  // ...for the first moment (seconds)
 
   // --- Computer players ---
   AI_SHOOT_RANGE: 16.6,     // the AI shoots when about this close to the goal (and has an angle)
@@ -311,9 +315,8 @@ const PACES = {
     RATING_SPEED: [0.94, 0.96, 1.00, 1.00, 1.01],   // = RATINGS.speed above
     // How long the rivals take to react when you play (1 = normal). ARCADE is
     // much faster, but YOUR reaction time stays the same. So the rivals react
-    // slower here (about a quarter of a second); without this an average
-    // player hardly ever won.
-    RIVAL_THINK: 1.2,
+    // slower here; without this an average player hardly ever won.
+    RIVAL_THINK: 1.6,
   },
   broadcast: {
     label: 'BROADCAST',
@@ -323,14 +326,14 @@ const PACES = {
     PASS_MIN_SPEED: 15, PASS_MAX_SPEED: 26, CATCH_SPEED: 30,
     // Slower shots give goalies more time, so they slide slower and react
     // a little later (otherwise almost nothing goes in)
-    GOALIE_SPEED: 2.45, GOALIE_REACTION: 0.17, GOALIE_COVER_SPEED: 21, GOALIE_READ_SPEED: 9,
+    GOALIE_SPEED: 2.45, GOALIE_REACTION: 0.2, GOALIE_COVER_SPEED: 21, GOALIE_READ_SPEED: 9,
     AI_SHOOT_RANGE: 15.0, AI_AIM_ERROR: 0.30,
     // With a small burst, raw skating speed matters more: a speed rating of
     // 90 is 1.5% quicker than 75 (in ARCADE they are equal)
     RATING_SPEED: [0.94, 0.98, 1.00, 1.015, 1.025],
-    // A touch quicker than normal: your team-mates cover for you now (tactics.js
-    // mustCover), so the rivals get far fewer free chances
-    RIVAL_THINK: 0.79,
+    // A touch slower than normal, so that an average player wins about half
+    // of the matches on MEDIUM
+    RIVAL_THINK: 1.3,
   },
 };
 const PACE_ORDER = ['broadcast', 'arcade'];

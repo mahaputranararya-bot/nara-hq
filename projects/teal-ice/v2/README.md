@@ -206,14 +206,16 @@ shadow where it is over the ice. The numbers are in "Puck height" in `src/config
 ### Shooting, goalies and the small moves
 - **Where to shoot from:** close and in the middle is best; from the side or far away the chance is
   small. No spot always scores. Against a MEDIUM goalie, all alone with a full charge and a corner
-  picked: about 5 of 10 from 5 to 7 m, 3 of 10 from 9 m, 1 of 10 from 12 m.
+  picked: about 5 of 10 from 5 to 7 m, 4 of 10 from 9 m, 2 of 10 from 12 m.
 - **What makes a shot worse** (the circle in the net grows, with the reason): an opponent on you,
   skating fast across, being off balance or tired, holding a full charge too long.
 - **How to beat the goalie:** make him move (skate or pass across, then shoot at once: a
   one-timer), get close and lift it (he gets low and wide when you are close, so the top is more
   open), put a team-mate in front of him (a **screen**: he reacts later), or fake (Q).
-  Hard shots leave rebounds, off the pads to the side they hit. He covers soft shots, and falls on
-  a loose puck in his crease. Carry the puck right up to him and he pokes it away about half the
+  Many saves leave a **rebound**, off the pads to the side it hit, and he needs a moment to get his
+  balance back: shoot, then **hold SPACE again** and a rebound that comes to you goes straight back at
+  him. He covers soft shots, and falls on a loose puck in his crease. When he plays a held puck out,
+  you can cut that pass off, but not while you stand right on top of him. Carry the puck right up to him and he pokes it away about half the
   time (not when he fell for a fake, or when you shield it).
 - **The duel:** a poke (Q) beats someone winding up a shot. A shield (hold Q) beats a poke. A body
   check (R) beats a shield. Skating away or a pass (E) beats a check.

@@ -356,6 +356,9 @@ function goalieSave(g, speedIn, offset, limb) {
     puck.vz = height < 0.45 ? randomBetween(0, 1.5) : randomBetween(-1, 2.5);
     puck.shotTimer = 0;
     g.shotComing = false;
+    // The save cost him his balance: the next shot, right away, is harder
+    g.set = Math.max(0, g.set - CONFIG.GOALIE_SAVE_SET);
+    g.lookTimer += CONFIG.GOALIE_SAVE_LOOK;
   }
   NHL.events.emit('save', { goalie: g, team: g.team, speed: speedIn, covered: covered, glove: glove, limb: limb, screens: g.screens, height: height });
 }
@@ -370,6 +373,13 @@ function goalieClear(g) {
     for (const s of game.skaters) {
       if (s.team !== g.team) continue;
       if (!best || nearestOpponentDistance(s) > nearestOpponentDistance(best)) best = s;
+    }
+  }
+  // Someone standing on top of him doesn't get the puck for free in front of
+  // an empty net: the goalie plays it past him. (Farther out: yours to steal.)
+  for (const s of game.skaters) {
+    if (s.team !== g.team && distance(s, g) < CONFIG.GOALIE_CLEAR_ROOM) {
+      s.noPickupTimer = Math.max(s.noPickupTimer, CONFIG.GOALIE_CLEAR_TIME);
     }
   }
   g.ignorePuckTimer = 0.4;
