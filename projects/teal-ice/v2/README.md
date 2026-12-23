@@ -158,7 +158,7 @@ browser remembers them:
 | Setting | Choices |
 |---|---|
 | **Game speed** | **BROADCAST** (the default): close to a real NHL game on TV. Top skating speed about 11 m/s (40 km/h), a small burst (about 13 m/s), the hardest slapshot about 48 m/s (173 km/h, near the real record). **ARCADE**: the original fast feel (14 m/s, a big burst to 23 m/s, rocket shots up to 78 m/s). The rivals react a bit slower here, because you have less time too |
-| **Difficulty** | **BY TEAM** (the rival's own ratings, the EASY / MEDIUM / HARD on the team cards), or **EASY / MEDIUM / HARD** for every rival |
+| **Difficulty** | **BY TEAM** (the rival's own ratings, the EASY / MEDIUM / HARD on the team cards), or **EASY / MEDIUM / HARD** for every rival. Each rival keeps its own playing style and what it is good and bad at |
 | **View** | 3D or Classic 2D (same as **V**) |
 | **Camera** | TV / BEHIND PLAYER / OVERHEAD (same as **C**; 3D view only) |
 | **3D graphics** | AUTO / LOW / MEDIUM / HIGH (same as **G**) |
@@ -323,6 +323,10 @@ comma near your last change.
   difficulty, not real stats. 60 is easy, 75 is medium, 90 is hard. The average decides
   the EASY / MEDIUM / HARD label. How much each rating matters is in `RATINGS` in
   `src/config.js`.
+- **The ratings also decide how a rival plays** (the STYLE on the team screen). All three
+  about equal: PASSERS. Shooting is the best one: SHOOTERS. Goalie is the best one: WALL.
+  Speed is the best one: RUSHERS, or HITTERS when shooting is also the worst one. It says
+  nothing about the real teams. The numbers behind each style are in `src/sim/styles.js`.
 - The Sharks (`SJS`) are always your team.
 
 ## Change how the game feels: `src/config.js`
@@ -356,7 +360,7 @@ explained in `index.html`.
 | `roster.js`, `data/teams.js` | The data you edit (players, teams) |
 | `src/config.js` | All tuning numbers and colours, and the shared `NHL` object |
 | `src/events.js` | The "announce / listen" system: the game announces things like `goal` or `shot`, and sounds and effects listen |
-| `src/sim/` | The game logic: rink, skaters, puck, goalies, computer players, match rules. It never draws and never plays sounds. `tactics.js` is each team's "coach" (who chases the puck, who marks whom, where each position stands, who is the best pass); `ai.js` is each computer player; `shooting.js` is aiming and how sure a shot is; `moves.js` is the poke check, shield, fake, block, one-timer and switching by hand |
+| `src/sim/` | The game logic: rink, skaters, puck, goalies, computer players, match rules. It never draws and never plays sounds. `tactics.js` is each team's "coach" (who chases the puck, who marks whom, where each position stands, who is the best pass); `ai.js` is each computer player; `shooting.js` is aiming and how sure a shot is; `styles.js` is how each rival likes to play; `moves.js` is the poke check, shield, fake, block, one-timer and switching by hand |
 | `src/render2d/` | The Classic top-down drawing, the menus, the scoreboard and the minimap. `aim.js` draws the shot and pass targets and the WHY messages (both views) |
 | `src/render3d/` | The 3D view (uses `lib/three.min.js`). `scene.js` the renderer and "camera film", `quality.js` the graphics levels (G) and FPS counter (F), `lighting.js` the arena lights, shadows and reflections, `ice.js` the ice and skate marks, `rink.js` the boards, ads and glass, `arena.js` the stands, LED ribbon and roof, `crowd.js` the fans, `jumbotron.js`, `nets.js`, `models.js` builds the players from shapes, `animate.js` moves their arms, legs and sticks, `players.js` puts them on the ice (and on the benches), `mirror.js` their mirror image in the ice, `benches.js` the team benches and penalty boxes, `effects.js` spray, puck trail, goal lamps and confetti, `camera.js` the TV camera, the intro, celebration and replay cameras, `menus.js` the menus over the live arena, `playcams.js` the BEHIND PLAYER and OVERHEAD cameras, `pointers.js` the arrows that show where you and the puck are, `broadcast.js` the TV graphics (matchup card, faceoff strip, period box score), `post.js` glow and smooth edges, `frame.js` draws each frame |
 | `src/smooth.js` | Takes the jumps out of the picture: the drawn puck slides onto a blade, bodies turn quickly instead of snapping round (the match itself never uses it) |

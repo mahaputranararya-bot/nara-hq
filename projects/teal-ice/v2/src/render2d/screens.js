@@ -283,9 +283,13 @@ function drawTeamPanel(team) {
   drawStatBar('GOALIE', team.goalie, x + 22, y + 298);
   drawStatBar('OVERALL', team.overall, x + 22, y + 336);
 
+  // How they play (sim/styles.js)
+  const style = STYLES[team.style];
+  drawText('STYLE:  ' + style.label, x + 22, y + 370, 18, COLORS.orange, 'left');
+  drawTextToFit(style.line, x + 22, y + 393, 15, w - 40, COLORS.white, 'left', FONT_TEXT);
+
   const goalie = team.lineup.goalie;
-  drawText('Starting goalie:  #' + goalie.number + ' ' + goalie.name, x + 22, y + 384, 16, '#cfe9ec', 'left', FONT_TEXT);
-  drawText('Roster: ' + team.players.length + ' players (edit roster.js)', x + 22, y + 412, 14, '#9fc7cc', 'left', FONT_TEXT);
+  drawTextToFit('Goalie:  #' + goalie.number + ' ' + goalie.name + '   ·   ' + team.players.length + ' players (roster.js)', x + 22, y + 420, 14, w - 40, '#9fc7cc', 'left', FONT_TEXT);
 }
 
 // A labelled bar for a 1-99 rating

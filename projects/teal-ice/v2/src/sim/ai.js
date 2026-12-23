@@ -103,7 +103,7 @@ function updateAI(s, dt) {
   s.thinkTimer -= dt;
   if (s.thinkTimer <= 0) {
     s.thinkTimer = lerp(0.28, 0.1, statsOf(s).aggression) * randomBetween(0.8, 1.2) *
-      (s.team === 1 && !game.autoPlay ? CONFIG.RIVAL_THINK : 1);   // (slower in ARCADE: see PACES in config.js)
+      (s.team === 1 && !game.autoPlay ? CONFIG.RIVAL_THINK * styleOf(1).think : 1);   // (slower in ARCADE: see PACES in config.js)
     aiThink(s);
   }
   // Count how long we've carried the puck while barely moving (see aiWithPuck)
@@ -289,7 +289,7 @@ function aiOneTimer(s) {
   const side = Math.abs(s.y - RINK.cy);
   if (front < 2 || side > front * 1.2 + 1.5 || Math.hypot(front, side) > 11) return;
   if (!laneIsOpen(s, { x: goal.lineX, y: RINK.cy })) return;
-  if (randomBetween(0, 1) >= MOVES.ONE_TIMER_AI * statsOf(s).aggression) return;
+  if (randomBetween(0, 1) >= MOVES.ONE_TIMER_AI * statsOf(s).aggression * styleOf(s.team).oneTimer) return;
   s.charge = randomBetween(0.45, 0.75);
   aiReleaseShot(s, true);
 }
@@ -302,12 +302,13 @@ function aiMaybeCheck(s, carrier) {
   if (d > 2.6) return;
   const off = Math.abs(wrapAngle(Math.atan2(carrier.y - s.y, carrier.x - s.x) - s.facing));
   if (off > 0.8) return;
-  if (randomBetween(0, 1) < CONFIG.CHECK_AI_CHANCE * statsOf(s).aggression * statsOf(s).aggression * 2) tryCheck(s);
+  if (randomBetween(0, 1) < CONFIG.CHECK_AI_CHANCE * statsOf(s).aggression * statsOf(s).aggression * 2 * styleOf(s.team).check) tryCheck(s);
 }
 
 function aiWithPuck(s) {
   if (s.charging) return;   // already winding up a shot
   const stats = statsOf(s);
+  const style = styleOf(s.team);   // the rival's way to play (styles.js)
   // An opponent close enough to poke? Put the body in between (HARD does it best)
   s.shieldWant = nearestOpponentDistance(s) < 2.3 && randomBetween(0, 1) < MOVES.SHIELD_AI * stats.aggression;
   const goal = attackGoalOf(s);
@@ -318,7 +319,7 @@ function aiWithPuck(s) {
 
   // 1. Close, with an angle and nobody blocking the way? Shoot!
   const netMiddle = { x: goal.lineX, y: RINK.cy };
-  if (hasAngle && distToNet < CONFIG.AI_SHOOT_RANGE * randomBetween(0.85, 1.1) && laneIsOpen(s, netMiddle)) {
+  if (hasAngle && distToNet < CONFIG.AI_SHOOT_RANGE * style.range * randomBetween(0.85, 1.1) && laneIsOpen(s, netMiddle)) {
     s.shieldWant = false;
     s.charging = true;
     s.charge = 0;
@@ -332,7 +333,7 @@ function aiWithPuck(s) {
   //     (a screen, a tip, a rebound). This is the answer to a packed slot.
   if (front > 8 && distToNet < CONFIG.AI_POINT_RANGE && side < front * 1.1 && pressure > 2.4 && laneWidth(s, netMiddle) > 0.75) {
     const screen = game.skaters.some(function (o) { return o !== s && o.team === s.team && isScreening(o); });
-    if (randomBetween(0, 1) < (screen ? 0.3 : 0.07) * (0.5 + stats.aggression)) {
+    if (randomBetween(0, 1) < (screen ? 0.3 : 0.07) * (0.5 + stats.aggression) * style.point) {
       s.shieldWant = false;
       s.charging = true;
       s.charge = 0;
@@ -342,17 +343,17 @@ function aiWithPuck(s) {
   }
   if (pass.target && pass.open) {
     // 2. A defender on you? Move the puck to the best open teammate.
-    if (pressure < 3.0 && randomBetween(0, 1) < lerp(0.1, 0.25, stats.aggression)) {
+    if (pressure < 3.0 && randomBetween(0, 1) < lerp(0.1, 0.25, stats.aggression) * style.pass) {
       passPuck(s, pass.target);
       return;
     }
     // 3. A teammate in a much better scoring spot? Sometimes pass.
-    if (pass.quality - shotQuality(s.team, s.x, s.y) > 0.25 && randomBetween(0, 1) < 0.2) {
+    if (pass.quality - shotQuality(s.team, s.x, s.y) > 0.25 && randomBetween(0, 1) < 0.2 * style.pass) {
       passPuck(s, pass.target);
       return;
     }
     // 4. In our own end with someone coming? Break out with a pass up the ice.
-    if (uOf(s.team, s.x) < -TACTICS.BLUE_U && pressure < 6 && pass.progress > 4 && randomBetween(0, 1) < 0.35) {
+    if (uOf(s.team, s.x) < -TACTICS.BLUE_U && pressure < 6 && pass.progress > 4 && randomBetween(0, 1) < 0.35 * style.breakout) {
       passPuck(s, pass.target);
       return;
     }

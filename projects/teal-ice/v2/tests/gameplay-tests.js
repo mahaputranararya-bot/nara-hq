@@ -1255,6 +1255,68 @@ test('BEHIND camera, puck in your end: puck, your net and every spot around them
 });
 
 // ---------------------------------------------------------------------
+//  Playing styles (sim/styles.js)
+// ---------------------------------------------------------------------
+test('every rival has a playing style that follows from its three ratings, and every style is used', function () {
+  const used = {};
+  let wrong = 0;
+  for (const t of NHL.RIVALS) {
+    used[t.style] = (used[t.style] || 0) + 1;
+    const st = STYLES[t.style];
+    if (!st || !st.label || !st.line || t.style !== styleNameFor(t)) wrong++;
+  }
+  const names = Object.keys(STYLES).filter(function (n) { return n !== 'plain'; });
+  const made = [[80, 80, 80], [70, 85, 70], [70, 70, 85], [85, 75, 70], [85, 70, 75]].map(function (r) {
+    return styleNameFor({ speed: r[0], shooting: r[1], goalie: r[2] });
+  }).join(' ');
+  return [wrong === 0 && names.every(function (n) { return used[n] > 0; }) && made === 'passers shooters wall rushers hitters',
+    names.map(function (n) { return n + ' ' + (used[n] || 0); }).join(', ') + '; ' + made];
+});
+
+test('DIFFICULTY sets how strong the rival is, but it keeps what it is good and bad at', function () {
+  // Edmonton: strong shooters, weaker goalie. Winnipeg: the other way round.
+  const found = {};
+  for (const level of ['easy', 'medium', 'hard']) for (const code of ['EDM', 'WPG']) {
+    freshMatch(5, { rival: code, difficulty: level });
+    found[code + level] = game.stats[1];
+  }
+  const harder = found.EDMeasy.goalie < found.EDMmedium.goalie && found.EDMmedium.goalie < found.EDMhard.goalie;
+  const shape = found.EDMmedium.accuracy > found.WPGmedium.accuracy && found.EDMmedium.goalie < found.WPGmedium.goalie;
+  return [harder && shape, 'medium goalies ' + found.EDMmedium.goalie.toFixed(3) + ' and ' + found.WPGmedium.goalie.toFixed(3)];
+});
+
+test('the styles really play differently: passers pass, shooters shoot from far, hitters hit, a wall falls back', function () {
+  const seen = {};
+  let now = null;
+  const count = [
+    ['pass', function (e) { if (e.team === 1) now.passes++; }],
+    ['shot', function (e) { if (e.team === 1) { now.shots++; if (Math.hypot(e.x - GOALS[0].lineX, e.y - RINK.cy) > 12) now.far++; } }],
+    ['bodyCheck', function (e) { if (e.hitter.team === 1) now.hits++; }],
+  ];
+  count.forEach(function (c) { NHL.events.on(c[0], c[1]); });
+  for (const code of ['DAL', 'EDM', 'WPG', 'SEA']) {   // one of each kind
+    now = seen[code] = { passes: 0, shots: 0, far: 0, hits: 0, back: 0, looks: 0 };
+    for (let m = 0; m < 4; m++) {
+      freshMatch(1500 + m, { rival: code, difficulty: 'medium' });
+      for (let i = 0; i < 60 * 60 * 3 && game.phase !== 'over'; i++) {
+        steps(1);
+        const c = game.puck.carrier;
+        if (i % 20 || game.phase !== 'live' || !c || c.team !== 0 || c.x > 0) continue;
+        now.looks++;
+        for (const s of game.skaters) if (s.team === 1 && s.x < 0) now.back++;   // men up the ice while we break out
+      }
+    }
+  }
+  count.forEach(function (c) { NHL.events.off(c[0], c[1]); });
+  const P = seen.DAL, F = seen.EDM, W = seen.WPG, H = seen.SEA;
+  const ok = P.passes / P.shots > 1.5 * F.passes / F.shots && F.far > 1.5 * P.far && H.hits > 1.3 * F.hits &&
+    W.back / W.looks < F.back / F.looks - 0.3;
+  return [ok, 'passes per shot ' + (P.passes / P.shots).toFixed(1) + ' / ' + (F.passes / F.shots).toFixed(1) +
+    ', shots from beyond 12 m ' + P.far + ' / ' + F.far + ', hits ' + H.hits + ' / ' + F.hits +
+    ', men up the ice ' + (W.back / W.looks).toFixed(1) + ' / ' + (F.back / F.looks).toFixed(1)];
+});
+
+// ---------------------------------------------------------------------
 //  Run them all
 // ---------------------------------------------------------------------
 (function runAll() {

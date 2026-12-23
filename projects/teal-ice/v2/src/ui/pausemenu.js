@@ -143,7 +143,7 @@ const SETTINGS_ITEMS = [
     help: function () {
       return NHL.gameSettings.difficulty === 'team'
         ? 'BY TEAM: the rival plays with its own ratings (the EASY / MEDIUM / HARD on the team cards).'
-        : 'Every rival plays like a ' + DIFFICULTY_NAMES[NHL.gameSettings.difficulty] + ' team, whatever its own ratings.';
+        : 'Every rival is as strong as a ' + DIFFICULTY_NAMES[NHL.gameSettings.difficulty] + ' team, but keeps its own style.';
     } },
   { id: 'view', label: 'VIEW',
     value: function () { return NHL.views.mode === '3d' ? '3D' : 'CLASSIC 2D'; },

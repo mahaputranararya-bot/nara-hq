@@ -471,7 +471,17 @@ function strategyNameOf(team) {
   return game.score[1] < game.score[0] ? 'attack' : 'defend';
 }
 function strategyOf(team) {
-  return STRATEGIES[strategyNameOf(team)];
+  const name = strategyNameOf(team);
+  // A rival has its own way to play BALANCED (its style, styles.js)
+  if (team === 1 && name === 'balanced') return stylePlan();
+  return STRATEGIES[name];
+}
+// (put together once per rival, not every time somebody asks)
+const stylePlans = {};
+function stylePlan() {
+  const key = game.teams[1] ? game.teams[1].style : '';
+  if (!stylePlans[key]) stylePlans[key] = Object.assign({}, STRATEGIES.balanced, styleOf(1).plan);
+  return stylePlans[key];
 }
 
 // DEFEND strategy: two lines between the puck and our net. Forwards in the

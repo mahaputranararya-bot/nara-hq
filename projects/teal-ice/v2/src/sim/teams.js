@@ -265,6 +265,7 @@ function prepareTeams() {
     t.stats = statsFromRatings(t);
     t.overall = Math.round((t.speed + t.shooting + t.goalie) / 3);
     t.difficulty = difficultyOf((t.speed + t.shooting + t.goalie) / 3);
+    t.style = styleNameFor(t);   // (styles.js)
     t.players = checked.teams[t.code];
     t.lineup = pickLineup(t.code, t.players, problems);
   }
@@ -281,15 +282,19 @@ function prepareTeams() {
 }
 
 // The DIFFICULTY setting (Esc -> Settings): 'team' plays the rival with
-// its own ratings from data/teams.js; EASY / MEDIUM / HARD give the rival
-// 60 / 75 / 90 in every rating instead. Only the rival changes: the
-// Sharks always play with their own ratings.
+// its own ratings from data/teams.js; EASY / MEDIUM / HARD give every rival
+// 60 / 75 / 90 on average instead. It keeps what it is good and bad at: a
+// team whose goalie is 5 better than its average still has that on EASY.
+// Only the rival changes: the Sharks always play with their own ratings.
 const DIFFICULTY_RATINGS = { easy: 60, medium: 75, hard: 90 };
 
 // The game numbers a team plays with in this match (see game.stats)
 function matchStatsFor(team, isRival) {
   const level = isRival ? DIFFICULTY_RATINGS[NHL.gameSettings.difficulty] : undefined;
-  if (level) return statsFromRatings({ speed: level, shooting: level, goalie: level });
+  if (level) {
+    const shift = level - (team.speed + team.shooting + team.goalie) / 3;
+    return statsFromRatings({ speed: team.speed + shift, shooting: team.shooting + shift, goalie: team.goalie + shift });
+  }
   return statsFromRatings(team);
 }
 
