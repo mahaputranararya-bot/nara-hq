@@ -258,6 +258,7 @@ function swapSkater(s) {
   const tired = s.entry;
   s.entry = fresh;
   s.player = fresh.player;
+  resetMoves(s);   // (moves.js)
   s.changing = false;
   s.changeTime = 0;
   s.thinkTimer = 0;

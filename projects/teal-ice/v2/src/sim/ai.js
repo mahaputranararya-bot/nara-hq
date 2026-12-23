@@ -25,7 +25,7 @@
 //                           open for a pass when a teammate has the puck.
 //      - We just scored?    Skate over to the scorer to celebrate.
 //
-//  Provides: aiShotHeight, aiMaybeCheck, opponentsOf, ownGoalOf, nearestOpponentDistance,
+//  Provides: aiShotHeight, aiMaybeCheck, aiMaybePoke, aiMaybeBlock, aiOneTimer, opponentsOf, ownGoalOf, nearestOpponentDistance,
 //            nearestOpponent, laneIsOpen, updateAI, aiThink, attackDirOf,
 //            and the ai... helpers below
 //  Needs:    CONFIG, RINK, GOALS, game, helpers, skaters.js, puck.js,
@@ -72,6 +72,23 @@ function laneIsOpen(from, to) {
   return true;
 }
 
+// How far the nearest opponent is from the line between two spots
+// (not counting anyone right next to the shooter)
+function laneWidth(from, to) {
+  let room = 9;
+  for (const o of game.skaters) {
+    if (o.team !== from.team && distance(o, from) > 1.2) room = Math.min(room, distanceToSegment(o, from, to));
+  }
+  return room;
+}
+
+// Is this skater standing in front of the goalie he attacks?
+function isScreening(o) {
+  const goal = attackGoalOf(o);
+  const front = (o.x - goal.lineX) * goal.opens;
+  return front > 0.8 && front < 5 && Math.abs(o.y - RINK.cy) < 2;
+}
+
 function updateAI(s, dt) {
   if (game.phase === 'goal') {   // goal! the scorer's teammates skate over to celebrate
     aiCelebrate(s);
@@ -82,6 +99,7 @@ function updateAI(s, dt) {
     s.moveY = 0;
     return;
   }
+  aiOneTimer(s);
   s.thinkTimer -= dt;
   if (s.thinkTimer <= 0) {
     s.thinkTimer = lerp(0.28, 0.1, statsOf(s).aggression) * randomBetween(0.8, 1.2);
@@ -106,15 +124,23 @@ function aiThink(s) {
     // Line change: skate to our bench door (lines.js swaps him there)
     const door = benchDoor(s.team);
     setAiTarget(s, door.x, door.y, true);
-  } else if (plan.presser === s && carrier) {
+  } else if ((plan.presser === s || plan.helper === s) && carrier && carrier.team !== s.team) {
     aiPress(s, carrier);
+    aiMaybeBlock(s);
   } else if (plan.presser === s && !puck.heldBy) {
     aiChasePuck(s);
   } else {
     let spot = positionSpot(s);
-    if (carrier && carrier.team === s.team) spot = getOpenSpot(s, spot, carrier);
-    const far = Math.hypot(spot.x - s.x, spot.y - s.y) > 8;
+    const ours = carrier && carrier.team === s.team;
+    // Get open for a pass (the forward in front of the net stays there)
+    const netFront = ours && isNetFront(s, carrier) && uOf(s.team, carrier.x) > TACTICS.BLUE_U;
+    if (ours && !netFront) spot = getOpenSpot(s, spot, carrier);
+    // On the attack and when caught behind the play: hurry
+    const far = Math.hypot(spot.x - s.x, spot.y - s.y) > (ours || uOf(s.team, s.x) > uOf(s.team, game.puck.x) + 1 ? 3.5 : 8);
     setAiTarget(s, spot.x, spot.y, far);
+    aiMaybeBlock(s);
+    // The puck is right here and nobody has poked it yet: try
+    if (carrier && carrier.team !== s.team) aiMaybePoke(s, carrier);
   }
 }
 
@@ -166,7 +192,49 @@ function aiPress(s, carrier) {
   const y = carrier.y + carrier.vy * 0.25 + Math.sin(toNet) * 0.62;
   setAiTarget(s, x, y, true);
   if (distance(s, carrier) > 7.8) aiMaybeBurst(s);
-  else aiMaybeCheck(s, carrier);
+  else if (!aiMaybePoke(s, carrier)) aiMaybeCheck(s, carrier);
+}
+
+// Stick close enough? Try a poke check. More often when the poke is
+// likely to work: not into a shield, gladly at someone winding up a shot.
+function aiMaybePoke(s, carrier) {
+  if (s.pokeCooldown > 0 || s.checkTimer > 0 || distance(s, game.puck) > MOVES.POKE_REACH) return false;
+  const off = Math.abs(wrapAngle(Math.atan2(game.puck.y - s.y, game.puck.x - s.x) - s.facing));
+  if (off > MOVES.POKE_ANGLE) return false;
+  const a = statsOf(s).aggression;
+  let want = MOVES.POKE_AI * a * a * 2;
+  if (isShielded(carrier, s)) want *= 0.3;
+  else if (carrier.charging) want *= 1.6;
+  if (randomBetween(0, 1) >= want) return false;
+  tryPoke(s);
+  return true;
+}
+
+// Someone is winding up a shot and I'm in the lane to our net: go down
+// on one knee and block it.
+function aiMaybeBlock(s) {
+  const shooter = game.puck.carrier;
+  if (!shooter || shooter.team === s.team || !shooter.charging || s.aiBlock > 0) return;
+  const d = distance(s, shooter);
+  if (d < 1.4 || d > 9) return;
+  const goal = ownGoalOf(s);
+  if (distanceToSegment(s, shooter, { x: goal.lineX, y: RINK.cy }) > 0.95) return;
+  if (randomBetween(0, 1) < statsOf(s).aggression * 0.55 * strategyOf(s.team).block) s.aiBlock = 0.7;
+}
+
+// The pass just arrived and the net is right there: shoot it at once,
+// before the goalie is set (more often on HARD).
+function aiOneTimer(s) {
+  const puck = game.puck;
+  if (puck.carrier !== s || game.passTarget !== s || game.time - puck.pickupTime > 0.03) return;
+  const goal = attackGoalOf(s);
+  const front = (s.x - goal.lineX) * goal.opens;
+  const side = Math.abs(s.y - RINK.cy);
+  if (front < 2 || side > front * 1.2 + 1.5 || Math.hypot(front, side) > 11) return;
+  if (!laneIsOpen(s, { x: goal.lineX, y: RINK.cy })) return;
+  if (randomBetween(0, 1) >= MOVES.ONE_TIMER_AI * statsOf(s).aggression) return;
+  s.charge = randomBetween(0.45, 0.75);
+  aiReleaseShot(s, true);
 }
 
 // Close to the puck carrier and facing him? Sometimes throw a body check.
@@ -183,6 +251,8 @@ function aiMaybeCheck(s, carrier) {
 function aiWithPuck(s) {
   if (s.charging) return;   // already winding up a shot
   const stats = statsOf(s);
+  // An opponent close enough to poke? Put the body in between (HARD does it best)
+  s.shieldWant = nearestOpponentDistance(s) < 2.3 && randomBetween(0, 1) < MOVES.SHIELD_AI * stats.aggression;
   const goal = attackGoalOf(s);
   const front = (s.x - goal.lineX) * goal.opens;   // distance out in front of the goal line
   const side = Math.abs(s.y - RINK.cy);
@@ -192,6 +262,7 @@ function aiWithPuck(s) {
   // 1. Close, with an angle and nobody blocking the way? Shoot!
   const netMiddle = { x: goal.lineX, y: RINK.cy };
   if (hasAngle && distToNet < CONFIG.AI_SHOOT_RANGE * randomBetween(0.85, 1.1) && laneIsOpen(s, netMiddle)) {
+    s.shieldWant = false;
     s.charging = true;
     s.charge = 0;
     s.aiChargeGoal = clamp(lerp(0.35, 0.7, stats.aggression) + randomBetween(0, 0.25), 0, 1);
@@ -199,6 +270,19 @@ function aiWithPuck(s) {
   }
   const pass = bestPassTarget(s);
   const pressure = nearestOpponentDistance(s);
+  // 1b. Farther out with time and only a narrow gap: a POINT SHOT through
+  //     the traffic, much more often with a team-mate in front of the goalie
+  //     (a screen, a tip, a rebound). This is the answer to a packed slot.
+  if (front > 8 && distToNet < CONFIG.AI_POINT_RANGE && side < front * 1.1 && pressure > 2.4 && laneWidth(s, netMiddle) > 0.75) {
+    const screen = game.skaters.some(function (o) { return o !== s && o.team === s.team && isScreening(o); });
+    if (randomBetween(0, 1) < (screen ? 0.3 : 0.07) * (0.5 + stats.aggression)) {
+      s.shieldWant = false;
+      s.charging = true;
+      s.charge = 0;
+      s.aiChargeGoal = randomBetween(0.6, 0.95);
+      return;
+    }
+  }
   if (pass.target && pass.open) {
     // 2. A defender on you? Move the puck to the best open teammate.
     if (pressure < 3.0 && randomBetween(0, 1) < lerp(0.1, 0.25, stats.aggression)) {
@@ -263,20 +347,21 @@ function aiChargeShot(s, dt) {
   return true;
 }
 
-function aiReleaseShot(s) {
+function aiReleaseShot(s, oneTimer) {
   const goal = attackGoalOf(s);
   const goalie = game.goalies[1 - s.team];   // the goalie guarding that net
   // Aim for the corner the goalie is NOT covering
   let high;
   if (Math.abs(goalie.y - RINK.cy) < 0.076) high = randomBetween(0, 1) < 0.5;
   else high = goalie.y > RINK.cy;
-  const inset = CONFIG.AIM_CORNER_INSET * 0.92;   // v1 aimed 11 px inside the post (aim assist uses 12)
+  const inset = SHOOTING.CORNER_INSET;
   const cornerY = high ? goal.top + inset : goal.bottom - inset;
   const puck = game.puck;
   let angle = Math.atan2(cornerY - puck.y, goal.lineX - puck.x);
-  // Less accurate teams spray their shots more
-  angle += randomBetween(-1, 1) * (1 - statsOf(s).accuracy) * CONFIG.AI_AIM_ERROR;
-  shoot(s, s.charge, angle, aiShotHeight(s, goalie));
+  // Less accurate teams spray their shots more, and everybody does when
+  // pressed, tired or skating across (the same rules as for you, shooting.js)
+  angle += spreadError((1 - statsOf(s).accuracy) * CONFIG.AI_AIM_ERROR * shotTrouble(s, oneTimer).factor);
+  shoot(s, s.charge, angle, aiShotHeight(s, goalie), oneTimer);
   s.charging = false;
   s.charge = 0;
 }

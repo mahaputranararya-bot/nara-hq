@@ -29,6 +29,7 @@
 //                             the play), forwards spread out in lanes ahead
 //                             of the puck, and one forward goes to the net;
 //           without the puck: mark your attacker, or cover the slot.
+//         The STRATEGY setting changes this shape (STRATEGIES below).
 //         And never more than 2 of a team near the puck (except in a
 //         scramble in front of a net).
 //
@@ -48,7 +49,8 @@
 //            resetPlans, updateTactics, possessionMode, looseIsOurs,
 //            pressCost, markSpot, slotSpot, positionSpot, getOpenSpot,
 //            shotQuality, passValue, bestPassTarget, passSpeedFor,
-//            strategyPush
+//            chooseHelper, chooseRunners, trapSpot, STRATEGIES,
+//            strategyNameOf, strategyOf
 //  Needs:    CONFIG, RINK, GOALS, game, helpers, LINEUP_ROLES (teams.js),
 //            keepInsideRink (rink.js)
 // =====================================================================
@@ -92,7 +94,7 @@ function roleOf(s) {
 //  THE TEAM PLAN (one per team, updated every step)
 // ---------------------------------------------------------------------
 function makePlan() {
-  return { mode: 'loose', presser: null, pressSince: 0, markTimer: 0 };
+  return { mode: 'loose', presser: null, pressSince: 0, markTimer: 0, helper: null, helpSince: 0, cheater: null, joiner: null };
 }
 
 function resetPlans() {
@@ -105,6 +107,8 @@ function updateTactics(dt) {
     const plan = game.plans[team];
     plan.mode = possessionMode(team);
     choosePresser(plan, team);
+    chooseHelper(plan, team);
+    chooseRunners(plan, team);
     plan.markTimer -= dt;
     if (plan.markTimer <= 0) {
       plan.markTimer = TACTICS.MARK_EVERY;
@@ -172,6 +176,63 @@ function choosePresser(plan, team) {
   setPresser(plan, best);
 }
 
+// A SECOND player on the puck carrier:
+//   - ATTACK strategy: always, in the other team's half (two chasers);
+//   - when the presser (YOU, for the Sharks) is beaten or far away, the
+//     best placed team-mate steps up, so you never defend alone.
+function chooseHelper(plan, team) {
+  const carrier = game.puck.carrier;
+  const p = plan.presser;
+  let need = false;
+  if (carrier && carrier.team !== team && p) {
+    const goal = GOALS[team];
+    const beaten = Math.hypot(p.x - goal.lineX, p.y - RINK.cy) > Math.hypot(carrier.x - goal.lineX, carrier.y - RINK.cy) + 0.8;
+    need = beaten || distance(p, carrier) > 5.5 || p.downTimer > 0 ||
+      (strategyOf(team).chasers > 1 && uOf(team, carrier.x) > -2);
+  }
+  if (!need) {
+    if (plan.helper && game.time - plan.helpSince > 0.6) plan.helper = null;
+    return;
+  }
+  if (plan.helper && plan.helper !== p && plan.helper.downTimer <= 0 && !plan.helper.changing && game.time - plan.helpSince < 0.6) return;
+  let best = null;
+  let bestCost = Infinity;
+  for (const s of game.skaters) {
+    if (s.team !== team || s === p || s.slotGuard) continue;
+    const cost = pressCost(s, team) - (s === plan.helper ? 1.5 : 0);
+    if (cost < bestCost) {
+      best = s;
+      bestCost = cost;
+    }
+  }
+  if (best !== plan.helper) plan.helpSince = game.time;
+  plan.helper = best;
+}
+
+// ATTACK strategy only:
+//   cheater = while defending, the forward farthest up the ice stays near
+//             the red line for a long pass (so we defend with one less);
+//   joiner  = on our rush, one defenceman skates up as an extra attacker.
+function chooseRunners(plan, team) {
+  const st = strategyOf(team);
+  plan.cheater = null;
+  plan.joiner = null;
+  if (!st.cheat && !st.join) return;
+  let best = -Infinity;
+  for (const s of game.skaters) {
+    if (s.team !== team || s === plan.presser || s === plan.helper || s === game.puck.carrier) continue;
+    const u = uOf(team, s.x);
+    if (st.cheat && plan.mode === 'defend' && roleOf(s).forward && u > best) {
+      best = u;
+      plan.cheater = s;
+    }
+    if (st.join && plan.mode === 'attack' && !roleOf(s).forward && u > best) {
+      best = u;
+      plan.joiner = s;
+    }
+  }
+}
+
 // How "far" a skater is from pressing the puck (smaller = better).
 // It is the distance, made smaller if already skating toward the puck,
 // and bigger for a skater who is already beaten (on the wrong side of the
@@ -212,7 +273,8 @@ function assignMarks(plan, team) {
   }
   for (const s of game.skaters) {
     if (s.team === team) {
-      if (s !== plan.presser) mine.push(s);
+      if (s !== plan.presser && s !== plan.helper && s !== plan.cheater) mine.push(s);
+      else s.markTarget = null;
     } else if (s !== puck.carrier && s !== nearestTheirs) {
       theirs.push(s);
     }
@@ -327,8 +389,13 @@ function positionSpot(s) {
   let spot;
   if (plan.mode === 'attack' || (plan.mode === 'loose' && looseIsOurs(team))) {
     spot = attackSpot(s, puck.carrier || puck.heldBy || puck);
+  } else if (s === plan.cheater && uOf(team, puck.x) < 0) {
+    // Waiting near the red line, on the side away from the puck
+    return teamPoint(team, 1.5, (vOf(team, puck.y) > 0 ? -1 : 1) * 6);
   } else if (s.slotGuard) {
     return slotSpot(s);
+  } else if (strategyOf(team).trap && !(s.markTarget && puckInOurZone(team) && !roleOf(s).forward)) {
+    return trapSpot(s);
   } else if (s.markTarget) {
     spot = markSpot(s, s.markTarget);
   } else {
@@ -337,14 +404,51 @@ function positionSpot(s) {
   return keepAwayFromPuck(s, spot);
 }
 
-// The Sharks' STRATEGY (pause menu -> LINES & STRATEGY): how far up the
-// ice the defence play when attacking. ATTACK = 4 m deeper (more chances,
-// but more odd-man rushes against), DEFEND = 1.2 m further back.
-// The computer team always plays BALANCED.
-function strategyPush(team) {
-  if (team !== 0) return 0;
-  const st = NHL.gameSettings.strategy;
-  return st === 'attack' ? 4 : st === 'defend' ? -1.2 : 0;
+// ---------------------------------------------------------------------
+//  STRATEGY (pause menu -> LINES & STRATEGY)
+// ---------------------------------------------------------------------
+// Three real ways to play, each with a price:
+//   ATTACK    two players chase the puck deep in their end, the defence
+//             come in off the blue line and one joins the rush, and one
+//             forward waits up the ice for a long pass.
+//             More chances... for both teams, and tired legs.
+//   DEFEND    one player chases, the others fall back into two lines
+//             between the puck and our net; in our end everybody packs the
+//             slot and blocks shots; on the attack only two go deep.
+//             Few chances for them... and few for you.
+//   BALANCED  in between.
+// The rival's coach reacts too: behind late in the match he plays ATTACK,
+// protecting a lead he plays DEFEND.
+const STRATEGIES = {
+  balanced: { pinch: 0,    chasers: 1, cheat: false, join: false, trap: false, high: false, block: 1 },
+  attack:   { pinch: 4,    chasers: 2, cheat: true,  join: true,  trap: false, high: false, block: 0.7 },
+  defend:   { pinch: -1.8, chasers: 1, cheat: false, join: false, trap: true,  high: true,  block: 1.8 },
+};
+const RIVAL_LATE = 50;   // the rival's coach changes his plan in the last seconds of the last period
+
+function strategyNameOf(team) {
+  if (team === 0) return STRATEGIES[NHL.gameSettings.strategy] ? NHL.gameSettings.strategy : 'balanced';
+  if (NHL.gameSettings.rivalStrategy) return NHL.gameSettings.rivalStrategy;   // (tests)
+  const late = game.period >= CONFIG.NUM_PERIODS && !game.overtime && game.clock < RIVAL_LATE;
+  if (!late || game.score[0] === game.score[1]) return 'balanced';
+  return game.score[1] < game.score[0] ? 'attack' : 'defend';
+}
+function strategyOf(team) {
+  return STRATEGIES[strategyNameOf(team)];
+}
+
+// DEFEND strategy: two lines between the puck and our net. Forwards in the
+// first line, defence in the second. In our own end they pack the slot.
+function trapSpot(s) {
+  const team = s.team;
+  const role = roleOf(s);
+  const pu = uOf(team, game.puck.x);
+  const pv = vOf(team, game.puck.y);
+  if (pu < -TACTICS.BLUE_U) {
+    return teamPoint(team, -TACTICS.GOAL_U + (role.forward ? 9.5 : 4.5), role.lane * (role.forward ? 3.8 : 2.2) + pv * 0.3);
+  }
+  if (role.forward) return teamPoint(team, clamp(pu - 6, -13, 4), role.lane * 5.5 + pv * 0.25);
+  return teamPoint(team, clamp(pu - 13, -19, -6), role.lane * 3.5 + pv * 0.25);
 }
 
 // Is this skater the forward who goes to the front of the net?
@@ -366,29 +470,44 @@ function attackSpot(s, holder) {
   const hu = uOf(team, holder.x);
   const hv = vOf(team, holder.y);
   const holderRole = holder.roleInfo || null;
+  const st = strategyOf(team);
   let u;
   let v;
+  if (s === game.plans[team].joiner && hu > -T.BLUE_U) {
+    // ATTACK: this defenceman joins the rush through the middle lane
+    u = Math.min(hu + 1, T.GOAL_U - 8);
+    v = role.lane * 2.5 - hv * 0.3;
+    return teamPoint(team, u, v);
+  }
   if (!role.forward) {
     if (holderRole && !holderRole.forward && holder !== s) {
       // My defence partner has it: stay back and cover the middle
       u = clamp(hu - 6, -24, T.BLUE_U - 1);
       v = role.lane * 2 + hv * 0.3;
     } else if (hu > T.BLUE_U) {
-      // In their zone: hold the blue line, at "the point". STRATEGY
-      // (Sharks only): ATTACK pinches the defence in deeper, DEFEND keeps
-      // them right at the line.
-      u = T.BLUE_U + 1.4 + strategyPush(team);
-      v = role.lane * (strategyPush(team) > 0 ? 5 : 6.5) + hv * 0.2;
+      // In their zone: hold the blue line, at "the point". ATTACK pinches
+      // the defence in deeper, DEFEND keeps them outside the line.
+      u = T.BLUE_U + 1.4 + st.pinch;
+      v = role.lane * (st.pinch > 0 ? 5 : 6.5) + hv * 0.2;
     } else {
       // Further back: stay behind the play, wide near our own net
-      u = clamp(hu - 7 + strategyPush(team) * 0.5, -24, T.BLUE_U - 1);
+      u = clamp(hu - 7 + st.pinch * 0.5, -24, T.BLUE_U - 1);
       v = role.lane * (hu < -15 ? 8.5 : 5.5);
     }
   } else if (hu > T.BLUE_U) {
     // Forwards in their zone: one to the net, the others to the circles
     if (isNetFront(s, holder)) {
-      u = T.GOAL_U - 4.5;
-      v = -hv * 0.15;
+      // Right in front of the goalie, on the line from the puck: he can't
+      // see the shot (a screen), and tips and rebounds are yours
+      const far = Math.hypot(T.GOAL_U - hu, hv);
+      const out = Math.min(2.7, far * 0.4);
+      u = T.GOAL_U - out * Math.max(0.75, (T.GOAL_U - hu) / far);
+      v = hv / far * out + (far < 8 ? (hv > 0 ? -1.2 : 1.2) : 0);   // puck close: slide to the far post
+    } else if (st.high) {
+      // DEFEND: only the puck carrier and the net-front forward go deep;
+      // this one stays high, ready to skate back
+      u = T.BLUE_U + 3.5;
+      v = role.lane * 4;
     } else {
       u = T.GOAL_U - 8.5;
       v = (role.lane !== 0 ? role.lane : (hv >= 0 ? -1 : 1)) * 7;
@@ -403,8 +522,9 @@ function attackSpot(s, holder) {
       v = hv * 0.3;
     }
   } else {
-    // Through the middle of the rink: lanes ahead of the puck
-    u = Math.min(hu + 8, T.GOAL_U - 6);
+    // Through the middle of the rink: lanes ahead of the puck (DEFEND: level
+    // with it, so there are fewer long passes but nobody is caught ahead)
+    u = Math.min(hu + (st.high ? 1.5 : 8), T.GOAL_U - 6);
     v = role.lane !== 0 ? role.lane * 7.5 : hv * 0.3;
   }
   return teamPoint(team, u, v);

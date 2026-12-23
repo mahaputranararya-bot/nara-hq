@@ -113,19 +113,20 @@ const CONFIG = {
   CHARGE_TIME: 1.0,         // seconds of holding SPACE for a full-power shot
   SHOT_MIN_SPEED: 29,       // a quick tap
   SHOT_MAX_SPEED: 77.7,     // a fully charged slapshot (the real record is about 48 m/s: arcade!)
-  AIM_ASSIST_ANGLE: 0.45,   // if you face within about 25 degrees of a goal corner...
-  AIM_ASSIST_STRENGTH: 0.88,// ...the shot bends this much (0 = none, 1 = perfect) toward it.
-                            // GOAL-SIZED: v1 used 0.75, but the real goal is smaller, so it helps more.
-  AIM_CORNER_INSET: 0.23,   // aim this far inside the post (GOAL-SIZED; v1: 12 px)
+  SHOT_STOP_SPEED: 12,      // a shot slower than this can be picked up like any loose puck
+                            // (aiming and how far a shot can miss: SHOOTING in src/sim/shooting.js)
 
   // --- Passing (E) ---
   PASS_MIN_SPEED: 24.9,
   PASS_MAX_SPEED: 39.4,     // keep below CATCH_SPEED so passes can be caught
+  PASS_CUT_SPEED: 9,        // a pass faster than this can only be cut off when it runs into...
+  PASS_CUT_REACH: 0.5,      // ...an opponent's stick blade (this close to it, metres)
+  PASS_CUT_BODY: 0.42,      // ...or his skates
   PASS_LEAD: 0.8,           // aim ahead of a moving teammate (0 = at them, 1 = exactly where they'll be)
 
-  // --- Stealing (touch the puck carrier to poke it loose) ---
-  STEAL_CHANCE: 0.3,        // chance per try (changed a bit by each team's aggression)
-  STEAL_RETRY_TIME: 0.45,   // wait between tries
+  // --- Contact (the puck comes loose when they bump; the POKE CHECK is in moves.js) ---
+  STEAL_CHANCE: 0.06,       // chance per try (changed a bit by each team's aggression)
+  STEAL_RETRY_TIME: 0.6,    // wait between tries
   POSSESSION_GRACE: 0.45,   // someone who just got the puck can't be robbed for this long
 
   // --- Body checks (R) ---
@@ -143,25 +144,41 @@ const CONFIG = {
   // --- Switching which Sharks skater you control ---
   SWITCH_MARGIN: 3.1,       // the other skater must be this much closer to the puck to switch (stops flicker)
   SWITCH_MIN_TIME: 0.35,    // and at least this long since the last switch
+  SWITCH_BEATEN: 4,         // while defending, a skater the carrier already passed counts as this much farther away
   PASS_LOCK_TIME: 1.2,      // after a pass, control stays on the receiver for this long
 
   // --- Goalies (GOAL-SIZED) ---
-  // These were tuned with thousands of computer-vs-computer shots and
-  // games so that scoring is about as easy as in v1 with the smaller real goal.
+  // Tuned with thousands of shots from every spot (the shooting table in
+  // status.md): close and in the middle is best, but no spot always scores.
   GOALIE_RADIUS: 0.40,      // body size: 0.8 m across, about a real goalie in the butterfly
-  GOALIE_OFFSET: 0.93,      // how far in front of the goal line the goalie stands (same as v1)
+  GOALIE_OFFSET: 0.93,      // how far in front of the goal line he stands when the puck is close or wide
+  GOALIE_OUT: 1.2,          // ...and how far he comes OUT to cut the angle when it is in front, farther away
+  GOALIE_OUT_SPEED: 2.0,    // how fast he moves out and back in (metres per second)
   GOALIE_RANGE: 0.85,       // how far the goalie can slide sideways (stays inside the posts)
   GOALIE_SPEED: 4.0,        // top sliding speed (low enough that a quick corner shot can beat them)
-  GOALIE_ANGLE: 0.75,       // how strongly the goalie slides toward the puck's side ("plays the
-                            // angle"). Bigger = covers the near post better, leaves the far side open.
-  GOALIE_REACTION: 0.12,    // seconds before a goalie reacts to a new shot
+  GOALIE_ANGLE: 0.95,       // how well he stands on the line from the puck to the middle of the net (1 = perfectly)
+  GOALIE_REACTION: 0.12,    // seconds before a goalie reacts to a new shot (each shot a bit more or less)
+  GOALIE_SET: 0.4,          // a goalie who is SET (standing still, square to the puck) reacts this much quicker
+  GOALIE_SET_TIME: 0.7,     // seconds of standing still to get completely set
+  GOALIE_SCREEN: 0.055,     // ...plus this for every player blocking his view (a SCREEN), up to two
+  GOALIE_SURPRISE: 0.05,    // ...plus this for a one-timer or a tip
+  GOALIE_LIMB: 0.20,        // how far a pad, glove or blocker can stretch out from his body (metres)
+  GOALIE_LIMB_SPEED: 3.0,   // how fast it stretches (metres per second), after he has reacted
+  GOALIE_LIMB_MISS: 0.8,    // at full stretch he misses it this often (less when it is closer to him)
+  GOALIE_MISREAD: 1.2,      // the biggest mistake (metres) in guessing where a shot goes
   GOALIE_READ_SPEED: 13,    // a loose puck coming at the net faster than this is "a shot": the goalie slides to meet it
   GOALIE_BOUNCE: 0.4,       // rebounds keep this share of the shot's speed
-  GOALIE_COVER_SPEED: 18.1, // pucks slower than this get smothered by the goalie
+  GOALIE_COVER_SPEED: 30,   // shots slower than this are easy: he usually smothers them...
+  GOALIE_HOLD_SOFT: 0.75,   // ...this often; at top shot speed only GOALIE_HOLD_HARD
+  GOALIE_HOLD_HARD: 0.2,
+  GOALIE_FALL_SPEED: 5,     // a loose puck slower than this in his crease...
+  GOALIE_FALL_REACH: 1.15,  // ...and this close to him (metres)...
+  GOALIE_FALL_TIME: 0.35,   // ...for this long: he falls on it
   GOALIE_HOLD_TIME: 0.8,    // how long a goalie holds a covered puck before passing it out
 
   // --- Computer players ---
   AI_SHOOT_RANGE: 16.6,     // the AI shoots when about this close to the goal (and has an angle)
+  AI_POINT_RANGE: 21,       // point shots (through traffic) from up to this far
   AI_AIM_ERROR: 0.30,       // biggest aiming mistake (radians) for a team with accuracy 0.
                             // Phase 2 (5v5) raised it from 0.14: with 5 attackers the
                             // computer reached the slot so often that games had 15-20 goals.
@@ -271,7 +288,7 @@ const PACES = {
     BURST_MAX_SPEED: 22.8, BURST_KICK: 8.8, BURST_TIME: 0.35, BURST_COOLDOWN: 2.5,
     SHOT_MIN_SPEED: 29, SHOT_MAX_SPEED: 77.7,
     PASS_MIN_SPEED: 24.9, PASS_MAX_SPEED: 39.4, CATCH_SPEED: 42.5,
-    GOALIE_SPEED: 4.0, GOALIE_REACTION: 0.12, GOALIE_COVER_SPEED: 18.1, GOALIE_READ_SPEED: 13,
+    GOALIE_SPEED: 4.0, GOALIE_REACTION: 0.12, GOALIE_COVER_SPEED: 30, GOALIE_READ_SPEED: 13,
     AI_SHOOT_RANGE: 16.6, AI_AIM_ERROR: 0.30,
     RATING_SPEED: [0.94, 0.96, 1.00, 1.00, 1.01],   // = RATINGS.speed above
   },
@@ -283,7 +300,7 @@ const PACES = {
     PASS_MIN_SPEED: 15, PASS_MAX_SPEED: 26, CATCH_SPEED: 30,
     // Slower shots give goalies more time, so they slide slower and react
     // a little later (otherwise almost nothing goes in)
-    GOALIE_SPEED: 2.45, GOALIE_REACTION: 0.17, GOALIE_COVER_SPEED: 12.5, GOALIE_READ_SPEED: 9,
+    GOALIE_SPEED: 2.45, GOALIE_REACTION: 0.17, GOALIE_COVER_SPEED: 21, GOALIE_READ_SPEED: 9,
     AI_SHOOT_RANGE: 15.0, AI_AIM_ERROR: 0.30,
     // With a small burst, raw skating speed matters more: a speed rating of
     // 90 is 1.5% quicker than 75 (in ARCADE they are equal)

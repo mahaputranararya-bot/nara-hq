@@ -49,7 +49,7 @@
 //    puckHit      a stick hits the puck (shot, pass or poke)  { by, power (0..1) }  -> click
 //                 Always fired together with 'shot', 'pass' or 'steal'.
 //    shot         a skater shoots             { skater, team, power (0..1), speed, x, y, angle,
-//                                              lift (upward speed), height (aimed height at the net) }
+//                                              lift (upward speed), height (aimed height at the net), oneTimer }
 //    pass         a pass                      { from, to, team, speed, byGoalie, saucer (lifted over a stick) }
 //    checkStart   a skater lunges into a body check (R)  { skater, target (or null) }
 //    bodyCheck    a check knocked someone down  { hitter, target, power (0..1), hadPuck, x, y }
@@ -58,15 +58,21 @@
 //    lineChangeCall  a line change was called (tired, or X)  { team, unit ('F', 'D' or 'both'), manual }
 //    lineChange   one player went off and a fresh one came on  { team, skater, unit, on (player), off (player) }
 //    deflection   a stick tipped a shot       { skater, team, teammate (true = tipped toward the net), x, y, z }
-//    steal        a poke check knocks the puck loose  { stealer, from }
+//    steal        the puck is knocked loose  { stealer, from, poke (a poke check, Q), charging (he was winding up) }
+//    pokeMiss     a poke check missed        { skater, why ('reach', 'early', 'shield' or 'stick') }
+//    fakeShot     a shot was faked           { skater, team, goalieBit, defender (who fell for it, or null) }
+//    shotBlock    a body stopped a shot      { skater, team, shooter, kneeling }
+//    manualSwitch you switched skater with E { skater }
 //    pickup       a skater gets a loose puck  { skater, team }
 //    burst        a skater uses a speed burst { skater }
 //    boardHit     the puck hits the boards    { impact (speed into the boards), x, y }  -> thud
 //    post         the puck hits a goal post   { impact, goalTeam (whose goal), x, y, crossbar }  -> "ding!"
 //                 crossbar = true when it rang off the crossbar
-//    save         a shot hits a goalie        { goalie, team (goalie's team), speed, covered, glove, height }
+//    save         a shot hits a goalie        { goalie, team (goalie's team), speed, covered, glove, height,
+//                                              limb (a stretched pad or glove), screens (players in his view) }
 //                 glove = caught a high shot in the glove
 //                 covered = true when the goalie smothers it (holds it)       -> thud
+//    goalieCover  a goalie falls on a loose puck in his crease  { goalie, team }
 //    goaliePoke   a goalie pokes the puck off a skater who skated in  { goalie }
 //
 //  MENUS AND SETTINGS
@@ -97,7 +103,7 @@ NHL.events = {
     'gameStart', 'faceoff', 'puckDrop', 'periodEnd', 'periodStart', 'goal', 'gameEnd',
     'pause', 'resume',
     'puckHit', 'shot', 'pass', 'steal', 'pickup', 'burst', 'boardHit', 'post', 'save', 'goaliePoke',
-    'deflection', 'checkStart', 'bodyCheck', 'checkMiss', 'lineChangeCall', 'lineChange',
+    'goalieCover', 'pokeMiss', 'fakeShot', 'shotBlock', 'manualSwitch', 'deflection', 'checkStart', 'bodyCheck', 'checkMiss', 'lineChangeCall', 'lineChange',
     'screenChange', 'menuMove', 'menuSelect', 'menuBack', 'muteToggle', 'viewToggle', 'minimapToggle',
     'graphicsToggle', 'fpsToggle', 'audioStart',
     'focusLost', 'replayStart', 'replayEnd', 'logoChange',

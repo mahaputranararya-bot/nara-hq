@@ -7,9 +7,9 @@
 //
 //  Provides: makePuck, dropPuckAtCentre, updatePuck, movePuckSafely,
 //            movePuckUpDown, landOnNetRoof, liftForHeight, distToGoalLine,
-//            shotHeightFor, puckTipsOffSticks, passLaneIsClear, saucerLift,
+//            plannedHeight, shotHeightFor, puckTipsOffSticks, passLaneIsClear, saucerLift,
 //            checkForGoal, goalScored, loosePuck, canPickUp, tryPickup,
-//            givePuckTo, attackGoalOf, aimAssist, shoot, passPuck,
+//            givePuckTo, attackGoalOf, shoot, passPuck,
 //            updateShooting
 //
 //  PUCK HEIGHT: puck.z is the height above the ice. Shots are lifted
@@ -19,7 +19,8 @@
 //  crossbar. Goalies are wide low and narrower up high (goalies.js).
 //  Needs:    CONFIG, RINK, GOALS, game, wall maths (rink.js), helpers,
 //            NHL.events, stickPoint / statsOf / setControlled (skaters.js),
-//            goalieSave (goalies.js), passSpeedFor (tactics.js)
+//            goalieSave / goalieSeesShot (goalies.js), aimedShot
+//            (shooting.js), passSpeedFor (tactics.js)
 // =====================================================================
 
 'use strict';
@@ -33,6 +34,7 @@ function makePuck(x, y) {
     pz: 0,
     shotTimer: 0,       // > 0 just after a shot: it can still be tipped (deflected) by a stick
     shooter: null,      // who took that shot
+    passTeam: -1,       // the team whose PASS is on its way (-1 = none): harder to cut off (canPickUp)
     tipTried: [],       // skaters whose stick already had a go at tipping this shot
     radius: CONFIG.PUCK_RADIUS,
     carrier: null,      // the skater holding it, or null if it is loose
@@ -57,6 +59,7 @@ function dropPuckAtCentre() {
   puck.lastTeam = -1;
   puck.shotTimer = 0;
   puck.shooter = null;
+  puck.passTeam = -1;
 }
 
 function updatePuck(dt) {
@@ -214,11 +217,15 @@ function distToGoalLine(s, angle) {
 // How high a shot of this power (0..1) aims to be at the net. A short tap
 // stays on the ice; a longer charge goes higher (and harder). Not every
 // shot goes exactly where it should: weaker shooters miss by more.
+function plannedHeight(power) {
+  if (power < CONFIG.SHOT_LIFT_FROM) return 0;
+  return lerp(CONFIG.SHOT_LOW, CONFIG.SHOT_HIGH, (power - CONFIG.SHOT_LIFT_FROM) / (1 - CONFIG.SHOT_LIFT_FROM));
+}
 function shotHeightFor(s, power) {
   if (power < CONFIG.SHOT_LIFT_FROM) return 0;
   const t = (power - CONFIG.SHOT_LIFT_FROM) / (1 - CONFIG.SHOT_LIFT_FROM);
   const wobble = CONFIG.SHOT_HEIGHT_ERROR * (0.6 + t) * (1.4 - statsOf(s).accuracy);
-  return Math.max(0, lerp(CONFIG.SHOT_LOW, CONFIG.SHOT_HIGH, t) + randomBetween(-1, 1) * wobble);
+  return Math.max(0, plannedHeight(power) + randomBetween(-1, 1) * wobble);
 }
 
 // Deflections: a shot that passes right by another player's stick blade
@@ -258,7 +265,7 @@ function puckTipsOffSticks() {
     puck.lastTeam = s.team;
     puck.shotTimer = 0;   // one tip per shot
     // Both goalies have to read the new direction
-    for (const g of game.goalies) g.lookTimer = CONFIG.GOALIE_REACTION / game.stats[g.team].goalie;
+    for (const g of game.goalies) goalieSeesShot(g, s, true);
     NHL.events.emit('deflection', { skater: s, team: s.team, teammate: teammate, x: puck.x, y: puck.y, z: puck.z });
     NHL.events.emit('puckHit', { by: s, power: 0.2 });
     return;
@@ -274,10 +281,14 @@ function puckHitsGoalies() {
     // low, narrower at the shoulders, nothing above his head
     const reach = goalieReachAt(g, puck.z);
     if (reach <= 0) continue;
-    const touching = distance(puck, g) < puck.radius + reach;
-    if (!touching) continue;
-    collideWithCircle(puck, puck.radius, g.x, g.y, reach, CONFIG.GOALIE_BOUNCE);
-    goalieSave(g);
+    const speedIn = speedOf(puck);
+    if (distance(puck, g) < puck.radius + reach) {
+      const offset = (puck.y - g.y) / reach;   // -1..1: how far from his middle it hit
+      collideWithCircle(puck, puck.radius, g.x, g.y, reach, CONFIG.GOALIE_BOUNCE);
+      goalieSave(g, speedIn, offset, false);
+    } else if (!puck.carrier && goalieLimbReaches(g, reach)) {
+      goalieSave(g, speedIn, Math.sign(puck.y - g.y) * 1.2, true);   // a stretched pad, glove or blocker
+    }
   }
 }
 
@@ -285,12 +296,23 @@ function puckHitsGoalies() {
 // their skates and shins (it bounces off). Teammates let it through.
 function puckHitsBodies() {
   const puck = game.puck;
-  if (speedOf(puck) < CONFIG.CATCH_SPEED) return;   // slow pucks get caught instead
+  const speed = speedOf(puck);
+  // Slow loose pucks get picked up instead. A SHOT is never picked out of
+  // the air by an opponent: he can only get his body (or his stick) in its way.
+  if (puck.shotTimer > 0 ? speed < CONFIG.SHOT_STOP_SPEED : speed < CONFIG.CATCH_SPEED) return;
   if (puck.z > CONFIG.BODY_HEIGHT) return;            // over everyone's head
   const shooterTeam = puck.lastTouch ? puck.lastTouch.team : -1;
   for (const s of game.skaters) {
     if (s.team === shooterTeam) continue;
-    collideWithCircle(puck, puck.radius, s.x, s.y, CONFIG.SHOT_BLOCK_RADIUS, 0.3);
+    // Down on one knee he covers much more, but only low
+    const low = s.blocking && puck.z < 0.9;
+    const hit = collideWithCircle(puck, puck.radius, s.x, s.y, low ? MOVES.BLOCK_RADIUS : CONFIG.SHOT_BLOCK_RADIUS, 0.3);
+    if (hit > 2 && puck.shotTimer > 0) {
+      puck.shotTimer = 0;
+      puck.lastTeam = s.team;
+      NHL.events.emit('shotBlock', { skater: s, team: s.team, shooter: puck.shooter, kneeling: s.blocking });
+      return;
+    }
   }
 }
 
@@ -351,6 +373,7 @@ function loosePuck() {
   puck.carrier.charging = false;
   puck.carrier.charge = 0;
   puck.carrier = null;
+  puck.passTeam = -1;
 }
 
 // Can this skater grab the loose puck right now?
@@ -361,9 +384,16 @@ function canPickUp(s) {
   if (puck.z > CONFIG.STICK_HEIGHT) return false;   // flying over the sticks
   // A teammate doesn't stop his own team's hard shot: he tries to tip it
   if (puck.shotTimer > 0 && puck.shooter && s.team === puck.shooter.team && speedOf(puck) > 12) return false;
+  // An opponent can't catch a shot either: he blocks it with his body (puckHitsBodies) or tips it
+  if (puck.shotTimer > 0 && speedOf(puck) >= CONFIG.SHOT_STOP_SPEED) return false;
   if ((s.downTimer || 0) > 0) return false;         // knocked down (body check)
   const relSpeed = Math.hypot(puck.vx - s.vx, puck.vy - s.vy);
   if (relSpeed > CONFIG.CATCH_SPEED) return false;
+  // Cutting off a pass at full speed: it has to run into his stick blade
+  // or his skates, not just pass near him.
+  if (puck.passTeam === 1 - s.team && speedOf(puck) > CONFIG.PASS_CUT_SPEED) {
+    return distance(puck, stickPoint(s)) < CONFIG.PASS_CUT_REACH || distance(puck, s) < CONFIG.PASS_CUT_BODY;
+  }
   const nearBlade = distance(puck, stickPoint(s)) < CONFIG.PICKUP_RADIUS;
   const touchingBody = distance(puck, s) < s.radius + puck.radius + 0.15;
   return nearBlade || touchingBody;
@@ -392,6 +422,7 @@ function givePuckTo(s) {
   puck.lastTouch = s;
   puck.lastTeam = s.team;
   puck.pickupTime = game.time;
+  puck.passTeam = -1;
   s.charge = 0;
   s.charging = false;
   if (s.team === 0) setControlled(s);   // you always control the Sharks skater with the puck
@@ -403,31 +434,12 @@ function attackGoalOf(s) {
   return GOALS[1 - s.team];
 }
 
-// Gentle aim assist: if the shooter is roughly facing one of the two top
-// corners of the goal, bend the shot part of the way toward that corner.
-function aimAssist(s, angle) {
-  const goal = attackGoalOf(s);
-  const puck = game.puck;   // the shot starts from the puck, so aim from there
-  if ((puck.x - goal.lineX) * goal.opens < 1.04) return angle;  // behind the goal line: no help
-  const inset = CONFIG.AIM_CORNER_INSET;   // aim a little inside the posts
-  let best = angle;
-  let bestDiff = CONFIG.AIM_ASSIST_ANGLE;
-  for (const cornerY of [goal.top + inset, goal.bottom - inset]) {
-    const toCorner = Math.atan2(cornerY - puck.y, goal.lineX - puck.x);
-    const diff = wrapAngle(toCorner - angle);
-    if (Math.abs(diff) < Math.abs(bestDiff)) {
-      bestDiff = diff;
-      best = angle + diff * CONFIG.AIM_ASSIST_STRENGTH;
-    }
-  }
-  return best;
-}
-
 // Fire the puck from the stick at an angle (radians).
 // power goes from 0 (a tap) to 1 (full charge).
 // height (optional): how high it should be when it reaches the goal line
 // (metres). Left out: the longer the charge, the higher (shotHeightFor).
-function shoot(s, power, angle, height) {
+// (Aiming, and how far a shot can miss, is in shooting.js.)
+function shoot(s, power, angle, height, oneTimer) {
   const puck = game.puck;
   if (puck.carrier !== s) return;
   const speed = lerp(CONFIG.SHOT_MIN_SPEED, CONFIG.SHOT_MAX_SPEED, power) * statsOf(s).shotPower * shotTiredFactor(s);
@@ -440,10 +452,11 @@ function shoot(s, power, angle, height) {
   puck.vz = liftForHeight(distToGoalLine(s, angle), speed, height);
   puck.shotTimer = 0.8;
   puck.shooter = s;
+  puck.passTeam = -1;
   puck.tipTried.length = 0;
-  // Goalies need a moment to react to a new shot (see GOALIE_REACTION)
-  for (const g of game.goalies) g.lookTimer = CONFIG.GOALIE_REACTION / game.stats[g.team].goalie;
-  NHL.events.emit('shot', { skater: s, team: s.team, power: power, speed: speed, x: puck.x, y: puck.y, angle: angle, lift: puck.vz, height: height });
+  // Goalies need a moment to react to a new shot (goalies.js)
+  for (const g of game.goalies) goalieSeesShot(g, s, oneTimer);
+  NHL.events.emit('shot', { skater: s, team: s.team, power: power, speed: speed, x: puck.x, y: puck.y, angle: angle, lift: puck.vz, height: height, oneTimer: !!oneTimer });
   NHL.events.emit('puckHit', { by: s, power: 0.3 + power * 0.7 });
 }
 
@@ -464,6 +477,7 @@ function passPuck(from, to) {
   puck.vy = Math.sin(angle) * speed;
   puck.z = 0;
   puck.shotTimer = 0;
+  puck.passTeam = from.team;
   // SAUCER PASS: an opponent's stick in the passing lane? Flip the puck
   // just over it, so it lands flat again before the receiver.
   const saucer = d > 4 && !passLaneIsClear(from, { x: aimX, y: aimY });
@@ -502,12 +516,26 @@ function saucerLift(d, speed) {
 // carry the puck, and only from a fresh press (see input.js).
 function updateShooting(s, dt, cmd) {
   const hasPuck = game.puck.carrier === s;
-  if (hasPuck && cmd.shootHeld && game.phase === 'live') {
+  s.aimPush = cmd.moveY;   // up / down picks the corner (shooting.js)
+  // Wound up before the pass came: ONE-TIMER, shoot it right away
+  if (hasPuck && s.windup > 0) {
+    const windup = s.windup;
+    if (cmd.shootHeld && game.phase === 'live' && wantsOneTimer(s)) {
+      s.windup = 0;
+      game.shootUsed = true;   // this press is used up: let go before the next shot
+      aimedShot(s, clamp(0.45 + windup * 0.5, 0, 0.95), cmd.moveY, true);
+      return;
+    }
+    s.windup = 0;
+  }
+  if (hasPuck && cmd.shootHeld && !game.shootUsed && game.phase === 'live') {
+    if (!s.charging) s.heldTime = 0;
     s.charging = true;
     s.charge = Math.min(1, s.charge + dt / CONFIG.CHARGE_TIME);
+    if (s.charge >= 1) s.heldTime += dt;   // holding a full charge too long: the aim starts to shake
   }
   if (cmd.shootReleased && s.charging) {
-    if (hasPuck) shoot(s, s.charge, aimAssist(s, s.facing));
+    if (hasPuck) aimedShot(s, s.charge, cmd.moveY);
     s.charging = false;
     s.charge = 0;
   }

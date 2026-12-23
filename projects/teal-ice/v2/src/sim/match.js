@@ -47,7 +47,10 @@ const FACEOFF_SPOTS = [0, 1].map(function (team) {
 });
 
 // "Nobody is pressing anything": used when the computer plays alone (tests).
-const NO_COMMAND = { moveX: 0, moveY: 0, burst: false, pass: false, check: false, change: false, shootHeld: false, shootReleased: false };
+const NO_COMMAND = {
+  moveX: 0, moveY: 0, burst: false, pass: false, check: false, change: false, shootHeld: false, shootReleased: false,
+  poke: false, protect: false, switchTo: false,   // the moves (moves.js)
+};
 
 // Set up a new match against a rival (a team code like 'LAK').
 // seed: the random seed. Leave it out for a different match every time;
@@ -66,6 +69,8 @@ function startMatch(rivalCode, seed) {
   // always gives exactly the same match
   game.lastSwitchTime = 0;
   game.passLockUntil = 0;
+  game.switchLockUntil = 0;
+  game.shootUsed = false;
   game.phase = 'live';   // startFaceoff() switches this to 'faceoff'
   game.skaters = [];
   for (let team = 0; team < 2; team++) {
@@ -214,6 +219,7 @@ function lineUpForFaceoff() {
       s.checkCooldown = 0;
       s.downTimer = 0;
       s.offBalance = 0;
+      resetMoves(s);
       s.changing = false;
       s.thinkTimer = randomBetween(0.05, 0.25);
     }

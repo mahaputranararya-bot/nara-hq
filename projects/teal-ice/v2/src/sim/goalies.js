@@ -5,14 +5,23 @@
 //    The two goalies: sliding in the crease, saves, covering the puck
 //    and passing it back out.
 //
-//    A goalie only slides sideways in front of the goal. Every so often
-//    (its reaction time) it looks at the puck and picks a spot to slide
-//    to, then slides there no faster than its top speed. That's why a
-//    quick, hard shot to a corner can beat it, but a slow shot usually
-//    can't.
+//    A goalie slides sideways, and comes OUT of his net to cut the angle
+//    when the puck is in front of him (and back in when it gets close or
+//    wide). Every so often (his reaction time) he looks at the puck and
+//    picks a spot to slide to, no faster than his top speed.
+//    How to beat him:
+//      - make him move: skate or pass across the net, then shoot at once
+//        (he is "set" only after standing still for a moment: g.set);
+//      - screen him: with bodies between him and the puck he reacts later;
+//      - pick the corner: he can stretch a pad or a glove, but not far.
+//    A save is not the end: hard shots leave REBOUNDS (off the pads they
+//    go to the side they hit), soft ones and glove catches are covered,
+//    and he falls on a loose puck in his crease.
 //
 //  Provides: makeGoalie, resetGoalie, updateGoalie, goalieTargetY,
-//            goalieReachAt, readShotHeight, goalieSave, goalieClear
+//            goalieTargetOut, goalieSeesShot, goalieScreens,
+//            goalieReachAt, goalieLimbReaches, readShotHeight, goalieSave,
+//            goalieCovers, goalieClear
 //  Needs:    CONFIG, RINK, GOALS, game, helpers, NHL.events,
 //            loosePuck / passPuck (puck.js), nearestOpponentDistance (ai.js),
 //            bestPassTarget (tactics.js)
@@ -40,6 +49,14 @@ function makeGoalie(team, player) {
     down: 0,             // 1 = dropped into the butterfly (for a low shot), 0 = standing ready
     downTimer: 0,        // how long he stays down
     readHeight: 0,       // how high he thinks the shot will arrive (metres)
+    out: CONFIG.GOALIE_OFFSET, // how far in front of the goal line he stands
+    shotComing: false,   // he has seen a shot and is trying to stop it
+    set: 1,              // 1 = standing ready, square to the puck; 0 = still moving across
+    limb: 0,             // how far a pad or glove is stretched out (metres)
+    limbTried: false,    // one stretch per shot
+    misread: 0,          // how wrong he guesses where this shot goes (metres)
+    screens: 0,          // players who blocked his view of the last shot
+    looseTime: 0,        // how long a loose puck has been lying in his crease
   };
 }
 
@@ -53,6 +70,43 @@ function resetGoalie(g) {
   g.down = 0;
   g.downTimer = 0;
   g.readHeight = 0;
+  g.out = CONFIG.GOALIE_OFFSET;
+  g.shotComing = false;
+  g.set = 1;
+  g.limb = 0;
+  g.limbTried = false;
+  g.screens = 0;
+  g.looseTime = 0;
+}
+
+// A shot (or a tip) at this goalie: he needs a moment to react, longer
+// when players stand between him and the puck (a screen), and longer when
+// it comes from a one-timer or a tip (he was still looking at the passer).
+function goalieSeesShot(g, shooter, surprise) {
+  g.limb = 0;
+  g.limbTried = false;
+  g.screens = 0;
+  if (g.team === shooter.team) return;
+  g.screens = goalieScreens(g, shooter);
+  const quickness = game.stats[g.team].goalie;
+  g.lookTimer = CONFIG.GOALIE_REACTION * randomBetween(0.5, 1.3) * (1.3 - CONFIG.GOALIE_SET * g.set) / quickness +
+    g.screens * CONFIG.GOALIE_SCREEN + (surprise ? CONFIG.GOALIE_SURPRISE : 0);
+  // He never reads a shot perfectly; worse through a screen or off balance
+  g.misread = spreadError(CONFIG.GOALIE_MISREAD * (1.7 - quickness) * (1 + 0.5 * g.screens) * (1.3 - 0.3 * g.set));
+  g.shotComing = true;
+}
+
+// How many players stand in the way between the goalie's eyes and the puck?
+// (At most 2 count. The shooter himself doesn't.)
+function goalieScreens(g, shooter) {
+  const puck = game.puck;
+  let n = 0;
+  for (const s of game.skaters) {
+    if (s === shooter || (s.downTimer || 0) > 0) continue;
+    if (distance(s, puck) < 1.2) continue;
+    if (distanceToSegment(s, g, puck) < 0.45) n++;
+  }
+  return Math.min(2, n);
 }
 
 // How wide the goalie is at height z (metres), as a radius around him.
@@ -95,16 +149,78 @@ function updateGoalie(g, dt) {
     g.targetY = goalieTargetY(g);
     readShotHeight(g);
   }
+  // A shot he has seen: stretch a pad or a glove toward it
+  if (g.shotComing) {
+    if (game.puck.shotTimer <= 0 && speedOf(game.puck) < CONFIG.GOALIE_READ_SPEED) g.shotComing = false;
+    else if (g.readHeight > 0 || g.down) {
+      const most = CONFIG.GOALIE_LIMB * (0.6 + 0.4 * g.set);   // off balance: he can't stretch as far
+      g.limb = Math.min(most, g.limb + CONFIG.GOALIE_LIMB_SPEED * quickness * dt);
+    }
+  } else {
+    g.limb = Math.max(0, g.limb - CONFIG.GOALIE_LIMB_SPEED * dt);
+  }
+  if (goalieCovers(g, dt)) return;
 
   // 2. Slide toward that spot, but no faster than top speed
   const maxStep = CONFIG.GOALIE_SPEED * quickness * dt;
   const step = clamp(g.targetY - g.y, -maxStep, maxStep);
   g.y += step;
   g.vy = dt > 0 ? step / dt : 0;
+  // Standing still (square to the puck) he gets set; sliding across he isn't
+  if (!g.shotComing) g.set = clamp(g.set + (Math.abs(g.vy) > 0.6 ? -dt / 0.2 : dt / CONFIG.GOALIE_SET_TIME), 0, 1);
 
-  // 3. Stand a bit further out when in the middle (following the crease's curve)
-  const t = (g.y - RINK.cy) / CONFIG.GOALIE_RANGE;
-  g.x = goal.lineX + goal.opens * CONFIG.GOALIE_OFFSET * (1 - t * t / 3);
+  // 3. Come out to cut the angle, or back in (never while a shot is on its way)
+  if (!g.shotComing) {
+    const outStep = CONFIG.GOALIE_OUT_SPEED * dt;
+    g.out += clamp(goalieTargetOut(g) - g.out, -outStep, outStep);
+  }
+  // ...always on an arc around the middle of the net, so he is deeper at the posts
+  g.x = goal.lineX + goal.opens * goalieDepth(g.out, g.y);
+}
+
+// On his arc: how far from the goal line he is when he stands at this y
+function goalieDepth(out, y) {
+  return Math.max(0.35, Math.sqrt(Math.max(0, out * out - (y - RINK.cy) * (y - RINK.cy))));
+}
+
+// How far out should he stand? Far for a puck in front of him at some
+// distance (a bigger goalie to shoot at), deep when it is close (or he
+// gets skated around), wide, or behind the net.
+function goalieTargetOut(g) {
+  const goal = GOALS[g.team];
+  const puck = game.puck;
+  const front = (puck.x - goal.lineX) * goal.opens;
+  if (front <= 0.5) return CONFIG.GOALIE_OFFSET * 0.8;
+  const d = Math.hypot(front, puck.y - RINK.cy);
+  const straight = front / d;                      // 1 = right in front, 0 = along the goal line
+  const far = clamp((d - 2.5) / 3.5, 0, 1);        // closer than 2.5 m: deep, 6 m and more: all the way out
+  return lerp(CONFIG.GOALIE_OFFSET, CONFIG.GOALIE_OUT, far * clamp(straight * 1.6 - 0.4, 0, 1));
+}
+
+// A loose, slow puck lying in his crease: he falls on it after a moment.
+// (Get there first and bang it in!)
+function goalieCovers(g, dt) {
+  const puck = game.puck;
+  const near = !puck.carrier && !puck.heldBy && game.phase === 'live' && g.ignorePuckTimer <= 0 &&
+    speedOf(puck) < CONFIG.GOALIE_FALL_SPEED && puck.z < 0.3 && distance(puck, g) < CONFIG.GOALIE_FALL_REACH;
+  g.looseTime = near ? g.looseTime + dt : 0;
+  if (g.looseTime < CONFIG.GOALIE_FALL_TIME) return false;
+  g.looseTime = 0;
+  holdPuck(g);
+  NHL.events.emit('goalieCover', { goalie: g, team: g.team });
+  return true;
+}
+
+function holdPuck(g) {
+  const puck = game.puck;
+  puck.heldBy = g;
+  puck.vx = 0;
+  puck.vy = 0;
+  puck.vz = 0;
+  puck.z = 0;
+  puck.shotTimer = 0;
+  g.shotComing = false;
+  g.holdTimer = CONFIG.GOALIE_HOLD_TIME;
 }
 
 // Where should the goalie be?
@@ -116,17 +232,18 @@ function goalieTargetY(g) {
   let y;
   if (!puck.carrier && speedAtNet > CONFIG.GOALIE_READ_SPEED && front > 0) {
     // A shot is coming: slide to where it will cross our line
-    y = puck.y + puck.vy * (front / speedAtNet);
+    y = puck.y + puck.vy * (front / speedAtNet) + (g.shotComing ? g.misread : 0);
   } else if (front > 0.15) {
-    // "Play the angle": shift toward the puck's side, more when the puck
-    // is close. (GOALIE_ANGLE says how strongly; see config.js.)
-    const fromLine = front + CONFIG.GOALIE_OFFSET;   // puck's distance from the goal line
-    y = RINK.cy + (puck.y - RINK.cy) * CONFIG.GOALIE_ANGLE / fromLine;
+    // "Play the angle": stand on the line from the puck to the middle of
+    // the net. (GOALIE_ANGLE says how well; see config.js.)
+    const d = Math.hypot((puck.x - goal.lineX), puck.y - RINK.cy);
+    y = RINK.cy + g.out * CONFIG.GOALIE_ANGLE * (puck.y - RINK.cy) / d;
   } else {
     // The puck is behind us: hug the post on the puck's side
     y = puck.y < RINK.cy ? RINK.cy - CONFIG.GOALIE_RANGE : RINK.cy + CONFIG.GOALIE_RANGE;
   }
-  return clamp(y, RINK.cy - CONFIG.GOALIE_RANGE, RINK.cy + CONFIG.GOALIE_RANGE);
+  const range = Math.max(CONFIG.GOALIE_RANGE, g.out * 0.8);   // farther out he may stand wider
+  return clamp(y, RINK.cy - range, RINK.cy + range);
 }
 
 // A shot is coming: how high will it be when it gets to me? Low = drop
@@ -150,9 +267,28 @@ function readShotHeight(g) {
   g.downTimer = 0.9;
 }
 
-// The puck touched a goalie: a save!
-function goalieSave(g) {
+// Can a stretched pad, glove or blocker get to this shot? reach = how wide
+// his body is at the puck's height. One try per shot, and it can miss.
+function goalieLimbReaches(g, reach) {
+  if (!g.shotComing || g.limbTried || g.limb <= 0.02) return false;
   const puck = game.puck;
+  if (Math.abs(puck.x - g.x) > 0.35 || puck.z > CONFIG.CROSSBAR_HEIGHT) return false;
+  const stretch = distance(puck, g) - puck.radius - reach;   // how far he has to stretch
+  if (stretch > g.limb) return false;
+  g.limbTried = true;
+  // Close to his body: nearly sure. At full stretch: about half.
+  return randomBetween(0, 1) < 1 - CONFIG.GOALIE_LIMB_MISS * clamp(stretch / CONFIG.GOALIE_LIMB, 0, 1);
+}
+
+// The puck touched a goalie: a save!
+//   speedIn = how fast it came in; offset = where it hit him (-1..1, past 1
+//   for a stretched limb); limb = it was a stretched pad, glove or blocker.
+// Soft shots and pucks in the middle of his chest are usually covered. The
+// rest is a rebound: off the pads it goes out to the side it hit, so a
+// shot at the far pad gives a team-mate on that side a chance.
+function goalieSave(g, speedIn, offset, limb) {
+  const puck = game.puck;
+  const goal = GOALS[g.team];
   if (puck.carrier) {
     // Someone tried to skate the puck past the goalie: he pokes it away
     loosePuck();
@@ -162,27 +298,28 @@ function goalieSave(g) {
     NHL.events.emit('goaliePoke', { goalie: g });
     return;
   }
-  // Deflect the shot at a slightly random angle, like a real rebound
-  const speed = speedOf(puck);
   const height = puck.z;
-  const angle = Math.atan2(puck.vy, puck.vx) + randomBetween(-0.5, 0.5);
-  puck.vx = Math.cos(angle) * speed;
-  puck.vy = Math.sin(angle) * speed;
-  // Off the pads it stays low; off the body or blocker it can pop up
-  puck.vz = height < 0.45 ? randomBetween(0, 1.5) : randomBetween(-1, 2.5);
-  puck.shotTimer = 0;
-  // A slow puck gets smothered instead; a high one may be caught in the glove
-  const glove = height > 0.75 && randomBetween(0, 1) < CONFIG.GLOVE_CATCH;
-  const covered = speed < CONFIG.GOALIE_COVER_SPEED || glove;
+  const hard = clamp((speedIn - CONFIG.GOALIE_COVER_SPEED) / (CONFIG.SHOT_MAX_SPEED - CONFIG.GOALIE_COVER_SPEED), 0, 1);
+  // Will he hold on to it?
+  const glove = height > 0.75 && randomBetween(0, 1) < CONFIG.GLOVE_CATCH * (limb ? 0.6 : 1);
+  let hold = lerp(CONFIG.GOALIE_HOLD_SOFT, CONFIG.GOALIE_HOLD_HARD, hard);
+  if (Math.abs(offset) < 0.35) hold += 0.2;   // right in the middle: into his chest
+  if (limb) hold *= 0.3;                      // a stretched pad can't hold it
+  const covered = randomBetween(0, 1) < hold || glove;
   if (covered) {
-    puck.heldBy = g;
-    puck.vx = 0;
-    puck.vy = 0;
-    puck.vz = 0;
-    puck.z = 0;
-    g.holdTimer = CONFIG.GOALIE_HOLD_TIME;
+    holdPuck(g);
+  } else {
+    // The rebound: away from the net, toward the side it hit
+    const speed = speedIn * CONFIG.GOALIE_BOUNCE * randomBetween(0.7, 1.15);
+    const side = clamp(offset * 0.95 + randomBetween(-0.35, 0.35), -1.25, 1.25);
+    puck.vx = goal.opens * Math.cos(side) * speed;
+    puck.vy = Math.sin(side) * speed;
+    // Off the pads it stays low; off the body or blocker it can pop up
+    puck.vz = height < 0.45 ? randomBetween(0, 1.5) : randomBetween(-1, 2.5);
+    puck.shotTimer = 0;
+    g.shotComing = false;
   }
-  NHL.events.emit('save', { goalie: g, team: g.team, speed: speed, covered: covered, glove: glove, height: height });
+  NHL.events.emit('save', { goalie: g, team: g.team, speed: speedIn, covered: covered, glove: glove, limb: limb, screens: g.screens, height: height });
 }
 
 // After holding the puck, the goalie passes it to the best open teammate

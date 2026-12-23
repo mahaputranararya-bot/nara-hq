@@ -141,6 +141,9 @@ function readCommand() {
     burst: wasPressed('ShiftLeft') || wasPressed('ShiftRight'),
     pass: wasPressed('KeyE'),
     check: wasPressed('KeyR'),   // body check
+    poke: wasPressed('KeyQ'),    // poke check (without the puck), or fake a shot (while charging)
+    protect: isDown('KeyQ'),     // hold with the puck: shield it
+    switchTo: wasPressed('KeyE'),// without the puck E switches skater (sim/moves.js decides)
     change: wasPressed('KeyX'),  // change lines now
     shootHeld: shootButton.held,
     shootReleased: shootButton.released,

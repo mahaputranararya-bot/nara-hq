@@ -43,6 +43,8 @@ function makeSkater(team, x, y, facing, entry) {
     noPickupTimer: 0,     // > 0 right after shooting/passing (can't re-grab the puck)
     charge: 0,            // shot power being charged, 0..1
     charging: false,
+    heldTime: 0,          // how long a FULL charge has been held (then the aim shakes)
+    aimPush: 0,           // your up / down key while aiming (picks the corner, shooting.js)
     stealTimer: 0,        // > 0 while waiting to try another steal
     checkTimer: 0,        // > 0 while lunging into a body check (R)
     checkCooldown: 0,     // > 0 while the next check isn't ready yet
@@ -50,6 +52,14 @@ function makeSkater(team, x, y, facing, entry) {
     downTimer: 0,         // > 0 while knocked down by a check (can't skate, shoot or take the puck)
     downX: 0, downY: 0,   // which way he was knocked (for the falling picture)
     offBalance: 0,        // > 0 after a missed check: slow to push and turn
+    // The moves (moves.js):
+    pokeTimer: 0,         // > 0 while the stick is stretched out in a poke check
+    pokeCooldown: 0,      // > 0 while the next poke isn't ready
+    shield: 0,            // -1..1: the puck is carried around that side of the body
+    shieldWant: false,    // wants to shield the puck (Q held)
+    blocking: false,      // down on one knee to block a shot
+    windup: 0,            // how long SPACE has been held waiting for a pass (one-timer)
+    aiBlock: 0,           // > 0 while a computer player blocks
     // Computer-player memory:
     thinkTimer: 0,        // counts down to the next decision
     aiTargetX: x,         // where the AI wants to skate
@@ -73,6 +83,8 @@ function statsOf(s) {
 function maxSpeedOf(s) {
   let top = s.burstTimer > 0 ? CONFIG.BURST_MAX_SPEED : CONFIG.SKATE_MAX_SPEED;
   if (s.checkTimer > 0) top *= 1.15;   // the lunge of a body check
+  if (s.shieldWant) top *= MOVES.SHIELD_SPEED;
+  if (s.blocking) top *= MOVES.BLOCK_SPEED;
   return top * statsOf(s).speed * tiredFactor(s);   // tired = slower (lines.js)
 }
 
@@ -97,6 +109,7 @@ function updateSkaterPhysics(s, dt) {
   s.noPickupTimer = Math.max(0, s.noPickupTimer - dt);
   s.stealTimer = Math.max(0, s.stealTimer - dt);
   updateCheckTimers(s, dt);
+  updateMoves(s, dt);   // poke, shield, block (moves.js)
   if (s.downTimer > 0) {
     // Knocked down: no skating, just sliding to a stop on the ice
     s.moveX = 0;
@@ -107,13 +120,15 @@ function updateSkaterPhysics(s, dt) {
   const balance = s.offBalance > 0 ? 0.35 : 1;   // after a missed check
 
   // 1. Turn to face where we're pushing (not instantly, so turns take time)
-  if (pushing) {
-    const wanted = Math.atan2(s.moveY, s.moveX);
+  // Winding up a shot: keep facing the net, so up / down can pick the corner
+  const aiming = s.charging && game.puck.carrier === s && canAimAtNet(s);
+  if (pushing || aiming) {
+    const wanted = aiming ? netAngleFor(s) : Math.atan2(s.moveY, s.moveX);
     s.facing = turnToward(s.facing, wanted, CONFIG.TURN_SPEED * balance * dt);
   }
 
   // 2. Push: speed up in the direction of the input
-  const accel = CONFIG.SKATE_ACCEL * statsOf(s).speed * balance * tiredFactor(s);
+  const accel = CONFIG.SKATE_ACCEL * statsOf(s).speed * balance * tiredFactor(s) * (aiming ? SHOOTING.CHARGE_PUSH : 1);
   s.vx += s.moveX * accel * dt;
   s.vy += s.moveY * accel * dt;
 
@@ -161,12 +176,15 @@ function updateSkaterPhysics(s, dt) {
 }
 
 // Where the blade of the stick is: just in front of the skater.
-// A carried puck sits here.
+// A carried puck sits here. When he shields the puck it is carried
+// around the side of his body instead (moves.js).
 function stickPoint(s) {
-  const reach = s.radius + CONFIG.STICK_REACH;
+  const side = Math.abs(s.shield);
+  const reach = s.radius + CONFIG.STICK_REACH * (1 - 0.35 * side);
+  const angle = s.facing + s.shield * MOVES.SHIELD_TURN;
   return {
-    x: s.x + Math.cos(s.facing) * reach,
-    y: s.y + Math.sin(s.facing) * reach,
+    x: s.x + Math.cos(angle) * reach,
+    y: s.y + Math.sin(angle) * reach,
   };
 }
 
@@ -191,6 +209,9 @@ function setControlled(s) {
 // clearly closer than the one you have now (SWITCH_MARGIN). Without that,
 // the ring would flicker back and forth when two are about the same
 // distance. After a pass, control stays on the receiver for a moment.
+// When the RIVALS carry the puck, "closer" means better placed to stop
+// them (defendCost in moves.js): a skater who is already beaten counts as
+// farther away. E switches by hand, and then this leaves you alone a while.
 function updateControlSwitch() {
   const puck = game.puck;
   if (puck.carrier && puck.carrier.team === 0) {
@@ -199,18 +220,23 @@ function updateControlSwitch() {
   }
   // Just passed? Stay on the receiver so you can skate them to the puck.
   if (game.passTarget && game.passTarget.team === 0 && game.time < game.passLockUntil) return;
-  if (game.time - game.lastSwitchTime < CONFIG.SWITCH_MIN_TIME) return;
+  if (game.time - game.lastSwitchTime < CONFIG.SWITCH_MIN_TIME || game.time < game.switchLockUntil) return;
 
   const aimX = puck.x + puck.vx * 0.25;
   const aimY = puck.y + puck.vy * 0.25;
+  const defending = !!puck.carrier;   // (a rival: ours was handled above)
+  const costOf = function (s) {
+    if (defending) return defendCost(s);
+    // A knocked-down player counts as far away (you get someone who can skate)
+    return Math.hypot(s.x - aimX, s.y - aimY) + (s.downTimer > 0 || s.changing ? 20 : 0);
+  };
   const current = game.controlled;
-  const currentDist = Math.hypot(current.x - aimX, current.y - aimY) + (current.downTimer > 0 || current.changing ? 20 : 0);
+  const currentDist = costOf(current);
   let best = current;
   let bestDist = currentDist;
   for (const s of game.skaters) {
     if (s.team !== 0) continue;
-    // A knocked-down player counts as far away (you get someone who can skate)
-    const d = Math.hypot(s.x - aimX, s.y - aimY) + (s.downTimer > 0 || s.changing ? 20 : 0);
+    const d = costOf(s);
     if (d < bestDist) {
       best = s;
       bestDist = d;
@@ -229,6 +255,8 @@ function handlePlayerInput(dt, cmd) {
   if (me.downTimer > 0) return;   // knocked down: wait to get up
   if (cmd.burst) tryBurst(me);
   if (cmd.check) tryCheck(me);
+  playerMoves(me, dt, cmd);   // Q, E and SPACE without the puck (moves.js)
+  if (game.controlled !== me) return;   // switched to someone else
   updateShooting(me, dt, cmd);
   if (cmd.pass && game.puck.carrier === me && game.phase === 'live') {
     // Pass the way you're pushing the keys (or the way you face, if you
@@ -247,7 +275,7 @@ function handlePlayerInput(dt, cmd) {
 //  CONTACTS - bumping and stealing
 // ---------------------------------------------------------------------
 // Skaters bump into each other. If one of them has the puck and the
-// other is on the other team, the other gets a chance to poke it loose.
+// other is on the other team, it sometimes comes loose in the contact.
 function updateContacts() {
   const list = game.skaters;
   for (let i = 0; i < list.length; i++) {
@@ -315,17 +343,10 @@ function tryToSteal(stealer, carrier) {
   if (stealer.downTimer > 0) return;   // knocked down: no stick
   if (game.time - puck.pickupTime < CONFIG.POSSESSION_GRACE) return;
   stealer.stealTimer = CONFIG.STEAL_RETRY_TIME;
-  const chance = CONFIG.STEAL_CHANCE * lerp(0.6, 1.4, statsOf(stealer).aggression);
+  // Just bumping him rarely works: poke (Q) or check (R) him
+  const chance = CONFIG.STEAL_CHANCE * lerp(0.6, 1.4, statsOf(stealer).aggression) * (isShielded(carrier, stealer) ? 0.25 : 1);
   if (randomBetween(0, 1) < chance) {
-    // Poke! The puck pops loose, roughly toward the stealer
-    loosePuck();
-    puck.lastTeam = stealer.team;   // the poke touched it
-    carrier.noPickupTimer = 0.5;
-    const angle = Math.atan2(stealer.y - puck.y, stealer.x - puck.x) + randomBetween(-0.7, 0.7);
-    puck.vx = carrier.vx * 0.5 + Math.cos(angle) * 8.3;
-    puck.vy = carrier.vy * 0.5 + Math.sin(angle) * 8.3;
-    NHL.events.emit('steal', { stealer: stealer, from: carrier });
-    NHL.events.emit('puckHit', { by: stealer, power: 0.15 });
+    knockLoose(stealer, carrier, false);   // (moves.js)
   }
 }
 
@@ -392,6 +413,7 @@ function landCheck(hitter, target, closing) {
   target.vy += ny * closing * 0.6;
   target.charging = false;
   target.charge = 0;
+  target.windup = 0;
   target.burstTimer = 0;
   spendEnergy(target, 'hit');
   const hadPuck = game.puck.carrier === target;
