@@ -131,7 +131,7 @@ allows it).
 | **X** | **Change lines now**: your line and defence pair skate to the bench and the fresh ones jump on (see Lines below) |
 | **R** | **Body check**: lunge at the closest opponent in front of you. Hit him hard and he goes down for about a second and loses the puck. Miss and you are off balance for a moment |
 | **C** (during a match) | Camera: **TV**, **BEHIND PLAYER**, **OVERHEAD** (3D view; also in Esc -> Settings -> CAMERA; the browser remembers it) |
-| **Esc** or **P** | Pause menu: Resume, Settings, Lines & strategy, Instant replay, Controls, Restart, Quit to menu (**Q** while paused also quits) |
+| **Esc** or **P** | Pause menu: Resume, Settings, Lines & strategy, Instant replay, Controls, Restart, Quit to menu (**Q** while paused also asks to quit) |
 | **INSTANT REPLAY** (in the pause menu) | The last 7 seconds with a camera you move. **A/D** or arrows: orbit. **W/S**: camera up / down. **Q/E** or the mouse wheel: zoom. **Mouse drag**: orbit and tilt. **SPACE**: play / pause. **,** and **.**: one step back / forward. **R**: rewind (R again: forwards). **1 2 3 4**: speed 1x, 1/2, 1/4, 1/10. **C**: camera back to the start spot. **Esc**: back to the pause menu |
 | **M** | Sound on/off |
 | **V** | Switch 3D view / Classic 2D view |
@@ -367,6 +367,7 @@ explained in `index.html`.
 | `src/ui/screens.js` | What the keys do on each screen |
 | `src/ui/pausemenu.js` | The pause menu (Esc) and the game settings (game speed, difficulty...) |
 | `tests/gameplay-tests.html` | Double-click it to run the game-logic tests (PASS / FAIL list) |
+| `tests/unbreakable-tests.html` | Double-click it to try to break the whole game: keys at bad moments, losing the window, blocked storage, a lost 3D picture, strange window sizes, many matches. Takes about a minute and doesn't touch your saved settings |
 | `src/main.js` | The main loop: the game logic always runs exactly 60 steps per second, so a slow laptop never changes what happens in the game |
 
 Tip: open the browser console (**F12**) and type `NHL` to look inside the game.

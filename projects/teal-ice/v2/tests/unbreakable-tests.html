@@ -1,0 +1,112 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>NHL 27 — unbreakable tests</title>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="../style.css">
+  <style>
+    html, body { overflow: auto; height: auto; }
+    body { display: block; background: #0b0f10; color: #dff4f6; font: 15px/1.5 Arial, sans-serif; margin: 30px; }
+    h1 { color: #00a3ad; margin: 0 0 6px; }
+    .pass { color: #5fd38d; } .fail { color: #ff5a5a; font-weight: bold; }
+    #summary { font-size: 22px; margin: 12px 0 20px; }
+    li { margin: 2px 0; }
+  </style>
+</head>
+<body>
+  <h1>NHL 27 — unbreakable tests</h1>
+  <div>Double-click this file. It loads the WHOLE game and tries to break it: keys at bad moments, losing the
+    window, no storage, no 3D, strange window sizes, many matches. It takes up to a minute (the page
+    hangs while it works). Your own saved settings are not touched.</div>
+  <div id="summary">Running...</div>
+  <ol id="list"></ol>
+  <div id="stage">
+    <canvas id="view3d" aria-hidden="true"></canvas>
+    <div id="vignette" aria-hidden="true"></div>
+    <canvas id="game" width="1280" height="720"></canvas>
+  </div>
+
+  <!-- A pretend "saved settings" box, so the tests never change yours. It can also refuse to work. -->
+  <script>
+    const fakeStore = {
+      data: {}, mode: 'ok',
+      getItem: function (k) { if (this.mode === 'blocked') throw new Error('blocked'); return k in this.data ? this.data[k] : null; },
+      setItem: function (k, v) { if (this.mode !== 'ok') throw new Error(this.mode); this.data[k] = String(v); },
+      removeItem: function (k) { delete this.data[k]; },
+    };
+    fakeStore.data['nhl27-firas-graphics'] = 'low';
+    Object.defineProperty(window, 'localStorage', { value: fakeStore });
+    window.AudioContext = window.webkitAudioContext = undefined;   // no sound here (that must work too)
+  </script>
+
+  <!-- Every file of the game, in the same order as index.html (add new files here too) -->
+  <script src="../src/config.js"></script>
+  <script src="../src/events.js"></script>
+  <script src="../src/helpers.js"></script>
+  <script src="../data/teams.js"></script>
+  <script src="../roster.js"></script>
+  <script src="../src/sim/state.js"></script>
+  <script src="../src/sim/teams.js"></script>
+  <script src="../src/sim/rink.js"></script>
+  <script src="../src/sim/skaters.js"></script>
+  <script src="../src/sim/puck.js"></script>
+  <script src="../src/sim/shooting.js"></script>
+  <script src="../src/sim/moves.js"></script>
+  <script src="../src/sim/goalies.js"></script>
+  <script src="../src/sim/ai.js"></script>
+  <script src="../src/sim/tactics.js"></script>
+  <script src="../src/sim/lines.js"></script>
+  <script src="../src/sim/match.js"></script>
+  <script src="../src/stats.js"></script>
+  <script src="../src/input.js"></script>
+  <script src="../src/audio/synth.js"></script>
+  <script src="../src/audio/sfx.js"></script>
+  <script src="../src/audio/crowd.js"></script>
+  <script src="../src/audio/music.js"></script>
+  <script src="../src/audio/custom.js"></script>
+  <script src="../src/render2d/view.js"></script>
+  <script src="../src/render2d/rink.js"></script>
+  <script src="../src/render2d/players.js"></script>
+  <script src="../src/render2d/effects.js"></script>
+  <script src="../src/render2d/hud.js"></script>
+  <script src="../src/render2d/minimap.js"></script>
+  <script src="../src/render2d/screens.js"></script>
+  <script src="../src/render2d/aim.js"></script>
+  <script src="../src/render2d/frame.js"></script>
+  <script src="../lib/three.min.js"></script>
+  <script src="../lib/three-examples.js"></script>
+  <script src="../src/render3d/quality.js"></script>
+  <script src="../src/render3d/scene.js"></script>
+  <script src="../src/render3d/lighting.js"></script>
+  <script src="../src/render3d/rink.js"></script>
+  <script src="../src/render3d/ice.js"></script>
+  <script src="../src/render3d/arena.js"></script>
+  <script src="../src/render3d/crowd.js"></script>
+  <script src="../src/render3d/jumbotron.js"></script>
+  <script src="../src/render3d/nets.js"></script>
+  <script src="../src/render3d/models.js"></script>
+  <script src="../src/render3d/players.js"></script>
+  <script src="../src/render3d/animate.js"></script>
+  <script src="../src/render3d/mirror.js"></script>
+  <script src="../src/render3d/benches.js"></script>
+  <script src="../src/render3d/effects.js"></script>
+  <script src="../src/render3d/camera.js"></script>
+  <script src="../src/render3d/playcams.js"></script>
+  <script src="../src/render3d/menus.js"></script>
+  <script src="../src/render3d/broadcast.js"></script>
+  <script src="../src/render3d/post.js"></script>
+  <script src="../src/render3d/pointers.js"></script>
+  <script src="../src/render3d/frame.js"></script>
+  <script src="../src/views.js"></script>
+  <script src="../src/replay.js"></script>
+  <script src="../src/replaycam.js"></script>
+  <script src="../src/intro.js"></script>
+  <script src="../src/ui/screens.js"></script>
+  <script src="../src/ui/soundmenu.js"></script>
+  <script src="../src/ui/pausemenu.js"></script>
+  <script src="../src/ui/logos.js"></script>
+  <script src="../src/main.js"></script>
+  <script src="unbreakable-tests.js"></script>
+</body>
+</html>
