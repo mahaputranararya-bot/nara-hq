@@ -1316,6 +1316,20 @@ test('the styles really play differently: passers pass, shooters shoot from far,
     ', men up the ice ' + (W.back / W.looks).toFixed(1) + ' / ' + (F.back / F.looks).toFixed(1)];
 });
 
+test('a rival that is one goal behind at the end stops being patient, one that leads or is level does not', function () {
+  const pace = function (score, clock, period) {
+    freshMatch(9, { rival: 'WPG', human: true, difficulty: 'medium' });   // a WALL: the most patient style
+    game.period = period;
+    game.clock = clock;
+    game.score = score;
+    return rivalPace();
+  };
+  const last = CONFIG.NUM_PERIODS;
+  const behind = pace([2, 1], 30, last);
+  const others = [pace([1, 1], 30, last), pace([1, 2], 30, last), pace([2, 1], 90, last), pace([2, 1], 30, 1)];
+  return [behind === 1 && others.every(function (x) { return x === STYLES.wall.think; }), 'behind ' + behind + ', otherwise ' + others.join(' ')];
+});
+
 // ---------------------------------------------------------------------
 //  Where goals come from
 // ---------------------------------------------------------------------

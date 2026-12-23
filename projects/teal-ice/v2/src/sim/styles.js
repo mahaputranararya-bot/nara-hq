@@ -16,8 +16,8 @@
 //    about the real teams: the ratings are invented.
 //    The team screen shows the style and its line (render2d/screens.js).
 //
-//  Provides: STYLES, styleNameFor, styleOf
-//  Needs:    game (state.js, at run time)
+//  Provides: STYLES, styleNameFor, styleOf, rivalPace
+//  Needs:    game (state.js), strategyNameOf (tactics.js), at run time
 // =====================================================================
 
 'use strict';
@@ -69,4 +69,11 @@ function styleNameFor(team) {
 function styleOf(team) {
   const rival = team === 1 && game.teams[1];
   return (rival && STYLES[rival.style]) || STYLES.plain;
+}
+
+// How slowly the rival decides because of its style. Behind at the end of
+// the match (its coach calls ATTACK) even a patient team hurries.
+function rivalPace() {
+  const think = styleOf(1).think;
+  return strategyNameOf(1) === 'attack' ? Math.min(1, think) : think;
 }
