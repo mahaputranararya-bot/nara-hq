@@ -298,6 +298,11 @@ const PACES = {
     GOALIE_SPEED: 3.0, GOALIE_REACTION: 0.16, GOALIE_COVER_SPEED: 30, GOALIE_READ_SPEED: 13,
     AI_SHOOT_RANGE: 16.6, AI_AIM_ERROR: 0.30,
     RATING_SPEED: [0.94, 0.96, 1.00, 1.00, 1.01],   // = RATINGS.speed above
+    // How long the rivals take to react when you play (1 = normal). ARCADE is
+    // much faster, but YOUR reaction time stays the same. So the rivals react
+    // slower here (about 0.3 s, like a person); without this an average
+    // player hardly ever won.
+    RIVAL_THINK: 1.75,
   },
   broadcast: {
     label: 'BROADCAST',
@@ -312,6 +317,7 @@ const PACES = {
     // With a small burst, raw skating speed matters more: a speed rating of
     // 90 is 1.5% quicker than 75 (in ARCADE they are equal)
     RATING_SPEED: [0.94, 0.98, 1.00, 1.015, 1.025],
+    RIVAL_THINK: 1,
   },
 };
 const PACE_ORDER = ['broadcast', 'arcade'];

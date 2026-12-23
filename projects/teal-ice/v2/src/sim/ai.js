@@ -102,7 +102,8 @@ function updateAI(s, dt) {
   aiOneTimer(s);
   s.thinkTimer -= dt;
   if (s.thinkTimer <= 0) {
-    s.thinkTimer = lerp(0.28, 0.1, statsOf(s).aggression) * randomBetween(0.8, 1.2);
+    s.thinkTimer = lerp(0.28, 0.1, statsOf(s).aggression) * randomBetween(0.8, 1.2) *
+      (s.team === 1 && !game.autoPlay ? CONFIG.RIVAL_THINK : 1);   // (slower in ARCADE: see PACES in config.js)
     aiThink(s);
   }
   // Count how long we've carried the puck while barely moving (see aiWithPuck)

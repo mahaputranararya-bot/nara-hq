@@ -121,6 +121,21 @@ test('the same seed gives exactly the same match (BROADCAST, 3000 steps)', funct
   return [a === snapshot(), 'score ' + game.score.join('-')];
 });
 
+test('ARCADE: the rivals think slower only while a person plays; BROADCAST: never', function () {
+  const count = function (pace, human) {
+    freshMatch(8, { pace: pace, human: human, difficulty: 'medium' });
+    const s = game.skaters.find(function (o) { return o.team === 1; });
+    let sum = 0;
+    for (let i = 0; i < 200; i++) { s.thinkTimer = 0; s.downTimer = 0; updateAI(s, 0.0001); sum += s.thinkTimer; }
+    return sum / 200;
+  };
+  const normal = count('broadcast', true);
+  const arcade = count('arcade', true);
+  const demo = count('arcade', false);
+  freshMatch(1);
+  return [arcade > normal * 1.6 && Math.abs(demo - normal) < normal * 0.1, 'BROADCAST ' + normal.toFixed(2) + ' s, ARCADE ' + arcade.toFixed(2) + ' s, computer against computer ' + demo.toFixed(2) + ' s'];
+});
+
 test('the same seed gives exactly the same match (ARCADE, 3000 steps)', function () {
   freshMatch(78, { pace: 'arcade' });
   steps(3000);
