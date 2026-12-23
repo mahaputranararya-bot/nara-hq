@@ -295,7 +295,10 @@ function draw3d(alpha, dt) {
   drawScorebug3d();
   if (game.phase === 'goal') drawGoalBanner3d();
   else drawBroadcast3d(dt);   // faceoff cards, intermission box (broadcast.js)
-  if (!game.paused && !replayActive()) drawWhy();
+  if (!game.paused && !replayActive()) {
+    drawWhy();
+    drawKeyHints();
+  }
   if (game.paused) drawPauseOverlay();
   drawMuteIcon();
   drawFpsCounter();

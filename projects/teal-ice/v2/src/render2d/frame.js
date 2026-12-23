@@ -47,7 +47,10 @@ function drawPlayScreen() {
   if (!replayActive()) drawAimAids(worldToScreen);   // shot and pass targets (aim.js)
   drawHud();
   drawMatchMessages();
-  if (!game.paused && !replayActive()) drawWhy();
+  if (!game.paused && !replayActive()) {
+    drawWhy();
+    drawKeyHints();
+  }
   if (game.paused) drawPauseOverlay();
   drawMuteIcon();
 }

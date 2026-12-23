@@ -51,10 +51,10 @@ test('BROADCAST is the default game speed (top speed 11 m/s, hardest shot 48 m/s
     'max ' + CONFIG.SKATE_MAX_SPEED + ', burst ' + CONFIG.BURST_MAX_SPEED + ', shot ' + CONFIG.SHOT_MAX_SPEED];
 });
 
-test('ARCADE brings back the original numbers (14 m/s, burst 22.8, shot 77.7)', function () {
+test('ARCADE brings back the original skating and shot speeds (14 m/s, burst 22.8, shot 77.7); its goalie is 3.0 m/s with 0.16 s reaction', function () {
   freshMatch(1, { pace: 'arcade' });
   const ok = CONFIG.SKATE_MAX_SPEED === 14 && CONFIG.BURST_MAX_SPEED === 22.8 && CONFIG.SHOT_MAX_SPEED === 77.7 &&
-    CONFIG.GOALIE_SPEED === 4.0 && CONFIG.RATINGS.speed[3] === 1.00;
+    CONFIG.GOALIE_SPEED === 3.0 && CONFIG.GOALIE_REACTION === 0.16 && CONFIG.RATINGS.speed[3] === 1.00;
   const detail = 'goalie speed ' + CONFIG.GOALIE_SPEED;
   freshMatch(1);   // back to the default
   return [ok, detail];
@@ -766,6 +766,22 @@ test('a puck carried within reach of the goalie: he pokes it away about half the
     if (!game.puck.carrier) { if (i % 2) down++; else poked++; }
   }
   return [poked >= 10 && poked <= 30 && down === 0, 'poked ' + poked + ' of 40 standing, ' + down + ' of 40 down'];
+});
+
+test('X works during a faceoff (fresh players take the spots at once) and in the break (done at the next faceoff)', function () {
+  freshMatch(5);
+  startFaceoff();
+  const first = game.lines[0].fOn;
+  updateMatch(STEP_DT, CMD({ change: true }));
+  const atFaceoff = game.phase === 'faceoff' && game.lines[0].fOn === 1 - first && game.lines[0].dOn === 1 && !game.lines[0].wantF;
+  const rival = game.lines[1].fOn === 0;
+  game.phase = 'break';
+  game.phaseTimer = 5;
+  updateMatch(STEP_DT, CMD({ change: true }));
+  const remembered = game.lines[0].wantF && game.lines[0].wantD;
+  startFaceoff();
+  const done = game.lines[0].fOn === first && !game.lines[0].wantF;
+  return [atFaceoff && rival && remembered && done, 'faceoff ' + atFaceoff + ', rival untouched ' + rival + ', break remembered ' + remembered + ', done ' + done];
 });
 
 test('Q pokes the puck off his stick, but rarely when he shields it', function () {

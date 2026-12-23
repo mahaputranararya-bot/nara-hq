@@ -46,6 +46,7 @@ const AUTOLINES_SAVE_KEY = 'nhl27-firas-autolines';    // 'on' or 'off'
 const STRATEGY_SAVE_KEY = 'nhl27-firas-strategy';      // 'balanced', 'attack' or 'defend'
 const STRATEGY_ORDER = ['balanced', 'attack', 'defend'];
 const CAMERA_SAVE_KEY = 'nhl27-firas-camera';          // 'tv', 'behind' or 'overhead'
+const HINTS_SAVE_KEY = 'nhl27-firas-keyhints';         // 'on' or 'off'
 const STRATEGY_HELP = {
   balanced: 'BALANCED: one player chases the puck, the defence hold the blue line when you attack.',
   attack: 'ATTACK: two chase the puck, a defenceman joins the rush. More goals... for them too, and tired legs.',
@@ -81,6 +82,7 @@ function loadGameSettings() {
   if (STRATEGY_ORDER.indexOf(strategy) >= 0) NHL.gameSettings.strategy = strategy;
   const camera = readSetting(CAMERA_SAVE_KEY);
   if (camera === 'tv' || camera === 'behind' || camera === 'overhead') NHL.gameSettings.camera = camera;
+  if (readSetting(HINTS_SAVE_KEY) === 'off') NHL.gameSettings.keyHints = false;
   applyPace(NHL.gameSettings.pace);
 }
 
@@ -561,6 +563,15 @@ addSettingsItem({ id: 'camera', label: 'CAMERA',
   value: function () { return CAMERA_LABELS[NHL.gameSettings.camera] || 'TV'; },
   change: function (dir) { setCameraMode(stepIn(CAMERA_LIST, NHL.gameSettings.camera, dir)); },
   help: function () { return CAMERA_HELP[NHL.gameSettings.camera] + ' 3D view only.'; } }, 'graphics');
+
+// KEY HINTS: the small strip with what the keys do right now (render2d/aim.js)
+addSettingsItem({ id: 'keyhints', label: 'KEY HINTS',
+  value: function () { return NHL.gameSettings.keyHints ? 'ON' : 'OFF'; },
+  change: function () {
+    NHL.gameSettings.keyHints = !NHL.gameSettings.keyHints;
+    writeSetting(HINTS_SAVE_KEY, NHL.gameSettings.keyHints ? 'on' : 'off');
+  },
+  help: function () { return 'The small strip at the bottom that shows what SPACE, E, Q and R do right now.'; } });
 
 addPauseItem({ id: 'instantreplay', label: 'INSTANT REPLAY',
   help: 'Watch the last 7 seconds again with a camera you move: orbit, zoom, slow motion, pause, step and rewind.',

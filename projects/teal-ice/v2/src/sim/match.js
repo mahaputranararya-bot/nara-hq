@@ -113,12 +113,18 @@ function updateMatch(dt, cmd) {
   if (!cmd) cmd = NO_COMMAND;
   if (game.phase === 'over') return;
   if (game.phase === 'faceoff') {
-    // Everyone waits on their spot until the puck drops
+    // Everyone waits on their spot until the puck drops. X still works:
+    // the fresh players simply take the spots.
+    if (cmd.change) {
+      requestLineChange(0, 'both', true);
+      changeLinesAtStoppage();
+    }
     game.phaseTimer -= dt;
     if (game.phaseTimer <= 0) dropThePuck();
     return;
   }
   if (game.phase === 'break') {
+    if (cmd.change) requestLineChange(0, 'both', true);   // done at the next faceoff
     game.phaseTimer -= dt;
     if (game.phaseTimer <= 0) startNextPeriod();
     return;

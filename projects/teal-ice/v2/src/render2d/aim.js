@@ -16,10 +16,14 @@
 //      cut off, a poke misses, a shot goes wide or is blocked, or your
 //      legs are tired. The first times it adds a tip with the key.
 //
+//    - KEY HINTS: a small strip at the bottom with what the keys do right
+//      now (Q, E and SPACE do something else with and without the puck).
+//      Esc -> Settings -> KEY HINTS turns it off.
+//
 //    It only reads the game and listens to its events (NHL.events). It
 //    never changes a match.
 //
-//  Provides: AIM, drawAimAids, drawWhy, updateWhy, sayWhy, why
+//  Provides: AIM, drawAimAids, drawKeyHints, drawWhy, updateWhy, sayWhy, why
 //  Needs:    ctx / drawText (view.js), game, NHL.events, aimPreview
 //            (sim/shooting.js), passChoiceFor (sim/skaters.js),
 //            energyOf (sim/lines.js)
@@ -113,6 +117,48 @@ function drawTag(text, x, y, color) {
   roundedRectPath(x - w / 2, y - 10, w, 20, 5);
   ctx.fill();
   drawText(text, x, y + 1, 13, color, 'center', FONT_TEXT);
+}
+
+// ---------------------------------------------------------------------
+//  KEY HINTS
+// ---------------------------------------------------------------------
+const HINTS = {
+  charging: [['UP / DOWN', 'corner'], ['LET GO', 'shoot'], ['Q', 'fake']],
+  puck: [['SPACE', 'shoot'], ['E', 'pass'], ['Q', 'shield'], ['SHIFT', 'burst']],
+  passComing: [['SPACE', 'hold: one-timer'], ['UP / DOWN', 'corner']],
+  defend: [['Q', 'poke'], ['R', 'check'], ['SPACE', 'block'], ['E', 'switch']],
+  loose: [['SHIFT', 'burst'], ['E', 'switch']],
+};
+
+function hintsNow() {
+  const me = game.controlled;
+  const puck = game.puck;
+  if (puck.carrier === me) return me.charging ? 'charging' : 'puck';
+  if (!puck.carrier && game.passTarget === me && game.time < game.passLockUntil) return 'passComing';
+  if (puck.carrier ? puck.carrier.team === 1 : puck.lastTeam === 1) return 'defend';
+  return 'loose';
+}
+
+function drawKeyHints() {
+  if (!NHL.gameSettings.keyHints || game.autoPlay || game.phase !== 'live' || !game.controlled) return;
+  const y = VIEW_H - 17;
+  const turned = typeof cameraTurnsKeys === 'function' && cameraTurnsKeys();
+  let x = 16;
+  ctx.save();
+  for (const h of HINTS[hintsNow()]) {
+    const key = turned && h[0] === 'UP / DOWN' ? 'LEFT / RIGHT' : h[0];
+    ctx.font = 'bold 13px ' + FONT_TEXT;
+    const kw = ctx.measureText(key).width + 12;
+    ctx.font = '14px ' + FONT_TEXT;
+    const tw = ctx.measureText(h[1]).width;
+    ctx.fillStyle = 'rgba(6, 12, 14, 0.72)';
+    roundedRectPath(x, y - 11, kw + tw + 20, 22, 5);
+    ctx.fill();
+    drawText(key, x + 6 + (kw - 12) / 2, y + 1, 13, AIM.RISK, 'center', FONT_TEXT);
+    drawText(h[1], x + kw + 6, y + 1, 14, '#e8f4f5', 'left', FONT_TEXT);
+    x += kw + tw + 28;
+  }
+  ctx.restore();
 }
 
 // ---------------------------------------------------------------------

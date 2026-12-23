@@ -295,7 +295,7 @@ const PACES = {
     BURST_MAX_SPEED: 22.8, BURST_KICK: 8.8, BURST_TIME: 0.35, BURST_COOLDOWN: 2.5,
     SHOT_MIN_SPEED: 29, SHOT_MAX_SPEED: 77.7,
     PASS_MIN_SPEED: 24.9, PASS_MAX_SPEED: 39.4, CATCH_SPEED: 42.5,
-    GOALIE_SPEED: 4.0, GOALIE_REACTION: 0.12, GOALIE_COVER_SPEED: 30, GOALIE_READ_SPEED: 13,
+    GOALIE_SPEED: 3.0, GOALIE_REACTION: 0.16, GOALIE_COVER_SPEED: 30, GOALIE_READ_SPEED: 13,
     AI_SHOOT_RANGE: 16.6, AI_AIM_ERROR: 0.30,
     RATING_SPEED: [0.94, 0.96, 1.00, 1.00, 1.01],   // = RATINGS.speed above
   },
@@ -325,7 +325,7 @@ NHL.PACES = PACES;
 //   difficulty: 'team' (the rival's own ratings) or 'easy' / 'medium' / 'hard'
 //   autoLines:  true = the Sharks change lines by themselves when tired (X always works)
 //   strategy:   the Sharks' style: 'balanced', 'attack' or 'defend' (tactics.js)
-NHL.gameSettings = { pace: 'broadcast', difficulty: 'team', autoLines: true, strategy: 'balanced', camera: 'tv' };
+NHL.gameSettings = { pace: 'broadcast', difficulty: 'team', autoLines: true, strategy: 'balanced', camera: 'tv', keyHints: true };
 
 // Copy one pace's numbers into CONFIG. Called when a match starts and
 // when you change GAME SPEED in the pause menu.
