@@ -15,6 +15,7 @@
 //         of the full-width scoreboard, and a slimmer GOAL banner (a
 //         "lower third") so you still see the goal lamp, the crowd and
 //         the celebration.
+//    pointers.js adds the arrows that show where you and the puck are.
 //    It only READS the game; drawing never changes the match.
 //
 //  Provides: start3dWorld, draw3d, projectToScreen
@@ -285,6 +286,7 @@ function draw3d(alpha, dt) {
     drawFpsCounter();
     return;
   }
+  if (!replayActive()) drawPointers3d(alpha);   // where you and the puck are (pointers.js)
   for (const s of game.skaters) drawPowerBar3d(s, alpha);
   drawMinimap(alpha);   // N shows / hides it (render2d/minimap.js)
   drawScorebug3d();

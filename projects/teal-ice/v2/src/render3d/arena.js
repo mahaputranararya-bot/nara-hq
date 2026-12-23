@@ -23,7 +23,7 @@
 //    outward (rinkOutline(grow) in rink.js), like a real arena bowl.
 //
 //  Provides: ARENA3D, arena3d, rowGrow, rowHeight, isAisle,
-//            buildArena3d, updateArena3d
+//            buildArena3d, updateArena3d, showRoof3d
 //  Needs:    THREE, NHL.r3d, makeRibbon, rinkOutline, outlineNormal,
 //            seededRandom, RINK3D (rink.js), RINK, COLORS
 // =====================================================================
@@ -68,6 +68,7 @@ const arena3d = {
   ledCanvas: null,
   ledTimer: 0,
   ledOffset: 0,
+  roof: [],        // the roof, its beams, lamps and banners (hidden by the OVERHEAD camera)
 };
 
 // Where row i starts (metres behind the boards) and how high it is.
@@ -313,6 +314,7 @@ function buildRoof(group) {
   const mesh = new THREE.Mesh(mergeArena(geos), new THREE.MeshLambertMaterial({ vertexColors: true }));
   mesh.layers.set(1);
   group.add(mesh);
+  arena3d.roof.push(mesh);
 
   // The lamps: small very bright boxes hanging from the trusses (one draw call)
   const lampGeo = new THREE.BoxGeometry(1.1, 0.35, 0.7);
@@ -329,9 +331,20 @@ function buildRoof(group) {
   });
   lamps.layers.set(1);
   group.add(lamps);
+  arena3d.roof.push(lamps);
 
   // Hanging banners at one end (made up)
-  group.add(makeBanners());
+  const banners = makeBanners();
+  group.add(banners);
+  arena3d.roof.push(banners);
+}
+
+// Everything that hangs over the ice: the roof with its beams and lamps,
+// the banners and the jumbotron. The OVERHEAD camera sits above them, so
+// it hides them (playcams.js); every other camera shows them again.
+function showRoof3d(visible) {
+  for (const part of arena3d.roof) part.visible = visible;
+  if (typeof jumbo3d !== 'undefined' && jumbo3d.group) jumbo3d.group.visible = visible;
 }
 
 const BANNERS = [

@@ -1138,3 +1138,36 @@ Also passed after the commit: flow 2D 71/71, "same match with or without 3D" (ME
 - One tiny "escape" in 600 ARCADE test matches: a skater squeezed 0.101 m into the end boards
   behind a net for one step (the test limit is 0.1 m; his centre stayed inside). Harmless, it
   fixes itself the next step; noted, not changed.
+
+### Step 5: camera modes + free-camera replay: DONE (23 Dec 2026)
+**Nara accepted (23 Dec):** the Broadcast speed, how the body checks feel, how often the lines
+change and the free replay camera ("Those feels okay"). So the pace, the check strength and the
+line-change frequency are NOT to be re-tuned.
+
+Built before the break (commit `37fd385`): **C** cycles TV / BEHIND PLAYER / OVERHEAD (also in
+Settings > CAMERA, remembered); the goal replay picks the clearest of 4 angles; **Esc > INSTANT
+REPLAY**: the last 7 seconds with a camera you move (orbit, zoom, slow motion, pause, step, rewind).
+
+Fixed after Azalea played it (23 Dec):
+- **OVERHEAD**: the roof beams, lamps, banners and jumbotron hung between the camera and the ice.
+  That camera hides them now; the other cameras still show them (`showRoof3d` in `arena.js`).
+- **TV**: the camera turns and zooms out (up to 8 degrees) to keep YOUR skater in the picture
+  together with the puck. For a player who just holds one direction: outside the picture 5.6% ->
+  2.8% of the time; for a player who chases the puck 0%.
+- **BEHIND PLAYER**: when the puck is behind you or wide, the camera backs up and rises until you
+  see it. Puck outside the picture: 26% -> 16% of the time (39% -> 18% for the "hold one
+  direction" player; what is left is mostly by the end boards, where it can't back up further).
+- New `src/render3d/pointers.js`: a teal arrowhead over your skater (all cameras), an orange one
+  over the puck (BEHIND and OVERHEAD), and an arrow at the screen edge ("YOU", or "PUCK 14 m") for
+  anything outside the picture.
+- **Ring vs label:** checked 218 times over 170 s with 20 line-change swaps: the ring is always
+  under the skater on the "YOU:" label, with the right jersey number. In the screenshot #2 simply
+  stood in front of #4. The teal arrowhead makes that clear now.
+- README: C, INSTANT REPLAY and all its keys, CAMERA in Settings, a "Cameras" chapter. The in-game
+  CONTROLS page already had them (checked in a picture).
+- Tests: gameplay-tests 33/33; flow 3D 72/72, 2D 71/71; pause 3D 27/27, 2D 25/25; lines 3D 12/12,
+  2D 10/10; free replay with real keys 3D 13/13, 2D 10/10; same match with or without 3D PASS (LOW
+  and MEDIUM); zero console errors. All suites now run at the same time, 4 at once: 3.7 minutes
+  together. (One pause check failed once because the test reloaded the page too quickly on a busy
+  machine; it passes alone 2 of 2 and the test now waits half a second.)
+  Shots: `h-c-*.png`, `h-r-*.png`, `h-a2-ring-overlap.png`.

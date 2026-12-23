@@ -125,7 +125,9 @@ allows it).
 | **SHIFT** | Speed burst. The ring around you shows when it's ready again |
 | **X** | **Change lines now**: your line and defence pair skate to the bench and the fresh ones jump on (see Lines below) |
 | **R** | **Body check**: lunge at the closest opponent in front of you. Hit him hard and he goes down for about a second and loses the puck. Miss and you are off balance for a moment |
-| **Esc** or **P** | Pause menu: Resume, Settings, Controls, Restart, Quit to menu (**Q** while paused also quits) |
+| **C** (during a match) | Camera: **TV**, **BEHIND PLAYER**, **OVERHEAD** (3D view; also in Esc -> Settings -> CAMERA; the browser remembers it) |
+| **Esc** or **P** | Pause menu: Resume, Settings, Lines & strategy, Instant replay, Controls, Restart, Quit to menu (**Q** while paused also quits) |
+| **INSTANT REPLAY** (in the pause menu) | The last 7 seconds with a camera you move. **A/D** or arrows: orbit. **W/S**: camera up / down. **Q/E** or the mouse wheel: zoom. **Mouse drag**: orbit and tilt. **SPACE**: play / pause. **,** and **.**: one step back / forward. **R**: rewind (R again: forwards). **1 2 3 4**: speed 1x, 1/2, 1/4, 1/10. **C**: camera back to the start spot. **Esc**: back to the pause menu |
 | **M** | Sound on/off |
 | **V** | Switch 3D view / Classic 2D view |
 | **N** | Minimap on/off (a small top-down rink in the corner of the 3D view; the browser remembers it) |
@@ -149,6 +151,7 @@ browser remembers them:
 | **Game speed** | **BROADCAST** (the default): close to a real NHL game on TV. Top skating speed about 11 m/s (40 km/h), a small burst (about 13 m/s), the hardest slapshot about 48 m/s (173 km/h, near the real record). **ARCADE**: the original fast feel (14 m/s, a big burst to 23 m/s, rocket shots up to 78 m/s) |
 | **Difficulty** | **BY TEAM** (the rival's own ratings, the EASY / MEDIUM / HARD on the team cards), or **EASY / MEDIUM / HARD** for every rival |
 | **View** | 3D or Classic 2D (same as **V**) |
+| **Camera** | TV / BEHIND PLAYER / OVERHEAD (same as **C**; 3D view only) |
 | **3D graphics** | AUTO / LOW / MEDIUM / HIGH (same as **G**) |
 | **Sound** | On / off (same as **M**); **Sound settings...** opens the sound screen (same as **O**) |
 | **Minimap** | On / off (same as **N**) |
@@ -157,6 +160,23 @@ browser remembers them:
 Both game speeds were balanced with hundreds of computer-vs-computer matches, so EASY,
 MEDIUM and HARD feel about the same in both (numbers in `projects/teal-ice/status.md`). The
 speed numbers are in `PACES` in `src/config.js`.
+
+### Cameras (C) and the instant replay
+Three cameras for the 3D view; **C** changes it during play:
+- **TV** (the default): the broadcast camera in the stands. It follows the puck, and turns and
+  zooms out a little to keep your own skater in the picture too.
+- **BEHIND PLAYER**: low behind your skater, looking at the net you attack. The keys turn with it:
+  **W** skates toward that net, **A / D** go left / right on the screen. When the puck is behind
+  you, the camera backs up and rises until you can see it.
+- **OVERHEAD**: straight above the ice, the whole width of the rink in view.
+
+A small teal arrowhead floats over your skater, and (BEHIND PLAYER and OVERHEAD) an orange one
+over the puck. If you or the puck are outside the picture, an arrow at the edge of the screen
+points the way: "YOU", or "PUCK 14 m".
+
+**Esc -> INSTANT REPLAY** plays the last 7 seconds again with a camera you fly around the puck
+(keys in the table above). It never changes the match. In Classic 2D the time keys work and the
+camera keys do nothing.
 
 ### Lifted shots, saucer passes, the crossbar and tips
 The puck can fly. A quick tap of SPACE is a shot along the ice; the longer you charge, the
@@ -298,13 +318,14 @@ explained in `index.html`.
 | `src/events.js` | The "announce / listen" system: the game announces things like `goal` or `shot`, and sounds and effects listen |
 | `src/sim/` | The game logic: rink, skaters, puck, goalies, computer players, match rules. It never draws and never plays sounds. `tactics.js` is each team's "coach" (who chases the puck, who marks whom, where each position stands, who is the best pass); `ai.js` is each computer player |
 | `src/render2d/` | The Classic top-down drawing, the menus, the scoreboard and the minimap |
-| `src/render3d/` | The 3D view (uses `lib/three.min.js`). `scene.js` the renderer and "camera film", `quality.js` the graphics levels (G) and FPS counter (F), `lighting.js` the arena lights, shadows and reflections, `ice.js` the ice and skate marks, `rink.js` the boards, ads and glass, `arena.js` the stands, LED ribbon and roof, `crowd.js` the fans, `jumbotron.js`, `nets.js`, `models.js` builds the players from shapes, `animate.js` moves their arms, legs and sticks, `players.js` puts them on the ice (and on the benches), `mirror.js` their mirror image in the ice, `benches.js` the team benches and penalty boxes, `effects.js` spray, puck trail, goal lamps and confetti, `camera.js` the TV camera, the intro, celebration and replay cameras, `menus.js` the menus over the live arena, `broadcast.js` the TV graphics (matchup card, faceoff strip, period box score), `post.js` glow and smooth edges, `frame.js` draws each frame |
+| `src/render3d/` | The 3D view (uses `lib/three.min.js`). `scene.js` the renderer and "camera film", `quality.js` the graphics levels (G) and FPS counter (F), `lighting.js` the arena lights, shadows and reflections, `ice.js` the ice and skate marks, `rink.js` the boards, ads and glass, `arena.js` the stands, LED ribbon and roof, `crowd.js` the fans, `jumbotron.js`, `nets.js`, `models.js` builds the players from shapes, `animate.js` moves their arms, legs and sticks, `players.js` puts them on the ice (and on the benches), `mirror.js` their mirror image in the ice, `benches.js` the team benches and penalty boxes, `effects.js` spray, puck trail, goal lamps and confetti, `camera.js` the TV camera, the intro, celebration and replay cameras, `menus.js` the menus over the live arena, `playcams.js` the BEHIND PLAYER and OVERHEAD cameras, `pointers.js` the arrows that show where you and the puck are, `broadcast.js` the TV graphics (matchup card, faceoff strip, period box score), `post.js` glow and smooth edges, `frame.js` draws each frame |
 | `src/views.js` | Picks 3D or Classic 2D, and the V key |
 | `lib/` | Three.js r159, the free 3D library, and `three-examples.js` (extra Three.js tools for glow, smooth edges and the ice reflection, converted to a plain script). MIT licence in `lib/THREE-LICENSE.txt`. Saved inside the folder, so no internet is needed |
 | `src/audio/` | The sounds, all made with code. `synth.js` the mixer (volumes, arena echo, limiter) and the list of every named sound, `sfx.js` game sounds, `crowd.js` the crowd you hear, `music.js` organ, goal horn, goal song and menu music, `custom.js` your own sound files |
 | `src/ui/soundmenu.js` | The sound settings screen (O) |
 | `src/ui/logos.js` | Team logos and the Custom Content screen (L) |
 | `src/replay.js` | The goal replay: records the last 7 seconds and plays them back in slow motion (the match waits) |
+| `src/replaycam.js` | The best angle for the goal replay, and the free-camera INSTANT REPLAY |
 | `src/intro.js` | The TV intro before the opening faceoff (3D only; the match waits) |
 | `src/stats.js` | Match stats for the TV graphics: shots on goal, goals per period, scorers, assists and the three stars (it only listens, never changes the game) |
 | `src/ui/screens.js` | What the keys do on each screen |

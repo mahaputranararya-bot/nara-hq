@@ -31,7 +31,8 @@
 //    frames (not game steps), because it is only for the looks.
 //    W / Up still moves your skater AWAY from the camera (up the screen).
 //
-//  Provides: CAMERA3D, broadcastCam, resetCamera3d, updateCamera3d
+//  Provides: CAMERA3D, broadcastCam, resetCamera3d, updateCamera3d,
+//            spotOnScreen, keepYouInFrame
 //            (and reads NHL.r3d.testCamera, a test-only override)
 //  Needs:    THREE, NHL.r3d, blendedSim (players.js), game, RINK, GOALS,
 //            teamDir (sim), effects (render2d/effects.js), CONFIG, clamp,
@@ -64,6 +65,13 @@ const CAMERA3D = {
   ZOOM_SPEED: 1.6,     // how quickly it zooms in and out
   GOAL_FOV: 29,        // slow push-in after a goal
   SHAKE: 0.22,         // biggest shake after a goal (metres)
+  // YOUR SKATER STAYS IN THE PICTURE: when you are far from the puck, the
+  // camera turns toward you as far as it can while keeping the puck in
+  // the picture too, and then zooms out a little. (If even that is not
+  // enough, an arrow at the edge shows where you are: pointers.js.)
+  YOU_EDGE: 0.86,      // you may be this far from the middle of the picture (1 = the very edge)
+  PUCK_EDGE: 0.80,     // ...and the puck this far
+  YOU_ZOOM_OUT: 8,     // zoom out at most this many degrees for it
 };
 
 const broadcastCam = {
@@ -78,6 +86,7 @@ const broadcastCam = {
   shot: 0,             // 1 right after a shot, fading to 0
   shotDir: 0,          // which net the shot went at (-1 / +1)
   cut: null,           // the celebration camera: { x, y } while it is on
+  wide: 0,             // extra degrees of zoom-out to keep your skater in the picture
 };
 
 // A critically damped spring (like the "SmoothDamp" of game engines):
@@ -103,6 +112,66 @@ function resetCamera3d() {
   broadcastCam.lead = 0;
   broadcastCam.shot = 0;
   broadcastCam.cut = null;
+  broadcastCam.wide = 0;
+}
+
+// Where a spot (game x / y, height h) lands in the picture of a camera at
+// "from" { x, h, y } looking at "at" { x, h, y }: x and y from -1 (left /
+// bottom edge) to +1 (right / top edge). behind = not in front of it.
+// (Plain maths, so a camera can test a view BEFORE moving there.)
+const spotInView = { x: 0, y: 0, behind: false };
+function spotOnScreen(from, at, fov, x, h, y) {
+  let fx = at.x - from.x;
+  let fh = at.h - from.h;
+  let fy = at.y - from.y;
+  const len = Math.hypot(fx, fh, fy) || 1;
+  fx /= len; fh /= len; fy /= len;
+  // right = forward x up, up = right x forward
+  const rl = Math.hypot(fx, fy) || 1;
+  const rx = -fy / rl;
+  const ry = fx / rl;
+  const px = x - from.x;
+  const ph = h - from.h;
+  const py = y - from.y;
+  const depth = px * fx + ph * fh + py * fy;
+  const side = px * rx + py * ry;
+  const up = px * (-ry * fh) + ph * (fy * rx * -1 + fx * ry) + py * (rx * fh);
+  const tan = Math.tan(fov * Math.PI / 360);
+  spotInView.behind = depth <= 0.1;
+  spotInView.x = side / (Math.max(0.1, depth) * tan * (VIEW_W / VIEW_H));
+  spotInView.y = up / (Math.max(0.1, depth) * tan);
+  return spotInView;
+}
+
+// The TV camera: turn from the puck toward your skater, just enough to
+// have both in the picture. Returns { x, wide } (the look point along the
+// rink, and how many degrees to zoom out).
+const tvFrom = { x: 0, h: 0, y: 0 };
+const tvAt = { x: 0, h: 0, y: 0 };
+const tvFrame = { x: 0, wide: 0 };
+function keepYouInFrame(lookX, lookY, puckX, puckY, you) {
+  const C = CAMERA3D;
+  tvFrame.x = lookX;
+  tvFrame.wide = 0;
+  const inside = function (x, wide, px, py, edge) {
+    tvFrom.x = x * C.TRUCK; tvFrom.h = C.HEIGHT; tvFrom.y = C.BACK;
+    tvAt.x = x; tvAt.y = lookY;
+    const s = spotOnScreen(tvFrom, tvAt, C.FOV + wide, px, 0.6, py);
+    return !s.behind && Math.abs(s.x) < edge;
+  };
+  for (let wide = 0; wide <= C.YOU_ZOOM_OUT; wide += 2) {
+    for (let k = 0; k <= 12; k++) {
+      const x = lerp(lookX, clamp(you.x, -C.MAX_X, C.MAX_X), k / 12);
+      if (k > 0 && !inside(x, wide, puckX, puckY, C.PUCK_EDGE)) break;   // the puck comes first
+      if (inside(x, wide, you.x, you.y, C.YOU_EDGE)) {
+        tvFrame.x = x;
+        tvFrame.wide = wide;
+        return tvFrame;
+      }
+    }
+  }
+  tvFrame.wide = C.YOU_ZOOM_OUT / 2;   // too far apart: a bit wider, and the edge arrow does the rest
+  return tvFrame;
 }
 
 // Where the camera wants to look: the puck, plus a bit of where it's heading
@@ -118,10 +187,16 @@ function cameraTarget(alpha, dt) {
   const wantLead = clamp(puck.vx * CAMERA3D.LOOK_AHEAD, -CAMERA3D.MAX_LOOK_AHEAD, CAMERA3D.MAX_LOOK_AHEAD);
   broadcastCam.lead += (wantLead - broadcastCam.lead) * (1 - Math.exp(-CAMERA3D.LEAD_SMOOTH * (dt || 0)));
   const pull = broadcastCam.shot * broadcastCam.shotDir * CAMERA3D.SHOT_PULL;
-  return {
-    x: clamp(p.x + broadcastCam.lead + pull, -CAMERA3D.MAX_X, CAMERA3D.MAX_X),
-    y: CAMERA3D.AIM_Y + p.y * CAMERA3D.TILT_FOLLOW,
-  };
+  const x = clamp(p.x + broadcastCam.lead + pull, -CAMERA3D.MAX_X, CAMERA3D.MAX_X);
+  const y = CAMERA3D.AIM_Y + p.y * CAMERA3D.TILT_FOLLOW;
+  const you = game.controlled;
+  if (you && !game.autoPlay && game.phase === 'live' && game.puck.carrier !== you) {
+    const at = blendedSim(you, alpha);
+    const frame = keepYouInFrame(x, y, p.x, p.y, at);
+    // your skater right at the near boards: tilt down a little more
+    return { x: frame.x, y: y + Math.max(0, at.y - 8) * 0.5, wide: frame.wide };
+  }
+  return { x: x, y: y, wide: 0 };
 }
 
 // How much of a breakaway is happening (0 = none, 0.5 = odd-man rush, 1 = breakaway)
@@ -167,6 +242,7 @@ function updateCamera3d(dt, alpha) {
   const shotZoom = Math.min(1, broadcastCam.shot * 1.5);
   let wantFov = lerp(C.FOV, C.ZOOM_FOV, broadcastCam.zoom) - C.SHOT_FOV * shotZoom * shotZoom * (3 - 2 * shotZoom);
   if (game.phase === 'goal') wantFov = C.GOAL_FOV;
+  broadcastCam.wide += ((target.wide || 0) - broadcastCam.wide) * (1 - Math.exp(-2.5 * dt));
   broadcastCam.fov += (wantFov - broadcastCam.fov) * (1 - Math.exp(-2 * dt));
 
   // A smooth shake after a goal (the same timer the 2D view uses):
@@ -187,6 +263,7 @@ function updateCamera3d(dt, alpha) {
   // (3D metres) to take close-up pictures from any angle. The game itself
   // never sets it, and there is no key for it.
   const test = NHL.r3d.testCamera;
+  showRoof3d(true);   // (the OVERHEAD camera hides it again, playcams.js)
   // Layer 2 = the near-side glass (rink.js): skipped by the TV camera only
   if (test) cam.layers.enable(2);
   else cam.layers.disable(2);
@@ -247,8 +324,9 @@ function updateCamera3d(dt, alpha) {
   // The BEHIND PLAYER and OVERHEAD cameras (playcams.js, C changes it)
   if (typeof playCamera3d === 'function' && playCamera3d(cam, dt, alpha, shakeX, shakeY)) return;
 
-  if (Math.abs(cam.fov - broadcastCam.fov) > 0.01) {
-    cam.fov = broadcastCam.fov;
+  const tvFov = broadcastCam.fov + broadcastCam.wide;
+  if (Math.abs(cam.fov - tvFov) > 0.01) {
+    cam.fov = tvFov;
     cam.updateProjectionMatrix();
   }
   // High on the near side (+z). It slides part of the way and turns the rest.

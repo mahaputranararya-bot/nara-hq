@@ -10,19 +10,21 @@
 //      net you attack (like the "behind the play" camera of console
 //      hockey games). Because the picture is turned, the keys are
 //      turned too (input.js): W / Up = skate toward the net you attack,
-//      A / D = left / right on the screen.
+//      A / D = left / right on the screen. When the puck is behind you,
+//      the camera backs up and rises until you can see it.
 //    - OVERHEAD: high above the ice looking almost straight down, the
-//      whole width of the rink in the picture (good for passing).
+//      whole width of the rink in the picture (good for passing). It
+//      hides the roof beams and the jumbotron that would be in the way.
 //
 //    The camera never changes the game; it only decides where to look.
 //    The goal celebration close-up, the replays, the TV intro and the
 //    menus use their own cameras whatever mode is picked.
 //
 //  Provides: PLAY_CAMS, CAMERA_MODES, CAMERA_NAMES, playCam,
-//            playCamera3d, cameraTurnsKeys
+//            playCamera3d, cameraTurnsKeys, behindView, behindBackFor
 //  Needs:    THREE camera (camera.js passes it in), blendedSim
 //            (players.js), game, NHL.gameSettings, NHL.views, teamDir,
-//            clamp, lerp
+//            clamp, lerp, spotOnScreen (camera.js), showRoof3d (arena.js)
 // =====================================================================
 
 'use strict';
@@ -41,6 +43,11 @@ const PLAY_CAMS = {
     FOV: 56,
     FOLLOW: 5,          // how quickly it catches up (bigger = tighter)
     MAX_X: 28.6,        // never behind the end boards
+    // THE PUCK IS BEHIND YOU (or wide to the side)? The camera backs up
+    // and rises until the puck is in the picture again:
+    BACK_MAX: 19,       // at most this far behind your skater
+    RISE: 0.42,         // this much higher for every extra metre back
+    PULL_SPEED: 2.2,    // how quickly it backs up / comes closer again
   },
   OVERHEAD: {
     HEIGHT: 31,         // metres above the ice
@@ -56,6 +63,7 @@ const PLAY_CAMS = {
 const playCam = {
   x: 0, y: 0,           // the smoothed spot the camera follows (game metres)
   lookY: 0,
+  back: 7.2,            // BEHIND PLAYER: how far behind your skater it is right now
   mode: '',             // the mode used last frame (a new mode jumps straight there)
 };
 
@@ -101,15 +109,44 @@ function behindCamera(cam, dt, alpha, jump, shakeX, shakeY) {
   const p = blendedSim(who, alpha);
   const puck = game.puck ? blendedSim(game.puck, alpha) : p;
   const dir = teamDir(0);   // the Sharks (you) attack this way
-  const share = jump ? 1 : 1 - Math.exp(-C.FOLLOW * Math.min(dt, 0.1));
+  // (control jumped to a skater far away? glide there quicker)
+  const far = Math.hypot(p.x - playCam.x, p.y - playCam.y);
+  const share = jump ? 1 : 1 - Math.exp(-(C.FOLLOW + Math.max(0, far - 3) * 0.8) * Math.min(dt, 0.1));
   playCam.x += (p.x - playCam.x) * share;
   playCam.y += (p.y - playCam.y) * share;
   const wantLook = lerp(p.y, puck.y, C.PUCK_PULL);
   playCam.lookY += (wantLook - playCam.lookY) * share;
   setFov(cam, C.FOV);
-  const camX = clamp(playCam.x - dir * C.BACK, -C.MAX_X, C.MAX_X);
-  cam.position.set(camX + shakeX, C.HEIGHT + shakeY, playCam.y * C.SIDE_KEEP);
-  cam.lookAt(playCam.x + dir * C.AHEAD + shakeX * 0.5, C.LOOK_H, playCam.lookY);
+  // Back up until the puck fits in the picture (smoothly)
+  const wantBack = behindBackFor(playCam.x, playCam.y, playCam.lookY, puck, dir);
+  playCam.back += (wantBack - playCam.back) * (jump ? 1 : 1 - Math.exp(-C.PULL_SPEED * Math.min(dt, 0.1)));
+  const v = behindView(playCam.x, playCam.y, playCam.lookY, playCam.back, dir);
+  cam.position.set(v.from.x + shakeX, v.from.h + shakeY, v.from.y);
+  cam.lookAt(v.at.x + shakeX * 0.5, v.at.h, v.at.y);
+}
+
+// Where the BEHIND PLAYER camera stands and looks when it is "back" metres behind you
+const behindSpots = { from: { x: 0, h: 0, y: 0 }, at: { x: 0, h: 0, y: 0 } };
+function behindView(x, y, lookY, back, dir) {
+  const C = PLAY_CAMS.BEHIND;
+  behindSpots.from.x = clamp(x - dir * back, -C.MAX_X, C.MAX_X);
+  behindSpots.from.h = C.HEIGHT + (back - C.BACK) * C.RISE;
+  behindSpots.from.y = y * C.SIDE_KEEP;
+  behindSpots.at.x = x + dir * (C.AHEAD - (back - C.BACK) * 0.5);
+  behindSpots.at.h = C.LOOK_H;
+  behindSpots.at.y = lookY;
+  return behindSpots;
+}
+
+// The smallest distance behind you that has the puck in the picture
+function behindBackFor(x, y, lookY, puck, dir) {
+  const C = PLAY_CAMS.BEHIND;
+  for (let back = C.BACK; back < C.BACK_MAX; back += 1) {
+    const v = behindView(x, y, lookY, back, dir);
+    const s = spotOnScreen(v.from, v.at, C.FOV, puck.x, 0, puck.y);
+    if (!s.behind && Math.abs(s.x) < 0.85 && s.y > -0.85) return back;
+  }
+  return C.BACK_MAX;
 }
 
 // High above the ice, the whole width of the rink in the picture
@@ -120,6 +157,7 @@ function overheadCamera(cam, dt, alpha, jump, shakeX, shakeY) {
   playCam.x += (clamp(p.x, -C.MAX_X, C.MAX_X) - playCam.x) * share;
   playCam.y += (clamp(p.y * C.Y_SHARE, -C.MAX_Y, C.MAX_Y) - playCam.y) * share;
   setFov(cam, C.FOV);
+  showRoof3d(false);   // the roof beams, lamps and jumbotron hang between this camera and the ice
   cam.position.set(playCam.x + shakeX, C.HEIGHT + shakeY, playCam.y + C.TILT_BACK);
   cam.lookAt(playCam.x + shakeX * 0.5, 0, playCam.y);
 }
