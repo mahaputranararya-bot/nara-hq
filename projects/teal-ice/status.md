@@ -1366,3 +1366,110 @@ the new rule; `duel()` also sets where the parked opponent looks (he turned away
 - Nara's play-test, then fix what he feels first.
 - Better support for the puck carrier (needs a different idea: moving together, not only standing free).
 - Graphics round 3 stays parked.
+
+## Round 3 (23 Dec 2026): no free breakaways, unbreakable, easier to learn
+"Before" is HEAD `2108513` (end of round 2). All numbers come from bots, MEDIUM and Broadcast speed
+unless it says otherwise.
+
+### 1. Free breakaways after a lost faceoff
+A "free shot" = a rival shoots with no Shark between him and the net, within 6 seconds. 60 matches per number.
+
+| Sharks played by | after a faceoff: before | now | after a lost puck: before | now |
+|---|---|---|---|---|
+| Average stand-in who keeps holding the attack key | 69% | 12% | 39% | 15% |
+| Good stand-in who keeps holding it | 53% | 10% | 29% | 13% |
+| Average stand-in | 24-25% | 18% | 22% | 17% |
+| Computer (for comparison) | 8% | 10% | 11-12% | 12% |
+
+**Cause:** the game gave you the last man back, and the key you were still holding for the man before
+skated him away from your own net. In about 95% of the free shots you had that last man just before.
+**Fix:** after a jump you didn't ask for, the key you still hold is ignored for up to 1.5 s (he guards
+his spot; any new key makes him yours at once). When you take a defenceman up the ice, a team-mate drops
+back to cover. Control also jumps to the last man less easily.
+
+**You control somebody far from the play:** 5.0% of defending time before, 4.6-5.0% now, so about the
+same. Quick double jumps went down from 2.6 to about 2 per minute. Jumping earlier did help, but
+brought the double jumps back (7-10 per minute), so it was taken out.
+
+### 2. Unbreakable: what was tried
+**Broken, now fixed (each has a test in the new page):**
+- A wind-up kept hanging when the window lost focus, or when SPACE was let go during a pause.
+- Keys stayed stuck after a Cmd / Windows key combination.
+- Ctrl + S / D / E / R opened browser functions in the middle of play.
+- Ctrl + W threw the match away. The browser now asks first (only during play).
+- Q in the pause menu threw the match away at once. It asks first now.
+- When the laptop drops the 3D picture, the match went on in the dark. Now it pauses, Classic 2D takes
+  over, and 3D comes back by itself.
+- The automatic graphics note covered the keys on the team screen and the FACEOFF bar.
+
+**Fine from the start:**
+- 33 matches in one page, against all 31 rivals: memory 8 to 10.5 MB and levelling off, frames not slower.
+  3D shapes went from 72 to 81 and stopped there (my limit was stricter, so the script says FAIL; the
+  repo test with 8 matches shows no growth).
+- Every key and losing focus at 21 moments (goal, replay, faceoff, intro, break, final horn, line change,
+  pause...): 567 pairs in Classic 2D, 546 in 3D (there without G, which reloads the graphics and is slow).
+- A random key masher: 160,000 steps in 2D and 3D.
+- All 1,536 combinations of settings and views, changed during a match.
+- 9 window sizes from 50x50 to 3840x2160, size zero, and resizing at 8 moments.
+- Storage blocked, full, missing or full of rubbish; no sound device; a whole match with sound off; no 3D.
+
+### 3. Nobody open for the carrier: tried, didn't work, taken out
+Fixed support lanes (one short, one wide, one far, one safety, chosen by where the puck is), 40 matches
+per number: nobody open went UP from 37% to 48% for the computer, and from 25% to 33% for the average
+stand-in. Two variants did the same. Fixed spots are easy to cover. The code is removed completely.
+
+### 4. First-time players
+A fresh start uses difficulty BY TEAM with Anaheim (EASY) highlighted, so pressing SPACE twice gives an
+EASY match. What was improved, without a tutorial and without new keys:
+- The team screen now names all the main keys (Q, R and Esc were missing).
+- The key strip also shows during the faceoff and starts with WASD.
+- A key you have never tried is orange until you press it once (the browser remembers).
+- A tap on SPACE says "SOFT SHOT: hold SPACE longer", twice a match at most.
+
+### Balance on the final code (200 matches each; before in brackets)
+
+| Sharks played by | EASY | MEDIUM | HARD |
+|---|---|---|---|
+| Average stand-in | 89% (83) | 47% (53) | 25% (23) |
+| Beginner stand-in | 55% (56) | 21% (13) | 4% (2) |
+| Good stand-in | 96% (91) | 81% (83) | 59% (69) |
+| Computer | 94% (97) | 75% (66) | 28% (38) |
+| ARCADE: average stand-in | 85% (86) | 45% (42) | 27% (31) |
+
+MEDIUM for the average stand-in is 49% over 600 matches. Without the free goals you won too much, so the
+rivals think faster again (`RIVAL_THINK` 0.9, was 1.17; ARCADE 1.3, was 2.05), the strongest are a bit
+less aggressive on HARD, and EASY rivals are calmer (otherwise the beginner fell to 44%).
+
+### What got worse
+- About 0.5 fewer goals per match on MEDIUM, because the free breakaways are gone.
+- EASY is a little easier than planned for an average player (89%). Holding him at 83% made EASY too
+  hard for a beginner, and a new player starts on EASY.
+- HARD is harder for a good player (59%, was 69%).
+
+### What still feels weak, or is not sure
+- Nobody open for the carrier: still 37% for the computer, 25% for the average stand-in.
+- An average player still gives away more free shots after a faceoff (18%) than the computer (10%).
+- Always holding the attack key won 63% on MEDIUM, normal play 52% (60 matches each, so it may be luck).
+  If it is real, the help after a jump is a bit too good.
+- The lost 3D picture was tested by dropping it on purpose in a headless browser, not on a real laptop.
+- Nobody has played it for real yet.
+
+### How it was tested
+`tests/gameplay-tests.html`: 67 tests (64 before). New page `tests/unbreakable-tests.html`: 15 tests with
+the whole game (the round 2 code passes only 5 of them). Full run on the final game code: 19 suites, 0
+failures, 5 minutes, zero console errors. After it only one test and the notes were added.
+
+Changed tests: the ARCADE test compares the paces differently because the thinking times changed;
+"while a rival pass is on its way, you keep your skater" allows a jump when you are over 10 m from the
+receiver, because that is the new rule.
+
+### Questions for Nara
+1. **Please play 2-3 matches on MEDIUM.** Hold D after a lost faceoff: does your defenceman feel
+   helpful, or as if he doesn't listen for a moment?
+2. **ARCADE:** does it feel fair now?
+3. **Still waiting for your OK:** penalties with power plays, offside.
+
+### What's next
+- Nara's play-test, then fix what he feels first.
+- The open man: probably needs team-mates who react to their marker, not better spots.
+- Graphics round 3 stays parked.

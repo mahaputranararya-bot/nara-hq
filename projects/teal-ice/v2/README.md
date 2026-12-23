@@ -145,6 +145,10 @@ allows it).
 | **SPACE** or **Enter** (during the TV intro or a goal replay) | Skip it (**Esc** now pauses instead) |
 | Team select | Arrow keys or WASD to choose, SPACE or Enter to play, Esc to go back |
 
+**Good to know:** closing the tab during a match asks first. Ctrl and the Windows / Cmd key never leave a
+key stuck. If the laptop drops the 3D picture, the match pauses and goes on in Classic 2D; 3D comes back
+by itself when it can.
+
 ### Pause menu and settings (Esc)
 Press **Esc** (or **P**) during a match for the TV-style pause menu over the frozen game:
 **Resume**, **Settings**, **Controls** (every key), **Restart** (a new match against the same

@@ -200,6 +200,20 @@ test('a first-time player: starts against an EASY team, sees the keys, and a new
     'easy first rival ' + easy + ', missing on the team screen: ' + (taught.join(', ') || 'nothing') + ', strip at the faceoff ' + atFaceoff + ', R learned ' + after];
 });
 
+test('a short note (graphics, camera) never covers the keys on the team screen or the FACEOFF bar', function () {
+  const at = [];
+  const real = window.drawText;
+  window.drawText = function (t, x, y) { if (t === 'TEST NOTE') at.push(y); return real.apply(null, arguments); };
+  const noteY = function () { at.length = 0; showNote('TEST NOTE'); frames(1); NHL.views.noteTimer = 0; return at[0]; };
+  const has3d = useView('3d');
+  goToScreen('select'); frames(2);
+  const team = noteY();
+  live(); startFaceoff(); frames(1);
+  const faceoff = noteY();
+  window.drawText = real;
+  return [team - 20 > 660 && (!has3d || faceoff + 20 < 100), 'height on the screen: teams ' + team + ', faceoff ' + faceoff];
+});
+
 test('a tap on SPACE instead of holding it: the game says so, twice at most', function () {
   live();
   let said = 0;

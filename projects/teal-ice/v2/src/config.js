@@ -216,7 +216,7 @@ const CONFIG = {
     shotPower:  [0.87, 0.95, 1.00, 1.03, 1.05],  // how hard they shoot (1 = normal) <- "shooting" rating
     accuracy:   [0.57, 0.72, 0.80, 0.83, 0.86],  // computer aim (0 = wild, 1 = perfect) <- "shooting"
     goalie:     [0.85, 0.92, 1.00, 1.10, 1.14],  // goalie quickness (1 = normal)    <- "goalie" rating
-    aggression: [0.30, 0.50, 0.62, 0.73, 0.78],  // how hard the computer chases, pokes and shoots
+    aggression: [0.26, 0.44, 0.62, 0.73, 0.78],  // how hard the computer chases, pokes and shoots
                                                  //   <- the average of the three ratings ("overall")
   },
   EASY_BELOW: 70,           // overall rating below this = EASY
