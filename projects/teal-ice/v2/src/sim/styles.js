@@ -27,30 +27,32 @@
 //   pass     how readily it passes         breakout  long passes out of its own end
 //   oneTimer shots straight from a pass    check     how often it throws body checks
 //   think    time between decisions (more = slower: this makes the styles equally hard)
-// plan = changes to its BALANCED strategy (see STRATEGIES in tactics.js)
+// plan = changes to its BALANCED strategy (see STRATEGIES in tactics.js).
+// Its waiting man stands near the red line (wait: 1). At 9, like in ATTACK, he
+// was behind your whole defence: one long pass, and he was alone with your goalie.
 const STYLES = {
   plain: { range: 1, point: 1, pass: 1, breakout: 1, oneTimer: 1, check: 1, think: 1, plan: {} },
   passers: {
     label: 'PASSERS', line: 'They pass and pass until somebody is free',
-    range: 0.9, point: 0.5, pass: 2, breakout: 1.3, oneTimer: 1.3, check: 0.7, think: 1.3, plan: {},
+    range: 0.9, point: 0.5, pass: 2, breakout: 1.3, oneTimer: 1.3, check: 0.7, think: 1.15, plan: {},
   },
   shooters: {
     label: 'SHOOTERS', line: 'They shoot from everywhere: get in the lane',
-    range: 1.25, point: 3, pass: 0.8, breakout: 1, oneTimer: 1.3, check: 0.8, think: 0.85, plan: {},
+    range: 1.25, point: 3, pass: 0.8, breakout: 1, oneTimer: 1.3, check: 0.8, think: 0.9, plan: {},
   },
   wall: {   // (falls back into two lines, but one man waits up the ice for the long pass)
     label: 'WALL', line: 'They wait in front of a good goalie, then strike back',
-    range: 1, point: 1, pass: 1, breakout: 3, oneTimer: 1, check: 1, think: 1.6,
-    plan: { trap: true, cheat: true, join: true, block: 1.1 },
+    range: 1, point: 1, pass: 1, breakout: 3, oneTimer: 1, check: 1, think: 1.35,
+    plan: { trap: true, cheat: true, wait: 1, join: true, block: 1.1 },
   },
   rushers: {
     label: 'RUSHERS', line: 'Fast up the ice, but they leave room behind them',
-    range: 1, point: 0.6, pass: 0.7, breakout: 2.2, oneTimer: 1, check: 0.8, think: 1.15,
-    plan: { cheat: true, join: true, pinch: 3 },
+    range: 1, point: 0.6, pass: 0.7, breakout: 2.2, oneTimer: 1, check: 0.8, think: 1.1,
+    plan: { cheat: true, wait: 1, join: true, pinch: 3 },
   },
   hitters: {
     label: 'HITTERS', line: 'Two men hunt you with body checks: pass early',
-    range: 1, point: 1.2, pass: 0.9, breakout: 1, oneTimer: 1, check: 2.5, think: 1.25,
+    range: 1, point: 1.2, pass: 0.9, breakout: 1, oneTimer: 1, check: 2.5, think: 1.05,
     plan: { chasers: 2, bold: 1.5 },
   },
 };

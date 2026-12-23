@@ -67,7 +67,6 @@ const TACTICS = {
   SPACE: 4,              // team-mates closer than this give way to each other (ai.js keepSpace)...
   SPACE_PUSH: 3,         // ...by this many metres for every metre too close
   HELP_BEATEN: 7,        // the second man: a player already beaten counts as this much farther (metres)
-  CHEAT_U: 9,            // ATTACK: where the forward waits for a long pass (u)
   CHASE_FROM: -2,        // ATTACK: two players chase the carrier from here up the ice (u, metres)
   RUSH_SPEED: 3,         // the puck carrier comes at our net faster than this: a RUSH
   LANE_CLEAR: 1.9,       // a passing lane is open if no opponent is closer than this to it (metres).
@@ -223,7 +222,7 @@ function chooseHelper(plan, team) {
 }
 
 // ATTACK strategy, and some rival styles (styles.js: WALL, RUSHERS):
-//   cheater = while defending, the forward farthest up the ice stays near
+//   cheater = while defending, the forward farthest up the ice waits near
 //             the red line for a long pass (so we defend with one less);
 //   joiner  = on our rush, one defenceman skates up as an extra attacker.
 function chooseRunners(plan, team) {
@@ -428,8 +427,8 @@ function positionSpot(s) {
   if (plan.mode === 'attack' || (plan.mode === 'loose' && looseIsOurs(team))) {
     spot = attackSpot(s, puck.carrier || puck.heldBy || puck);
   } else if (s === plan.cheater && uOf(team, puck.x) < 0) {
-    // Waiting near the red line, on the side away from the puck
-    return teamPoint(team, TACTICS.CHEAT_U, (vOf(team, puck.y) > 0 ? -1 : 1) * 6);
+    // Waiting up the ice, on the side away from the puck
+    return teamPoint(team, strategyOf(team).wait, (vOf(team, puck.y) > 0 ? -1 : 1) * 6);
   } else if (s.slotGuard) {
     return slotSpot(s);
   } else if (strategyOf(team).trap && !(s.markTarget && puckInOurZone(team))) {
@@ -463,10 +462,11 @@ function positionSpot(s) {
 //   cheat, join, trap, high = who goes where; block = how often they block
 //   shots; bold = how often they try a poke; legs = how fast they tire;
 //   loose = two go for a loose puck; crash = a second man at the net;
-//   hunt = a beaten second chaser keeps chasing)
+//   hunt = a beaten second chaser keeps chasing; wait = how far past the
+//   red line the waiting forward stands, in metres)
 const STRATEGIES = {
   balanced: { pinch: 0,    chasers: 1, cheat: false, join: false, trap: false, high: false, block: 1,   bold: 1, legs: 1 },
-  attack:   { pinch: 6,    chasers: 2, cheat: true,  join: true,  trap: false, high: false, block: 0.7, bold: 3, legs: 1.6, loose: true, crash: true, hunt: true },
+  attack:   { pinch: 6,    chasers: 2, cheat: true,  join: true,  trap: false, high: false, block: 0.7, bold: 3, legs: 1.6, loose: true, crash: true, hunt: true, wait: 9 },
   defend:   { pinch: -1.8, chasers: 1, cheat: false, join: false, trap: true,  high: true,  block: 1.2, bold: 1, legs: 1 },
 };
 const RIVAL_LATE = 50;   // the rival's coach changes his plan in the last seconds of the last period
