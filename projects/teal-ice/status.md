@@ -1250,6 +1250,7 @@ and 0.12), because the new goalie made ARCADE too low-scoring.
 A win rate from 100 matches can be 10 points off by luck, from 200 matches 7 points.
 
 ### What still feels weak
+(After round 1. Most of these were worked on in round 2, see the end of this file.)
 - **ARCADE is too hard for an average player** on MEDIUM (20%) and HARD (5%). It was 40% on MEDIUM
   before this round (40 matches). BROADCAST, the default, is fine.
 - **One trick still works too often:** alone against the goalie, cutting across the slot and shooting
@@ -1287,3 +1288,34 @@ also accepts a change that is already finished. The ARCADE test now expects the 
 - Nara's play-test, then fix what he feels first.
 - ARCADE balance, the slot trick, and a clearer reason to choose ATTACK.
 - Graphics round 3 stays parked.
+
+## Deeper gameplay, round 2 (23 Dec 2026)
+Azalea played round 1 (`d9b0a87`) and named three problems; after that came the weak spots listed
+above. "Before" is `d9b0a87`. The stand-ins are bots that play through the real keys, NOT people.
+A win rate from 200 matches can be 7 points off by luck, from 100 matches 10.
+
+| Problem | What changed | Before -> now |
+|---|---|---|
+| The WHY message sat on top of the play | It is one line on the bottom row now, next to the key hints | If it were always on screen, it would cover the puck / your skater / the carrier: TV 3.5 / 7.5 / 6.1% -> 1.2 / 1.4 / 1.3% of the time; behind 7.9 / 44.8 / 19.3% -> under 1%; overhead and 2D 3-6% -> 0. Pictures: it doesn't touch the note bar, minimap or key hints |
+| Messages stayed after the moment was over | Every message has its own "is this still true?" rule and fades at once when it isn't, or when you wind up a shot | "You lost it" while you already have the puck again: 0% of the message time |
+| BEHIND PLAYER: defending was blind | When the puck comes into your end, the camera glides behind and above your own net. It never turns round, so the arrow keys keep their meaning | Rival carries it in your end (1894 pictures): your net in the picture 0% -> 79%, puck 85% -> 100%. The camera also turns slower (37 -> 23 degrees per second at its fastest 5%). Players are smaller there (128 -> 58 pixels tall; TV has 78) |
+| ARCADE too hard | The rivals think slower in ARCADE while a person plays. Speeds, shots and passes are untouched | Average stand-in EASY / MEDIUM / HARD: 73 / 20 / 5% (60 matches) -> 86 / 43 / 27% (200 each) |
+| One trick scored too often | The goalie stays out longer and gets low and wide when you carry it close; shooting while cutting across is less exact | Best 3 of 144 tricks alone against the MEDIUM goalie, tried again 200 times each: 65 / 61 / 56% -> 52 / 45 / 38%. (Round 1 said 68-73%: that was partly luck of picking the best) |
+| ATTACK was not worth choosing | Two hunt the puck in their half and poke boldly, two go for loose pucks, a second man comes to the net. The price: beaten hunters don't race back, and legs tire 1.6 times as fast | See the table below |
+| Computer skaters looked nervous | They turn their body to where they are going, or to the puck once they are in position, not to every small push | Swings left and right within 0.6 s: 54 -> 21 per skater per minute (40 matches) |
+
+**One goal BEHIND with 90 seconds left, MEDIUM: how often the Sharks still tie it or better**
+(800 tries each; 3.5 points off is luck)
+
+| Sharks played by | ATTACK | BALANCED | DEFEND |
+|---|---|---|---|
+| Good stand-in | 45% | 36% | 33% |
+| Average stand-in | 24% | 25% | 26% |
+
+ATTACK pays off for somebody who passes to the extra men. The average stand-in passes little, so for
+him it only means more goals at both ends. One goal AHEAD, DEFEND keeps the lead most often for the
+average stand-in (75%, BALANCED 66%, ATTACK 63%); for the good one the three are about equal.
+
+**BROADCAST balance (was to stay the same):** average stand-in MEDIUM 49% (2.9-3.0 goals, 400
+matches), HARD 25% (400), EASY about 80% (200); before 47-52%, 20-24%, 77-78%. The steadier
+skaters helped the rivals more than you, so they now think 1.17 times slower here as well.
