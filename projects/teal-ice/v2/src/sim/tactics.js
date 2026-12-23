@@ -222,7 +222,7 @@ function chooseHelper(plan, team) {
   plan.helper = best;
 }
 
-// ATTACK strategy only:
+// ATTACK strategy, and some rival styles (styles.js: WALL, RUSHERS):
 //   cheater = while defending, the forward farthest up the ice stays near
 //             the red line for a long pass (so we defend with one less);
 //   joiner  = on our rush, one defenceman skates up as an extra attacker.
@@ -287,7 +287,7 @@ function assignMarks(plan, team) {
   for (const s of game.skaters) {
     if (s.team === team) {
       if (s !== plan.presser && s !== plan.helper && s !== plan.cheater) mine.push(s);
-      else s.markTarget = null;
+      else { s.markTarget = null; s.slotGuard = false; }
     } else if (s !== puck.carrier && s !== nearestTheirs) {
       theirs.push(s);
     }
@@ -331,9 +331,10 @@ function assignMarks(plan, team) {
   }
 }
 
-// Your skater is a defenceman, or already beaten: a team-mate takes the
-// place between the puck and our net, already before the puck is in our
-// zone. (Without this a rival often had a free shot after a lost faceoff.)
+// Must somebody guard the way to our net already, before the puck is in our
+// zone? Yes when the puck carrier rushes at us: our last man backs up and
+// stays in front of him (he used to skate at him and got passed). And for
+// your team also when YOUR skater is a defenceman, or already beaten.
 function mustCover(plan, team) {
   const c = game.puck.carrier;
   if (!c || c.team === team) return false;
@@ -491,7 +492,7 @@ function stylePlan() {
   return stylePlans[key];
 }
 
-// DEFEND strategy: two lines between the puck and our net. Forwards in the
+// DEFEND strategy (and the WALL style): two lines between the puck and our net. Forwards in the
 // first line, defence in the second. (In our own end they mark as usual.)
 function trapSpot(s) {
   const team = s.team;

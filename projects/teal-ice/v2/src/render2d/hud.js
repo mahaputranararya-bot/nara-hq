@@ -138,7 +138,7 @@ const CONTROLS_LIST = [
   ['Q  with the puck', 'Hold to shield it. While charging: fake the shot'],
   ['Q  without', 'Poke check: knock the puck off his stick'],
   ['E  without', 'Switch to the team-mate who defends best'],
-  ['SPACE  without', 'Hold: block a shot, or be ready for a one-timer'],
+  ['SPACE  without', 'Hold: block a shot, or be ready for a pass or rebound'],
   ['SHIFT', 'Speed burst'],
   ['R', 'Body check (knock the puck carrier down)'],
   ['X', 'Change lines now (forwards and defence)'],

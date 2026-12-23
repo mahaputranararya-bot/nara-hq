@@ -21,7 +21,7 @@
 //  Provides: POINTERS, drawPointers3d, edgeSpot
 //  Needs:    ctx / drawText / roundedRectPath (render2d/view.js), game,
 //            blendedSim, PLAYER3D (players.js), projectToScreen
-//            (frame.js), cameraMode (playcams.js), NHL.r3d, THREE
+//            (frame.js), NHL.r3d, THREE
 // =====================================================================
 
 'use strict';
@@ -33,7 +33,7 @@ const POINTERS = {
   PUCK_COLOR: '#ff9a3c',
   HEAD_GAP: 0.05,      // the arrowhead floats this far above your skater's helmet (metres)
   PUCK_GAP: 0.4,      // ...and above the puck
-  PUCK_SIZE: { tv: 8, behind: 8, overhead: 8 },   // how big the puck's arrowhead is in each camera (pixels)
+  PUCK_SIZE: 8,        // how big the puck's arrowhead is (pixels)
 };
 
 let pointerVector = null;
@@ -135,6 +135,6 @@ function drawPointers3d(alpha) {
     drawEdgeArrow(seen.dirX, seen.dirY, 'PUCK' + (you ? '\n' + far + ' m' : ''), P.PUCK_COLOR);
   } else {
     const at = projectToScreen(q.x, q.y, (puck.z || 0) + P.PUCK_GAP);
-    if (!at.behind) drawMarker(at.x, at.y, P.PUCK_SIZE[cameraMode()] || 7, P.PUCK_COLOR);
+    if (!at.behind) drawMarker(at.x, at.y, P.PUCK_SIZE, P.PUCK_COLOR);
   }
 }

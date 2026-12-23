@@ -14,9 +14,10 @@
 //        (he is "set" only after standing still for a moment: g.set);
 //      - screen him: with bodies between him and the puck he reacts later;
 //      - pick the corner: he can stretch a pad or a glove, but not far.
-//    A save is not the end: hard shots leave REBOUNDS (off the pads they
-//    go to the side they hit), soft ones and glove catches are covered,
-//    and he falls on a loose puck in his crease.
+//    A save is not the end: more than half of them leave a REBOUND (off the
+//    pads it goes to the side it hit) and he is off balance for a moment.
+//    Glove catches and many soft shots are covered, and he falls on a
+//    loose puck in his crease.
 //
 //  Provides: makeGoalie, resetGoalie, updateGoalie, goalieTargetY,
 //            goalieTargetOut, goalieSeesShot, goalieScreens,
@@ -325,7 +326,7 @@ function goalieLimbReaches(g, reach) {
 // The puck touched a goalie: a save!
 //   speedIn = how fast it came in; offset = where it hit him (-1..1, past 1
 //   for a stretched limb); limb = it was a stretched pad, glove or blocker.
-// Soft shots and pucks in the middle of his chest are usually covered. The
+// Many soft shots and pucks in the middle of his chest are covered. The
 // rest is a rebound: off the pads it goes out to the side it hit, so a
 // shot at the far pad gives a team-mate on that side a chance.
 function goalieSave(g, speedIn, offset, limb) {

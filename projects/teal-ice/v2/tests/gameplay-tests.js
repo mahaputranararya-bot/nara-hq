@@ -1430,6 +1430,43 @@ test('a rebound you wait for with SPACE held goes straight back at the net, and 
   return [hint === 'rebound' && !!HINTS.rebound && !!shot && shot.team === 0 && shot.oneTimer, 'strip: ' + hint + ', shot: ' + (shot ? 'yes' : 'no')];
 });
 
+test('WHY messages tell the truth: clearing the puck is not a miss, and a rebound is not a one-timer', function () {
+  const say = function (setup) {
+    freshMatch(31, { human: true, difficulty: 'medium' });
+    game.screen = 'play';
+    const me = game.controlled;
+    game.skaters.forEach(function (s, k) { if (s !== me) place(s, -25, -10 + k * 2); });
+    loosePuck();
+    why.timer = 0;
+    why.text = '';
+    setup(me);
+    for (let i = 0; i < 70 && why.timer <= 0; i++) { steps(1, NO_COMMAND); updateWhy(STEP_DT); }
+    return why.timer > 0 ? why.text : 'nothing';
+  };
+  const shootFrom = function (x, y, facing) {
+    return say(function (me) {
+      place(me, x, y);
+      me.facing = facing;
+      givePuckTo(me);
+      steps(1, NO_COMMAND);   // (the puck goes to his stick)
+      aimedShot(me, 0.4, 0);
+      game.puck.vy = 9;   // it goes past the net
+    });
+  };
+  const rebound = function (saved) {
+    return say(function (me) {
+      place(me, 18, 0);
+      me.facing = 0;
+      givePuckTo(me);
+      steps(1, NO_COMMAND);
+      if (saved) NHL.events.emit('save', { goalie: game.goalies[1], team: 1 });
+      aimedShot(me, 0.4, 0, true);
+    });
+  };
+  const got = [shootFrom(-18, 4, 0), shootFrom(12, 0, 0), rebound(true), rebound(false)];
+  return [got[0] === 'nothing' && got[1].indexOf('WIDE') === 0 && got[2] === 'ON THE REBOUND!' && got[3] === 'ONE-TIMER!', got.join(' / ')];
+});
+
 // ---------------------------------------------------------------------
 //  Run them all
 // ---------------------------------------------------------------------

@@ -29,7 +29,7 @@
 //  Provides: AIM, drawAimAids, drawKeyHints, drawWhy, updateWhy, sayWhy,
 //            whyBox, why
 //  Needs:    ctx / drawText (view.js), game, NHL.events, aimPreview
-//            (sim/shooting.js), passChoiceFor (sim/skaters.js),
+//            / canAimAtNet (sim/shooting.js), passChoiceFor (sim/skaters.js),
 //            energyOf (sim/lines.js)
 // =====================================================================
 
@@ -41,6 +41,7 @@ const AIM = {
   GOOD: '#5fe08a',
   BAD: '#ff9a3c',
   REBOUND_HINT: 9,    // a loose puck this close to their net (metres): the rebound hint
+  REBOUND_TIME: 2.5,  // a shot this soon after a save (and no pass in between) is a rebound
   SHOW: 1.7,          // seconds a WHY message stays
   TIPS: 3,            // the tip under a message is shown this many times, then only the message
   TAP: 0.12,          // a shot with less power than this was only a tap on SPACE
@@ -207,7 +208,7 @@ function drawKeyHints() {
 // ---------------------------------------------------------------------
 //  WHY messages
 // ---------------------------------------------------------------------
-const why = { id: '', text: '', tip: '', good: false, timer: 0, age: 0, still: null, told: {}, pass: null, shot: null };
+const why = { id: '', text: '', tip: '', good: false, timer: 0, age: 0, still: null, told: {}, pass: null, shot: null, savedAt: -9 };
 
 // Is the thing the message is about still going on? One of these goes
 // with every message; when it says no, the message fades out at once.
@@ -299,9 +300,10 @@ function isYou(s) {
   return !!s && s === game.controlled && !game.autoPlay;
 }
 NHL.events.on('gameStart', function () {
-  why.timer = 0; why.text = ''; why.told = {}; why.pass = null; why.shot = null; why.tiredFor = null;
+  why.timer = 0; why.text = ''; why.told = {}; why.pass = null; why.shot = null; why.tiredFor = null; why.savedAt = -9;
 });
-NHL.events.on('faceoff', function () { why.timer = 0; why.pass = null; why.shot = null; });
+NHL.events.on('faceoff', function () { why.timer = 0; why.pass = null; why.shot = null; why.savedAt = -9; });
+NHL.events.on('save', function () { why.savedAt = game.time; });
 NHL.events.on('steal', function (e) {
   why.pass = null;
   if (isYou(e.from)) {
@@ -333,8 +335,12 @@ NHL.events.on('shotBlock', function (e) {
 });
 NHL.events.on('shot', function (e) {
   why.pass = null;
-  why.shot = isYou(e.skater) ? { at: game.time, reason: shotWhy.reason } : null;
-  if (e.oneTimer && isYou(e.skater)) sayWhy('one', 'ONE-TIMER!', '', true);
+  // (a puck you just shoot away, out of your own end, can't go "wide")
+  why.shot = isYou(e.skater) && (e.oneTimer || canAimAtNet(e.skater)) ? { at: game.time, reason: shotWhy.reason } : null;
+  if (e.oneTimer && isYou(e.skater)) {
+    if (game.time - why.savedAt < AIM.REBOUND_TIME) sayWhy('rebound', 'ON THE REBOUND!', '', true);
+    else sayWhy('one', 'ONE-TIMER!', '', true);
+  }
   // Just tapped the key? Say twice a match that holding it makes the shot hard
   else if (isYou(e.skater) && e.power < AIM.TAP && (why.told.tap || 0) < 2) sayWhy('tap', 'SOFT SHOT', 'Hold SPACE longer, then let go', false, STILL.notMine);
 });
@@ -343,6 +349,7 @@ for (const name of ['save', 'goal', 'post', 'deflection', 'pickup']) {
 }
 // Your passes: remember whether the lane was open when you passed
 NHL.events.on('pass', function (e) {
+  why.savedAt = -9;
   why.pass = e.team === 0 && !e.byGoalie && !game.autoPlay ? { to: e.to, open: e.open, room: nearestOpponentDistance(e.to) } : null;
 });
 NHL.events.on('pickup', function (e) {

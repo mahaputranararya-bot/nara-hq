@@ -14,6 +14,7 @@
 //      SPACE without the puck, held:
 //           rivals have it   BLOCK: down on one knee in the shooting lane
 //           we have it       ONE-TIMER: shoot the pass the moment it arrives
+//                            (a rebound off the goalie too)
 //
 //    They answer each other: a poke beats someone who winds up a shot, a
 //    shield beats a poke, a body check (R) beats a shield, and quick
@@ -229,14 +230,12 @@ function tryFakeShot(s) {
 // ---------------------------------------------------------------------
 //  SWITCHING BY HAND
 // ---------------------------------------------------------------------
-// How well placed is this Sharks skater to stop the attack? (smaller = better)
-// Distance to a spot just in front of the puck carrier, on our net's side.
-// Someone already beaten (on the wrong side) has to catch up: worse.
 // A rival pass is on its way: the man who will get it (or null)
 function rivalReceiver() {
   const to = game.passTarget;
   return !game.puck.carrier && to && to.team === 1 && game.time < game.passLockUntil ? to : null;
 }
+// The spot to stop him: just in front of the puck carrier, on our net's side
 function defendSpot(s) {
   const target = game.puck.carrier || rivalReceiver() || game.puck;
   const goal = GOALS[s.team];
@@ -245,6 +244,8 @@ function defendSpot(s) {
   const toNet = Math.atan2(RINK.cy - ay, goal.lineX - ax);
   return { x: ax + Math.cos(toNet) * 1.4, y: ay + Math.sin(toNet) * 1.4, ax: ax };
 }
+// How well placed is this Sharks skater to stop the attack? (smaller = better)
+// Someone already beaten (on the wrong side) has to catch up: worse.
 function defendCost(s) {
   const puck = game.puck;
   const spot = defendSpot(s);
