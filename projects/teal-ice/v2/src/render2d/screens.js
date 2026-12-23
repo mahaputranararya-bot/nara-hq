@@ -265,31 +265,33 @@ function drawTeamPanel(team) {
   drawText(team.code + '   ', x + 118, y + 88, 20, '#9fc7cc', 'left');
   drawText(team.difficulty, x + 180, y + 88, 20, DIFFICULTY_COLORS[team.difficulty], 'left');
 
-  // The three team colours
-  const swatches = [['PRIMARY', team.primary], ['SECONDARY', team.secondary], ['ACCENT', team.accent]];
-  swatches.forEach(function (sw, i) {
-    const sx = x + 22 + i * 124;
-    ctx.fillStyle = sw[1];
-    ctx.fillRect(sx, y + 128, 112, 32);
-    ctx.lineWidth = 1;
-    ctx.strokeStyle = '#4a6166';
-    ctx.strokeRect(sx, y + 128, 112, 32);
-    drawText(sw[0] + '  ' + sw[1].toUpperCase(), sx + 56, y + 174, 11, '#9fc7cc', 'center', FONT_TEXT);
+  // The three team colours, as one strip (to change them: README, data/teams.js)
+  [team.primary, team.secondary, team.accent].forEach(function (color, k) {
+    ctx.fillStyle = color;
+    ctx.fillRect(x + 22 + k * (w - 44) / 3, y + 122, (w - 44) / 3, 10);
   });
+  ctx.lineWidth = 1;
+  ctx.strokeStyle = '#4a6166';
+  ctx.strokeRect(x + 22, y + 122, w - 44, 10);
+
+  // How they play (sim/styles.js): what to expect, so it gets the best spot
+  const style = STYLES[team.style];
+  ctx.fillStyle = '#14363b';
+  ctx.fillRect(x + 22, y + 150, w - 44, 88);
+  ctx.fillStyle = COLORS.orange;
+  ctx.fillRect(x + 22, y + 150, 5, 88);
+  drawText('HOW THEY PLAY', x + 42, y + 168, 13, '#9fc7cc', 'left', FONT_TEXT);
+  drawText(style.label, x + 42, y + 192, 26, COLORS.orange, 'left');
+  drawTextToFit(style.line, x + 42, y + 220, 16, w - 78, COLORS.white, 'left', FONT_TEXT);
 
   // Ratings (made-up game ratings, 1 to 99)
-  drawStatBar('SPEED', team.speed, x + 22, y + 222);
-  drawStatBar('SHOOTING', team.shooting, x + 22, y + 260);
-  drawStatBar('GOALIE', team.goalie, x + 22, y + 298);
-  drawStatBar('OVERALL', team.overall, x + 22, y + 336);
-
-  // How they play (sim/styles.js)
-  const style = STYLES[team.style];
-  drawText('STYLE:  ' + style.label, x + 22, y + 370, 18, COLORS.orange, 'left');
-  drawTextToFit(style.line, x + 22, y + 393, 15, w - 40, COLORS.white, 'left', FONT_TEXT);
+  drawStatBar('SPEED', team.speed, x + 22, y + 270);
+  drawStatBar('SHOOTING', team.shooting, x + 22, y + 306);
+  drawStatBar('GOALIE', team.goalie, x + 22, y + 342);
+  drawStatBar('OVERALL', team.overall, x + 22, y + 378);
 
   const goalie = team.lineup.goalie;
-  drawTextToFit('Goalie:  #' + goalie.number + ' ' + goalie.name + '   ·   ' + team.players.length + ' players (roster.js)', x + 22, y + 420, 14, w - 40, '#9fc7cc', 'left', FONT_TEXT);
+  drawTextToFit('Goalie:  #' + goalie.number + ' ' + goalie.name + '   ·   ' + team.players.length + ' players', x + 22, y + 419, 14, w - 40, '#9fc7cc', 'left', FONT_TEXT);
 }
 
 // A labelled bar for a 1-99 rating
@@ -304,17 +306,13 @@ function drawStatBar(label, value, x, y) {
   drawText(String(value), x + 100 + w + 14, y, 16, COLORS.white, 'left');
 }
 
-// One line saying whether data/teams.js and roster.js were read without problems
+// A mistake in data/teams.js or roster.js? Then one line says so. (Nothing
+// to see when all is well.)
 function drawDataStatus(y) {
   const problems = NHL.dataProblems || [];
-  if (problems.length === 0) {
-    const players = NHL.TEAMS.reduce(function (n, t) { return n + t.players.length; }, 0);
-    drawText('data/teams.js and roster.js OK: ' + NHL.TEAMS.length + ' teams, ' + players + ' players',
-      VIEW_W / 2, y, 13, '#5f9f8d', 'center', FONT_TEXT);
-  } else {
-    const more = problems.length > 1 ? '   (+' + (problems.length - 1) + ' more, see the README)' : '';
-    drawTextToFit('Data check: ' + problems[0] + more, VIEW_W / 2, y, 14, VIEW_W - 60, COLORS.orange, 'center', FONT_TEXT);
-  }
+  if (!problems.length) return;
+  const more = problems.length > 1 ? '   (+' + (problems.length - 1) + ' more, see the README)' : '';
+  drawTextToFit('Data check: ' + problems[0] + more, VIEW_W / 2, y, 14, VIEW_W - 60, COLORS.orange, 'center', FONT_TEXT);
 }
 
 

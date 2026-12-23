@@ -322,6 +322,8 @@ comma near your last change.
 ## Change the teams: `data/teams.js`
 
 `data/teams.js` has all 32 teams: name, short code, three colours and three game ratings.
+The game checks this file and `roster.js` when it starts. Did a mistake slip in? Then an orange line at the
+bottom of the team screen says where.
 
 - **Colours** are hex codes like `'#00A3AD'`. They were typed in from memory, so they are
   approximate. Fix any you like.
@@ -329,7 +331,7 @@ comma near your last change.
   difficulty, not real stats. 60 is easy, 75 is medium, 90 is hard. The average decides
   the EASY / MEDIUM / HARD label. How much each rating matters is in `RATINGS` in
   `src/config.js`.
-- **The ratings also decide how a rival plays** (the STYLE on the team screen). All three
+- **The ratings also decide how a rival plays** (HOW THEY PLAY on the team screen). All three
   about equal: PASSERS. Shooting is the best one: SHOOTERS. Goalie is the best one: WALL.
   Speed is the best one: RUSHERS, or HITTERS when shooting is also the worst one. It says
   nothing about the real teams. The numbers behind each style are in `src/sim/styles.js`.
