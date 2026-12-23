@@ -1204,3 +1204,22 @@ NOT data from real people. (Scripts: scratchpad `h/`: `bench.js`, `bot.js`, `lab
 **Before (HEAD `37fd385`, 200 matches each):** computer vs computer EASY 98% wins (6.7-0.5 goals),
 MEDIUM 68% (4.5-3.3), HARD 26% (3.2-4.9). Average-human stand-in: EASY 100% (8.4-1.6), MEDIUM 70%
 (7.0-5.0), HARD 42% (6.1-6.9).
+
+### What was done about each weakness (23 Dec, all pushed)
+New rules live in two small files, `src/sim/shooting.js` and `src/sim/moves.js`; the numbers are at
+the top of each. **Only one new key: Q.** E and SPACE now also do something without the puck.
+
+| # | Weakness | What changed | Evidence |
+|---|---|---|---|
+| 1 | Shooting all or nothing | Up / down picks the corner while you charge. Every shot has a spread that grows under pressure, on the move, off balance, tired, or held too long; a circle in the net shows it. Point shots through traffic work | Alone, full charge, picked corner, MEDIUM: 58% at 5 m, 43% at 7 m, 20% at 9 m, 10% at 12 m (was 100% in the middle, 0% elsewhere). Best of 144 repeatable tricks: about 68% on MEDIUM (was 98%), 60 tries each |
+| 2 | Defending = bumping | Q pokes, SPACE without the puck blocks shots, E switches to the best placed team-mate, bumping rarely takes the puck. A beaten chaser goes back to the slot, a second man covers | "On the wrong side" 49% -> 41% of the time; pucks lost to pokes and bumps 13 -> 8 per match for the stand-in |
+| 3 | Pinball | Hold Q to shield (a check beats it), Q while charging is a fake | Short holds are now mostly quick passes by choice; real losses about 12 per match |
+| 4 | Half your passes cut off | A fast pass is only cut off by a stick or skates in its way. A ring shows who gets the pass, orange and broken = risky | Passes that arrive: 45% -> 66% for the stand-in |
+| 5 | No one-timers | Hold SPACE while the pass comes | Tested with real keys, 3D and 2D |
+| 6 | Team-mates don't help | A forward screens the goalie, a team-mate steps in when you are beaten, the control switch is calmer | Net front 20% -> 37% of the time (computer team); quick double switches 15 -> 3 per match |
+| 7 | STRATEGY did nothing | ATTACK: two chasers, defence deep, one joins the rush, one waits up the ice. DEFEND: one chases, two lines fall back. The rival coach also changes late in the match | Goals for-against, computer teams, 100 matches: ATTACK 3.0-2.1, BALANCED 2.5-1.7, DEFEND about 1.8-1.0 (80 matches) |
+| 8 | EASY hopeless | EASY column of the ratings raised a little | EASY rival now scores about 2 per match (was 1.6 against the stand-in, 0.5 against the computer) |
+| 9 | You never learn why | One short message ("POKED WHILE WINDING UP", "PASS CUT OFF: A STICK IN THE LANE", "TIRED LEGS"...), with a tip the first 3 times | Pictures `h-p1-sheet-*.png` |
+| 10 | Simple goalies | They come out to cut the angle, get "set", are screened, stretch a pad or glove, leave rebounds to the side, fall on loose pucks, poke when you come too close | Tests; no spot scores more than 28% in real matches |
+
+The pace, the check strength and how often lines change were NOT touched.

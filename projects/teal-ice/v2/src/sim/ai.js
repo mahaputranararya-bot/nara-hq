@@ -184,10 +184,33 @@ function aiChasePuck(s) {
   aiMaybeBurst(s);
 }
 
+// Is s between the carrier and our net (or at least level with him)?
+function isGoalSide(s, carrier) {
+  const goal = ownGoalOf(s);
+  return Math.hypot(s.x - goal.lineX, s.y - RINK.cy) < Math.hypot(carrier.x - goal.lineX, carrier.y - RINK.cy) + 0.4;
+}
+
 function aiPress(s, carrier) {
   // Aim a little ahead of the carrier, on our net's side, to cut them off
   const goal = ownGoalOf(s);
   const toNet = Math.atan2(RINK.cy - carrier.y, goal.lineX - carrier.x);
+  // Two men on the carrier don't stand on top of each other: when one is
+  // on him (close, and between him and our net), the other covers 3 m
+  // behind, on the way to our net. A beaten chaser peels off the same way.
+  const plan = game.plans[s.team];
+  const other = s === plan.presser ? plan.helper : plan.presser;
+  if (s === plan.helper && !isGoalSide(s, carrier) && other && distance(other, carrier) < 5) {
+    // Both beaten on their rush: one chases, I race back to the slot
+    const spot = slotSpot(s);
+    setAiTarget(s, spot.x, spot.y, true);
+    aiMaybeBurst(s);
+    return;
+  }
+  if (other && other !== s && other.downTimer <= 0 && distance(other, carrier) < 3.2 && isGoalSide(other, carrier) &&
+      (s === plan.helper || !isGoalSide(s, carrier))) {
+    setAiTarget(s, carrier.x + carrier.vx * 0.35 + Math.cos(toNet) * 3.4, carrier.y + carrier.vy * 0.35 + Math.sin(toNet) * 3.4, true);
+    return;
+  }
   const x = carrier.x + carrier.vx * 0.25 + Math.cos(toNet) * 0.62;
   const y = carrier.y + carrier.vy * 0.25 + Math.sin(toNet) * 0.62;
   setAiTarget(s, x, y, true);

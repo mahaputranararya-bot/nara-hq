@@ -143,7 +143,9 @@ const CONFIG = {
 
   // --- Switching which Sharks skater you control ---
   SWITCH_MARGIN: 3.1,       // the other skater must be this much closer to the puck to switch (stops flicker)
-  SWITCH_MIN_TIME: 0.35,    // and at least this long since the last switch
+  SWITCH_MIN_TIME: 0.6,     // and at least this long since the last switch (loose puck)...
+  SWITCH_WAIT_DEFEND: 1.0,  // ...or this long while the rivals carry it
+  SWITCH_DUEL: 3,           // this close to the puck carrier you keep your skater
   SWITCH_BEATEN: 4,         // while defending, a skater the carrier already passed counts as this much farther away
   PASS_LOCK_TIME: 1.2,      // after a pass, control stays on the receiver for this long
 
@@ -171,6 +173,9 @@ const CONFIG = {
   GOALIE_COVER_SPEED: 30,   // shots slower than this are easy: he usually smothers them...
   GOALIE_HOLD_SOFT: 0.75,   // ...this often; at top shot speed only GOALIE_HOLD_HARD
   GOALIE_HOLD_HARD: 0.2,
+  GOALIE_POKE_REACH: 1.35,  // someone carries the puck this close to him: he lunges with his stick...
+  GOALIE_POKE_CHANCE: 0.5,  // ...and gets it this often...
+  GOALIE_POKE_WAIT: 0.9,    // ...once in this many seconds
   GOALIE_FALL_SPEED: 5,     // a loose puck slower than this in his crease...
   GOALIE_FALL_REACH: 1.15,  // ...and this close to him (metres)...
   GOALIE_FALL_TIME: 0.35,   // ...for this long: he falls on it

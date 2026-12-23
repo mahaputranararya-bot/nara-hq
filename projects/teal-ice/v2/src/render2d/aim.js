@@ -35,7 +35,7 @@ const AIM = {
   SHOW: 1.7,          // seconds a WHY message stays
   TIPS: 3,            // the tip under a message is shown this many times, then only the message
   TIRED: 0.3,         // below this energy: "TIRED LEGS"
-  Y: 598,             // height on the screen
+  Y: 528,             // height on the screen (above the arrows and notes at the bottom edge)
 };
 
 // The marks. project(x, y, height) gives screen coordinates:

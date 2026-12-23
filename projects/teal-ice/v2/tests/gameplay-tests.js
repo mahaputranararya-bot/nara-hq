@@ -754,6 +754,20 @@ test('the goalie falls on a loose puck in his crease', function () {
   return [ev.length === 1, ev.length ? 'covered' : 'not covered'];
 });
 
+test('a puck carried within reach of the goalie: he pokes it away about half the time, never when he is down', function () {
+  let poked = 0;
+  let down = 0;
+  for (let i = 0; i < 80; i++) {
+    soloSetup(400 + i, 23.4, 1.2);
+    const goalie = game.goalies[1];
+    goalie.down = i % 2;                       // every other time he fell for a fake
+    place(game.puck, goalie.x - 1.1, 0.4);
+    goaliePokes(goalie, STEP_DT);
+    if (!game.puck.carrier) { if (i % 2) down++; else poked++; }
+  }
+  return [poked >= 10 && poked <= 30 && down === 0, 'poked ' + poked + ' of 40 standing, ' + down + ' of 40 down'];
+});
+
 test('Q pokes the puck off his stick, but rarely when he shields it', function () {
   let open = 0;
   let shielded = 0;

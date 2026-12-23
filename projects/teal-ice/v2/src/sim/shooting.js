@@ -35,7 +35,7 @@ const SHOOTING = {
   // The spread: the biggest miss, as an angle (radians). 0.04 = 28 cm at 7 m
   SPREAD: 0.075,
   SPREAD_ACCURACY: 1.7,   // a shooter with accuracy A gets (this - A) times the spread
-  ACROSS: 0.055,          // +5.5% per m/s you skate across the net
+  ACROSS: 0.08,           // +8% per m/s you skate across the net
   PRESSED: 0.55,          // +55% with an opponent within PRESS_DIST
   PRESS_DIST: 1.9,
   OFF_BALANCE: 0.6,       // +60% off balance (after a missed check or a big turn)

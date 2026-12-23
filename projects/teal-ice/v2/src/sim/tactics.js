@@ -64,6 +64,7 @@ const TACTICS = {
   MARK_KEEP_BONUS: 2.5,  // keep the same marking pairs unless a new pair is this much better (metres)
   CROWD_RADIUS: 5,       // "near the puck" means closer than this (metres)
   SCRAMBLE_RADIUS: 7,    // a puck this close to a net is a scramble: crowding is allowed there
+  HELP_BEATEN: 7,        // the second man: a player already beaten counts as this much farther (metres)
   CHEAT_U: 9,            // ATTACK: where the forward waits for a long pass (u)
   CHASE_FROM: -2,        // ATTACK: two players chase the carrier from here up the ice (u, metres)
   LANE_CLEAR: 1.9,       // a passing lane is open if no opponent is closer than this to it (metres).
@@ -203,7 +204,9 @@ function chooseHelper(plan, team) {
   let bestCost = Infinity;
   for (const s of game.skaters) {
     if (s.team !== team || s === p || s.slotGuard) continue;
-    const cost = pressCost(s, team) - (s === plan.helper ? 1.5 : 0);
+    // Someone still in front of the carrier is worth much more than another
+    // player chasing him from behind
+    const cost = pressCost(s, team) - (s === plan.helper ? 1.5 : 0) + (isGoalSide(s, carrier) ? 0 : TACTICS.HELP_BEATEN);
     if (cost < bestCost) {
       best = s;
       bestCost = cost;

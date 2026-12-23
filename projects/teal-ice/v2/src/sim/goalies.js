@@ -21,7 +21,7 @@
 //  Provides: makeGoalie, resetGoalie, updateGoalie, goalieTargetY,
 //            goalieTargetOut, goalieSeesShot, goalieScreens,
 //            goalieReachAt, goalieLimbReaches, readShotHeight, goalieSave,
-//            goalieCovers, goalieClear
+//            goalieCovers, goaliePokes, goalieClear
 //  Needs:    CONFIG, RINK, GOALS, game, helpers, NHL.events,
 //            loosePuck / passPuck (puck.js), nearestOpponentDistance (ai.js),
 //            bestPassTarget (tactics.js)
@@ -56,6 +56,7 @@ function makeGoalie(team, player) {
     limbTried: false,    // one stretch per shot
     misread: 0,          // how wrong he guesses where this shot goes (metres)
     screens: 0,          // players who blocked his view of the last shot
+    pokeWait: 0,         // > 0 until he can lunge at the puck again
     looseTime: 0,        // how long a loose puck has been lying in his crease
   };
 }
@@ -76,6 +77,7 @@ function resetGoalie(g) {
   g.limb = 0;
   g.limbTried = false;
   g.screens = 0;
+  g.pokeWait = 0;
   g.looseTime = 0;
 }
 
@@ -160,6 +162,7 @@ function updateGoalie(g, dt) {
     g.limb = Math.max(0, g.limb - CONFIG.GOALIE_LIMB_SPEED * dt);
   }
   if (goalieCovers(g, dt)) return;
+  goaliePokes(g, dt);
 
   // 2. Slide toward that spot, but no faster than top speed
   const maxStep = CONFIG.GOALIE_SPEED * quickness * dt;
@@ -209,6 +212,31 @@ function goalieCovers(g, dt) {
   holdPuck(g);
   NHL.events.emit('goalieCover', { goalie: g, team: g.team });
   return true;
+}
+
+// An opponent carries the puck right up to him: he lunges with his stick.
+// One try every GOALIE_POKE_WAIT seconds; it can miss. Down in the
+// butterfly (a fake!) or with a shielded puck he can't reach it.
+function goaliePokes(g, dt) {
+  g.pokeWait = Math.max(0, g.pokeWait - dt);
+  const puck = game.puck;
+  const carrier = puck.carrier;
+  if (!carrier || carrier.team === g.team || g.down || g.pokeWait > 0 || g.ignorePuckTimer > 0) return;
+  const goal = GOALS[g.team];
+  if ((puck.x - goal.lineX) * goal.opens < 0.2 || distance(puck, g) > CONFIG.GOALIE_POKE_REACH) return;
+  if (game.time - puck.pickupTime < 0.35 || isShielded(carrier, g)) return;   // a rebound: too quick for him
+  g.pokeWait = CONFIG.GOALIE_POKE_WAIT;
+  if (randomBetween(0, 1) >= CONFIG.GOALIE_POKE_CHANCE * game.stats[g.team].goalie) return;
+  pokeAway(g);
+}
+
+function pokeAway(g) {
+  const puck = game.puck;
+  loosePuck();
+  const away = Math.atan2(puck.y - g.y, puck.x - g.x);
+  puck.vx = Math.cos(away) * 11.4;
+  puck.vy = Math.sin(away) * 11.4;
+  NHL.events.emit('goaliePoke', { goalie: g });
 }
 
 function holdPuck(g) {
@@ -291,11 +319,7 @@ function goalieSave(g, speedIn, offset, limb) {
   const goal = GOALS[g.team];
   if (puck.carrier) {
     // Someone tried to skate the puck past the goalie: he pokes it away
-    loosePuck();
-    const away = Math.atan2(puck.y - g.y, puck.x - g.x);
-    puck.vx = Math.cos(away) * 11.4;
-    puck.vy = Math.sin(away) * 11.4;
-    NHL.events.emit('goaliePoke', { goalie: g });
+    pokeAway(g);
     return;
   }
   const height = puck.z;

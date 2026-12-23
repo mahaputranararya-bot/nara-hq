@@ -220,7 +220,14 @@ function updateControlSwitch() {
   }
   // Just passed? Stay on the receiver so you can skate them to the puck.
   if (game.passTarget && game.passTarget.team === 0 && game.time < game.passLockUntil) return;
-  if (game.time - game.lastSwitchTime < CONFIG.SWITCH_MIN_TIME || game.time < game.switchLockUntil) return;
+  if (game.time < game.switchLockUntil) return;
+  // Stay calm: a jump to another skater every moment is confusing. And
+  // never take you off a duel: near the carrier, on your feet, you stay.
+  const me = game.controlled;
+  const canSkate = me.downTimer <= 0 && !me.changing;
+  const wait = puck.carrier ? CONFIG.SWITCH_WAIT_DEFEND : CONFIG.SWITCH_MIN_TIME;
+  if (canSkate && game.time - game.lastSwitchTime < wait) return;
+  if (canSkate && puck.carrier && distance(me, puck.carrier) < (isGoalSide(me, puck.carrier) ? CONFIG.SWITCH_DUEL : 1.6)) return;
 
   const aimX = puck.x + puck.vx * 0.25;
   const aimY = puck.y + puck.vy * 0.25;
