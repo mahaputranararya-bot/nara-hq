@@ -188,7 +188,7 @@ function updateLines(dt) {
   for (const s of game.skaters) {
     // Skating drains energy, more at full speed
     const k = clamp(speedOf(s) / CONFIG.SKATE_MAX_SPEED, 0, 1.3);
-    s.entry.energy = Math.max(0, s.entry.energy - (LINES.DRAIN_BASE + LINES.DRAIN_SPEED * k * k) * dt);
+    s.entry.energy = Math.max(0, s.entry.energy - (LINES.DRAIN_BASE + LINES.DRAIN_SPEED * k * k) * strategyOf(s.team).legs * dt);
   }
   for (let team = 0; team < 2; team++) {
     const lines = game.lines[team];

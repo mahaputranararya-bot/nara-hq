@@ -49,7 +49,7 @@ const CAMERA_SAVE_KEY = 'nhl27-firas-camera';          // 'tv', 'behind' or 'ove
 const HINTS_SAVE_KEY = 'nhl27-firas-keyhints';         // 'on' or 'off'
 const STRATEGY_HELP = {
   balanced: 'BALANCED: one player chases the puck, the defence hold the blue line when you attack.',
-  attack: 'ATTACK: two chase the puck, a defenceman joins the rush. More goals... for them too, and tired legs.',
+  attack: 'ATTACK: two hunt the puck, two at the net. Pass to them! More goals for both teams, and tired legs. Best when behind late.',
   defend: 'DEFEND: one chases, the rest fall back in two lines. Fewer chances for them, and fewer for you.',
 };
 

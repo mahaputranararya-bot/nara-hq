@@ -195,8 +195,11 @@ function chooseHelper(plan, team) {
     need = beaten || distance(p, carrier) > 5.5 || p.downTimer > 0 ||
       (strategyOf(team).chasers > 1 && uOf(team, carrier.x) > TACTICS.CHASE_FROM);
   }
+  // ATTACK: two go for a loose puck in their half (not for our own pass)
+  const free = !carrier && !game.puck.heldBy && p && strategyOf(team).loose;
+  if (free && uOf(team, game.puck.x) > 0 && !(game.passTarget && game.passTarget.team === team && game.time < game.passLockUntil)) need = true;
   // DEFEND: only one player goes after the puck outside our half, the rest fall back
-  if (need && strategyOf(team).trap && uOf(team, carrier.x) > 0) need = false;
+  if (need && strategyOf(team).trap && carrier && uOf(team, carrier.x) > 0) need = false;
   if (!need) {
     if (plan.helper && game.time - plan.helpSince > 0.6) plan.helper = null;
     return;
@@ -208,7 +211,7 @@ function chooseHelper(plan, team) {
     if (s.team !== team || s === p || s.slotGuard) continue;
     // Someone still in front of the carrier is worth much more than another
     // player chasing him from behind
-    const cost = pressCost(s, team) - (s === plan.helper ? 1.5 : 0) + (isGoalSide(s, carrier) ? 0 : TACTICS.HELP_BEATEN);
+    const cost = pressCost(s, team) - (s === plan.helper ? 1.5 : 0) + (!carrier || isGoalSide(s, carrier) ? 0 : TACTICS.HELP_BEATEN);
     if (cost < bestCost) {
       best = s;
       bestCost = cost;
@@ -417,10 +420,12 @@ function positionSpot(s) {
 //  STRATEGY (pause menu -> LINES & STRATEGY)
 // ---------------------------------------------------------------------
 // Three real ways to play, each with a price:
-//   ATTACK    two players chase the puck deep in their end, the defence
-//             come in off the blue line and one joins the rush, and one
-//             forward waits up the ice for a long pass.
-//             More chances... for both teams, and tired legs.
+//   ATTACK    two players hunt the puck carrier in their half and poke
+//             boldly, two go for loose pucks there, a second man comes to
+//             the net for rebounds, the defence come in off the blue line
+//             and one joins the rush, and one forward waits up the ice.
+//             More goals... for both teams: beaten hunters don't race
+//             back, and everybody tires faster. Best when you are behind.
 //   DEFEND    one player chases, the others fall back into two lines
 //             between the puck and our net and block more shots; on the
 //             attack only two go deep.
@@ -428,10 +433,15 @@ function positionSpot(s) {
 //   BALANCED  in between.
 // The rival's coach reacts too: behind late in the match he plays ATTACK,
 // protecting a lead he plays DEFEND.
+//   (pinch = metres the defence stand inside the blue line; chasers,
+//   cheat, join, trap, high = who goes where; block = how often they block
+//   shots; bold = how often they try a poke; legs = how fast they tire;
+//   loose = two go for a loose puck; crash = a second man at the net;
+//   hunt = a beaten second chaser keeps chasing)
 const STRATEGIES = {
-  balanced: { pinch: 0,    chasers: 1, cheat: false, join: false, trap: false, high: false, block: 1 },
-  attack:   { pinch: 6,    chasers: 2, cheat: true,  join: true,  trap: false, high: false, block: 0.7 },
-  defend:   { pinch: -1.8, chasers: 1, cheat: false, join: false, trap: true,  high: true,  block: 1.2 },
+  balanced: { pinch: 0,    chasers: 1, cheat: false, join: false, trap: false, high: false, block: 1,   bold: 1, legs: 1 },
+  attack:   { pinch: 6,    chasers: 2, cheat: true,  join: true,  trap: false, high: false, block: 0.7, bold: 3, legs: 1.6, loose: true, crash: true, hunt: true },
+  defend:   { pinch: -1.8, chasers: 1, cheat: false, join: false, trap: true,  high: true,  block: 1.2, bold: 1, legs: 1 },
 };
 const RIVAL_LATE = 50;   // the rival's coach changes his plan in the last seconds of the last period
 
@@ -512,6 +522,12 @@ function attackSpot(s, holder) {
       const out = Math.min(2.7, far * 0.4);
       u = T.GOAL_U - out * Math.max(0.75, (T.GOAL_U - hu) / far);
       v = hv / far * out + (far < 8 ? (hv > 0 ? -1.2 : 1.2) : 0);   // puck close: slide to the far post
+    } else if (st.crash && Math.hypot(T.GOAL_U - hu, hv) < 17) {
+      // ATTACK: a second man for the rebounds. The puck far out: he waits
+      // at the far post. The puck close: he comes in through the slot
+      const near = Math.hypot(T.GOAL_U - hu, hv) < 8;
+      u = T.GOAL_U - (near ? 6.5 : 3.6);
+      v = (hv > 0 ? -1 : 1) * (near ? 1.5 : 2.8);
     } else if (st.high) {
       // DEFEND: only the puck carrier and the net-front forward go deep;
       // this one stays high, ready to skate back

@@ -245,8 +245,10 @@ numbers on the bench change).
   to a teammate who stays on. The computer changes its lines the same way.
 - **Esc -> LINES & STRATEGY** shows who is on the ice and everyone's energy, turns
   AUTO LINE CHANGES on or off, and sets the STRATEGY: BALANCED, ATTACK or DEFEND.
-  - **ATTACK**: two players chase the puck in their end, the defence come in deep and one joins the
-    rush, one forward waits up the ice. More goals for you and for them. Good when you are behind.
+  - **ATTACK**: two players hunt the puck in their end and poke boldly, two go for loose pucks, a
+    second man comes to the net for rebounds, the defence come in deep and one joins the rush. More
+    goals for you if you pass and use them, and more for the other team: beaten hunters don't race
+    back, and everybody tires faster. Best when you are behind late.
   - **DEFEND**: one player chases, the others fall back in two lines and only two go deep on the
     attack. Far fewer goals at both ends. Good when you protect a lead.
   - The rival's coach does the same in the last 50 seconds of the third period.

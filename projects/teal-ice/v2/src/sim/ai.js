@@ -128,7 +128,7 @@ function aiThink(s) {
   } else if ((plan.presser === s || plan.helper === s) && carrier && carrier.team !== s.team) {
     aiPress(s, carrier);
     aiMaybeBlock(s);
-  } else if (plan.presser === s && !puck.heldBy) {
+  } else if ((plan.presser === s || (plan.helper === s && !carrier && strategyOf(s.team).loose)) && !puck.heldBy) {
     aiChasePuck(s);
   } else {
     let spot = positionSpot(s);
@@ -233,7 +233,7 @@ function aiPress(s, carrier) {
   // behind, on the way to our net. A beaten chaser peels off the same way.
   const plan = game.plans[s.team];
   const other = s === plan.presser ? plan.helper : plan.presser;
-  if (s === plan.helper && !isGoalSide(s, carrier) && other && distance(other, carrier) < 5) {
+  if (s === plan.helper && !strategyOf(s.team).hunt && !isGoalSide(s, carrier) && other && distance(other, carrier) < 5) {
     // Both beaten on their rush: one chases, I race back to the slot
     const spot = slotSpot(s);
     setAiTarget(s, spot.x, spot.y, true);
@@ -259,7 +259,7 @@ function aiMaybePoke(s, carrier) {
   const off = Math.abs(wrapAngle(Math.atan2(game.puck.y - s.y, game.puck.x - s.x) - s.facing));
   if (off > MOVES.POKE_ANGLE) return false;
   const a = statsOf(s).aggression;
-  let want = MOVES.POKE_AI * a * a * 2;
+  let want = MOVES.POKE_AI * a * a * 2 * strategyOf(s.team).bold;
   if (isShielded(carrier, s)) want *= 0.3;
   else if (carrier.charging) want *= 1.6;
   if (randomBetween(0, 1) >= want) return false;

@@ -983,6 +983,38 @@ test('STRATEGY: ATTACK sends two chasers and leaves a forward up the ice; DEFEND
     'rival has it in his end: the Sharks stand at x ' + a.x.toFixed(1) + ' (ATTACK) or ' + d.x.toFixed(1) + ' (DEFEND); second chaser ' + Math.round(a.two * 100) + '% / ' + Math.round(d.two * 100) + '%'];
 });
 
+test('STRATEGY: ATTACK sends two after a loose puck in their half, a second man to the net, and tires faster', function () {
+  function look(name) {
+    freshMatch(60);
+    NHL.gameSettings.strategy = name;
+    // a loose puck at their blue line, two Sharks near it
+    game.puck.carrier = null; game.puck.lastTeam = 1; game.passTarget = null;
+    place(game.puck, 10, 0);
+    const helped = (function () { for (let i = 0; i < 3; i++) updateTactics(STEP_DT); return !!game.plans[0].helper; })();
+    // our left winger has it in their corner: who is close to the net?
+    const lw = game.skaters.find(function (s) { return s.team === 0 && s.role === 'LW'; });
+    place(lw, 17, -9); place(game.puck, 17.6, -9); game.puck.carrier = lw;
+    updateTactics(STEP_DT);
+    const near = game.skaters.filter(function (s) {
+      if (s.team !== 0 || s === lw || !roleOf(s).forward) return false;
+      const spot = attackSpot(s, lw);
+      return Math.hypot(GOALS[1].lineX - spot.x, spot.y) < 5;
+    }).length;
+    // legs: everyone at the same speed for one second
+    const c = game.skaters.find(function (s) { return s.team === 0 && s.role === 'C'; });
+    c.entry.energy = 1; c.vx = 8; c.vy = 0;
+    for (let i = 0; i < 60; i++) { c.vx = 8; updateLines(STEP_DT); }
+    const used = 1 - c.entry.energy;
+    NHL.gameSettings.strategy = 'balanced';
+    return { helped: helped, near: near, used: used };
+  }
+  const a = look('attack');
+  const b = look('balanced');
+  freshMatch(1);
+  return [a.helped && !b.helped && a.near === 2 && b.near === 1 && a.used > b.used * 1.5,
+    'second man on a loose puck ' + a.helped + ' / ' + b.helped + ', forwards at the net ' + a.near + ' / ' + b.near + ', legs ' + (a.used / b.used).toFixed(2) + ' times'];
+});
+
 test('the rival coach reacts late in the match: behind = ATTACK, ahead = DEFEND', function () {
   freshMatch(50);
   const early = strategyNameOf(1);
