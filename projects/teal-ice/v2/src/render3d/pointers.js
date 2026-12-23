@@ -33,7 +33,7 @@ const POINTERS = {
   PUCK_COLOR: '#ff9a3c',
   HEAD_GAP: 0.05,      // the arrowhead floats this far above your skater's helmet (metres)
   PUCK_GAP: 0.4,      // ...and above the puck
-  PUCK_SIZE: { tv: 8, behind: 8, overhead: 6 },   // how big the puck's arrowhead is in each camera (pixels)
+  PUCK_SIZE: { tv: 8, behind: 8, overhead: 8 },   // how big the puck's arrowhead is in each camera (pixels)
 };
 
 let pointerVector = null;

@@ -180,7 +180,7 @@ Three cameras for the 3D view; **C** changes it during play:
   you, the camera backs up and rises until you can see it. When the puck comes into your end it
   glides to a spot above the glass behind your own net, so you can defend: you see your net, the
   puck and everyone coming at you. It never turns around, so the keys always mean the same.
-- **OVERHEAD**: straight above the ice, the whole width of the rink in view.
+- **OVERHEAD**: straight above the ice, the whole width of the rink in view. The puck is drawn wider here, so you can follow it.
 
 A small teal arrowhead floats over your skater, and an orange one over the puck when you don't
 have it. If you or the puck are outside the picture, an arrow at the edge of the screen

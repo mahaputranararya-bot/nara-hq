@@ -36,7 +36,9 @@
 
 const PLAYER3D = {
   HEAD_TOP: 1.95,       // top of a skater's helmet (metres): the shot power bar floats above it
-  PUCK_RADIUS: 0.12,    // drawn a bit bigger than the real 3.8 cm so it is easy to follow
+  PUCK_RADIUS: 0.12,    // drawn a bit bigger than the real 3.8 cm so it is easy to follow...
+  PUCK_FAR: 1.6,        // ...and this much wider still when the camera is high above the ice (OVERHEAD)...
+  PUCK_FAR_FROM: 25,    // ...at least this many metres up
   PUCK_HEIGHT: 0.06,
   RING_RADIUS: 0.8,     // the control ring under your skater
 };
@@ -394,7 +396,12 @@ function updatePlayers3d(alpha, dt) {
   simTo3d(pp.x, pp.y, 0, players3d.puck.position);
   // A flying puck (lifted shot, saucer pass): raise the disc, keep its shadow on the ice
   const pz = puck.pz === undefined || Math.abs((puck.z || 0) - puck.pz) > 1 ? (puck.z || 0) : lerp(puck.pz, puck.z || 0, alpha);
-  if (players3d.puck.userData.disc) players3d.puck.userData.disc.position.y = PLAYER3D.PUCK_HEIGHT / 2 + pz;
+  const disc = players3d.puck.userData.disc;
+  if (disc) {
+    disc.position.y = PLAYER3D.PUCK_HEIGHT / 2 + pz;
+    const wide = NHL.r3d.camera.position.y > PLAYER3D.PUCK_FAR_FROM ? PLAYER3D.PUCK_FAR : 1;
+    disc.scale.set(wide, 1, wide);
+  }
   // Stickhandling: a carried puck is DRAWN moving side to side with the
   // blade (animate.js decides how far). Only the picture moves, not the game.
   if (puck.carrier) {
