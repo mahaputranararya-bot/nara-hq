@@ -1349,7 +1349,10 @@ also think 1.17 times slower in BROADCAST (only while a person plays).
 - All of this is measured with bots. Nobody has played it for real yet.
 
 ### How it was tested (round 2)
-Test page `tests/gameplay-tests.html`: 64 tests (54 before).
+Test page `tests/gameplay-tests.html`: 64 tests (54 before). Full run on the final code:
+18 suites, 0 failures, 5 minutes, headless Chromium from file:// (3D in three cameras, Classic 2D, pause,
+lines, instant replay, real keys, the same match with or without 3D), zero console errors.
+
 Changed tests: "ARCADE: the rivals think slower..." now allows a little in BROADCAST, because that is
 the new rule; `duel()` also sets where the parked opponent looks (he turned away before shooting).
 
