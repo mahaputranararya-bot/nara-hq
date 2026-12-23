@@ -927,6 +927,32 @@ test('one-timer: SPACE held while the pass comes shoots it the moment it arrives
   return [!!s && s[1].oneTimer && s[1].skater === rw && pickAt >= 0, s ? 'shot by ' + s[1].skater.role + ' at power ' + s[1].power.toFixed(2) : 'no shot'];
 });
 
+test('one-timer timing is fair: a moment late still counts, really late is a normal shot, and the corner key does not spoil the pass', function () {
+  // press = SPACE goes down this long after the puck arrived (negative: before)
+  const tryIt = function (press, push) {
+    const me = soloSetup(46, 18, -6);
+    const rw = player(0, 'RW');
+    place(rw, 19, 4); rw.facing = -1.6;
+    passPuck(me, rw);
+    let flight = 0;
+    let shot = null;
+    let got = null;
+    const ev = catchEvents(['shot', 'pickup'], function () {
+      parkedSteps(75, CMD({ moveY: push }), function () {
+        flight += 1 / 60;
+        if (got === null && game.puck.carrier === rw) got = flight;
+        return got !== null || (press < 0 && flight >= 0.4 + press);
+      });
+      parkedSteps(press > 0 ? Math.round(press * 60) : 0, CMD({}));
+      parkedSteps(60, CMD({ shootHeld: true, moveY: push }), function () { return game.puck.shotTimer > 0; });
+    });
+    ev.forEach(function (e) { if (e[0] === 'shot' && !shot) shot = e[1]; });
+    return shot ? (shot.oneTimer ? 'one-timer' : 'shot') + (shot.skater === rw ? '' : ' by the wrong man') : rw.charging ? 'winding up' : 'nothing';
+  };
+  const got = [tryIt(-0.3, 0), tryIt(0.05, 0), tryIt(0.3, 0), tryIt(-0.3, 1), tryIt(-0.3, -1)];
+  return [got.join() === 'one-timer,one-timer,winding up,one-timer,one-timer', got.join(' / ')];
+});
+
 test('E without the puck switches to a well placed team-mate, and it sticks for a moment', function () {
   const d = duel(47, -8, 0, 3, 0);   // you are beaten (behind him)
   game.switchLockUntil = 0;

@@ -311,6 +311,7 @@ function handlePlayerInput(dt, cmd) {
   if (cmd.check) tryCheck(me);
   playerMoves(me, dt, cmd);   // Q, E and SPACE without the puck (moves.js)
   if (game.controlled !== me) return;   // switched to someone else
+  meetPass(me);
   updateShooting(me, dt, cmd);
   if (cmd.pass && game.puck.carrier === me && game.phase === 'live') {
     const choice = passChoiceFor(me, cmd.moveX, cmd.moveY);

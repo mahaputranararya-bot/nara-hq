@@ -28,7 +28,7 @@
 //
 //  Provides: AIM, drawAimAids, drawKeyHints, drawWhy, updateWhy, sayWhy,
 //            whyBox, why
-//  Needs:    ctx / drawText (view.js), game, NHL.events, aimPreview
+//  Needs:    ctx / drawText (view.js), game, NHL.events, wantsOneTimer (sim/moves.js), aimPreview
 //            / canAimAtNet (sim/shooting.js), passChoiceFor (sim/skaters.js),
 //            energyOf (sim/lines.js)
 // =====================================================================
@@ -40,6 +40,8 @@ const AIM = {
   RISK: '#ff9a3c',
   GOOD: '#5fe08a',
   BAD: '#ff9a3c',
+  ONE_TIMER_HINT: 13, // the team-mate with the ring this close to their net (metres): the one-timer hint...
+  HINT_STAYS: 0.7,    // ...and it stays this long, so the strip doesn't flicker (seconds)
   REBOUND_HINT: 9,    // a loose puck this close to their net (metres): the rebound hint
   REBOUND_TIME: 2.5,  // a shot this soon after a save (and no pass in between) is a rebound
   SHOW: 1.7,          // seconds a WHY message stays
@@ -64,7 +66,13 @@ function drawAimAids(project) {
   }
   if (me.charging) return;
   const choice = passChoiceFor(me, me.moveX, me.moveY);
-  if (choice.target) drawPassTarget(choice, project);
+  if (!choice.target) return;
+  drawPassTarget(choice, project);
+  if (choice.open && wantsOneTimer(choice.target) && distToNet(choice.target) < AIM.ONE_TIMER_HINT) chanceAt = game.time;
+}
+let chanceAt = -9;   // when the last chance for a one-timer was seen
+function distToNet(s) {
+  return distance(s, { x: attackGoalOf(s).lineX, y: RINK.cy });
 }
 
 function drawShotTarget(shot, project) {
@@ -136,6 +144,7 @@ const HINTS = {
   faceoff: [['WASD', 'skate'], ['SPACE', 'hold, let go: shoot'], ['E', 'pass'], ['SHIFT', 'burst']],
   charging: [['UP / DOWN', 'corner'], ['LET GO', 'shoot'], ['Q', 'fake']],
   puck: [['SPACE', 'shoot'], ['E', 'pass'], ['Q', 'shield'], ['SHIFT', 'burst']],
+  chance: [['SPACE', 'shoot'], ['E, SPACE', 'quickly: one-timer'], ['Q', 'shield']],
   passComing: [['SPACE', 'hold: one-timer'], ['UP / DOWN', 'corner']],
   defend: [['Q', 'poke'], ['R', 'check'], ['SPACE', 'block'], ['E', 'switch']],
   rebound: [['SPACE', 'hold: bang it in'], ['UP / DOWN', 'corner']],
@@ -167,7 +176,10 @@ function hintsNow() {
   if (game.phase === 'faceoff') return 'faceoff';
   const me = game.controlled;
   const puck = game.puck;
-  if (puck.carrier === me) return me.charging ? 'charging' : 'puck';
+  if (puck.carrier === me) {
+    const chance = Math.abs(game.time - chanceAt) < AIM.HINT_STAYS;   // (abs: a new match starts at 0 again)
+    return me.charging ? 'charging' : chance ? 'chance' : 'puck';
+  }
   if (!puck.carrier && game.passTarget === me && game.time < game.passLockUntil) return 'passComing';
   if (puck.carrier ? puck.carrier.team === 1 : puck.lastTeam === 1) return 'defend';
   // Our shot is on its way or came back off the goalie: be ready for the rebound

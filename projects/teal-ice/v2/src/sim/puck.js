@@ -518,10 +518,13 @@ function saucerLift(d, speed) {
 function updateShooting(s, dt, cmd) {
   const hasPuck = game.puck.carrier === s;
   s.aimPush = cmd.moveY;   // up / down picks the corner (shooting.js)
+  if (cmd.shootHeld && justInTime(s)) s.windup = dt;   // (a tiny bit late still counts)
   // Wound up before the pass came: ONE-TIMER, shoot it right away
   if (hasPuck && s.windup > 0) {
-    const windup = s.windup;
     if (cmd.shootHeld && game.phase === 'live' && wantsOneTimer(s)) {
+      // The puck was quicker than his wind-up: he finishes it first
+      if (s.windup < MOVES.ONE_TIMER_READY) { s.windup += dt; return; }
+      const windup = s.windup;
       s.windup = 0;
       game.shootUsed = true;   // this press is used up: let go before the next shot
       aimedShot(s, clamp(0.45 + windup * 0.5, 0, 0.95), cmd.moveY, true);

@@ -209,6 +209,10 @@ shadow where it is over the ice. The numbers are in "Puck height" in `src/config
   picked: about 5 of 10 from 5 to 7 m, 4 of 10 from 9 m, 2 of 10 from 12 m.
 - **What makes a shot worse** (the circle in the net grows, with the reason): an opponent on you,
   skating fast across, being off balance or tired, holding a full charge too long.
+- **One-timer:** press **E**, and right after it hold **SPACE**. Your man goes to meet the pass by himself and
+  shoots it as soon as it arrives; up / down picks the corner. It goes in about twice as often as a normal
+  shot, because the goalie is still looking at the passer. The quicker you hold SPACE, the harder the shot.
+  A moment late still counts. The key hints show it when a team-mate stands well for it.
 - **How to beat the goalie:** make him move (skate or pass across, then shoot at once: a
   one-timer), get close and lift it (he gets low and wide when you are close, so the top is more
   open), put a team-mate in front of him (a **screen**: he reacts later), or fake (Q).

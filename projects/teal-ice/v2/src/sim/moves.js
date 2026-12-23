@@ -23,7 +23,7 @@
 //
 //  Provides: MOVES, updateMoves, tryPoke, pokeChance, isShielded,
 //            updateShield, tryFakeShot, switchDefender, defendCost,
-//            wantsOneTimer, resetMoves
+//            wantsOneTimer, justInTime, meetPass, resetMoves
 //  Needs:    CONFIG, game, helpers, NHL.events, puck.js, skaters.js,
 //            shooting.js, tactics.js
 // =====================================================================
@@ -56,7 +56,8 @@ const MOVES = {
   FAKE_GOALIE: 0.65,      // chance the goalie bites
   FAKE_DEFENDER: 0.6,     // chance a defender in front (within 3.2 m) bites
   // One-timer
-  ONE_TIMER_READY: 0.12,  // SPACE must be held this long before the puck comes
+  ONE_TIMER_READY: 0.12,  // the wind-up takes at least this long (the puck may arrive before it is done)
+  ONE_TIMER_LATE: 0.12,   // SPACE pressed this soon after the pass arrived still counts (nobody can REACT that fast: he meant it)
   ONE_TIMER_AI: 0.7,      // the computer's chance to take one (x aggression)
   ONE_TIMER_RANGE: 20,    // farther out he just takes the pass
   // Switching by hand
@@ -96,6 +97,19 @@ function playerMoves(me, dt, cmd) {
   me.blocking = holding && theirs;
   if (holding && !theirs) me.windup += dt;
   else if (!mine) me.windup = 0;
+}
+
+// You hold SPACE and a pass to you is on its way: he goes to meet it by
+// himself, so UP / DOWN only picks the corner. (With those keys you used to
+// skate him out of the way of the pass.)
+function meetPass(me) {
+  const puck = game.puck;
+  if (me.windup <= 0 || puck.carrier || game.passTarget !== me || game.time >= game.passLockUntil) return;
+  const speed = speedOf(puck);
+  if (speed < 1) return;
+  // The spot on the way of the puck that is nearest to him
+  const ahead = Math.max(0, ((me.x - puck.x) * puck.vx + (me.y - puck.y) * puck.vy) / speed);
+  aiSteer(me, puck.x + puck.vx / speed * ahead, puck.y + puck.vy / speed * ahead, true);
 }
 
 // Timers for every skater, once per step (from updateSkaterPhysics)
@@ -276,9 +290,15 @@ function switchDefender() {
 // ---------------------------------------------------------------------
 //  ONE-TIMER
 // ---------------------------------------------------------------------
-// The puck just arrived: was he wound up for it, with the net in reach?
+// SPACE went down just after a pass to him arrived?
+function justInTime(s) {
+  const puck = game.puck;
+  return puck.carrier === s && s.windup <= 0 && !s.charging && !game.shootUsed && game.passTarget === s &&
+    game.time - puck.pickupTime < MOVES.ONE_TIMER_LATE && puck.pickupTime < game.passLockUntil && wantsOneTimer(s);
+}
+
+// Is the net in reach for a one-timer?
 function wantsOneTimer(s) {
-  if (s.windup < MOVES.ONE_TIMER_READY) return false;
   const goal = attackGoalOf(s);
   const front = (s.x - goal.lineX) * goal.opens;
   return front > 0.8 && Math.hypot(front, s.y - RINK.cy) < MOVES.ONE_TIMER_RANGE;
