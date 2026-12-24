@@ -1,6 +1,6 @@
 # Teal Ice: status
 
-## Start here (last updated 24 Dec 2026, after round 7, the last gameplay round for now)
+## Start here (last updated 24 Dec 2026: the mouse works in every menu, one new player model is being made)
 **What it is:** "NHL 27 — Firas Edition", a 3D ice hockey game for the browser, a private gift from Nara
 to his friend Firas. You play the Sharks, 5 against 5, against any of 31 rivals. It lives in `v2/`.
 (`game/` is version 1, "Teal Ice": finished, simple, shareable. Leave it alone.)
@@ -12,7 +12,7 @@ and in the game under Esc -> CONTROLS.
 settings · aimed and lifted shots, passes, one-timers, fakes, shield, poke, body check, shot block ·
 stamina and line changes · three strategies · 31 rivals with five playing styles and
 habits of their own · goalies with their own moves, real rebounds · goal replay and a free-camera
-instant replay · crowd, music and sounds · own logos and sounds · hints for new players.
+instant replay · crowd, music and sounds · own logos and sounds · hints for new players · the mouse works in every menu.
 
 **Balance now** (how often a computer stand-in for a person wins; 200 matches each, average player
 MEDIUM 1200 and HARD 600, beginner EASY 800). About 4.8 goals a match, both sides together:
@@ -30,17 +30,22 @@ played it for real yet.
 **Waiting for Nara:**
 1. Play 2-3 matches on MEDIUM and say what feels wrong. Try: hold SPACE early when they have the puck,
    Q when a rival comes within a stick length, and a fake (Q while charging) from 10-15 m out.
-2. Pressing R (body check) again and again is too strong: 71% wins instead of about 50% on MEDIUM. Should
-   a missed check cost more, as a missed poke does now?
 
-**Next work (decided by Nara, plan in `PLAN-v2-next.md`):** mouse in the menus, then better player
-models, then three real NHL rules.
+**Known, and left alone on purpose:** pressing R (body check) again and again is too strong: 71% wins instead
+of about 50% on MEDIUM. Penalties for hitting a player without the puck (part 3 of the plan) should fix this
+in a natural way. Measure it again after part 3.
+
+**Next work (decided by Nara, plan in `PLAN-v2-next.md`):**
+1. Mouse in the menus: DONE (24 Dec).
+2. Better player models: one new skater is being made first, behind a switch that is OFF. The look has to be
+   approved before all players and goalies get it.
+3. Three real NHL rules: not started.
 
 **Run the tests:** double-click `v2/tests/gameplay-tests.html` (85, the rules, some seconds) and
-`v2/tests/unbreakable-tests.html` (19, the whole game, about a minute). Both must say all passed.
+`v2/tests/unbreakable-tests.html` (23, the whole game, a few minutes). Both must say all passed.
 
 **Where the details are:** `v2/README.md` (keys, settings, what each file does) · below in this file:
-"Deeper gameplay" and Rounds 2-7 (newest at the end) · the plans `PLAN-v2.md`, `PLAN-v2-gameplay.md`, `PLAN-v2-next.md`.
+"Deeper gameplay", Rounds 2-7 and "Mouse in the menus" (newest at the end) · the plans `PLAN-v2.md`, `PLAN-v2-gameplay.md`, `PLAN-v2-next.md`.
 Everything under this line is the old diary, oldest first.
 
 ---
@@ -1844,3 +1849,23 @@ Changed tests:
   long shots count from 14 m instead of 12 m, and hits are compared per match. Same limits.
 - "HARD teams check more than EASY ones": 12 matches instead of 4, and it now asks for 1.3 times more (stricter).
 - In the goal test, 96 of 150 went in (limit 95). The limit stayed, the goalie was changed: now 90.
+
+## Mouse in the menus (24 Dec 2026, plan part 1): DONE
+Nara: "I cannot just use my cursor". Now every screen works with the mouse alone, in 3D and in Classic 2D.
+
+**How it works.** Every screen says "this part can be clicked" while it draws that part (`src/ui/mouse.js`),
+so what you see and what you can click are always the same thing, at any window size.
+- Moving the mouse selects, a click does what ENTER does. A click counts only when the button goes down AND
+  up on the same thing.
+- A mouse that lies still never takes the selection away from the keys.
+- Settings: click the left or right half to change a value. Rivals: the wheel scrolls, one click selects, a
+  second click or PLAY starts.
+- "Quit?" and "Restart?" have YES and NO buttons. No single stray click can throw a match away.
+- In a match: the cursor hides after 2 seconds. Moving the mouse shows it, with a small pause button.
+  Clicking on the ice does nothing.
+- Replay: play/pause, speed, exit and the rest are buttons, and dragging still turns the camera.
+- The breaks and the TV intro have NEXT PERIOD and SKIP buttons.
+
+**How it was tested.** 4 new tests in `unbreakable-tests` (now 23): every screen reached and left with the mouse
+alone, at 3 window sizes, in 3D and 2D; stray clicks; a still mouse next to the keys; the mouse never changes a
+match. Two more suites use a real browser mouse. All 21 suites passed before the push (`af2495e`).
