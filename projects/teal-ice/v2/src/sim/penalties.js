@@ -244,8 +244,15 @@ function walkOut(p, dt) {
   const s = p.skater;
   const seat = penaltyBox(p.team, p.seat);
   const k = Math.min(1, p.out / PENALTY.WALK);
-  s.y = lerp(seat.y, RINK.bottom - s.radius - 0.05, k);
-  if (k < 1) return;
+  const y = RINK.bottom - s.radius - 0.05;
+  s.y = lerp(seat.y, y, k);
+  // Somebody stands right at the door: he steps onto the ice beside him
+  const taken = function (x) {
+    return game.skaters.some(function (o) { return Math.hypot(o.x - x, o.y - y) < o.radius + s.radius; });
+  };
+  const aside = [0, 1.1, -1.1, 2.2, -2.2].find(function (d) { return !taken(seat.x + d); }) || 0;
+  s.x += clamp(seat.x + aside - s.x, -5 * dt, 5 * dt);
+  if (k < 1 || (taken(s.x) && p.out < PENALTY.WALK + 1)) return;
   freeMan(p);
   s.vy = -4;   // he jumps on
 }

@@ -289,7 +289,7 @@ function skinColours(shader, uniforms, detail) {
       '      vec3 iris = mix(vec3(0.075, 0.04, 0.02), vec3(0.10, 0.16, 0.19), blue) * (0.7 + 110.0 * r);',
       '      vec3 ball = mix(iris, vec3(0.40, 0.375, 0.365), smoothstep(0.0055, 0.0063, r)) * smoothstep(0.0020, 0.0026, r);',
       '      ball *= 1.0 - 0.45 * smoothstep(top - 0.30, top, ev);                      // (the shadow of the lid)',
-      '      vec3 lid = s.rgb * vec3(0.93, 0.86, 0.84);',
+      '      vec3 lid = s.rgb * mix(vec3(0.93, 0.86, 0.84), vec3(0.65, 0.57, 0.54), smoothstep(-0.1, 0.45, ev));   // (dark above, like the skin in the hollow around it)',
       '      lid *= 1.0 - 0.30 * smoothstep(0.10, 0.0, abs(ev - top - 0.32 * max(open, 0.0) - 0.06)) * step(0.0, open);',
       '      lid = mix(lid, s.rgb * 0.16, 0.85 * smoothstep(0.13 + soft, 0.03, abs(ev - top - 0.02)) * step(eu * eu, 0.86));',
       '      lid = mix(lid, s.rgb * 0.45, 0.4 * smoothstep(0.10 + soft, 0.0, abs(ev - bottom + 0.02)) * step(eu * eu, 0.8));',

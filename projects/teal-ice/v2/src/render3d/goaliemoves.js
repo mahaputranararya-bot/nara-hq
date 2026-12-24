@@ -34,9 +34,9 @@ const GOALIE_MOVES = {
   FEET: [-0.015, 0.28],        // ankles: in front, to the side
   LEAN: 0.64,
   DOWN_HIPS: [-0.07, 0.49],    // the butterfly
-  DOWN_KNEE: [0.2, 0.13],      // the knees on the ice
+  DOWN_KNEE: [0.2, 0.15],      // the knees on the ice
   DOWN_LEAN: 0.42,
-  FLARE: 0.72,                 // the toes lie this much behind the knees (radians)...
+  FLARE: 0.58,                 // the toes lie this much behind the knees (radians)...
   FLARE_STRETCH: 0.02,         // ...and with the pad stretched out all the way
   SQUARE: 0.6,                 // how far he turns toward a puck that comes from the side (radians)
   GLOVE: [0.37, 0.69, -0.42],   // the hands when he is ready

@@ -1,6 +1,6 @@
 # Teal Ice: status
 
-## Start here (last updated 24 Dec 2026: every player is a new model, skaters, benches and goalies)
+## Start here (last updated 24 Dec 2026: three real NHL rules are in; now Nara plays)
 **What it is:** "NHL 27 — Firas Edition", a 3D ice hockey game for the browser, a private gift from Nara
 to his friend Firas. You play the Sharks, 5 against 5, against any of 31 rivals. It lives in `v2/`.
 (`game/` is version 1, "Teal Ice": finished, simple, shareable. Leave it alone.)
@@ -12,16 +12,17 @@ and in the game under Esc -> CONTROLS.
 settings · aimed and lifted shots, passes, one-timers, fakes, shield, poke, body check, shot block ·
 stamina and line changes · three strategies · 31 rivals with five playing styles and
 habits of their own · goalies with their own moves, real rebounds · goal replay and a free-camera
-instant replay · crowd, music and sounds · own logos and sounds · hints for new players · the mouse works in every menu.
+instant replay · crowd, music and sounds · own logos and sounds · hints for new players · the mouse works in every menu ·
+a referee with three real NHL rules: goalie whistle, offside, penalties (each with its own switch).
 
-**Balance now** (how often a computer stand-in for a person wins; 200 matches each, average player
-MEDIUM 1200 and HARD 600, beginner EASY 800). About 4.8 goals a match, both sides together:
+**Balance now, with all three rules ON** (how often a computer stand-in for a person wins; average player MEDIUM
+1200 matches, HARD 600, EASY 400, the others 200 to 400). About 5 goals a match, both sides together:
 
 | | EASY | MEDIUM | HARD |
 |---|---|---|---|
-| Average player | 89% | 49% | 21% |
-| Beginner | 56% | 12% | 5% |
-| Good player | 96% | 71% | 51% |
+| Average player | 88% | 50% | 25% |
+| Beginner | 57% | 19% | 6% |
+| Good player | 94% | 74% | 48% |
 
 **Still weak:** often nobody is open for the puck carrier (three ideas tried, none helped: leave it) ·
 speed is measured without a real graphics card · everything is measured with stand-ins, nobody has
@@ -30,22 +31,20 @@ played it for real yet.
 **Waiting for Nara:**
 1. Play 2-3 matches on MEDIUM and say what feels wrong. Try: hold SPACE early when they have the puck,
    Q when a rival comes within a stick length, and a fake (Q while charging) from 10-15 m out.
+2. Look at the new players and goalies (he has not seen them yet). The old models are still there: `NEW_SKATER: 'off'` in `v2/src/config.js`.
+3. Do the whistles feel right? About 7 stops a match. A rule that annoys can be switched off: Esc -> SETTINGS -> RULES.
 
-**Known, and left alone on purpose:** pressing R (body check) again and again is too strong: 71% wins instead
-of about 50% on MEDIUM. Penalties for hitting a player without the puck (part 3 of the plan) should fix this
-in a natural way. Measure it again after part 3.
+**Pressing R (body check) again and again** is no longer the best way to win: 49% on MEDIUM (it was 71%), 23% on HARD (it was 32%).
 
-**Next work (decided by Nara, plan in `PLAN-v2-next.md`):**
-1. Mouse in the menus: DONE (24 Dec).
-2. Better player models: DONE (24 Dec). All skaters, both benches and the goalies are new. Nara has not seen them
-   yet: he may want to change the look. The old models are still there: `NEW_SKATER: 'off'` in `v2/src/config.js`.
-3. Three real NHL rules: not started. This is next.
+**The plan in `PLAN-v2-next.md` is finished (24 Dec):** mouse in the menus, new player models, three real NHL rules.
+Nothing else is planned until Nara has played. Not now (his decision): lighting, crowd and ice looks, icing, pulled
+goalie, shootout, season, 2 players, gamepad, online.
 
-**Run the tests:** double-click `v2/tests/gameplay-tests.html` (85, the rules, some seconds) and
-`v2/tests/unbreakable-tests.html` (27, the whole game, a few minutes). Both must say all passed.
+**Run the tests:** double-click `v2/tests/gameplay-tests.html` (111, the match and its rules, about a minute) and
+`v2/tests/unbreakable-tests.html` (29, the whole game, some minutes). Both must say all passed.
 
 **Where the details are:** `v2/README.md` (keys, settings, what each file does) · below in this file:
-"Deeper gameplay", Rounds 2-7, "Mouse in the menus" and "The new skater" (newest at the end; "Everybody new" is the last one) · the plans `PLAN-v2.md`, `PLAN-v2-gameplay.md`, `PLAN-v2-next.md`.
+"Deeper gameplay", Rounds 2-7, "Mouse in the menus", "The new skater", "Everybody new" and "The referee" (newest at the end) · the plans `PLAN-v2.md`, `PLAN-v2-gameplay.md`, `PLAN-v2-next.md`.
 Everything under this line is the old diary, oldest first.
 
 ---
@@ -1963,3 +1962,75 @@ automatic switching had left it to luck whether a defenceman was the last man ba
 spot, and a second check for the last man was added.
 
 **Next:** Azalea checks this and sends Nara a new zip. Then the three NHL rules (part 3).
+
+## The referee: three real NHL rules (24 Dec 2026, plan part 3): DONE
+Nara said: do all three. Each rule was built, tested and pushed on its own. All three are ON from the start, each with a
+switch (Esc -> SETTINGS -> RULES, keys or mouse, remembered, also in the middle of a match). Same rules for both teams.
+
+**What the referee does.** He blows, a message says what happened and what to do next time (the first time with a small
+drawing, up to 9 seconds because there is more to read; later short, about 2 seconds), then a faceoff at the right red dot. SPACE, Enter or a click goes on at once.
+1. **Goalie whistle.** A goalie holds the puck and a rival is within 1.6 m: play stops, faceoff next to his net. Nobody
+   close: he passes on, as before. A loose rebound is never whistled.
+2. **Offside.** Somebody is over the blue line before the puck: play goes on, but his team may not touch the puck until
+   everybody was out again. Skating in with the puck is never offside; there is a metre of mercy; when the other
+   team brings the puck in itself nothing is called. Computer players wait at the line. Your own skater gets a warning first.
+3. **Penalties.** Tripping (a poke from right behind that misses), interference (a hit on a man without the puck),
+   boarding (a hard hit in the back at the boards). "PENALTY COMING": play goes on until the team that made the foul
+   touches the puck. Then 25 seconds of play in the penalty box and one skater less. Clock next to the score. A goal by
+   the team with more players ends it, a goal by the short team does not. It goes on in the next period and in overtime.
+
+**Choices made for Nara (easy to change, `RULES` in `rules.js`, `PENALTY` in `penalties.js`):**
+- 25 seconds in the box. Real: 2 minutes of a 20 minute period. It is about the same share of a match.
+- Never fewer than 3 skaters. A third foul is served afterwards, by a man who already sits there.
+- Fouls by both teams at once: both sit, 4 against 4, faceoff in the middle.
+- You are never blamed for a team-mate: he waits at the line, and your computer team-mates make no fouls.
+- Not a foul: a hit up to 0.9 s after his pass, a hit within 3.5 m of a loose puck, bumping into somebody else than you aimed at.
+- Your man goes to the box: you get the centre at the faceoff.
+
+**Numbers** (stand-ins; average player, MEDIUM, seeds from 610000):
+
+| | Wins | Goals | Stops per match |
+|---|---|---|---|
+| No rules (exactly the old game) | 51% (600) | 4.8 | 0 |
+| Only goalie whistle | 51% (600) | 4.9 | 3.6 |
+| Only offside | 48% (600) | 4.8 | 0.9 |
+| Only penalties | 45% (600) | 5.0 | 2.9 |
+| All three | 50% (1200) | 4.9 | 7.5: goalie 3.6, offside 0.8, penalties 3.0 |
+
+One number can be 2% off with 600 matches. EASY average 87 -> 88%, EASY beginner 51 -> 57%, HARD average 21 -> 25%, BY TEAM 51 -> 44%,
+ARCADE 88 / 47 / 23%.
+- **Stops:** usually 7 a match (4 to 11 in 8 of 10 matches, 16 the most). Half of the time more than 32 seconds of play between two.
+  About one a match comes within 10 seconds of the one before. All messages together take 14 seconds. A match takes 7.1 minutes.
+- **Power play:** from the faceoff the team with more players scores within 25 seconds in 22% (you) or 32% (rival) of the cases.
+  With five each it is 14% and 18%. Two men more: 27% and 38%. The short team scores in 4% to 8%. Computer against
+  computer 25% for both teams.
+- **Fouls:** 1.5 a match by the average stand-in, 1.5 by the rival. Of these 3 penalties about 0.7 end early with a goal.
+- **R again and again** (six times a second): MEDIUM 71 -> 49%, HARD 32 -> 23%. **Q again and again:** MEDIUM 58 -> 51%.
+  A robot that presses R at the perfect moment every time still wins 82% (88% without rules). No person can do that. If it
+  should go down too: call every hit from behind a foul, not only at the boards (a real NHL rule too, "checking from
+  behind"). Tried only on paper: robot 45%, but the average player drops to 42%. Not built.
+- **Attacks did not get slower:** the man with the puck enters the zone at 8.0 to 8.4 m/s (8.6 before), as often as before.
+
+**Not good yet:**
+- Power plays help the rival a little more than the stand-in. BY TEAM went from 51% to 44% for the average player.
+- Boarding is almost never called (less than once in 10 matches). It is there, but few hits are really from behind at the boards.
+- In the TV camera you see the man skate to the box, but the box itself is at the bottom edge of the picture. You see him sit in the
+  free camera replay, and always in Classic 2D.
+- Everything was measured with stand-ins. Whether a whistle feels fair, only Nara and Firas can say.
+
+**Small things on the models:** darker eyelids (they were too pale, most of all on LOW), the goalie's pads lie a little wider in the
+butterfly. The glove after a goal: checked from close, the palm does face down; its back is white too, that looked like the inside.
+
+**Bugs found on the way and fixed:** in a line change with a man in the box some players could be changed twice; a man who
+came out of the box could step on top of somebody at the door and push him 30 cm into the boards (once in 600 matches; now he steps on beside him).
+
+**Tests:** gameplay 85 -> 111, unbreakable 26 -> 29. One of the new ones plays whole matches with all rules OFF and
+compares them with the game from before (f1064cd): exactly the same (also 60 more matches outside the page). Others play whole matches with random keys and all rules ON:
+always the right number of players, nobody lost in the box, every match ends.
+Old tests changed: (1) "everybody is a new model" and "no hiccup during play" compared the drawn players with the players on the ice; a man in the box is
+drawn too, so they now count all ten. (2) The mouse test and the saved-settings test also visit the RULES page. Nothing was made easier.
+The tests stopped a push twice: once because of (1), once because the wider goalie pads touched each other by 1 cm (his knees are now 2 cm further apart).
+
+**Files:** `v2/src/sim/rules.js` (referee, goalie whistle, offside), `v2/src/sim/penalties.js` (fouls, box, power play), `v2/src/ui/rulecards.js` (messages, RULES page).
+
+**Next:** nothing until Nara has played.

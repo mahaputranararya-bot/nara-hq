@@ -246,7 +246,7 @@ when the game picks who you control. The numbers are in "Body checks" in `src/co
 ### The referee: real NHL rules (Esc -> Settings -> RULES)
 Every rule has its own switch. They are ON from the start, the browser remembers your choice, and you can
 switch one at any time, also in the middle of a match. The rules are the same for both teams. When the referee
-stops play, a message says why (the first time with a drawing and what to do next time) and after about 3 seconds
+stops play, a message says why (the first time with a drawing, longer to read, and what to do next time) and after about 3 seconds
 there is a faceoff at one of the red dots. **SPACE**, Enter or a click goes on at once.
 
 - **Goalie whistle:** a goalie holds the puck and a rival is close to him: play stops, with a faceoff next to
@@ -255,7 +255,7 @@ there is a faceoff at one of the red dots. **SPACE**, Enter or a click goes on a
   on, but he has to skate back out before his team touches the puck again; if not, there is a faceoff outside the
   zone. Your team-mates wait at the line by themselves and you are never blamed for them. For your own skater there
   is a warning first ("WAIT FOR THE PUCK").
-- **Penalties:** three fouls. **Tripping:** a poke (F) from right behind him that misses the puck and takes his
+- **Penalties:** three fouls. **Tripping:** a poke (Q) from right behind him that misses the puck and takes his
   legs. **Interference:** a body check (R) on a man who does not have the puck. A hit just after his pass and a fight
   for a loose puck are fair. **Boarding:** a hard hit in the back close to the boards. First you see "PENALTY COMING":
   play goes on until the team that made the foul touches the puck (when the others score first, the penalty is gone).

@@ -2297,7 +2297,7 @@ function menWrong() {
     if (on < 3 || on + box.length !== 5) return on + ' on the ice, ' + box.length + ' in the box';
     if (game.short[team] !== box.length) return 'wrong count';
     if (box.some(function (s) { return game.skaters.indexOf(s) >= 0 || s === game.controlled || s === game.puck.carrier; })) return 'a man in the box plays';
-    if (box.some(function (s) { return Math.abs(s.x - teamDir(team) * -PENALTY.BOX_X) > 1 || s.y < RINK.bottom - 1; })) return 'not in his own box';
+    if (box.some(function (s) { return Math.abs(s.x - teamDir(team) * -PENALTY.BOX_X) > (s.box.left > 0 ? 1 : 3) || s.y < RINK.bottom - 1; })) return 'not in his own box';
     // no player twice, no player gone
     const lines = game.lines[team];
     const all = lines.forwards[0].concat(lines.forwards[1], lines.defence[0], lines.defence[1]);
@@ -2406,6 +2406,30 @@ test('THE BOX: 25 seconds of play, a goal by the team with more men ends it, a g
   goalScored(0);
   until(function () { return game.phase === 'live'; }, 1500);
   list.push(['five against three', menOn(1) + ' ' + game.penalties[0].skater.role, '4 LD']);
+  allRulesOn();
+  return wantAll(list);
+});
+
+test('THE BOX: somebody stands at the door: the man who comes out steps onto the ice beside him, nobody is pushed into the boards', function () {
+  const list = [];
+  for (const team of [0, 1]) for (const n of [1, 3]) {
+    shortMatch(36, team ? [] : ['LW'], team ? ['LW'] : []);
+    const him = game.penalties[0].skater;
+    const door = penaltyBox(team, 0);
+    const others = game.skaters.filter(function (s, i) { return i < n; });
+    game.penalties[0].left = 0.01;
+    let out = 0;
+    let jump = 0;
+    for (let i = 0; i < 110; i++) {
+      if (him.box) others.forEach(function (s, k) { place(s, door.x + k * 1.1, RINK.bottom - 0.6); });
+      const last = { x: him.x, y: him.y };
+      place(game.puck, 0, -9);
+      steps(1);
+      jump = Math.max(jump, Math.hypot(him.x - last.x, him.y - last.y));
+      for (const s of game.skaters) out = Math.max(out, Math.abs(s.y) + s.radius - RINK.width / 2);
+    }
+    list.push([n + ' at the door', !him.box + ' ' + (out < 0.05) + ' ' + (jump < 0.3) + menWrong(), 'true true true']);
+  }
   allRulesOn();
   return wantAll(list);
 });
