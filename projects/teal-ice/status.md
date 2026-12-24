@@ -1,6 +1,6 @@
 # Teal Ice: status
 
-## Start here (last updated 24 Dec 2026: the mouse works in every menu, one new skater is ready to be looked at)
+## Start here (last updated 24 Dec 2026: every player is a new model, skaters, benches and goalies)
 **What it is:** "NHL 27 — Firas Edition", a 3D ice hockey game for the browser, a private gift from Nara
 to his friend Firas. You play the Sharks, 5 against 5, against any of 31 rivals. It lives in `v2/`.
 (`game/` is version 1, "Teal Ice": finished, simple, shareable. Leave it alone.)
@@ -37,15 +37,15 @@ in a natural way. Measure it again after part 3.
 
 **Next work (decided by Nara, plan in `PLAN-v2-next.md`):**
 1. Mouse in the menus: DONE (24 Dec).
-2. Better player models: the new skater is made, but switched OFF. **The look has to be approved first**; after
-   that all skaters, the bench and the goalies get it. To see him: `NEW_SKATER: 'all'` in `v2/src/config.js`.
-3. Three real NHL rules: not started.
+2. Better player models: DONE (24 Dec). All skaters, both benches and the goalies are new. Nara has not seen them
+   yet: he may want to change the look. The old models are still there: `NEW_SKATER: 'off'` in `v2/src/config.js`.
+3. Three real NHL rules: not started. This is next.
 
 **Run the tests:** double-click `v2/tests/gameplay-tests.html` (85, the rules, some seconds) and
-`v2/tests/unbreakable-tests.html` (24, the whole game, a few minutes). Both must say all passed.
+`v2/tests/unbreakable-tests.html` (27, the whole game, a few minutes). Both must say all passed.
 
 **Where the details are:** `v2/README.md` (keys, settings, what each file does) · below in this file:
-"Deeper gameplay", Rounds 2-7, "Mouse in the menus" and "The new skater" (newest at the end) · the plans `PLAN-v2.md`, `PLAN-v2-gameplay.md`, `PLAN-v2-next.md`.
+"Deeper gameplay", Rounds 2-7, "Mouse in the menus" and "The new skater" (newest at the end; "Everybody new" is the last one) · the plans `PLAN-v2.md`, `PLAN-v2-gameplay.md`, `PLAN-v2-next.md`.
 Everything under this line is the old diary, oldest first.
 
 ---
@@ -1911,3 +1911,55 @@ stays exactly the same). `unbreakable-tests` has 24 now. All 21 suites passed be
 
 **Next, only after approval:** give him to everybody, make the goalies the same way, make the shapes while the title
 screen is shown, then the three NHL rules (part 3).
+
+## Everybody new: skaters, benches, goalies (24 Dec 2026, plan part 2): DONE
+Azalea approved the look of the skater. Nara has not seen the pictures yet. `NEW_SKATER` is now `'all'`. The old model
+code and the switch are still there. Lighting, ice, crowd, arena, Classic 2D and the match itself were not changed.
+
+**The skater, made better.** Softer and thinner eyebrows, more natural eyes, clean and even air holes in the helmet, no
+dot pattern on the shirt, a taped stick blade, a big back number (a third of the back) with the name above it, sleeve
+numbers that fade away when they are too small to read, painted folds on the light body, a smoother lower back.
+Players differ a little in height (3.5%) and width (5%). That is only the picture.
+
+**The goalie.** One body that bends, big leg pads with rolls and seams, blocker, catching glove with a pocket and laces, a
+mask with a cage (own simple design in team colours), a wide stick. He crouches like a real goalie. All his moves work,
+and some are new to see: the glove and the blocker go to the puck, he pokes, passes, loses his balance, looks for
+the puck, and a caught puck is really in his glove.
+
+**Does he stop the puck where you see him?** 431 saves measured in many matches. In front of him (353): half of them
+within 3 cm, 95% within 17 cm, the worst 25 cm. When the puck touches him from behind (78 saves) it stops about 27 cm
+before his back. That is a rule of the match (a circle around him), so it was not touched. Of 60 goals, 1 went a few
+cm through his arm. His pads never touch each other and never go more than 1 cm into the ice.
+
+**Speed, old -> new, everybody new** (time for one picture on a computer WITHOUT a graphics card, so only compare old with new):
+
+| | TV | BEHIND | Close-up of a group | Crowd in front of the net |
+|---|---|---|---|---|
+| LOW | 173 -> 182 ms (+5%) | 173 -> 168 ms (-3%) | 184 -> 190 ms (+3%) | 253 -> 260 ms (+2%) |
+| MEDIUM | 308 -> 323 ms (+5%) | 318 -> 307 ms (-4%) | 317 -> 329 ms (+4%) | 453 -> 482 ms (+6%) |
+| HIGH | 519 -> 547 ms (+5%) | 518 -> 525 ms (+1%) | 481 -> 513 ms (+7%) | 617 -> 669 ms (+9%) |
+
+One run can be a few % off. The crowd (10 skaters and the goalie right in front of the camera) was 13 to 18% slower at
+first, so in a crowd nobody gets the finest shape now. The computer has far fewer things to draw per picture:
+LOW 74 -> 44, MEDIUM 141 -> 57, HIGH 217 -> 105.
+
+**Start.** The shapes are made in small pieces while the title is shown (longest title picture about 0.02 s). The first
+match starts as quickly as before (about 0.05 s). The page itself opens about half a
+second later than with the old models (HIGH 1.2 -> 1.75 s, LOW 0.7 -> 1.2 s on this computer).
+
+**Files (all in `v2/src/render3d/`):** new `goaliebody.js` (his shapes), `goaliemoves.js` (his moves), `skinpaint.js` (all colours).
+
+**Not good yet:**
+- Never tried on a real graphics card. Nobody has played with the new models yet.
+- Close up on LOW: the edge of the mask opening is a bit rough and the collar is angular.
+- From far away the goalie's cage is only painted, and skaters' eyes are simple dark spots.
+- When you click PLAY within the first seconds, players look simpler for a moment, until the finer shapes are ready.
+- After a goal against him the goalie's glove lies with the palm up.
+
+**Tests:** 2 new ones, 1 changed. New: the goalie (pads, saves, caught puck), and a match that starts before the shapes are
+ready. Changed: "the new skater is switched off" now says "everybody is new, the old models come back with the switch",
+because the default changed. All 21 suites passed before every push. Once the tests stopped a push: a check about
+automatic switching had left it to luck whether a defenceman was the last man back. It now puts everybody on a fixed
+spot, and a second check for the last man was added.
+
+**Next:** Azalea checks this and sends Nara a new zip. Then the three NHL rules (part 3).

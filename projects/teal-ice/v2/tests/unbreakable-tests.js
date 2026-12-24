@@ -702,7 +702,7 @@ test('the new shapes are made in small pieces: a match that starts before they a
   const ready = skins3d.body.slice();
   let pieces = 0;
   for (let steps = skaterBodySteps(2), one = steps.next(); !one.done; one = steps.next()) pieces += 1;
-  // Pretend that only the lightest skater is there
+  // Pretend that the page has just opened
   skins3d.body = [null, null, ready[2], null, null, null];
   skins3d.growing = null;
   const drawn = function () {
@@ -713,8 +713,10 @@ test('the new shapes are made in small pieces: a match that starts before they a
   NHL.gameSettings.camera = 'behind';
   const tall = SKIN3D.TALL.medium;
   SKIN3D.TALL.medium = [1, 0.5];          // (the nearest one should have the finest shape, but it is not there yet)
-  for (let i = 0; i < 3; i++) { skins3d.body[0] = skins3d.body[1] = null; skins3d.growing = null; drawFrame(1, 1 / 60); }
-  const first = !broken() && drawn() > 0;
+  for (let i = 0; i < 3; i++) { skins3d.body = [null, null, ready[2], null, null, null]; skins3d.growing = null; drawFrame(1, 1 / 60); }
+  const missing = skins3d.list.filter(function (one) { return one.seen; }).length - drawn();   // (nobody the camera sees may be missing)
+  const goalies = skins3d.list.filter(function (one) { return one.goalie && bestNet(2, true) < 0; }).length;
+  const first = !broken() && drawn() > 0 && missing === 0 && goalies === 0;
   const shadows = ['shadow1', 'shadow2'].reduce(function (n, name) { return n + (skins3d.nets[name] ? skins3d.nets[name].count : 0); }, 0);
   const early = growSkins3d(0);          // (one small piece: surely not ready yet)
   count = 0;
@@ -726,7 +728,7 @@ test('the new shapes are made in small pieces: a match that starts before they a
   applyGraphics(before);
   const ok = first && shadows === game.skaters.length && !early && last && pieces > 50 && !broken();
   useView('2d');
-  return [ok, 'the lightest skater comes in ' + pieces + ' pieces, drawn at once ' + first + ' with ' + shadows + ' shadows, the rest later ' + (!early && last)];
+  return [ok, 'the lightest skater comes in ' + pieces + ' pieces, drawn at once ' + first + ' (' + missing + ' missing, ' + goalies + ' goalies without a shape) with ' + shadows + ' shadows, the rest later ' + (!early && last)];
 });
 
 // ---------------------------------------------------------------------

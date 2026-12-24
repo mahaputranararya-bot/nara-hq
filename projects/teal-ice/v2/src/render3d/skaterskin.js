@@ -281,9 +281,9 @@ function skinMaterial() {
 // ---------------------------------------------------------------------
 //  PUTTING THEM ON THE ICE
 // ---------------------------------------------------------------------
-// MAKING THE SHAPES takes about two seconds of work. The lightest one, the
-// "far" skater, is made at once in the very first picture (while the page is
-// still loading). The rest is cut into small pieces: a few thousandths of a second in every
+// MAKING THE SHAPES takes about two seconds of work. The two lightest
+// ones, the "far" skater and the "far" goalie, are made at once in the very first
+// picture (while the page is still loading), so nobody is ever missing. The rest is cut into small pieces: a few thousandths of a second in every
 // picture, from the title screen on. Until a finer net is ready the players are
 // drawn with the best one there is. Returns true when all is done.
 function growSkins3d(most) {
@@ -304,7 +304,7 @@ function growSkins3d(most) {
       S.growing = null;
       S.fresh = 2;        // (load it on the graphics card now)
     }
-  } while (performance.now() < until || !S.body[2]);
+  } while (performance.now() < until || !S.body[2] || (!S.body[5] && list.indexOf(5) >= 0));
   return false;
 }
 // The best net there is right now for someone who should have this one (-1: none yet)

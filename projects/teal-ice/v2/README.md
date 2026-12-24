@@ -345,15 +345,15 @@ bottom of the team screen says where.
   short code and the same in every match, so two teams with the same ratings still play differently.
 - The Sharks (`SJS`) are always your team.
 
-## The new skater model (a trial, switched off)
+## The new player models
 
-A new, much more human player is being made: one body instead of loose tubes and balls. You only see him
-when you switch him on: open `src/config.js`, find `NEW_SKATER` and change `'off'` to
+All skaters, the benches and the goalies are much more human now: one body that bends, instead of loose tubes and
+balls. The old players are still in the game. To compare, open `src/config.js`, find `NEW_SKATER` and change `'all'` to
 
-- `'one'`: only the first player of your team is new, so you can compare;
-- `'all'`: every skater is new (the goalies are still the old ones).
+- `'off'`: the old players and goalies are back;
+- `'one'`: only the first player of your team is new.
 
-Save the file and open the game again. `'off'` brings the old players back. Nothing in the match changes.
+Save the file and open the game again. Nothing in the match changes, only the picture.
 
 ## Change how the game feels: `src/config.js`
 
@@ -388,7 +388,7 @@ explained in `index.html`.
 | `src/events.js` | The "announce / listen" system: the game announces things like `goal` or `shot`, and sounds and effects listen |
 | `src/sim/` | The game logic: rink, skaters, puck, goalies, computer players, match rules. It never draws and never plays sounds. `tactics.js` is each team's "coach" (who chases the puck, who marks whom, where each position stands, who is the best pass); `ai.js` is each computer player; `shooting.js` is aiming and how sure a shot is; `styles.js` is how each rival likes to play; `moves.js` is the poke check, shield, fake, block, one-timer and switching by hand |
 | `src/render2d/` | The Classic top-down drawing, the menus, the scoreboard and the minimap. `aim.js` draws the shot and pass targets and the WHY messages (both views) |
-| `src/render3d/` | The 3D view (uses `lib/three.min.js`). `scene.js` the renderer and "camera film", `quality.js` the graphics levels (G) and FPS counter (F), `lighting.js` the arena lights, shadows and reflections, `ice.js` the ice and skate marks, `rink.js` the boards, ads and glass, `arena.js` the stands, LED ribbon and roof, `crowd.js` the fans, `jumbotron.js`, `nets.js`, `models.js` builds the players from shapes, `animate.js` moves their arms, legs and sticks, `clay.js` + `skaterbody.js` + `skinpaint.js` + `skaterskin.js` the NEW skater model (switched off, see below), `players.js` puts them on the ice (and on the benches), `mirror.js` their mirror image in the ice, `benches.js` the team benches and penalty boxes, `effects.js` spray, puck trail, goal lamps and confetti, `camera.js` the TV camera, the intro, celebration and replay cameras, `menus.js` the menus over the live arena, `playcams.js` the BEHIND PLAYER and OVERHEAD cameras, `pointers.js` the arrows that show where you and the puck are, `broadcast.js` the TV graphics (matchup card, faceoff strip, period box score), `post.js` glow and smooth edges, `frame.js` draws each frame |
+| `src/render3d/` | The 3D view (uses `lib/three.min.js`). `scene.js` the renderer and "camera film", `quality.js` the graphics levels (G) and FPS counter (F), `lighting.js` the arena lights, shadows and reflections, `ice.js` the ice and skate marks, `rink.js` the boards, ads and glass, `arena.js` the stands, LED ribbon and roof, `crowd.js` the fans, `jumbotron.js`, `nets.js`, `models.js` builds the players from shapes, `animate.js` moves their arms, legs and sticks, `clay.js` (makes smooth shapes) + `skaterbody.js` + `goaliebody.js` (the shapes of the new players) + `goaliemoves.js` (how the goalie moves) + `skinpaint.js` (their colours) + `skaterskin.js` (draws them) the new player models (`models.js` and `animate.js` still make the old ones), `players.js` puts them on the ice (and on the benches), `mirror.js` their mirror image in the ice, `benches.js` the team benches and penalty boxes, `effects.js` spray, puck trail, goal lamps and confetti, `camera.js` the TV camera, the intro, celebration and replay cameras, `menus.js` the menus over the live arena, `playcams.js` the BEHIND PLAYER and OVERHEAD cameras, `pointers.js` the arrows that show where you and the puck are, `broadcast.js` the TV graphics (matchup card, faceoff strip, period box score), `post.js` glow and smooth edges, `frame.js` draws each frame |
 | `src/smooth.js` | Takes the jumps out of the picture: the drawn puck slides onto a blade, bodies turn quickly instead of snapping round (the match itself never uses it) |
 | `src/views.js` | Picks 3D or Classic 2D, and the V key |
 | `lib/` | Three.js r159, the free 3D library, and `three-examples.js` (extra Three.js tools for glow, smooth edges and the ice reflection, converted to a plain script). MIT licence in `lib/THREE-LICENSE.txt`. Saved inside the folder, so no internet is needed |
