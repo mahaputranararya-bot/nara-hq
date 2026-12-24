@@ -1935,9 +1935,9 @@ cm through his arm. His pads never touch each other and never go more than 1 cm 
 
 | | TV | BEHIND | Close-up of a group | Crowd in front of the net |
 |---|---|---|---|---|
-| LOW | 173 -> 182 ms (+5%) | 173 -> 168 ms (-3%) | 184 -> 190 ms (+3%) | 253 -> 260 ms (+2%) |
-| MEDIUM | 308 -> 323 ms (+5%) | 318 -> 307 ms (-4%) | 317 -> 329 ms (+4%) | 453 -> 482 ms (+6%) |
-| HIGH | 519 -> 547 ms (+5%) | 518 -> 525 ms (+1%) | 481 -> 513 ms (+7%) | 617 -> 669 ms (+9%) |
+| LOW | 173 -> 182 ms (+5%) | 173 -> 168 ms (-3%) | 185 -> 188 ms (+2%) | 253 -> 260 ms (+2%) |
+| MEDIUM | 308 -> 323 ms (+5%) | 318 -> 307 ms (-4%) | 302 -> 322 ms (+7%) | 453 -> 482 ms (+6%) |
+| HIGH | 519 -> 547 ms (+5%) | 518 -> 525 ms (+1%) | 520 -> 558 ms (+7%) | 617 -> 669 ms (+9%) |
 
 One run can be a few % off. The crowd (10 skaters and the goalie right in front of the camera) was 13 to 18% slower at
 first, so in a crowd nobody gets the finest shape now. The computer has far fewer things to draw per picture:
