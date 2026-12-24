@@ -46,6 +46,9 @@ const SKIN3D = {
   WIDER: 0.05,          // ...and this much broader or slimmer. Only the picture, never the game
   // At most this many players get the "mid" net, the nearest ones (MEDIUM: a crowd in front of the camera must not get slow)
   MID_MOST: { low: 4, medium: 4, high: 12 },
+  // A CROWD: this many players at least that tall (1 = the whole picture's height). Then nobody gets the close net and
+  // only the nearest few the mid one: a crowd in front of the net was 18% slower than with the old models
+  CROWD: { MANY: 5, TALL: 0.4, MID_MOST: { low: 2, medium: 2, high: 4 } },
   GROW: { CALM: 7, PLAY: 3 },   // so many thousandths of a second per picture for making the shapes: in the menus, and in the play
   VISOR: 0.2,           // how much of the visor you see (0..1)
   LAYER: 4,             // only the camera of HIGH's real reflection sees this layer
@@ -57,6 +60,7 @@ const skins3d = {
   onIce: 0,
   nets: {},             // the drawings { mesh, who }, by name, made when first needed (see drawSkins)
   visor: null,
+  crowd: false,         // are many players very near the camera?
   glass: null,          // the visors' material
   bones: null,          // the bone picture { data, texture }
   kit: null,            // the kit picture { data, texture }
@@ -422,11 +426,15 @@ function updateSkins3d() {
   });
   // (the nearest first: what is hidden behind them needs no painting)
   const order = S.list.slice().sort(function (a, b) { return b.tall - a.tall; });
+  const big = SKIN3D.CROWD.TALL * NHL.r3d.renderer.domElement.height;
+  S.crowd = S.list.filter(function (one) { return one.tall > big; }).length >= SKIN3D.CROWD.MANY - (S.crowd ? 1 : 0);   // (no jumping to and fro)
+  const midMost = (S.crowd ? SKIN3D.CROWD.MID_MOST : SKIN3D.MID_MOST)[GFX.level];
   let visors = 0;
   order.forEach(function (one, i) {
     if (one.goalie) writeGoalieBones(one.shape, one.row); else writeBones(one.shape, one.row);
     one.net = skinNetFor(one, one.tall, one === nearest);
-    if (one.net === 1 && i >= SKIN3D.MID_MOST[GFX.level]) one.net = 2;
+    if (one.net === 0 && S.crowd) one.net = 1;
+    if (one.net === 1 && i >= midMost) one.net = 2;
     if (!one.seen) return;
     const net = bestNet(one.net, one.goalie);
     if (net < 0) return;                       // (his shape is not ready yet: the first pictures of the title)
@@ -455,8 +463,9 @@ function updateSkins3d() {
   for (const goalie of [false, true]) {
     const first = goalie ? 3 : 0;
     const them = near.filter(function (one) { return one.goalie === goalie; });
-    drawSkins('shadow' + (first + 1), first + 1, them.filter(function (one) { return one.net === 0; }).map(rowOf), level.shadows > 0 && close, skinMaterial, onlyShadow);
-    drawSkins('shadow' + (first + 2), first + 2, them.filter(function (one) { return one.net > 0; }).map(rowOf), level.shadows > 0, skinMaterial, onlyShadow);
+    const fine = function (one) { return one.net === 0 && !!S.body[first + 1]; };   // (not made yet? Then the light shape throws his shadow)
+    drawSkins('shadow' + (first + 1), first + 1, them.filter(fine).map(rowOf), level.shadows > 0 && close, skinMaterial, onlyShadow);
+    drawSkins('shadow' + (first + 2), first + 2, them.filter(function (one) { return !fine(one); }).map(rowOf), level.shadows > 0, skinMaterial, onlyShadow);
     // The faint upside-down image in the ice (mirror.js):
     const rows = them.map(rowOf);
     drawSkins('mirror' + first, first + 2, rows, mirror3d.on, skinMirrorMaterial, function (one) {

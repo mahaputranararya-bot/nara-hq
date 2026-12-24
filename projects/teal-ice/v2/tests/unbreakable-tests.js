@@ -694,6 +694,8 @@ test('the new goalie: pads never through the ice or each other, saves the puck w
 
 test('the new shapes are made in small pieces: a match that starts before they are ready still shows everybody', function () {
   if (!useView('3d')) return [true, 'no 3D here'];
+  const before = GFX.level;
+  applyGraphics('medium');   // (with shadows)
   live('EDM', 5);
   let count = 0;
   while (!growSkins3d(50) && count < 2000) count += 1;
@@ -708,18 +710,23 @@ test('the new shapes are made in small pieces: a match that starts before they a
     for (const name in skins3d.nets) if (name.indexOf('body') === 0 && skins3d.nets[name].mesh.visible) n += skins3d.nets[name].count;
     return n;
   };
-  NHL.gameSettings.camera = 'overhead';
-  drawFrame(1, 1 / 60);
+  NHL.gameSettings.camera = 'behind';
+  const tall = SKIN3D.TALL.medium;
+  SKIN3D.TALL.medium = [1, 0.5];          // (the nearest one should have the finest shape, but it is not there yet)
+  for (let i = 0; i < 3; i++) { skins3d.body[0] = skins3d.body[1] = null; skins3d.growing = null; drawFrame(1, 1 / 60); }
   const first = !broken() && drawn() > 0;
+  const shadows = ['shadow1', 'shadow2'].reduce(function (n, name) { return n + (skins3d.nets[name] ? skins3d.nets[name].count : 0); }, 0);
   const early = growSkins3d(0);          // (one small piece: surely not ready yet)
   count = 0;
   while (!growSkins3d(50) && count < 2000) count += 1;
   const last = growSkins3d(1);
   drawFrame(1, 1 / 60);
   NHL.gameSettings.camera = 'tv';
-  const ok = first && !early && last && pieces > 50 && !broken();
+  SKIN3D.TALL.medium = tall;
+  applyGraphics(before);
+  const ok = first && shadows === game.skaters.length && !early && last && pieces > 50 && !broken();
   useView('2d');
-  return [ok, 'the lightest skater comes in ' + pieces + ' pieces, drawn at once ' + first + ', the rest later ' + (!early && last)];
+  return [ok, 'the lightest skater comes in ' + pieces + ' pieces, drawn at once ' + first + ' with ' + shadows + ' shadows, the rest later ' + (!early && last)];
 });
 
 // ---------------------------------------------------------------------
