@@ -196,8 +196,8 @@ function outlineAt(T, y, c) {
 // shoulders themselves come from the sleeves and the pads under them.
 const SHIRT_ROWS = [
   [-0.26, 0.25, 0.182, 0.212], [-0.17, 0.25, 0.18, 0.208], [-0.07, 0.24, 0.168, 0.186], [0.04, 0.224, 0.15, 0.158], [0.14, 0.222, 0.15, 0.15],
-  [0.26, 0.236, 0.16, 0.158], [0.36, 0.24, 0.158, 0.166], [0.44, 0.226, 0.142, 0.162], [0.5, 0.196, 0.118, 0.146], [0.545, 0.148, 0.1, 0.124],
-  [0.58, 0.098, 0.09, 0.096], [0.64, 0.076, 0.078, 0.076],
+  [0.26, 0.236, 0.16, 0.158], [0.36, 0.24, 0.158, 0.166], [0.44, 0.226, 0.142, 0.162], [0.5, 0.208, 0.118, 0.146], [0.545, 0.168, 0.1, 0.124],
+  [0.58, 0.112, 0.09, 0.098], [0.64, 0.076, 0.078, 0.076],
 ];
 const COLLAR_Y = 0.592;
 const HEM_Y = -0.205;
@@ -261,7 +261,7 @@ function shirtClay(folds, soft) {
       side: side, S: xyz(S), E: xyz(E), W: xyz(W.clone().addScaledVector(fore, -0.05)),
       M: xyz(S.clone().lerp(E, 0.55).add(sag)), N: xyz(E.clone().lerp(W, 0.45).addScaledVector(sag, 0.8)),
       P: xyz(E.clone().addScaledVector(pad, 0.012)),   // the elbow pad, on the outside of the bend
-      cap: xyz(new THREE.Vector3(0.0, 0.462, side * 0.222).applyMatrix4(J.bone.torso)),
+      cap: xyz(new THREE.Vector3(0.0, 0.456, side * 0.22).applyMatrix4(J.bone.torso)),
       upper: upper, fore: fore, hinge: hinge, across1: new THREE.Vector3().crossVectors(hinge, upper), across2: new THREE.Vector3().crossVectors(hinge, fore),
       reach: MODEL.UPPER_ARM,
     };
@@ -281,7 +281,7 @@ function shirtClay(folds, soft) {
     if (h > 0.5) d = softCut(d, h - COLLAR_Y - f * 0.12, 0.012);
     const arm = z < 0 ? arms[0] : arms[1];
     // shoulder pads
-    d = softJoin(d, clayBall(x, y, z, arm.cap[0], arm.cap[1], arm.cap[2], 0.108, 0.073, 0.112), 0.09);
+    d = softJoin(d, clayBall(x, y, z, arm.cap[0], arm.cap[1], arm.cap[2], 0.108, 0.069, 0.112), 0.1);
     // the sleeve: hangs a little, thick over the elbow pad
     let s = clayLimb(x, y, z, arm.S, arm.M, 0.094, 0.082);
     s = softJoin(s, clayLimb(x, y, z, arm.M, arm.E, 0.082, 0.077), 0.03);
@@ -332,12 +332,12 @@ function shirtFolds(x, y, z, f, h, r, arm) {
     const cz = z / 0.22;
     const cf = f / 0.15;
     // the waist: cloth hangs in soft, mostly level folds
-    up += onBody * hill(-0.03, 0.2, h) * 0.0115 * clayFolds(cf * 1.1 + 5, h * 14 + cz * 0.9 + Math.sin(cz * 2.1 + cf) * 0.7, cz * 1.6);
+    up += onBody * hill(-0.02, 0.23, h) * 0.0092 * clayFolds(cf * 1.1 + 5, h * 11.5 + cz * 0.9 + Math.sin(cz * 2.1 + cf) * 0.7, cz * 1.6);
     // chest and back: long folds from the shoulders down
     up += onBody * hill(0.24, 0.33, h) * 0.0095 * clayFolds(cf * 2.2 + 11, h * 3.2 + cz * 1.2, cz * 3.1);
     // the armpit: folds that spread like a fan
     const da = Math.hypot(h - 0.33, Math.abs(z) - 0.2);
-    if (da < 0.2) up += hill(0.03, 0.17, da) * 0.0105 * clayFolds(Math.atan2(h - 0.33, f) * 2.4, da * 5, 4 + arm.side);
+    if (da < 0.2) up += hill(0.03, 0.17, da) * 0.0075 * clayFolds(Math.atan2(h - 0.33, f) * 2.4, da * 5, 4 + arm.side);
   }
   return up;
 }
@@ -900,7 +900,7 @@ function addFace(addShape, headAt, weights, level) {
     for (const up of [1, -1]) {
       const lid = new THREE.SphereGeometry(0.0131, seg[0], 6, 0, Math.PI * 2, 0, Math.PI * 0.37);
       if (up < 0) lid.rotateX(Math.PI);
-      lid.rotateZ(up > 0 ? -0.12 : 0.1);
+      lid.rotateZ(up > 0 ? -0.16 : 0.12);
       addShape(lid, at(0.0863, 0.1125, side * 0.0315), { place: headAt, zone: SKIN_ZONE.SKIN, shine: 0.2, weights: weights, light: 0.6, paint: function (x, y, z, normal, out) {
         out.color = up > 0 && x > 0.092 && y < 0.1165 ? [0.2, 0.16, 0.15] : [0.92, 0.8, 0.78];
       } });

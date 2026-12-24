@@ -315,8 +315,9 @@ function animateSkater(shape, s, dt) {
     // The new skater: on one knee the hands come down with him (the stick lies
     // flatter), and with the arms up the hands clear his face
     const low = A.kneel * (1 - upright) * 0.36;
-    rig.stick.position.y += A.raise * 0.14 - low;
+    rig.stick.position.y += A.raise * 0.04 - low;
     rig.stick.position.x += A.raise * 0.12 + low * 0.3;
+    rig.stick.position.z += A.raise * 0.22;
     rig.stick.rotation.z += low;
   }
 

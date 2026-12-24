@@ -127,12 +127,15 @@ function newStickGeometry(team) {
       parts.push({ geo: geo, color: color, shine: shine, pos: [from.x, from.y, from.z], rot: [e.x, e.y, e.z] });
     };
     const len = heel.length();
-    bar(-0.1, len, 0.03, 0.022, STICK_WOOD, 0.62);
-    bar(-0.105, -0.072, 0.039, 0.033, BLADE_TAPE, 0);             // the knob
-    bar(-0.075, 0.13, 0.0325, 0.0245, '#d9dcdc', 0);              // the taped grip
-    for (let i = 0; i < 6; i++) bar(-0.06 + i * 0.03, -0.055 + i * 0.03, 0.0345, 0.0265, BLADE_TAPE, 0);
-    bar(len * 0.6, len * 0.6 + 0.16, 0.0306, 0.0226, team.accent, 0.5);   // a coloured band near the blade
-    bar(len * 0.6 + 0.17, len * 0.6 + 0.19, 0.0306, 0.0226, team.accent, 0.5);
+    bar(-0.1, len, 0.034, 0.026, STICK_WOOD, 0.62);
+    bar(-0.105, -0.072, 0.043, 0.037, BLADE_TAPE, 0);             // the knob
+    bar(-0.075, 0.13, 0.0365, 0.0285, '#d9dcdc', 0);              // the taped grip
+    for (let i = 0; i < 6; i++) bar(-0.06 + i * 0.03, -0.055 + i * 0.03, 0.0385, 0.0305, BLADE_TAPE, 0);
+    // the neck of the blade: from the end of the shaft into the heel
+    const foot = new THREE.Vector3(reach - 0.024 - T[0], 0.036 - T[1], 0.066 - T[2]);
+    parts.push(tubePart([heel.x - dir.x * 0.06, heel.y - dir.y * 0.06, heel.z - dir.z * 0.06], [foot.x, foot.y, foot.z], 0.0115, STICK_WOOD, 8, 0.5));
+    bar(len * 0.6, len * 0.6 + 0.16, 0.0346, 0.0266, team.accent, 0.5);   // a coloured band near the blade
+    bar(len * 0.6 + 0.17, len * 0.6 + 0.19, 0.0346, 0.0266, team.accent, 0.5);
     // the blade: rows of points from the heel to the toe
     const N = 14;
     const pos = [];
@@ -179,7 +182,7 @@ function newStickGeometry(team) {
 const FACE_LOOKS = {
   skin: ['#e8b999', '#dda582', '#cf9570', '#b87e58', '#94613f', '#6e452c'],
   hair: ['#6b4a2c', '#3a271a', '#8a6a42', '#1c1512', '#120e0c', '#0f0c0b'],
-  tone: [0, 1, 2, 0, 3, 1, 4, 0, 2, 1, 5, 3],
+  tone: [[0, 1, 2], [3], [4, 5]],      // which of these for each of the old model's three tones
   beard: [0, 0.55, 0.9, 0, 0.35, 0.85, 0, 0.5, 0],
 };
 function paintSkinRow(row, team, player) {
@@ -193,7 +196,8 @@ function paintSkinRow(row, team, player) {
   if (K.who[row] === who) return;
   K.who[row] = who;
   const n = player ? Number(player.number) || 0 : 0;
-  const tone = FACE_LOOKS.tone[(n * 5 + 1) % FACE_LOOKS.tone.length];
+  const tones = FACE_LOOKS.tone[skinToneOf(player)];   // (he stays the same man as in the old model)
+  const tone = tones[(n * 5 + 1) % tones.length];
   const color = new THREE.Color();
   const put = function (i, hex, extra, raw) {
     color.set(hex);
@@ -374,7 +378,7 @@ function skinColours(shader, uniforms, detail) {
       '      // the eye: white, iris, pupil',
       '      float r = length(vec2(vRest.y - 0.1121, abs(vRest.z) - 0.0312));',
       '      vec3 iris = mix(vec3(0.05, 0.03, 0.018), vec3(0.09, 0.13, 0.15), step(0.045, kitCell(7).r)) * (0.75 + 90.0 * r);',
-      '      cloth = mix(iris, vec3(0.38, 0.36, 0.35), smoothstep(0.0054, 0.0062, r));',
+      '      cloth = mix(iris, vec3(0.27, 0.255, 0.25), smoothstep(0.0054, 0.0062, r));',
       '      cloth *= smoothstep(0.0021, 0.0027, r);',
       '    }',
       detail ? [
