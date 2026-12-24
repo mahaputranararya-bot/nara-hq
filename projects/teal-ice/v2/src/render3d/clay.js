@@ -14,7 +14,7 @@
 //      little triangles; a smaller "cell" = a finer net.
 //
 //  Provides: softJoin, softCut, clayBall, clayLimb, clayNoise, clayFolds,
-//            sculpt, claySlope
+//            sculpt, sculptSteps, runSteps, claySlope
 //  Needs:    nothing
 // =====================================================================
 
@@ -107,7 +107,15 @@ function claySlope(clay, x, y, z, h, out, at) {
 
 // clay: the formula; from, to: the box it is in; cell: the size of the net
 // Returns { points: [x, y, z, ...], normals: [...], triangles: [...] }
-function sculpt(clay, from, to, cell) {
+// sculptSteps does it in small pieces of work ("yield" = a good moment to stop
+// and go on later); sculpt does it all at once.
+function runSteps(steps) {
+  let one = steps.next();
+  while (!one.done) one = steps.next();
+  return one.value;
+}
+function sculpt(clay, from, to, cell) { return runSteps(sculptSteps(clay, from, to, cell)); }
+function* sculptSteps(clay, from, to, cell) {
   const lo = from.map(function (v) { return v - cell * 2; });   // (a little room around it)
   const hi = to.map(function (v) { return v + cell * 2; });
   // (the net sits in the middle of the box: left and right of a face or a helmet get the same net)
@@ -123,6 +131,7 @@ function sculpt(clay, from, to, cell) {
   const B = 4;
   const far = cell * B * 1.25 + 0.03;
   for (let k = 0; k < nz; k += B) for (let j = 0; j < ny; j += B) for (let i = 0; i < nx; i += B) {
+    if (i === 0 && j % (B * 3) === 0) yield;
     const mid = (B - 1) / 2;
     const d = clay(lo[0] + (i + mid) * cell, lo[1] + (j + mid) * cell, lo[2] + (k + mid) * cell);
     const skip = Math.abs(d) > far;
@@ -136,6 +145,7 @@ function sculpt(clay, from, to, cell) {
   const corner = [0, 1, sx, sx + 1, sy, sy + 1, sy + sx, sy + sx + 1];
   const edges = [[0, 1], [2, 3], [4, 5], [6, 7], [0, 2], [1, 3], [4, 6], [5, 7], [0, 4], [1, 5], [2, 6], [3, 7]];
   for (let k = 0; k < nz - 1; k++) for (let j = 0; j < ny - 1; j++) for (let i = 0; i < nx - 1; i++) {
+    if (i === 0 && j === 0 && k % 4 === 0) yield;
     const at = i + j * sx + k * sy;
     let inside = 0;
     for (let c = 0; c < 8; c++) if (value[at + corner[c]] < 0) inside++;
@@ -163,6 +173,7 @@ function sculpt(clay, from, to, cell) {
   const h = cell * 0.45;
   const n2 = [0, 0, 0];
   for (let p = 0; p < points.length; p += 3) {
+    if (p % 450 === 0) yield;
     let x = points[p];
     let y = points[p + 1];
     let z = points[p + 2];
@@ -196,6 +207,7 @@ function sculpt(clay, from, to, cell) {
     for (const v of list) triangles.push(v);
   };
   for (let k = 1; k < nz - 1; k++) for (let j = 1; j < ny - 1; j++) for (let i = 1; i < nx - 1; i++) {
+    if (i === 1 && j === 1 && k % 6 === 0) yield;
     const at = i + j * sx + k * sy;
     const v = value[at] < 0;
     if (v !== (value[at + 1] < 0)) quad(pointAt[at - sx - sy], pointAt[at - sy], pointAt[at], pointAt[at - sx], !v);

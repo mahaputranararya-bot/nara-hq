@@ -139,7 +139,7 @@ function makeSkater3d(team, player, cell) {
 
 function makeGoalie3d(team, player, cell) {
   paintPlayerCell(cell, team, player);
-  const holder = buildGoalieModel(team, player, cell);
+  const holder = wantsNewGoalie() ? buildNewGoalie(team, player, cell) : buildGoalieModel(team, player, cell);
   holder.add(makeBlobShadow(0.7));
   return holder;
 }
@@ -354,7 +354,6 @@ function updateBatches() {
     for (let i = 0; i < b.slots.length; i++) b.mesh.setMatrixAt(i, b.slots[i].matrixWorld);
     b.mesh.instanceMatrix.needsUpdate = true;
   }
-  updateSkins3d();
 }
 
 // Which teams, players and how many: when this changes, rebuild
@@ -371,6 +370,7 @@ function buildKey() {
     '|' + game.skaters.length + '|' + game.goalies.length + '|' + names + '|' + CONFIG.NEW_SKATER;
 }
 
+const puckInGlove = new THREE.Vector3();
 // Copy positions from the game to the 3D models and pose them.
 // alpha = how far we are between the last two game steps (0..1)
 // dt    = real seconds since the last frame (for the animations)
@@ -393,7 +393,7 @@ function updatePlayers3d(alpha, dt) {
     const p = blendedSim(g, alpha);
     simTo3d(p.x, p.y, 0, shape.position);
     shape.userData.turn.rotation.y = -g.facing;
-    animateGoalie(shape, g, animDt);
+    if (shape.userData.newGoalie) poseGoalie(shape, g, animDt); else animateGoalie(shape, g, animDt);
   });
 
   const puck = game.puck;
@@ -406,6 +406,11 @@ function updatePlayers3d(alpha, dt) {
     disc.position.y = PLAYER3D.PUCK_HEIGHT / 2 + pz;
     const wide = NHL.r3d.camera.position.y > PLAYER3D.PUCK_FAR_FROM ? PLAYER3D.PUCK_FAR : 1;
     disc.scale.set(wide, 1, wide);
+  }
+  // Caught by the goalie: it is DRAWN in his glove (goaliemoves.js)
+  if (puck.heldBy && gloveHoldsPuck(puckInGlove)) {
+    players3d.puck.position.set(puckInGlove.x, 0, puckInGlove.z);
+    if (disc) disc.position.y = Math.max(PLAYER3D.PUCK_HEIGHT / 2, puckInGlove.y);
   }
   // Stickhandling: a carried puck is DRAWN moving side to side with the
   // blade (animate.js decides how far). Only the picture moves, not the game.

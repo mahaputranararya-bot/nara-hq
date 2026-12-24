@@ -630,6 +630,7 @@ function animPass(e) {
 
 function animSave(e) {
   const shape = shapeOfGoalie(e.goalie);
+  if (shape) goalieSaved(shape, e);     // (the new goalie, goaliemoves.js)
   // A low save ends in the butterfly; a high one (glove, blocker, shoulder) standing up
   if (shape && !(e.height > 0.6)) animState(shape).butterflyT = ANIM.BUTTERFLY_TIME;
 }

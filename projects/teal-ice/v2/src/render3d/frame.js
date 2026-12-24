@@ -255,6 +255,7 @@ function draw3d(alpha, dt) {
   updateEffects3d(dt);
   updateIce3d(dt);
   updateCamera3d(dt, alpha);
+  updateSkins3d();   // the new players: who can the camera see, and how big? (skaterskin.js)
   updateLights3d(broadcastCam.x, broadcastCam.y);
   if (typeof updateArena3d === 'function') updateArena3d(dt);
   measureFps(dt);

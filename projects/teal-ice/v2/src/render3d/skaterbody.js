@@ -34,11 +34,13 @@
 // knees and the waist round when they bend.)
 const SKIN_BONES = ['hips', 'spine', 'torso', 'neck', 'head',
   'swingL', 'upperL', 'elbowL', 'foreL', 'handL', 'swingR', 'upperR', 'elbowR', 'foreR', 'handR',
-  'hipL', 'thighL', 'kneeL', 'shinL', 'footL', 'hipR', 'thighR', 'kneeR', 'shinR', 'footR'];
+  'hipL', 'thighL', 'kneeL', 'shinL', 'footL', 'hipR', 'thighR', 'kneeR', 'shinR', 'footR',
+  'blade'];   // (the blade of the goalie's stick, goaliebody.js)
 const SKIN_BONE = {};
 SKIN_BONES.forEach(function (name, i) { SKIN_BONE[name] = i; });
 
-const SKIN_ZONE = { OWN: 0, SHIRT: 1, PANTS: 2, SOCK: 3, HELMET: 4, GLOVE: 5, SKIN: 6, HAIR: 7, EYE: 8 };
+const SKIN_ZONE = { OWN: 0, SHIRT: 1, PANTS: 2, SOCK: 3, HELMET: 4, GLOVE: 5, SKIN: 6, HAIR: 7, EYE: 8,
+  PAD: 9, BLOCKER: 10, TRAPPER: 11, MASK: 12, STICK: 13 };   // (9 and up: the goalie's gear)
 
 // The pose everything is modelled in: halfway between all the things a
 // hockey player does, with arms and legs clear of each other.
@@ -138,6 +140,7 @@ function makeRestPose() {
     J['foreDir' + L] = d2.clone().applyQuaternion(lean.clone().invert());    // elbow -> wrist, in torso space
     J['swingDir' + L] = d1.clone().applyQuaternion(lean.clone().invert());   // shoulder -> elbow, in torso space
   }
+  J.bone.blade = new THREE.Matrix4();
   skinRest = J;
   return J;
 }
@@ -243,9 +246,11 @@ function openEnd(d, up, soft, rim) {
 // What you see when you look into an open end: dark lining
 function insideOut(out) { out.color = [0.16, 0.16, 0.17]; out.shine = 0; }
 
-// folds: 0..1, how strong the folds are (0 for the coarse nets); soft = the size of the net
-function shirtClay(folds, soft) {
+// folds: 0..1, how strong the folds are (0 for the coarse nets); soft = the size of the net;
+// bulk: how much wider than a skater's (the goalie wears a chest protector, goaliebody.js)
+function shirtClay(folds, soft, bulk) {
   const J = skinRest;
+  const G = bulk || { wide: 0, front: 0, back: 0, sleeve: 0, cap: 1 };
   if (!shirtTable) shirtTable = outlineTable(SHIRT_ROWS);
   const arms = [-1, 1].map(function (side) {
     const L = side < 0 ? 'L' : 'R';
@@ -272,8 +277,9 @@ function shirtClay(folds, soft) {
     const q = straighten(x, y, z);
     const f = q[0];
     const h = q[1];
-    const wide = outlineAt(shirtTable, h, 0);
-    const deep = f > 0 ? outlineAt(shirtTable, h, 1) : outlineAt(shirtTable, h, 2);
+    const more = bulk ? ramp(0.58, 0.4, h) : 0;
+    const wide = outlineAt(shirtTable, h, 0) + G.wide * more;
+    const deep = f > 0 ? outlineAt(shirtTable, h, 1) + G.front * more : outlineAt(shirtTable, h, 2) + G.back * more;
     const a = Math.abs(z) / wide;
     const b = Math.abs(f) / deep;
     const r = Math.pow(Math.pow(a, 2.35) + Math.pow(b, 2.35), 1 / 2.35);
@@ -281,13 +287,13 @@ function shirtClay(folds, soft) {
     if (h > 0.5) d = softCut(d, h - COLLAR_Y - f * 0.12, 0.012);
     const arm = z < 0 ? arms[0] : arms[1];
     // shoulder pads
-    d = softJoin(d, clayBall(x, y, z, arm.cap[0], arm.cap[1], arm.cap[2], 0.108, 0.069, 0.112), 0.1);
+    d = softJoin(d, clayBall(x, y, z, arm.cap[0], arm.cap[1], arm.cap[2], 0.108 * G.cap, 0.069 * G.cap, 0.112 * G.cap), 0.1);
     // the sleeve: hangs a little, thick over the elbow pad
-    let s = clayLimb(x, y, z, arm.S, arm.M, 0.094, 0.082);
-    s = softJoin(s, clayLimb(x, y, z, arm.M, arm.E, 0.082, 0.077), 0.03);
-    s = softJoin(s, clayBall(x, y, z, arm.P[0], arm.P[1], arm.P[2], 0.081, 0.081, 0.081), 0.04);
-    s = softJoin(s, clayLimb(x, y, z, arm.E, arm.N, 0.077, 0.063), 0.03);
-    s = softJoin(s, clayLimb(x, y, z, arm.N, arm.W, 0.063, 0.036), 0.03);
+    let s = clayLimb(x, y, z, arm.S, arm.M, 0.094 + G.sleeve, 0.082 + G.sleeve);
+    s = softJoin(s, clayLimb(x, y, z, arm.M, arm.E, 0.082 + G.sleeve, 0.077 + G.sleeve), 0.03);
+    s = softJoin(s, clayBall(x, y, z, arm.P[0], arm.P[1], arm.P[2], 0.081 + G.sleeve, 0.081 + G.sleeve, 0.081 + G.sleeve), 0.04);
+    s = softJoin(s, clayLimb(x, y, z, arm.E, arm.N, 0.077 + G.sleeve, 0.063 + G.sleeve * 0.7), 0.03);
+    s = softJoin(s, clayLimb(x, y, z, arm.N, arm.W, 0.063 + G.sleeve * 0.7, 0.036), 0.03);
     shirtPart.sleeve = d - s;
     d = softJoin(d, s, 0.1);
     shirtPart.skin = d;
@@ -344,8 +350,10 @@ function shirtFolds(x, y, z, f, h, arm) {
 //  PANTS AND SOCKS
 // ---------------------------------------------------------------------
 const PANTS_END = 0.355;   // the pant leg ends this far down the thigh (metres; the knee is at 0.42)
-function pantsClay(folds, soft) {
+function pantsClay(folds, soft, bulk) {
   const J = skinRest;
+  const fat = bulk ? bulk.pants : 0;
+  const end = bulk ? bulk.pantsEnd : PANTS_END;
   const H = J.hips.y;
   const legs = [-1, 1].map(function (side) {
     const L = side < 0 ? 'L' : 'R';
@@ -366,14 +374,14 @@ function pantsClay(folds, soft) {
     const wz = pz - one.dir.z * s - one.front.z * u;
     const w = Math.sqrt(wx * wx + wy * wy + wz * wz);
     const ru = 0.128 - 0.014 * t;
-    const rw = 0.121 - 0.007 * t;
+    const rw = 0.121 - 0.007 * t + fat;
     const over = Math.max(0, -s);
     const k = Math.pow(Math.pow(Math.abs(u) / ru, 2.6) + Math.pow(w / rw, 2.6), 1 / 2.6);
     return Math.max((k - 1) * 0.12, 0) === 0 ? (k - 1) * 0.12 + over * 0.6 : Math.sqrt(Math.pow((k - 1) * 0.12, 2) + over * over);
   };
   return function (x, y, z) {
     const one = z < 0 ? legs[0] : legs[1];
-    let d = clayBall(x, y, z, -0.01, H + 0.015, 0, 0.158, 0.18, 0.198);
+    let d = clayBall(x, y, z, -0.01, H + 0.015, 0, 0.158 + fat, 0.18, 0.198 + fat);
     d = softJoin(d, clayBall(x, y, z, -0.05, H - 0.055, one.side * 0.06, 0.112, 0.115, 0.118), 0.09);
     const other = z < 0 ? legs[1] : legs[0];
     d = softJoin(d, softJoin(leg(x, y, z, one), leg(x, y, z, other), 0.02), 0.06);
@@ -385,7 +393,7 @@ function pantsClay(folds, soft) {
       d -= folds * (hill(0.05, 0.15, s) * 0.007 * clayFolds(s * 17 + 3, u * 6, z * 9 + 2) + 0.003 * clayFolds(s * 7, u * 9 + 5, z * 11));
       d += folds * 0.0045 * (hill(0.045, 0.012, Math.abs(u)) * ramp(0.1, 0.16, s) + hill(0.2, 0.01, s) * (u > 0 ? 1 : 0));
     }
-    d = openEnd(d, PANTS_END - s, soft, 1.1);
+    d = openEnd(d, end - s, soft, 1.1);
     return Math.max(d, y - (H + 0.135));
   };
 }
@@ -561,7 +569,7 @@ function helmetShell(x, y, z, hollow) {
 const B = SKIN_BONE;
 function addWeight(w, bone, k) { if (k > 0.002) w.push([bone, k]); }
 
-let shirtWhere = null;   // the plain shirt's formula (set in buildSkaterBody)
+let shirtWhere = null;   // the plain shirt's formula (set in bodyShirt)
 function shirtWeights(x, y, z, out) {
   const J = skinRest;
   const side = z < 0 ? -1 : 1;
@@ -644,35 +652,28 @@ const BODY_CELLS = {
   glove: [0.0085, 0.017, 0.034], cuff: [0.013, 0.023, 0.044], head: [0.0072, 0.0165, 0.03], helmet: [0.0088, 0.02, 0.032],
 };
 
-// level: 0 = close, 1 = mid, 2 = far. Returns one BufferGeometry for every player of every team.
-function buildSkaterBody(level) {
-  const J = makeRestPose();
+// Clay in a bone's own space -> the same clay in the player's space
+function bodyLocal(clay, matrix, flip) {
+  const e = new THREE.Matrix4().copy(matrix).invert().elements;
+  return function (x, y, z) {
+    const c = e[2] * x + e[6] * y + e[10] * z + e[14];
+    return clay(e[0] * x + e[4] * y + e[8] * z + e[12], e[1] * x + e[5] * y + e[9] * z + e[13], flip ? -c : c);
+  };
+}
+
+// A WORK BENCH: finished parts are glued together on it into one shape.
+// field = the big lumps [clay, middle height, half the height] that make dark corners.
+//
+// "function*" = work in small pieces: every "yield" is a good moment to stop for
+// this picture and go on in the next one (growSkins3d in skaterskin.js), so the
+// title screen doesn't freeze while the players are modelled.
+function bodyBench(level, field, plainShirt) {
   const all = { position: [], normal: [], color: [], kit: [], rest: [], face: [], index: [], weight: [], tri: [] };
   const v = new THREE.Vector3();
   const n = new THREE.Vector3();
-  const nm = new THREE.Matrix3();
-  const folds = [1, 0.75, 0][level];
-
-  // For the dark corners: how far any spot is from the whole player
-  const field = [];
-  const local = function (clay, matrix, flip) {   // clay in a bone's space -> in the player's space
-    const e = new THREE.Matrix4().copy(matrix).invert().elements;
-    return function (x, y, z) {
-      const c = e[2] * x + e[6] * y + e[10] * z + e[14];
-      return clay(e[0] * x + e[4] * y + e[8] * z + e[12], e[1] * x + e[5] * y + e[9] * z + e[13], flip ? -c : c);
-    };
-  };
-  const plainShirt = shirtClay(0, 0.012);
-  shirtWhere = plainShirt;
-  const plainPants = pantsClay(0, 0.012);
-  const helmetIn = local(helmetClay(true), J.bone.head);
-  const headIn = local(headClay, J.bone.head);
-  field.push([plainShirt, J.waist.y + 0.2, 0.75], [plainPants, J.hips.y - 0.1, 0.4], [helmetIn, J.head.y + 0.12, 0.35], [headIn, J.head.y + 0.05, 0.35]);
-  const socks = [sockClay(-1, 0), sockClay(1, 0)];
-  field.push([function (x, y, z) { return z < 0 ? socks[0](x, y, z) : socks[1](x, y, z); }, 0.4, 0.5]);
-  const nearest = function (x, y, z) {
+  const nearest = function (lumps, x, y, z) {
     let d = 1;
-    for (const f of field) {
+    for (const f of lumps) {
       if (Math.abs(y - f[1]) > f[2] + 0.2) continue;
       const one = f[0](x, y, z);
       if (one < d) d = one;
@@ -680,21 +681,22 @@ function buildSkaterBody(level) {
     return d;
   };
   const STEPS = level === 2 ? [0.05, 0.13] : [0.014, 0.035, 0.075, 0.15];
-  const shade = function (x, y, z, nx, ny, nz) {
+  const shade = function (lumps, x, y, z, nx, ny, nz) {
     let dark = 0;
-    const here = Math.min(0, nearest(x, y, z));     // (in the valley of a fold: that is no dark corner yet)
-    for (const s of STEPS) dark += Math.max(0, Math.min(1, (s - nearest(x + nx * s, y + ny * s, z + nz * s) + here) / s)) / STEPS.length;
+    const here = Math.min(0, nearest(lumps, x, y, z));     // (in the valley of a fold: that is no dark corner yet)
+    for (const s of STEPS) dark += Math.max(0, Math.min(1, (s - nearest(lumps, x + nx * s, y + ny * s, z + nz * s) + here) / s)) / STEPS.length;
     // (facing down = away from the lamps is a little darker too)
     return Math.max(0.22, 1 - dark * 0.92) * (1 - 0.1 * Math.max(0, -ny));
   };
 
   // Add a finished net. place: matrix to the player's space; paint(x, y, z, normal, out) in part space
-  const add = function (net, o) {
+  const add = function* (net, o) {
     const start = all.position.length / 3;
     const count = net.points.length / 3;
     const keep = [];
-    nm.setFromMatrix4(o.place || new THREE.Matrix4());
+    const nm = new THREE.Matrix3().setFromMatrix4(o.place || new THREE.Matrix4());
     for (let i = 0; i < count; i++) {
+      if (i % 150 === 149) yield;
       const x = net.points[i * 3];
       const y = net.points[i * 3 + 1];
       const z = net.points[i * 3 + 2];
@@ -704,7 +706,6 @@ function buildSkaterBody(level) {
       v.set(x, y, o.flip ? -z : z);
       if (o.flip) n.z = -n.z;
       if (o.place) { v.applyMatrix4(o.place); n.applyMatrix3(nm).normalize(); }
-      if (o.after) o.after(v.x, v.y, v.z, paint);
       keep.push(!(o.hide && o.hide(v.x, v.y, v.z)));
       const w = [];
       o.weights(v.x, v.y, v.z, w);
@@ -712,7 +713,7 @@ function buildSkaterBody(level) {
       const top = w.slice(0, 4);
       const sum = top.reduce(function (s, one) { return s + one[1]; }, 0) || 1;
       for (let k = 0; k < 4; k++) { all.index.push(top[k] ? top[k][0] : 0); all.weight.push(top[k] ? top[k][1] / sum : 0); }
-      const s = o.light === undefined ? shade(v.x, v.y, v.z, n.x, n.y, n.z) : o.light;
+      const s = o.light === undefined ? shade(o.field || field, v.x, v.y, v.z, n.x, n.y, n.z) : o.light;
       all.position.push(v.x, v.y, v.z);
       all.normal.push(n.x, n.y, n.z);
       all.color.push(paint.color[0] * s, paint.color[1] * s, paint.color[2] * s);
@@ -728,24 +729,44 @@ function buildSkaterBody(level) {
       if (o.flip) all.tri.push(start + a, start + c, start + b);
       else all.tri.push(start + a, start + b, start + c);
     }
+    yield;
   };
   // Add a ready-made THREE shape (straight edges: blades, straps, eyes)
   const addShape = function (geo, matrix, o) {
     if (matrix) geo.applyMatrix4(matrix);
-    const g = geo.index ? geo : geo;
-    const net = { points: Array.from(g.attributes.position.array), normals: Array.from(g.attributes.normal.array), triangles: [] };
-    if (g.index) net.triangles = Array.from(g.index.array); else for (let i = 0; i < g.attributes.position.count; i++) net.triangles.push(i);
+    const net = { points: Array.from(geo.attributes.position.array), normals: Array.from(geo.attributes.normal.array), triangles: [] };
+    if (geo.index) net.triangles = Array.from(geo.index.array); else for (let i = 0; i < geo.attributes.position.count; i++) net.triangles.push(i);
     geo.dispose();
-    add(net, o);
+    runSteps(add(net, o));
   };
-  const only = function (bone) { return function (x, y, z, out) { out.push([bone, 1]); }; };
-  const C = function (name) { return BODY_CELLS[name][level]; };
+  const finish = function () {
+    const geo = new THREE.BufferGeometry();
+    geo.setAttribute('position', new THREE.Float32BufferAttribute(all.position, 3));
+    geo.setAttribute('normal', new THREE.Float32BufferAttribute(all.normal, 3));
+    geo.setAttribute('color', new THREE.Float32BufferAttribute(all.color, 3));
+    geo.setAttribute('aKit', new THREE.Float32BufferAttribute(all.kit, 3));
+    geo.setAttribute('aRest', new THREE.Float32BufferAttribute(all.rest, 3));
+    geo.setAttribute('aFace', new THREE.Float32BufferAttribute(all.face, 2));
+    geo.setAttribute('skinIndex', new THREE.Uint8BufferAttribute(all.index, 4));
+    geo.setAttribute('skinWeight', new THREE.Float32BufferAttribute(all.weight, 4));
+    geo.setIndex(all.tri);
+    geo.boundingSphere = new THREE.Sphere(new THREE.Vector3(0, 1, 0), 1.8);
+    geo.userData.shared = true;
+    return geo;
+  };
+  return { level: level, field: field, plainShirt: plainShirt, add: add, addShape: addShape, finish: finish };
+}
 
-  // --- Shirt ---
-  const shirt = sculpt(shirtClay(folds, C('shirt')), [-0.32, J.waist.y - 0.26, -0.72], [0.62, J.waist.y + 0.68, 0.72], C('shirt'));
-  straightEdge(shirt, C('shirt'), function (x, y, z) { const q = straighten(x, y, z); return q[1] - hemHeight(q[0], z); }, [0, 1, 0]);
-  add(shirt, {
-    zone: SKIN_ZONE.SHIRT, weights: shirtWeights,
+// ---------------------------------------------------------------------
+//  THE PARTS (the goalie uses them too, a bit wider: bulk, goaliebody.js)
+// ---------------------------------------------------------------------
+function* bodyShirt(bench, cell, folds, bulk) {
+  const J = skinRest;
+  const more = bulk ? 0.05 : 0;
+  const shirt = yield* sculptSteps(shirtClay(folds, cell, bulk), [-0.32 - more, J.waist.y - 0.26, -0.72 - more], [0.62 + more, J.waist.y + 0.68, 0.72 + more], cell);
+  straightEdge(shirt, cell, function (x, y, z) { const q = straighten(x, y, z); return q[1] - hemHeight(q[0], z); }, [0, 1, 0]);
+  yield* bench.add(shirt, {
+    zone: SKIN_ZONE.SHIRT, weights: function (x, y, z, out) { shirtWhere = bench.plainShirt; shirtWeights(x, y, z, out); },
     paint: function (x, y, z, normal, out) {
       const L = z < 0 ? 'L' : 'R';
       const S = J['shoulder' + L];
@@ -756,14 +777,17 @@ function buildSkaterBody(level) {
       const a1 = ((x - S.x) * (E.x - S.x) + (y - S.y) * (E.y - S.y) + (z - S.z) * (E.z - S.z)) / MODEL.UPPER_ARM;
       const a2 = ((x - E.x) * (W.x - E.x) + (y - E.y) * (W.y - E.y) + (z - E.z) * (W.z - E.z)) / REST.WRIST;
       const sleeve = Math.max(0, Math.min(MODEL.UPPER_ARM, a1)) + Math.max(0, a2);
-      shirtWhere(x, y, z);
+      bench.plainShirt(x, y, z);
       out.band = shirtPart.sleeve > 0.02 && a1 > 0.06 ? 1 + sleeve : Math.min(0.9, q[1] - (hemHeight(q[0], z) - HEM_Y) * ramp(0.05, -0.1, q[1]));
       out.rest = [q[0], q[1], z];
       if (shirtPart.skin < -0.008 - folds * 0.012 && (q[1] < 0.05 || q[1] > 0.5)) insideOut(out);
     },
   });
-  // --- Pants ---
-  add(sculpt(pantsClay(folds, C('pants')), [-0.24, J.kneeL.y - 0.12, -0.36], [0.42, J.hips.y + 0.17, 0.36], C('pants')), {
+}
+
+function* bodyPants(bench, cell, folds, bulk) {
+  const J = skinRest;
+  yield* bench.add(yield* sculptSteps(pantsClay(folds, cell, bulk), [-0.26, J.kneeL.y - 0.12, -0.38], [0.44, J.hips.y + 0.17, 0.38], cell), {
     zone: SKIN_ZONE.PANTS, shine: 0.3, hide: function (x, y) { return y > J.hips.y + 0.02; }, weights: function (x, y, z, out) { legWeights(x, y, z, out, z < 0 ? -1 : 1); },
     paint: function (x, y, z, normal, out) {
       const H = z < 0 ? J.hipL : J.hipR;
@@ -775,42 +799,110 @@ function buildSkaterBody(level) {
       out.rest = [(x - H.x) * front.x + (y - H.y) * front.y + (z - H.z) * front.z, s, (z - H.z) * (z < 0 ? -1 : 1)];
     },
   });
+}
+
+function* bodySock(bench, side, cell, folds) {
+  const J = skinRest;
+  const L = side < 0 ? 'L' : 'R';
+  const K = J['knee' + L];
+  const A = J['ankle' + L];
+  const H = J['hip' + L];
+  const inBoot = bodyLocal(bootClay, J.bone['foot' + L]);
+  yield* bench.add(yield* sculptSteps(sockClay(side, folds), [Math.min(H.x, K.x, A.x) - 0.12, A.y - 0.06, Math.min(H.z, A.z) - 0.11], [K.x + 0.13, H.y - 0.06, Math.max(H.z, A.z) + 0.11], cell), {
+    zone: SKIN_ZONE.SOCK, hide: function (x, y, z) { return y < A.y - 0.005 || (x - H.x) * (K.x - H.x) + (y - H.y) * (K.y - H.y) < 0.27 * MODEL.THIGH; }, weights: function (x, y, z, out) {
+      const w = [];
+      legWeights(x, y, z, w, side);
+      for (const one of w) if (one[0] !== B.hips && one[0] !== B['hip' + L]) out.push(one);   // (a sock never follows the hips)
+      if (!out.length) out.push([B['thigh' + L], 1]);
+      const foot = ramp(A.y + 0.15, A.y + 0.03, y) * 0.85;
+      for (const one of out) one[1] *= 1 - foot;
+      out.push([B['foot' + L], foot]);
+    },
+    paint: function (x, y, z, normal, out) {
+      out.band = ((x - K.x) * (A.x - K.x) + (y - K.y) * (A.y - K.y) + (z - K.z) * (A.z - K.z)) / (MODEL.SHIN * MODEL.SHIN);
+      if (inBoot(x, y, z) < 0.012) out.color = [0.06, 0.06, 0.06];   // between the laces you see the dark tongue
+    },
+  });
+}
+
+// detail: 2 = no laces (they are too small to see far away, or under a goalie's pad)
+function* bodySkate(bench, side, cell, detail) {
+  const J = skinRest;
+  const L = side < 0 ? 'L' : 'R';
+  const A = J['ankle' + L];
+  const foot = J.bone['foot' + L];
+  const bootWeights = function (x, y, z, out) {   // the top of the boot leans along with the shin
+    const k = 0.5 * ramp(A.y + 0.005, A.y + 0.1, y);
+    out.push([B['foot' + L], 1 - k], [B['shin' + L], k]);
+  };
+  yield* bench.add(yield* sculptSteps(bootClay, [-0.115, -0.1, -0.07], [0.2, 0.16, 0.07], cell), {
+    place: foot, weights: bootWeights, paint: function (x, y, z, normal, out) { paintBoot(x, y, z, normal.y, out); },
+  });
+  addSkateBlade(bench.addShape, foot, function (x, y, z, out) { out.push([B['foot' + L], 1]); }, bootWeights, detail);
+}
+
+function* bodyCuff(bench, side, cell, shine) {
+  const J = skinRest;
+  const L = side < 0 ? 'L' : 'R';
+  const W = J['wrist' + L];
+  const E = J['elbow' + L];
+  yield* bench.add(yield* sculptSteps(cuffClay(side, cell), [W.x - 0.17, W.y - 0.1, W.z - 0.11], [W.x + 0.09, W.y + 0.14, W.z + 0.11], cell), {
+    zone: SKIN_ZONE.GLOVE, shine: shine, weights: function (x, y, z, out) {
+      const s = ((x - W.x) * (W.x - E.x) + (y - W.y) * (W.y - E.y) + (z - W.z) * (W.z - E.z)) / REST.WRIST;
+      const h = 0.25 + 0.65 * ramp(-0.08, 0.015, s);
+      out.push([B['hand' + L], h], [B['fore' + L], 1 - h]);
+    },
+  });
+}
+
+// hidden(x, y, z): true = nobody ever sees this spot of the head;
+// guard: below this height the neck is covered by a black neck guard (goalies)
+function* bodyHead(bench, cell, hidden, guard) {
+  const J = skinRest;
+  const headAt = J.bone.head;
+  yield* bench.add(yield* sculptSteps(headClay, [-0.12, -0.1, -0.1], [0.15, 0.26, 0.1], cell), {
+    place: headAt, hide: hidden, weights: function (x, y, z, out) {
+      const h = (x - J.head.x) * headAt.elements[4] + (y - J.head.y) * headAt.elements[5];   // up the neck
+      const k = ramp(-0.075, 0.03, h);
+      addWeight(out, B.head, k * k);
+      addWeight(out, B.neck, 2 * k * (1 - k));
+      addWeight(out, B.torso, (1 - k) * (1 - k));
+    },
+    paint: function (x, y, z, normal, out) {
+      paintHead(x, y, z, out);
+      if (guard !== undefined && y < guard) { out.zone = SKIN_ZONE.OWN; out.color = [0.022, 0.023, 0.025]; out.shine = 0; }
+    },
+  });
+}
+
+// ---------------------------------------------------------------------
+//  THE WHOLE SKATER
+// ---------------------------------------------------------------------
+// level: 0 = close, 1 = mid, 2 = far. Gives one BufferGeometry for every skater of every team.
+function buildSkaterBody(level) { return runSteps(skaterBodySteps(level)); }
+function* skaterBodySteps(level) {
+  const J = makeRestPose();
+  const folds = [1, 0.75, 0][level];
+  const C = function (name) { return BODY_CELLS[name][level]; };
+  const only = function (bone) { return function (x, y, z, out) { out.push([bone, 1]); }; };
+  const headAt = J.bone.head;
+  // For the dark corners: how far any spot is from the whole player
+  const plainShirt = shirtClay(0, 0.012);
+  const socks = [sockClay(-1, 0), sockClay(1, 0)];
+  const field = [[plainShirt, J.waist.y + 0.2, 0.75], [pantsClay(0, 0.012), J.hips.y - 0.1, 0.4],
+    [bodyLocal(helmetClay(true), headAt), J.head.y + 0.12, 0.35], [bodyLocal(headClay, headAt), J.head.y + 0.05, 0.35],
+    [function (x, y, z) { return z < 0 ? socks[0](x, y, z) : socks[1](x, y, z); }, 0.4, 0.5]];
+  const bench = bodyBench(level, field, plainShirt);
+
+  yield* bodyShirt(bench, C('shirt'), folds);
+  yield* bodyPants(bench, C('pants'), folds);
   for (const side of [-1, 1]) {
     const L = side < 0 ? 'L' : 'R';
-    const K = J['knee' + L];
-    const A = J['ankle' + L];
-    const H = J['hip' + L];
-    // --- Socks ---
-    const inBoot = local(bootClay, J.bone['foot' + L]);
-    add(sculpt(sockClay(side, folds), [Math.min(H.x, K.x, A.x) - 0.12, A.y - 0.06, Math.min(H.z, A.z) - 0.11], [K.x + 0.13, H.y - 0.06, Math.max(H.z, A.z) + 0.11], C('sock')), {
-      zone: SKIN_ZONE.SOCK, hide: function (x, y, z) { return y < A.y - 0.005 || (x - H.x) * (K.x - H.x) + (y - H.y) * (K.y - H.y) < 0.27 * MODEL.THIGH; }, weights: function (x, y, z, out) {
-        const w = [];
-        legWeights(x, y, z, w, side);
-        for (const one of w) if (one[0] !== B.hips && one[0] !== B['hip' + L]) out.push(one);   // (a sock never follows the hips)
-        if (!out.length) out.push([B['thigh' + L], 1]);
-        const foot = ramp(A.y + 0.15, A.y + 0.03, y) * 0.85;
-        for (const one of out) one[1] *= 1 - foot;
-        out.push([B['foot' + L], foot]);
-      },
-      paint: function (x, y, z, normal, out) {
-        out.band = ((x - K.x) * (A.x - K.x) + (y - K.y) * (A.y - K.y) + (z - K.z) * (A.z - K.z)) / (MODEL.SHIN * MODEL.SHIN);
-        if (inBoot(x, y, z) < 0.012) out.color = [0.06, 0.06, 0.06];   // between the laces you see the dark tongue
-      },
-    });
-    // --- Skates ---
-    const foot = J.bone['foot' + L];
-    const bootWeights = function (x, y, z, out) {   // the top of the boot leans along with the shin
-      const k = 0.5 * ramp(A.y + 0.005, A.y + 0.1, y);
-      out.push([B['foot' + L], 1 - k], [B['shin' + L], k]);
-    };
-    add(sculpt(bootClay, [-0.115, -0.1, -0.07], [0.2, 0.16, 0.07], C('boot')), {
-      place: foot, weights: bootWeights, paint: function (x, y, z, normal, out) { paintBoot(x, y, z, normal.y, out); },
-    });
-    addSkateBlade(addShape, foot, only(B['foot' + L]), bootWeights, level);
+    yield* bodySock(bench, side, C('sock'), folds);
+    yield* bodySkate(bench, side, C('boot'), level);
     // --- Gloves ---
-    const hand = J.bone['hand' + L];
-    add(sculpt(gloveClay(folds), [-0.115, -0.12, -0.075], [0.085, 0.095, 0.085], C('glove')), {
-      place: hand, flip: side < 0, zone: SKIN_ZONE.GLOVE, shine: 0.35, weights: only(B['hand' + L]),
+    yield* bench.add(yield* sculptSteps(gloveClay(folds), [-0.115, -0.12, -0.075], [0.085, 0.095, 0.085], C('glove')), {
+      place: J.bone['hand' + L], flip: side < 0, zone: SKIN_ZONE.GLOVE, shine: 0.35, weights: only(B['hand' + L]),
       paint: function (x, y, z, normal, out) {
         // the palm and the insides of the fingers are a paler leather; folds between the fingers are dark
         if (z < 0.0 && x < 0.03 && normal.x < 0.4 && normal.z > -0.2) out.color = [0.8, 0.8, 0.8];
@@ -820,53 +912,21 @@ function buildSkaterBody(level) {
         out.color = [out.color[0] * k, out.color[1] * k, out.color[2] * k];
       },
     });
-    const W = J['wrist' + L];
-    add(sculpt(cuffClay(side, C('cuff')), [W.x - 0.17, W.y - 0.1, W.z - 0.11], [W.x + 0.09, W.y + 0.14, W.z + 0.11], C('cuff')), {
-      zone: SKIN_ZONE.GLOVE, shine: 0.35, weights: function (x, y, z, out) {
-        const E = J['elbow' + L];
-        const s = ((x - W.x) * (W.x - E.x) + (y - W.y) * (W.y - E.y) + (z - W.z) * (W.z - E.z)) / REST.WRIST;
-        const h = 0.25 + 0.65 * ramp(-0.08, 0.015, s);
-        out.push([B['hand' + L], h], [B['fore' + L], 1 - h]);
-      },
-    });
+    yield* bodyCuff(bench, side, C('cuff'), 0.35);
   }
   // --- Head and helmet ---
-  const headAt = J.bone.head;
-  const headWeights = function (x, y, z, out) {
-    const h = (x - J.head.x) * headAt.elements[4] + (y - J.head.y) * headAt.elements[5];   // up the neck
-    const k = ramp(-0.075, 0.03, h);
-    addWeight(out, B.head, k * k);
-    addWeight(out, B.neck, 2 * k * (1 - k));
-    addWeight(out, B.torso, (1 - k) * (1 - k));
-  };
-  const hidden = local(function (x, y, z) { return Math.max(clayBall(x, y, z, -0.012, 0.14, 0, 0.1145, 0.104, 0.0875), helmetEdge(x, z) + 0.016 - y, 0.012 - Math.abs(Math.hypot(x + 0.004, y - 0.092) - 0) + 0.03); }, headAt);
-  const insideHelmet = local(function (x, y, z) { return Math.max(clayBall(x, y, z, -0.012, 0.14, 0, 0.1205, 0.1095, 0.0935), helmetEdge(x, z) + (level === 0 ? 0.05 : 0.035) - y); }, headAt);
-  add(sculpt(headClay, [-0.12, -0.1, -0.1], [0.15, 0.26, 0.1], C('head')), {
-    place: headAt, weights: headWeights, hide: function (x, y, z) { return hidden(x, y, z) < 0; },
-    paint: function (x, y, z, normal, out) { paintHead(x, y, z, out); },
-  });
-  addFace(addShape, headAt, only(B.head), level);
-  add(sculpt(helmetClay(level === 0), [-0.165, 0.03, -0.13], [0.14, 0.285, 0.13], C('helmet')), {
+  const hidden = bodyLocal(function (x, y, z) { return Math.max(clayBall(x, y, z, -0.012, 0.14, 0, 0.1145, 0.104, 0.0875), helmetEdge(x, z) + 0.016 - y, 0.012 - Math.abs(Math.hypot(x + 0.004, y - 0.092) - 0) + 0.03); }, headAt);
+  const insideHelmet = bodyLocal(function (x, y, z) { return Math.max(clayBall(x, y, z, -0.012, 0.14, 0, 0.1205, 0.1095, 0.0935), helmetEdge(x, z) + (level === 0 ? 0.05 : 0.035) - y); }, headAt);
+  yield* bodyHead(bench, C('head'), function (x, y, z) { return hidden(x, y, z) < 0; });
+  addFace(bench.addShape, headAt, only(B.head), level);
+  yield* bench.add(yield* sculptSteps(helmetClay(level === 0), [-0.165, 0.03, -0.13], [0.14, 0.285, 0.13], C('helmet')), {
     place: headAt, zone: SKIN_ZONE.HELMET, shine: 0.78, weights: only(B.head), hide: function (x, y, z) { return insideHelmet(x, y, z) < 0; },
     paint: function (x, y, z, normal, out) {
       // the inside is dark foam
       if (clayBall(x, y, z, -0.012, 0.14, 0, 0.1205, 0.1095, 0.0935) < 0) insideOut(out);
     },
   });
-
-  const geo = new THREE.BufferGeometry();
-  geo.setAttribute('position', new THREE.Float32BufferAttribute(all.position, 3));
-  geo.setAttribute('normal', new THREE.Float32BufferAttribute(all.normal, 3));
-  geo.setAttribute('color', new THREE.Float32BufferAttribute(all.color, 3));
-  geo.setAttribute('aKit', new THREE.Float32BufferAttribute(all.kit, 3));
-  geo.setAttribute('aRest', new THREE.Float32BufferAttribute(all.rest, 3));
-  geo.setAttribute('aFace', new THREE.Float32BufferAttribute(all.face, 2));
-  geo.setAttribute('skinIndex', new THREE.Uint8BufferAttribute(all.index, 4));
-  geo.setAttribute('skinWeight', new THREE.Float32BufferAttribute(all.weight, 4));
-  geo.setIndex(all.tri);
-  geo.boundingSphere = new THREE.Sphere(new THREE.Vector3(0, 1, 0), 1.8);
-  geo.userData.shared = true;
-  return geo;
+  return bench.finish();
 }
 
 // The white holder and the steel blade under the boot
@@ -895,7 +955,8 @@ function addSkateBlade(addShape, foot, weights, bootWeights, level) {
 }
 
 // Eyes, the helmet's ear loops and the chin strap
-function addFace(addShape, headAt, weights, level) {
+// (goalie: only the eyes, he wears a mask)
+function addFace(addShape, headAt, weights, level, goalie) {
   if (level === 2) return;
   const at = function (x, y, z) { return new THREE.Matrix4().makeTranslation(x, y, z); };
   const seg = level === 0 ? [20, 16] : [10, 8];
@@ -903,6 +964,7 @@ function addFace(addShape, headAt, weights, level) {
     // the eye with its lids: one smooth bump; the almond shape, iris and lashes are painted (skinpaint.js)
     const eye = new THREE.SphereGeometry(0.0152, seg[0], seg[1]);
     addShape(eye, at(0.0832, 0.1122, side * 0.0312), { place: headAt, zone: SKIN_ZONE.EYE, weights: weights, light: 0.8 });
+    if (goalie) continue;
     // ear loop of the helmet, and the strap under the chin
     const loop = new THREE.CatmullRomCurve3([[0.024, 0.1, 0.1], [0.022, 0.066, 0.096], [-0.002, 0.052, 0.094], [-0.028, 0.066, 0.096], [-0.032, 0.1, 0.099]].map(function (p) { return new THREE.Vector3(p[0], p[1], p[2] * side); }));
     addShape(new THREE.TubeGeometry(loop, level === 0 ? 14 : 7, 0.0055, 5, false), null, { place: headAt, zone: SKIN_ZONE.HELMET, shine: 0.7, weights: weights, light: 0.95 });

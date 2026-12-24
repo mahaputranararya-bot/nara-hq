@@ -2,8 +2,9 @@
 //  NHL 27 — FIRAS EDITION  ·  src/render3d/skaterskin.js
 // =====================================================================
 //  What this file does:
-//    Brings the NEW SKATER (skaterbody.js) to life. Off unless
-//    CONFIG.NEW_SKATER says so; the old model (models.js) stays.
+//    Brings the NEW PLAYERS to life: skaters (skaterbody.js) and goalies
+//    (goaliebody.js, goaliemoves.js). CONFIG.NEW_SKATER switches them on
+//    and off; the old model (models.js) stays.
 //
 //    BONES
 //      The new skater has the same rig as the old one (hips, legs, torso,
@@ -25,9 +26,11 @@
 //      and numbers come from the same atlas as before (models.js) and are
 //      printed right into the cloth, so they fold with it.
 //
-//  Provides: SKIN3D, skins3d, wantsNewSkater, buildNewSkater, buildSkins3d,
-//            updateSkins3d, paintSkinRow, clearSkins3d
-//  Needs:    THREE, skaterbody.js, models.js, players.js, mirror.js
+//  Provides: SKIN3D, skins3d, wantsNewSkater, wantsNewGoalie, buildNewSkater,
+//            buildSkins3d, updateSkins3d, growSkins3d, paintSkinRow, clearSkins3d,
+//            putBone, putArm, startBones
+//  Needs:    THREE, skaterbody.js, goaliebody.js, goaliemoves.js, skinpaint.js,
+//            models.js, players.js, mirror.js
 // =====================================================================
 
 'use strict';
@@ -41,6 +44,9 @@ const SKIN3D = {
   SLIM: 0.016,          // the shape that throws the shadows is this much slimmer (metres)
   TALLER: 0.035,        // players are up to this much taller or shorter (0.035 = 3.5%, about 6 cm)...
   WIDER: 0.05,          // ...and this much broader or slimmer. Only the picture, never the game
+  // At most this many players get the "mid" net, the nearest ones (MEDIUM: a crowd in front of the camera must not get slow)
+  MID_MOST: { low: 4, medium: 4, high: 12 },
+  GROW: { CALM: 7, PLAY: 3 },   // so many thousandths of a second per picture for making the shapes: in the menus, and in the play
   VISOR: 0.2,           // how much of the visor you see (0..1)
   LAYER: 4,             // only the camera of HIGH's real reflection sees this layer
   NOBODY: [31],         // a row that no player uses: all its bones are zero, so nothing is seen
@@ -51,21 +57,24 @@ const skins3d = {
   onIce: 0,
   nets: {},             // the drawings { mesh, who }, by name, made when first needed (see drawSkins)
   visor: null,
+  glass: null,          // the visors' material
   bones: null,          // the bone picture { data, texture }
   kit: null,            // the kit picture { data, texture }
   build: [],            // [{ tall, wide }] by row: how big this player is drawn (1 = average)
   material: null,
   depth: null,
-  body: [],             // the three shapes, kept for the whole session
+  body: [],             // the shapes, kept for the whole session: 0-2 the skater (close, mid, far), 3-5 the goalie
+  growing: null,        // the shape that is being made right now, a small piece per picture
   fresh: 0,             // > 0: load every drawing on the graphics card now, not in the middle of the play
 };
 
 // CONFIG.NEW_SKATER: 'off' (the finished old game), 'one' (only the
-// first player of your team), 'all' (every skater; goalies stay old)
+// first player of your team), 'all' (everybody: skaters, benches and goalies)
 function wantsNewSkater(index) {
   const want = CONFIG.NEW_SKATER;
   return want === 'all' || (want === 'one' && index === 0);
 }
+function wantsNewGoalie() { return CONFIG.NEW_SKATER === 'all'; }
 
 // ---------------------------------------------------------------------
 //  THE RIG: the same groups as the old model, without the old shapes
@@ -225,6 +234,7 @@ function paintSkinRow(row, team, player) {
 // same for the same player. Defencemen are a little taller and broader.
 function bodyBuild(player) {
   const n = player ? Number(player.number) || 0 : 0;
+  if (player && player.position === 'G') return { tall: 1, wide: 1 };   // (he must look exactly as wide as he is in the game)
   const back = player && player.position === 'D' ? 0.35 : 0;
   const pick = function (k) { return (n * k + 3) % 11 / 5 - 1; };   // -1..1
   return {
@@ -267,9 +277,41 @@ function skinMaterial() {
 // ---------------------------------------------------------------------
 //  PUTTING THEM ON THE ICE
 // ---------------------------------------------------------------------
-// One drawing of many players: which = the net (0 close, 1 mid, 2 far)
+// MAKING THE SHAPES takes about two seconds of work. The lightest one, the
+// "far" skater, is made at once in the very first picture (while the page is
+// still loading). The rest is cut into small pieces: a few thousandths of a second in every
+// picture, from the title screen on. Until a finer net is ready the players are
+// drawn with the best one there is. Returns true when all is done.
+function growSkins3d(most) {
+  const S = skins3d;
+  const list = CONFIG.NEW_SKATER === 'all' ? [2, 5, 1, 4] : [2, 1];
+  if (SKIN3D.TALL[GFX.level][0] < 9999) list.push(0);
+  if (SKIN3D.TALL[GFX.level][0] < 9999 && CONFIG.NEW_SKATER === 'all') list.push(3);
+  const until = performance.now() + most;
+  do {
+    if (!S.growing) {
+      const next = list.find(function (which) { return !S.body[which]; });
+      if (next === undefined) return true;
+      S.growing = { which: next, steps: next < 3 ? skaterBodySteps(next) : goalieBodySteps(next - 3) };
+    }
+    const one = S.growing.steps.next();
+    if (one.done) {
+      S.body[S.growing.which] = one.value;
+      S.growing = null;
+      S.fresh = 2;        // (load it on the graphics card now)
+    }
+  } while (performance.now() < until || !S.body[2]);
+  return false;
+}
+// The best net there is right now for someone who should have this one (-1: none yet)
+function bestNet(which, goalie) {
+  const first = goalie ? 3 : 0;
+  for (const net of [which, which + 1, which + 2, which - 1, which - 2]) if (net >= 0 && net <= 2 && skins3d.body[first + net]) return net;
+  return -1;
+}
+
+// One drawing of many players: which = the shape (see skins3d.body)
 function skinDrawing(which, material) {
-  if (!skins3d.body[which]) skins3d.body[which] = buildSkaterBody(which);
   const body = skins3d.body[which];
   const geo = new THREE.InstancedBufferGeometry();
   geo.setIndex(body.index);
@@ -293,8 +335,8 @@ function skinDrawing(which, material) {
 function buildSkins3d(group) {
   const S = skins3d;
   S.list = [];
-  for (const shape of players3d.skaters.concat(players3d.bench)) {
-    if (shape.userData.skinRow !== undefined) S.list.push({ shape: shape, row: shape.userData.skinRow, net: 2 });
+  for (const shape of players3d.skaters.concat(players3d.goalies, players3d.bench)) {
+    if (shape.userData.skinRow !== undefined) S.list.push({ shape: shape, row: shape.userData.skinRow, net: 2, goalie: !!shape.userData.newGoalie });
   }
   if (!S.list.length) return;
   S.onIce = S.list.filter(function (one) { return !one.shape.userData.bench; }).length;
@@ -307,8 +349,9 @@ function buildSkins3d(group) {
   S.group = group;     // (drawSkins puts the drawings in it)
   S.fresh = 2;
   // The clear visors, all in one go
-  const glass = new THREE.MeshStandardMaterial({ color: 0x0c1216, transparent: true, opacity: SKIN3D.VISOR, roughness: 0.06, metalness: 0, envMapIntensity: 3, side: THREE.DoubleSide, depthWrite: false });
-  S.visor = new THREE.InstancedMesh(visorShape(), glass, S.list.length);
+  // (one glass for all matches: a new one would have to be compiled again at every start)
+  if (!S.glass) S.glass = new THREE.MeshStandardMaterial({ color: 0x0c1216, transparent: true, opacity: SKIN3D.VISOR, roughness: 0.06, metalness: 0, envMapIntensity: 3, side: THREE.DoubleSide, depthWrite: false });
+  S.visor = new THREE.InstancedMesh(visorShape(), S.glass, S.list.length);
   S.visor.frustumCulled = false;
   S.visor.renderOrder = 1;
   S.visor.castShadow = false;
@@ -331,7 +374,7 @@ function skinMirrorMaterial() {
 
 function clearSkins3d() {
   const S = skins3d;
-  if (S.visor) { S.visor.material.dispose(); S.visor.dispose(); }
+  if (S.visor) S.visor.dispose();
   S.visor = null;
   // The drawings themselves are kept for the next match
   for (const name of Object.keys(S.nets)) if (S.nets[name].mesh.parent) S.nets[name].mesh.parent.remove(S.nets[name].mesh);
@@ -352,66 +395,89 @@ function sizeSkins3d() {
   for (const one of skins3d.list) one.shape.userData.turn.scale.setScalar(skins3d.build[one.row].tall);
 }
 
-// Every frame, after posing: the bones of every new skater
+// Every frame, after posing and after the camera has moved (frame.js): the
+// bones of every new player, and who is drawn with which net
 function updateSkins3d() {
   const S = skins3d;
   if (!S.list.length) return;
   const camera = NHL.r3d.camera;
   const eye = camera.position;
   const pixels = 1.9 * NHL.r3d.renderer.domElement.height / (2 * Math.tan(camera.fov * Math.PI / 360));
-  const lists = [[], [], []];
+  growSkins3d(game.screen === 'play' && !game.paused ? SKIN3D.GROW.PLAY : SKIN3D.GROW.CALM);
+  const lists = [[], [], [], [], [], []];     // who is drawn with which shape
   // How tall is everybody on the screen, and who is the nearest?
   if (!skinTemp.ready) makeSkinTemp();
-  const ahead = camera.getWorldDirection(skinTemp.ahead);
+  // (what does the camera see? Whoever is outside the picture is not drawn, only his shadow and mirror image)
+  camera.updateMatrixWorld();
+  skinTemp.view.setFromProjectionMatrix(skinTemp.m.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse));
   let nearest = null;
   let most = 0;
   S.list.forEach(function (one) {
     const p = one.shape.position;
-    const behind = (p.x - eye.x) * ahead.x + (p.y - eye.y) * ahead.y + (p.z - eye.z) * ahead.z < -1.5;   // behind the camera
-    one.tall = behind ? 0 : pixels / Math.max(0.5, eye.distanceTo(p));
+    skinTemp.ball.center.set(p.x, p.y + 1, p.z);
+    one.seen = skinTemp.view.intersectsSphere(skinTemp.ball);
+    one.tall = one.seen ? pixels / Math.max(0.5, eye.distanceTo(p)) : 0;
     const counts = one.tall * (one.net === 0 ? 1.15 : 1);   // (two men side by side: no jumping to and fro)
     if (counts > most) { most = counts; nearest = one; }
   });
-  S.list.forEach(function (one, i) {
-    writeBones(one.shape, one.row);
+  // (the nearest first: what is hidden behind them needs no painting)
+  const order = S.list.slice().sort(function (a, b) { return b.tall - a.tall; });
+  let visors = 0;
+  order.forEach(function (one, i) {
+    if (one.goalie) writeGoalieBones(one.shape, one.row); else writeBones(one.shape, one.row);
     one.net = skinNetFor(one, one.tall, one === nearest);
-    lists[one.net].push(one.row);
-    S.visor.setMatrixAt(i, skinTemp.headWorld);
+    if (one.net === 1 && i >= SKIN3D.MID_MOST[GFX.level]) one.net = 2;
+    if (!one.seen) return;
+    const net = bestNet(one.net, one.goalie);
+    if (net < 0) return;                       // (his shape is not ready yet: the first pictures of the title)
+    lists[net + (one.goalie ? 3 : 0)].push(one.row);
+    if (!one.goalie) S.visor.setMatrixAt(visors++, skinTemp.headWorld);
   });
+  S.visor.count = visors;
   S.visor.instanceMatrix.needsUpdate = true;
   S.bones.texture.needsUpdate = true;
   // The players themselves, each with the net that fits his size on the screen
   const level = gfx();
+  const close = SKIN3D.TALL[GFX.level][0] < 9999;
   lists.forEach(function (rows, which) {
-    drawSkins('body' + which, which, rows, which > 0 || SKIN3D.TALL[GFX.level][0] < 9999, skinMaterial, function (one) {
+    drawSkins('body' + which, which, rows, which % 3 > 0 || close, skinMaterial, function (one) {
       one.receiveShadow = true;
       one.layers.set(1);   // (layer 1: not in the real reflection, it has its own copy below)
     });
+    // Players are drawn before the stands and the boards: what they cover needs no painting then.
+    // With a mirror image (mirror.js) the ice and the image must come first; on LOW even the ice can wait.
+    const net = S.nets['body' + which];
+    if (net) net.mesh.renderOrder = mirror3d.on ? -0.5 : -3;
   });
   // Their other pictures don't need the fine net. Shadows (MEDIUM and HIGH):
   const near = S.list.slice(0, S.onIce);   // (the benches lie in the shadow of the boards)
-  drawSkins('shadow1', 1, near.filter(function (one) { return one.net === 0; }).map(rowOf), level.shadows > 0 && SKIN3D.TALL[GFX.level][0] < 9999, skinMaterial, onlyShadow);
-  drawSkins('shadow2', 2, near.filter(function (one) { return one.net > 0; }).map(rowOf), level.shadows > 0, skinMaterial, onlyShadow);
-  // The faint upside-down image in the ice (mirror.js):
-  const onIce = near.map(rowOf);
-  drawSkins('mirror', 2, onIce, mirror3d.on, skinMirrorMaterial, function (one) {
-    one.matrix.makeScale(1, -1, 1);
-    one.renderOrder = -1;
-    one.layers.set(MIRROR3D.LAYER);
-  });
-  // The blurred real reflection (HIGH, ice.js):
   if (ice3d.reflector) ice3d.reflector.camera.layers.enable(SKIN3D.LAYER);
-  drawSkins('reflection', 2, onIce, !!ice3d.reflector, skinMaterial, function (one) { one.layers.set(SKIN3D.LAYER); });
+  for (const goalie of [false, true]) {
+    const first = goalie ? 3 : 0;
+    const them = near.filter(function (one) { return one.goalie === goalie; });
+    drawSkins('shadow' + (first + 1), first + 1, them.filter(function (one) { return one.net === 0; }).map(rowOf), level.shadows > 0 && close, skinMaterial, onlyShadow);
+    drawSkins('shadow' + (first + 2), first + 2, them.filter(function (one) { return one.net > 0; }).map(rowOf), level.shadows > 0, skinMaterial, onlyShadow);
+    // The faint upside-down image in the ice (mirror.js):
+    const rows = them.map(rowOf);
+    drawSkins('mirror' + first, first + 2, rows, mirror3d.on, skinMirrorMaterial, function (one) {
+      one.matrix.makeScale(1, -1, 1);
+      one.renderOrder = -1;
+      one.layers.set(MIRROR3D.LAYER);
+    });
+    // The blurred real reflection (HIGH, ice.js):
+    drawSkins('reflection' + first, first + 2, rows, !!ice3d.reflector, skinMaterial, function (one) { one.layers.set(SKIN3D.LAYER); });
+  }
   if (S.fresh > 0) S.fresh -= 1;
 }
 
 function rowOf(one) { return one.row; }
 
 // Draw these players (rows) with this net, if this graphics level wants it.
-// The drawing is made and loaded in the first picture of a match (S.fresh),
-// also when nobody needs it yet.
+// The drawing is made and loaded as soon as its shape is ready, and in the first
+// picture of a match (S.fresh), also when nobody needs it yet.
 function drawSkins(name, which, rows, wanted, material, setUp) {
   let net = skins3d.nets[name];
+  if (!skins3d.body[which]) wanted = false;      // (not made yet)
   if (!wanted) rows = [];
   else if (!rows.length && skins3d.fresh > 0) rows = SKIN3D.NOBODY;
   if (!net) {
@@ -446,11 +512,13 @@ function makeSkinTemp() {
   const T = skinTemp;
   makeRestPose();
   T.rest = SKIN_BONES.map(function (name) { return skinRest.bone[name].clone().invert(); });
-  for (const n of ['hipsP', 'waist', 'headP', 'hip', 'knee', 'ankle', 'shoulder', 'elbow', 'hand', 'wrist', 'dir', 'dir2', 'hinge', 'shaft', 'free', 'pole', 'grip', 'v', 'ahead']) T[n] = new THREE.Vector3();
+  for (const n of ['hipsP', 'waist', 'headP', 'hip', 'knee', 'ankle', 'shoulder', 'elbow', 'hand', 'wrist', 'dir', 'dir2', 'hinge', 'shaft', 'free', 'pole', 'grip', 'v']) T[n] = new THREE.Vector3();
   for (const n of ['none', 'torso', 'head', 'q', 'q2', 'q3', 'half']) T[n] = new THREE.Quaternion();
   T.m = new THREE.Matrix4();
   T.scale = new THREE.Vector3();
   T.headWorld = new THREE.Matrix4();
+  T.view = new THREE.Frustum();
+  T.ball = new THREE.Sphere(new THREE.Vector3(), 1.5);      // (a player with his stick fits in it)
   T.ready = true;
 }
 
@@ -469,14 +537,19 @@ function putBone(index, position, quaternion, stretch, wide) {
   for (let r = 0; r < 3; r++) for (let c = 0; c < 4; c++) out[at++] = e[c * 4 + r];
 }
 
+// The next bones are for this player
+function startBones(shape, row) {
+  boneRow = row;
+  boneWorld = shape.userData.turn.matrixWorld;
+}
+
 function writeBones(shape, row) {
   if (!skinTemp.ready) makeSkinTemp();
   const T = skinTemp;
   const B = SKIN_BONE;
   const M = MODEL;
   const rig = shape.userData.rig;
-  boneRow = row;
-  boneWorld = rig.turn.matrixWorld;
+  startBones(shape, row);
   const w = skins3d.build[row].wide;
   // Hips, waist, chest, neck, head
   T.hipsP.copy(rig.hips.position);
@@ -510,7 +583,6 @@ function writeBones(shape, row) {
   for (let k = 0; k < 2; k++) {
     const side = k === 0 ? -1 : 1;
     const arm = k === 0 ? rig.armL : rig.armR;
-    const at = k === 0 ? B.swingL : B.swingR;   // swing, upper, elbow, fore, hand
     T.shoulder.copy(arm.upper.position);
     T.elbow.copy(arm.fore.position);
     T.dir2.set(0, 1, 0).applyQuaternion(arm.fore.quaternion);
@@ -531,38 +603,47 @@ function writeBones(shape, row) {
     // The hand goes round the stick; the wrist is a little behind it
     handFrame(T.shaft, T.dir2, side, T.q3);
     T.wrist.set(REST.GRIP[0], REST.GRIP[1], REST.GRIP[2] * side).applyQuaternion(T.q3).add(T.hand);
-    // Two-bone IK again, now to the wrist, with the elbow on the same side
-    T.pole.copy(T.elbow).sub(T.shoulder);
-    T.dir.copy(T.wrist).sub(T.shoulder);
-    const far = T.dir.length();
-    T.dir.divideScalar(far);
-    const a = M.UPPER_ARM;
-    const b = REST.WRIST;
-    const reach = Math.min(a + b - 0.002, Math.max(Math.abs(a - b) + 0.02, far));
-    const along = (a * a + reach * reach - b * b) / (2 * reach);
-    const out = Math.sqrt(Math.max(0, a * a - along * along));
-    T.pole.addScaledVector(T.dir, -T.pole.dot(T.dir));
-    if (T.pole.lengthSq() < 1e-6) T.pole.set(-0.2, -1, 0.3 * side).addScaledVector(T.dir, -(-0.2 * T.dir.x - T.dir.y + 0.3 * side * T.dir.z));
-    T.pole.normalize();
-    T.elbow.copy(T.shoulder).addScaledVector(T.dir, along).addScaledVector(T.pole, out);
-    T.dir.copy(T.elbow).sub(T.shoulder).normalize();
-    T.dir2.copy(T.wrist).sub(T.elbow);
-    const longer = T.dir2.length() / b;    // (a hand just out of reach: the sleeve gives a little)
-    T.dir2.normalize();
-    T.hinge.crossVectors(T.dir, T.dir2);
-    if (T.hinge.lengthSq() < 1e-4) T.hinge.crossVectors(T.pole, T.dir).negate();
-    T.hinge.normalize();
-    // the shoulder of the shirt swings with the arm, but does not twist
-    T.v.copy(T.dir).applyQuaternion(T.half.copy(T.torso).invert());
-    T.q.setFromUnitVectors(k === 0 ? skinRest.swingDirL : skinRest.swingDirR, T.v).premultiply(T.torso);
-    putBone(at, T.shoulder, T.q, 1, w);
-    armFrame(T.dir, T.hinge, T.q);
-    putBone(at + 1, T.shoulder, T.q, 1, w);
-    armFrame(T.dir2, T.hinge, T.q2);
-    putBone(at + 2, T.elbow, T.half.slerpQuaternions(T.q, T.q2, 0.5), 1, w);
-    putBone(at + 3, T.elbow, T.q2, longer, w);
-    putBone(at + 4, T.hand, T.q3);
+    putArm(k, w);
+    putBone((k === 0 ? B.swingL : B.swingR) + 4, T.hand, T.q3);
   }
+}
+
+// One arm (k: 0 left, 1 right) from skinTemp.shoulder to skinTemp.wrist, the elbow on
+// the side where skinTemp.elbow is now, the chest turned like skinTemp.torso
+function putArm(k, w) {
+  const T = skinTemp;
+  const M = MODEL;
+  const side = k === 0 ? -1 : 1;
+  const at = k === 0 ? SKIN_BONE.swingL : SKIN_BONE.swingR;   // swing, upper, elbow, fore, hand
+  T.pole.copy(T.elbow).sub(T.shoulder);
+  T.dir.copy(T.wrist).sub(T.shoulder);
+  const far = T.dir.length();
+  T.dir.divideScalar(far);
+  const a = M.UPPER_ARM;
+  const b = REST.WRIST;
+  const reach = Math.min(a + b - 0.002, Math.max(Math.abs(a - b) + 0.02, far));
+  const along = (a * a + reach * reach - b * b) / (2 * reach);
+  const out = Math.sqrt(Math.max(0, a * a - along * along));
+  T.pole.addScaledVector(T.dir, -T.pole.dot(T.dir));
+  if (T.pole.lengthSq() < 1e-6) T.pole.set(-0.2, -1, 0.3 * side).addScaledVector(T.dir, -(-0.2 * T.dir.x - T.dir.y + 0.3 * side * T.dir.z));
+  T.pole.normalize();
+  T.elbow.copy(T.shoulder).addScaledVector(T.dir, along).addScaledVector(T.pole, out);
+  T.dir.copy(T.elbow).sub(T.shoulder).normalize();
+  T.dir2.copy(T.wrist).sub(T.elbow);
+  const longer = T.dir2.length() / b;    // (a hand just out of reach: the sleeve gives a little)
+  T.dir2.normalize();
+  T.hinge.crossVectors(T.dir, T.dir2);
+  if (T.hinge.lengthSq() < 1e-4) T.hinge.crossVectors(T.pole, T.dir).negate();
+  T.hinge.normalize();
+  // the shoulder of the shirt swings with the arm, but does not twist
+  T.v.copy(T.dir).applyQuaternion(T.half.copy(T.torso).invert());
+  T.q.setFromUnitVectors(k === 0 ? skinRest.swingDirL : skinRest.swingDirR, T.v).premultiply(T.torso);
+  putBone(at, T.shoulder, T.q, 1, w);
+  armFrame(T.dir, T.hinge, T.q);
+  putBone(at + 1, T.shoulder, T.q, 1, w);
+  armFrame(T.dir2, T.hinge, T.q2);
+  putBone(at + 2, T.elbow, T.half.slerpQuaternions(T.q, T.q2, 0.5), 1, w);
+  putBone(at + 3, T.elbow, T.q2, longer, w);
 }
 
 // Another graphics level needs other drawings: load them at once

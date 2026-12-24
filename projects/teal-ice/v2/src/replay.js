@@ -42,7 +42,7 @@ const REPLAY = {
 // What is recorded per body, per step
 const SKATER_FIELDS = ['x', 'y', 'vx', 'vy', 'facing', 'charge', 'skid', 'moveX', 'moveY', 'burstTimer',
   'downTimer', 'downX', 'downY', 'shield', 'pokeTimer', 'windup', 'blocking', 'guard'];
-const GOALIE_FIELDS = ['x', 'y', 'vx', 'vy', 'facing', 'down'];
+const GOALIE_FIELDS = ['x', 'y', 'vx', 'vy', 'facing', 'down', 'limb', 'low', 'readHeight', 'shotComing', 'stuck'];
 const PUCK_FIELDS = ['x', 'y', 'vx', 'vy', 'z'];
 
 const replay = {

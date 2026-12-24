@@ -532,11 +532,11 @@ test('the cursor hides during play and comes back; the mouse never changes the m
 });
 
 // ---------------------------------------------------------------------
-//  The new player model (CONFIG.NEW_SKATER)
+//  The new player models (CONFIG.NEW_SKATER): everybody is new, the old ones are still there
 // ---------------------------------------------------------------------
-test('the new skater is switched off; switched on he follows every move, holds his stick and never changes the match', function () {
-  const off = CONFIG.NEW_SKATER === 'off';
-  if (!useView('3d')) return [off, 'no 3D here'];
+test('everybody is a new model, follows every move, holds his stick and never changes the match; the old models come back with the switch', function () {
+  const all = CONFIG.NEW_SKATER === 'all';
+  if (!useView('3d')) return [all, 'no 3D here'];
   let wrong = '';
   let worstHand = 0;
   const at = new THREE.Vector3();
@@ -551,7 +551,9 @@ test('the new skater is switched off; switched on he follows every move, holds h
   const look = function () {
     for (const one of skins3d.list) {
       const rig = one.shape.userData.rig;
+      if (one.goalie) continue;   // (the next test looks at the goalies)
       for (const name of SKIN_BONES) {
+        if (name === 'blade') continue;   // (only a goalie's stick has this bone)
         const d = boneSpot(one.row, name).distanceTo(one.shape.position);
         if (!(d < 2.6)) wrong = wrong || name + ' of player ' + one.row + ' is ' + d + ' m away';
       }
@@ -568,7 +570,8 @@ test('the new skater is switched off; switched on he follows every move, holds h
     drawFrame(0.5, 1 / 60); drawFrame(0.5, 1 / 60); drawFrame(0.5, 1 / 60);   // (a line change is painted within a few pictures)
     const count = skins3d.list.length;
     if (kind === 'one' && count !== 1) wrong = wrong || 'one: ' + count + ' new skaters';
-    if (kind === 'all' && skins3d.onIce !== game.skaters.length) wrong = wrong || 'all: ' + skins3d.onIce + ' on the ice';
+    if (kind === 'all' && skins3d.onIce !== game.skaters.length + game.goalies.length) wrong = wrong || 'all: ' + skins3d.onIce + ' on the ice';
+    if (kind === 'off' && count) wrong = wrong || 'off: ' + count + ' new players';
     // after line changes everybody wears his own number and face
     if (kind === 'all') game.skaters.forEach(function (s, i) { if (skins3d.kit.who[i].indexOf(cellOwner(teamOf(s), s.player)) !== 0) wrong = wrong || 'player ' + i + ' has somebody else\'s face'; });
     return JSON.stringify([game.time, game.score, game.puck.x, game.puck.y, game.skaters.map(function (s) { return [s.x, s.y, s.player.number]; }), NHL.rng.state]);
@@ -578,10 +581,145 @@ test('the new skater is switched off; switched on he follows every move, holds h
   const c = play('all');
   CONFIG.NEW_SKATER = 'off';
   drawFrame(0.5, 1 / 60);
-  const gone = skins3d.list.length === 0;
+  const gone = skins3d.list.length === 0 && players3d.goalies.every(function (g) { return !g.userData.newGoalie; });
+  CONFIG.NEW_SKATER = 'all';
+  drawFrame(0.5, 1 / 60);
+  const back = skins3d.list.length >= game.skaters.length + game.goalies.length;
   useView('2d');
-  return [off && !wrong && !broken() && a === b && a === c && gone && worstHand < 0.05,
-    'off ' + off + ', same match ' + (a === b && a === c) + ', hand to stick at most ' + (worstHand * 100).toFixed(1) + ' cm, all gone after ' + gone + (wrong ? ', ' + wrong : '')];
+  return [all && !wrong && !broken() && a === b && a === c && gone && back && worstHand < 0.05,
+    'default all ' + all + ', same match ' + (a === b && a === c) + ', hand to stick at most ' + (worstHand * 100).toFixed(1) + ' cm, old models with the switch ' + gone + ', and new again ' + back + (wrong ? ', ' + wrong : '')];
+});
+
+test('the new goalie: pads never through the ice or each other, saves the puck where you see him, the caught puck in his glove', function () {
+  if (!useView('3d')) return [true, 'no 3D here'];
+  live('EDM', 17);
+  game.autoPlay = true;
+  drawFrame(1, 1 / 60);
+  // Points all over the outside of a leg pad (the left one is the mirror image of the right one)
+  const net = sculpt(padClay, [-0.04, GEAR.PAD_LOW - 0.02, -0.17], [0.2, GEAR.PAD_TOP + 0.02, 0.17], 0.04).points;
+  const v = new THREE.Vector3();
+  const back = new THREE.Quaternion();
+  let wrong = '';
+  let lowest = 9;
+  let apart = 9;
+  let down = 0;
+  let saves = 0;
+  let worstSave = 0;
+  let caught = 0;
+  let worstCatch = 0;
+  const pads = function (G) {
+    back.copy(G.legs[1].shin).invert();
+    for (let i = 0; i < net.length; i += 9) {
+      v.set(net[i], net[i + 1], net[i + 2]).applyQuaternion(G.legs[1].shin).add(G.legs[1].knee);
+      lowest = Math.min(lowest, v.y);
+      v.set(net[i], net[i + 1], -net[i + 2]).applyQuaternion(G.legs[0].shin).add(G.legs[0].knee);
+      lowest = Math.min(lowest, v.y);
+      v.sub(G.legs[1].knee).applyQuaternion(back);
+      apart = Math.min(apart, padClay(v.x, v.y, v.z));
+    }
+  };
+  // How far is a spot from the goalie you SEE? (metres to the nearest part of him; he stands at 0, looks along +x)
+  const glove = trapperClay(0.02);
+  const from = function (p, q, shape, mirrored) {
+    v.copy(spot).sub(p).applyQuaternion(back.copy(q).invert());
+    return shape(v.x, v.y, mirrored ? -v.z : v.z);
+  };
+  const awayFrom = function (G) {
+    const waist = new THREE.Vector3(0, 0.12, 0).applyQuaternion(G.hipsQ).add(G.hips);
+    const arm = function (hand, side) { return clayLimb(spot.x, spot.y, spot.z, [waist.x + 0.2, waist.y + 0.42, 0.28 * side], hand.toArray(), 0.1, 0.07); };
+    return Math.min(
+      from(G.legs[0].knee, G.legs[0].shin, padClay, true),
+      from(G.legs[1].knee, G.legs[1].shin, padClay),
+      from(G.glove, G.gloveQ, glove),
+      from(G.block, G.blockQ, function (x, y, z) { return Math.min(blockerClay(x, y, z), clayBox(x, y, z, 0, -0.35, 0, 0.012, 0.33, 0.044, 0.01)); }),
+      from(G.blade, G.bladeQ, function (x, y, z) { return clayBox(x, y, z, 0, 0.045, -0.17, 0.02, 0.045, 0.2, 0.01); }),
+      from(waist, G.torsoQ, function (x, y, z) { return clayLimb(x, y, z, [0, 0, 0], [0.02, 0.5, 0], 0.21, 0.24); }),
+      arm(G.glove, -1), arm(G.block, 1));
+  };
+  // At a save in front of him the puck has to be at one of those parts
+  // (from behind the game stops the puck a little sooner: his circle is wider than his back)
+  const spot = new THREE.Vector3();
+  const onSave = function (e) {
+    const g = e.goalie;
+    if (typeof e.height !== 'number') return;
+    const G = players3d.goalies[game.goalies.indexOf(g)].userData.anim.gk;
+    const f = g.facing + G.square;
+    const dx = game.puck.x - g.x;
+    const dy = game.puck.y - g.y;
+    spot.set(dx * Math.cos(f) + dy * Math.sin(f), e.height + 0.03, -dx * Math.sin(f) + dy * Math.cos(f));
+    if (spot.x < 0.1) return;
+    saves += 1;
+    worstSave = Math.max(worstSave, awayFrom(G));
+  };
+  NHL.events.on('save', onSave);
+  const held = new THREE.Vector3();
+  // First eight minutes of a match, then 60 high shots, left and right of him
+  for (let i = 0; i < 60 * 60 * 8 + 60 * 60; i++) {
+    if (replay.active) endReplay();
+    const shot = i - 60 * 60 * 8;
+    if (game.screen !== 'play' || shot === 0) { live('EDM', 18 + i); game.autoPlay = true; drawFrame(1, 1 / 60); }   // (the match was over)
+    if (shot >= 0 && shot % 60 === 0) {
+      if (game.phase !== 'live') { startFaceoff(); dropThePuck(); }
+      const g = game.goalies[0];
+      const p = game.puck;
+      const o = GOALS[0].opens;
+      game.skaters.forEach(function (s, k) { s.x = s.px = g.x + o * 30; s.y = s.py = -10 + k * 2; s.vx = s.vy = 0; });
+      loosePuck();
+      p.x = p.px = g.x + o * 5; p.y = p.py = g.y; p.z = 0.8;
+      p.vx = -o * 30; p.vy = (shot / 60 % 2 ? 1 : -1) * 6 * (0.3 + 0.03 * (shot / 60 % 8)); p.vz = 2;
+    }
+    simStep();
+    updateSmooth(1, 1 / 60);
+    updatePlayers3d(1, 1 / 60);
+    for (const one of skins3d.list) {
+      if (!one.goalie || one.shape.userData.bench) continue;
+      const G = one.shape.userData.anim.gk;
+      for (const k of [G.hips.x, G.hips.y, G.glove.y, G.block.y, G.blade.y]) if (!isFinite(k)) wrong = wrong || 'a goalie is nowhere';
+      if (i % 4 === 0) pads(G);
+    }
+    if (game.goalies.some(function (g) { return g.down > 0.9; })) down += 1;
+    if (gloveHoldsPuck(held)) {
+      caught += 1;
+      const g = game.puck.heldBy;
+      worstCatch = Math.max(worstCatch, Math.hypot(held.x - g.x, held.z - g.y));
+    }
+  }
+  NHL.events.emit('save', { goalie: game.goalies[0] });   // (an event without its height must not break him)
+  frames(20);
+  if (saves < 25 || down < 100 || caught < 10) wrong = wrong || 'too little happened: ' + [saves, down, caught].join();
+  useView('2d');
+  return [!wrong && !broken() && lowest > -0.015 && apart > 0 && worstSave < 0.25 && worstCatch < 0.9,
+    'pads at least ' + (apart * 100).toFixed(1) + ' cm apart, lowest point ' + (lowest * 100).toFixed(1) + ' cm, ' + saves + ' saves in front of him, the puck at most ' + (worstSave * 100).toFixed(0) + ' cm from the goalie you see, caught puck ' + (worstCatch * 100).toFixed(0) + ' cm from him' + (wrong ? ', ' + wrong : '')];
+});
+
+test('the new shapes are made in small pieces: a match that starts before they are ready still shows everybody', function () {
+  if (!useView('3d')) return [true, 'no 3D here'];
+  live('EDM', 5);
+  let count = 0;
+  while (!growSkins3d(50) && count < 2000) count += 1;
+  const ready = skins3d.body.slice();
+  let pieces = 0;
+  for (let steps = skaterBodySteps(2), one = steps.next(); !one.done; one = steps.next()) pieces += 1;
+  // Pretend that only the lightest skater is there
+  skins3d.body = [null, null, ready[2], null, null, null];
+  skins3d.growing = null;
+  const drawn = function () {
+    let n = 0;
+    for (const name in skins3d.nets) if (name.indexOf('body') === 0 && skins3d.nets[name].mesh.visible) n += skins3d.nets[name].count;
+    return n;
+  };
+  NHL.gameSettings.camera = 'overhead';
+  drawFrame(1, 1 / 60);
+  const first = !broken() && drawn() > 0;
+  const early = growSkins3d(0);          // (one small piece: surely not ready yet)
+  count = 0;
+  while (!growSkins3d(50) && count < 2000) count += 1;
+  const last = growSkins3d(1);
+  drawFrame(1, 1 / 60);
+  NHL.gameSettings.camera = 'tv';
+  const ok = first && !early && last && pieces > 50 && !broken();
+  useView('2d');
+  return [ok, 'the lightest skater comes in ' + pieces + ' pieces, drawn at once ' + first + ', the rest later ' + (!early && last)];
 });
 
 // ---------------------------------------------------------------------
