@@ -449,14 +449,14 @@ test('the computer checks too, and HARD teams check more than EASY ones', functi
     let n = 0;
     const fn = function (e) { if (e.hitter.team === 1) n += 1; };
     NHL.events.on('bodyCheck', fn);
-    for (let k = 0; k < 4; k++) { freshMatch(40 + k, { rival: 'CHI', difficulty: level }); steps(60 * 120); }
+    for (let k = 0; k < 12; k++) { freshMatch(40 + k, { rival: 'CHI', difficulty: level }); steps(60 * 120); }   // (Chicago seldom hits: 4 matches were too few to compare)
     NHL.events.off('bodyCheck', fn);
     return n;
   }
   count[0] = run('easy');
   count[1] = run('hard');
   freshMatch(1);
-  return [count[1] > count[0] && count[0] > 0, 'rival hits in 4 x 2 min: EASY ' + count[0] + ', HARD ' + count[1]];
+  return [count[1] > 1.3 * count[0] && count[0] > 0, 'rival hits in 12 x 2 min: EASY ' + count[0] + ', HARD ' + count[1]];
 });
 
 // ---------------------------------------------------------------------

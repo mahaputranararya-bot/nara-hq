@@ -105,7 +105,7 @@ const CONFIG = {
   SAUCER_MIN_PEAK: 0.35,    // a saucer pass (lifted over a stick in the lane) flies at least this high...
   SAUCER_MAX_PEAK: 0.5,     // ...and at most this high
   DEFLECT_REACH: 0.4,       // a shot passing this close to another player's stick blade can be tipped
-  DEFLECT_TEAMMATE: 0.4,    // chance a teammate in front of the net tips it (toward the net)
+  DEFLECT_TEAMMATE: 0.55,   // chance a teammate in front of the net tips it (toward the net)
   DEFLECT_OPPONENT: 0.3,    // chance a defender's stick knocks it off line
   GLOVE_CATCH: 0.45,        // chance a goalie catches a high shot (above 0.75 m) in his glove
 
@@ -171,17 +171,17 @@ const CONFIG = {
   GOALIE_REACTION: 0.12,    // seconds before a goalie reacts to a new shot (each shot a bit more or less)
   GOALIE_SET: 0.4,          // a goalie who is SET (standing still, square to the puck) reacts this much quicker
   GOALIE_SET_TIME: 0.7,     // seconds of standing still to get completely set
-  GOALIE_SCREEN: 0.055,     // ...plus this for every player blocking his view (a SCREEN), up to two
+  GOALIE_SCREEN: 0.14,      // ...plus this for every player blocking his view (a SCREEN), up to two
   GOALIE_SURPRISE: 0.05,    // ...plus this for a one-timer or a tip
   GOALIE_LIMB: 0.20,        // how far a pad, glove or blocker can stretch out from his body (metres)
   GOALIE_LIMB_SPEED: 3.0,   // how fast it stretches (metres per second), after he has reacted
-  GOALIE_LIMB_MISS: 0.8,    // at full stretch he misses it this often (less when it is closer to him)
+  GOALIE_LIMB_MISS: 0.95,   // at full stretch he misses it this often (less when it is closer to him)
   GOALIE_MISREAD: 1.2,      // the biggest mistake (metres) in guessing where a shot goes
   GOALIE_READ_SPEED: 13,    // a loose puck coming at the net faster than this is "a shot": the goalie slides to meet it
   GOALIE_BOUNCE: 0.22,      // rebounds keep this share of the shot's speed (they stay in front of the net)
   GOALIE_COVER_SPEED: 30,   // shots slower than this are easy: he smothers them...
-  GOALIE_HOLD_SOFT: 0.45,   // ...this often; at top shot speed only GOALIE_HOLD_HARD
-  GOALIE_HOLD_HARD: 0.1,
+  GOALIE_HOLD_SOFT: 0.32,   // ...this often; at top shot speed only GOALIE_HOLD_HARD
+  GOALIE_HOLD_HARD: 0.05,
   GOALIE_SAVE_SET: 1,       // after a rebound he is this much off balance (0 = not at all)...
   GOALIE_SAVE_LOOK: 0.2,    // ...and needs this many seconds more before he looks up again
   GOALIE_POKE_REACH: 1.35,  // someone carries the puck this close to him: he lunges with his stick...
@@ -316,7 +316,7 @@ const PACES = {
     // How long the rivals take to react when you play (1 = normal). ARCADE is
     // much faster, but YOUR reaction time stays the same. So the rivals react
     // slower here; without this an average player hardly ever won.
-    RIVAL_THINK: 1.6,
+    RIVAL_THINK: 1.4,
   },
   broadcast: {
     label: 'BROADCAST',
@@ -326,14 +326,14 @@ const PACES = {
     PASS_MIN_SPEED: 15, PASS_MAX_SPEED: 26, CATCH_SPEED: 30,
     // Slower shots give goalies more time, so they slide slower and react
     // a little later (otherwise almost nothing goes in)
-    GOALIE_SPEED: 2.45, GOALIE_REACTION: 0.2, GOALIE_COVER_SPEED: 21, GOALIE_READ_SPEED: 9,
+    GOALIE_SPEED: 2.65, GOALIE_REACTION: 0.225, GOALIE_COVER_SPEED: 21, GOALIE_READ_SPEED: 9,
     AI_SHOOT_RANGE: 15.0, AI_AIM_ERROR: 0.30,
     // With a small burst, raw skating speed matters more: a speed rating of
     // 90 is 1.5% quicker than 75 (in ARCADE they are equal)
     RATING_SPEED: [0.94, 0.98, 1.00, 1.015, 1.025],
     // A touch slower than normal, so that an average player wins about half
     // of the matches on MEDIUM
-    RIVAL_THINK: 1.22,
+    RIVAL_THINK: 1.12,
   },
 };
 const PACE_ORDER = ['broadcast', 'arcade'];

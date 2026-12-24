@@ -125,7 +125,7 @@ allows it).
 | **Q** with the puck (hold) | **Shield** the puck: your body goes between it and the nearest opponent, also when he comes from the front. You are slower, and a body check still beats you |
 | **Q** while charging a shot | **Fake**: you keep the puck. The goalie (and a defender in front of you) may fall for it. Then he is down on the ice for a moment: a short, quick shot goes over him |
 | **Q** without the puck | **Poke check**: knock the puck off his stick. Press when he is a stick length away. A bit early still counts (your stick stays out for a moment), but then he sees it coming. A miss makes you slow, and the next poke takes longer. Hammering Q does not help |
-| **E** without the puck | **Switch** to the team-mate who is best placed to defend |
+| **E** without the puck | **Switch** to the team-mate who is best placed to defend. If the game switched for you just before, the first press keeps that man; press again for the next one |
 | **SPACE** without the puck (hold) | They have it: he stays between the puck and our net by himself and goes down on one knee to **block the shot**. Hold it early: nobody can react to a quick shot. A pass is coming to you: a **one-timer**, shot the moment it arrives (up / down picks the corner) |
 | **SHIFT** | Speed burst. With the puck, defenders close to you react a moment late. The ring around you shows when it's ready again |
 | **X** | **Change lines now**: your line and defence pair skate to the bench and the fresh ones jump on (see Lines below) |
