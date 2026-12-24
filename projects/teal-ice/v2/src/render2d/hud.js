@@ -135,7 +135,7 @@ const CONTROLS_LIST = [
   ['WASD / ARROWS', 'Skate'],
   ['SPACE', 'Hold: charge, UP / DOWN picks the corner. Let go: shoot'],
   ['E', 'Pass the way you point (the ring shows to whom)'],
-  ['Q  with the puck', 'Hold to shield it. While charging: fake the shot'],
+  ['Q  with the puck', 'Somebody close: hold to shield it. While charging: fake'],
   ['Q  without', 'Poke check: knock the puck off his stick'],
   ['E  without', 'Switch to the team-mate who defends best'],
   ['SPACE  without', 'Hold: guard the net and block, or wait for a pass or rebound'],

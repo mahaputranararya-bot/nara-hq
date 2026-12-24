@@ -122,7 +122,7 @@ allows it).
 | **W A S D** or **arrow keys** | Skate (you glide on ice, so plan your turns) |
 | **SPACE** (hold, then let go) | Charge a shot, then shoot. While you hold it, **up / down picks the corner** (no key = a safer spot; in the BEHIND PLAYER camera it is left / right). Full power takes about 1 second. A quick tap stays on the ice; the longer you hold, the **harder and higher** the shot. The circle in the net shows where it goes and how far it can miss |
 | **E** | Pass. Hold a direction (or face it) and the best teammate that way gets the puck: the ring at his feet shows who (teal = open, orange and broken = a stick in the lane). You then control the receiver. If an opponent's stick is in the way, the pass is flipped over it (a **saucer pass**) |
-| **Q** with the puck (hold) | **Shield** the puck: your body goes between it and the nearest opponent, also when he comes from the front. You are slower, and a body check still beats you |
+| **Q** with the puck (hold) | **Shield** the puck: your body goes between it and the nearest opponent, also when he comes from the front. Hold it when somebody is close: earlier it only slows you down. A body check still beats it |
 | **Q** while charging a shot | **Fake**: you keep the puck. The goalie (and a defender in front of you) may fall for it. Then he is down on the ice for a moment: a short, quick shot goes over him |
 | **Q** without the puck | **Poke check**: knock the puck off his stick. Press when he is a stick length away. A bit early still counts (your stick stays out for a moment), but then he sees it coming. A miss makes you slow, and the next poke takes longer. Hammering Q does not help |
 | **E** without the puck | **Switch** to the team-mate who is best placed to defend. If the game switched for you just before, the first press keeps that man; press again for the next one |
@@ -207,6 +207,9 @@ shadow where it is over the ice. The numbers are in "Puck height" in `src/config
 - **Where to shoot from:** close and in the middle is best; from the side or far away the chance is
   small. No spot always scores. Against a MEDIUM goalie, all alone with a full charge and a corner
   picked: about 5 of 10 from 5 to 7 m, 4 of 10 from 9 m, 2 of 10 from 12 m.
+- **A good shot in a match:** pick a corner and fill the power bar about three quarters. In the computer's
+  tests that scored about 4 times as often as a short press and 1.6 times as often as the same shot
+  without a corner.
 - **What makes a shot worse** (the circle in the net grows, with the reason): an opponent on you,
   skating fast across, being off balance or tired, holding a full charge too long.
 - **One-timer:** press **E**, and right after it hold **SPACE**. Your man goes to meet the pass by himself and
@@ -215,14 +218,16 @@ shadow where it is over the ice. The numbers are in "Puck height" in `src/config
   A moment late still counts. The key hints show it when a team-mate stands well for it.
 - **How to beat the goalie:** make him move (skate or pass across, then shoot at once: a
   one-timer), get close and lift it (he gets low and wide when you are close, so the top is more
-  open), put a team-mate in front of him (a **screen**: he reacts later), or fake (Q).
+  open), put a team-mate in front of him (a **screen**: he reacts later), or fake (Q). A fake
+  pays from 10-15 m out: closer, you skate into him before you can shoot again.
   Many saves leave a **rebound**, off the pads to the side it hit, and he needs a moment to get his
   balance back: shoot, then **hold SPACE again** and a rebound that comes to you goes straight back at
   him. He covers soft shots, and falls on a loose puck in his crease. When he plays a held puck out,
   you can cut that pass off, but not while you stand right on top of him. Carry the puck right up to him and he pokes it away about half the
   time (not when he fell for a fake, or when you shield it).
 - **The duel:** a poke (Q) beats someone winding up a shot. A shield (hold Q) beats a poke. A body
-  check (R) beats a shield. Skating away or a pass (E) beats a check.
+  check (R) beats a shield. Skating away or a pass (E) beats a check. A burst
+  (SHIFT) with the puck beats a defender who stands waiting for you.
 - **Short messages** (on the bottom row, next to the key hints) tell you why you lost the puck, why a pass was cut off, or that your legs are
   tired. The first times they add a tip with the key. They go away as soon as they are over.
 - The computer players use the same moves; HARD teams use them more.
