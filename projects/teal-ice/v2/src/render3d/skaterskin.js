@@ -134,8 +134,10 @@ function newStickGeometry(team) {
     // the neck of the blade: from the end of the shaft into the heel
     const foot = new THREE.Vector3(reach - 0.024 - T[0], 0.036 - T[1], 0.066 - T[2]);
     parts.push(tubePart([heel.x - dir.x * 0.06, heel.y - dir.y * 0.06, heel.z - dir.z * 0.06], [foot.x, foot.y, foot.z], 0.0115, STICK_WOOD, 8, 0.5));
-    bar(len * 0.6, len * 0.6 + 0.16, 0.0346, 0.0266, team.accent, 0.5);   // a coloured band near the blade
-    bar(len * 0.6 + 0.17, len * 0.6 + 0.19, 0.0346, 0.0266, team.accent, 0.5);
+    // a coloured band near the blade (never a pale one: white against the ice looks like a broken stick)
+    const band = [team.accent, team.secondary, team.primary].find((c) => brightness(c) < 0.6) || STICK_WOOD;
+    bar(len * 0.6, len * 0.6 + 0.16, 0.0346, 0.0266, band, 0.5);
+    bar(len * 0.6 + 0.17, len * 0.6 + 0.19, 0.0346, 0.0266, band, 0.5);
     // the blade: rows of points from the heel to the toe
     const N = 14;
     const pos = [];
