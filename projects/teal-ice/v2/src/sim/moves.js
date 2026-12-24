@@ -79,8 +79,8 @@ const MOVES = {
   ONE_TIMER_RANGE: 20,    // farther out he just takes the pass
   // Burst with the puck: a change of speed. Computer defenders this close
   // need this much longer to see it (like you would).
-  BURST_SURPRISE: 0.25,
-  BURST_FOOLS: 4.5,
+  BURST_SURPRISE: 0.45,
+  BURST_FOOLS: 6,
   // Switching by hand
   SWITCH_LOCK: 1.3,       // the automatic switch leaves you alone this long
   SWITCH_SAME: 0.45,      // E this soon after an automatic switch: you both meant the same man
