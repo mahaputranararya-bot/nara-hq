@@ -52,6 +52,7 @@ const replay = {
   count: 0,           // steps recorded since the match started
   events: [],         // { step, kind, index, power, team }
   goalStep: -1,
+  lineUp: 0,          // the step of the last faceoff: no replay goes back over it (everybody would jump)
   pending: false,     // a goal happened: replay before the next faceoff
   active: false,
   from: 0,            // first and last step shown
@@ -81,6 +82,7 @@ function setupRecording() {
   replay.count = 0;
   replay.events = [];
   replay.goalStep = -1;
+  replay.lineUp = 0;
   replay.pending = false;
   replay.active = false;
   replay.outro = -1;
@@ -154,7 +156,7 @@ function restoreLive() {
 }
 
 function startReplay() {
-  const first = Math.max(replay.count - replay.cap + 1, replay.goalStep - Math.round(REPLAY.BEFORE * CONFIG.SIM_RATE));
+  const first = Math.max(replay.count - replay.cap + 1, replay.lineUp, replay.goalStep - Math.round(REPLAY.BEFORE * CONFIG.SIM_RATE));
   const last = Math.min(replay.count - 1, replay.goalStep + Math.round(REPLAY.AFTER * CONFIG.SIM_RATE));
   if (last - first < 30) return;
   replay.from = first;
@@ -316,6 +318,7 @@ NHL.events.on('faceoff', function () {
     replay.pending = false;
     startReplay();
   }
+  replay.lineUp = replay.count;
 });
 NHL.events.on('screenChange', function (e) {
   if (e.to !== 'play') {

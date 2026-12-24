@@ -243,6 +243,15 @@ After a check you wait about 1.4 s before the next one. The computer checks too,
 puck carrier, and HARD teams check much more than EASY ones. A knocked-down Shark is skipped
 when the game picks who you control. The numbers are in "Body checks" in `src/config.js`.
 
+### The referee: real NHL rules (Esc -> Settings -> RULES)
+Every rule has its own switch. They are ON from the start, the browser remembers your choice, and you can
+switch one at any time, also in the middle of a match. The rules are the same for both teams. When the referee
+stops play, a message says why (the first time with a drawing and what to do next time) and after about 3 seconds
+there is a faceoff at one of the red dots. **SPACE**, Enter or a click goes on at once.
+
+- **Goalie whistle:** a goalie holds the puck and a rival is close to him: play stops, with a faceoff next to
+  his net. When nobody is close he passes it on. A loose puck is never whistled: bang it in.
+
 ### Energy and line changes (X)
 Every player has **energy** (the small bar next to YOU on the scoreboard). Skating drains
 it (more at full speed); bursts, checks and getting hit cost a chunk; sitting on the bench
@@ -386,7 +395,7 @@ explained in `index.html`.
 | `roster.js`, `data/teams.js` | The data you edit (players, teams) |
 | `src/config.js` | All tuning numbers and colours, and the shared `NHL` object |
 | `src/events.js` | The "announce / listen" system: the game announces things like `goal` or `shot`, and sounds and effects listen |
-| `src/sim/` | The game logic: rink, skaters, puck, goalies, computer players, match rules. It never draws and never plays sounds. `tactics.js` is each team's "coach" (who chases the puck, who marks whom, where each position stands, who is the best pass); `ai.js` is each computer player; `shooting.js` is aiming and how sure a shot is; `styles.js` is how each rival likes to play; `moves.js` is the poke check, shield, fake, block, one-timer and switching by hand |
+| `src/sim/` | The game logic: rink, skaters, puck, goalies, computer players, match rules. It never draws and never plays sounds. `tactics.js` is each team's "coach" (who chases the puck, who marks whom, where each position stands, who is the best pass); `ai.js` is each computer player; `shooting.js` is aiming and how sure a shot is; `styles.js` is how each rival likes to play; `moves.js` is the poke check, shield, fake, block, one-timer and switching by hand; `rules.js` is the referee |
 | `src/render2d/` | The Classic top-down drawing, the menus, the scoreboard and the minimap. `aim.js` draws the shot and pass targets and the WHY messages (both views) |
 | `src/render3d/` | The 3D view (uses `lib/three.min.js`). `scene.js` the renderer and "camera film", `quality.js` the graphics levels (G) and FPS counter (F), `lighting.js` the arena lights, shadows and reflections, `ice.js` the ice and skate marks, `rink.js` the boards, ads and glass, `arena.js` the stands, LED ribbon and roof, `crowd.js` the fans, `jumbotron.js`, `nets.js`, `models.js` builds the players from shapes, `animate.js` moves their arms, legs and sticks, `clay.js` (makes smooth shapes) + `skaterbody.js` + `goaliebody.js` (the shapes of the new players) + `goaliemoves.js` (how the goalie moves) + `skinpaint.js` (their colours) + `skaterskin.js` (draws them) the new player models (`models.js` and `animate.js` still make the old ones), `players.js` puts them on the ice (and on the benches), `mirror.js` their mirror image in the ice, `benches.js` the team benches and penalty boxes, `effects.js` spray, puck trail, goal lamps and confetti, `camera.js` the TV camera, the intro, celebration and replay cameras, `menus.js` the menus over the live arena, `playcams.js` the BEHIND PLAYER and OVERHEAD cameras, `pointers.js` the arrows that show where you and the puck are, `broadcast.js` the TV graphics (matchup card, faceoff strip, period box score), `post.js` glow and smooth edges, `frame.js` draws each frame |
 | `src/smooth.js` | Takes the jumps out of the picture: the drawn puck slides onto a blade, bodies turn quickly instead of snapping round (the match itself never uses it) |
@@ -402,6 +411,7 @@ explained in `index.html`.
 | `src/ui/screens.js` | What the keys do on each screen |
 | `src/ui/mouse.js` | The mouse: every screen tells it what can be clicked while it draws; buttons; the pause button |
 | `src/ui/pausemenu.js` | The pause menu (Esc) and the game settings (game speed, difficulty...) |
+| `src/ui/rulecards.js` | The referee's messages and the RULES page |
 | `tests/gameplay-tests.html` | Double-click it to run the game-logic tests (PASS / FAIL list) |
 | `tests/unbreakable-tests.html` | Double-click it to try to break the whole game: keys at bad moments, losing the window, blocked storage, a lost 3D picture, strange window sizes, many matches, every menu with only the mouse. Takes a few minutes and doesn't touch your saved settings |
 | `src/main.js` | The main loop: the game logic always runs exactly 60 steps per second, so a slow laptop never changes what happens in the game |

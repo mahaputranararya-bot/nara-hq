@@ -351,7 +351,9 @@ NHL.PACES = PACES;
 //   difficulty: 'team' (the rival's own ratings) or 'easy' / 'medium' / 'hard'
 //   autoLines:  true = the Sharks change lines by themselves when tired (X always works)
 //   strategy:   the Sharks' style: 'balanced', 'attack' or 'defend' (tactics.js)
-NHL.gameSettings = { pace: 'broadcast', difficulty: 'team', autoLines: true, strategy: 'balanced', camera: 'tv', keyHints: true };
+//   rules:      the real NHL rules, each on or off (sim/rules.js)
+NHL.gameSettings = { pace: 'broadcast', difficulty: 'team', autoLines: true, strategy: 'balanced', camera: 'tv', keyHints: true,
+  rules: { goalie: true } };
 
 // Copy one pace's numbers into CONFIG. Called when a match starts and
 // when you change GAME SPEED in the pause menu.

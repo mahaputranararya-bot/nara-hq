@@ -41,6 +41,7 @@
 //    periodStart  the next period (or OT)     { period, overtime }
 //    goal         the puck crossed the line   { team, scorer (skater or null), score, overtime }
 //                                              -> goal horn (Sharks) / sad notes (rival)
+//    whistle      the referee stopped play    game.whistle: { kind, team, spot, first... } (sim/rules.js)  -> whistle sound
 //    gameEnd      the match is over           { winner (0, 1 or -1 = tie), score, overtime }
 //    pause        the match was paused        { auto }  (auto = window lost focus)
 //    resume       the match continues         {}
@@ -100,7 +101,7 @@ NHL.events = {
   // Every name above. Emitting a name that isn't here prints a warning,
   // so a typo like 'gaol' can't go unnoticed.
   LIST: [
-    'gameStart', 'faceoff', 'puckDrop', 'periodEnd', 'periodStart', 'goal', 'gameEnd',
+    'gameStart', 'faceoff', 'puckDrop', 'periodEnd', 'periodStart', 'goal', 'whistle', 'gameEnd',
     'pause', 'resume',
     'puckHit', 'shot', 'pass', 'steal', 'pickup', 'burst', 'boardHit', 'post', 'save', 'goaliePoke',
     'goalieCover', 'pokeMiss', 'fakeShot', 'shotBlock', 'manualSwitch', 'deflection', 'checkStart', 'bodyCheck', 'checkMiss', 'lineChangeCall', 'lineChange',

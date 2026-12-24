@@ -1679,6 +1679,244 @@ test('WHY messages tell the truth: clearing the puck is not a miss, and a reboun
 });
 
 // ---------------------------------------------------------------------
+//  THE REFEREE (sim/rules.js): every rule on its own, and all of them off
+// ---------------------------------------------------------------------
+// A match with only these rules on, e.g. ['goalie']
+function refMatch(seed, rules, opts) {
+  NHL.gameSettings.rules = { goalie: false, offside: false, penalties: false };
+  for (const name of rules) NHL.gameSettings.rules[name] = true;
+  freshMatch(seed, opts);
+}
+function allRulesOn() { NHL.gameSettings.rules = { goalie: true, offside: true, penalties: true }; }
+// Somebody who presses keys at random (always the same ones for the same number)
+function randomKeys(seed) {
+  let n = seed;
+  const next = function () { n = (Math.imul(n, 1103515245) + 12345) >>> 0; return (n >>> 8) / 16777216; };
+  let left = 0;
+  let cmd = Object.assign({}, NO_COMMAND);
+  return function () {
+    const held = cmd.shootHeld;
+    if (left-- <= 0) {
+      left = 3 + Math.floor(next() * 40);
+      cmd = Object.assign({}, NO_COMMAND, { moveX: Math.floor(next() * 3) - 1, moveY: Math.floor(next() * 3) - 1, shootHeld: next() < 0.35, protect: next() < 0.2 });
+    }
+    cmd.burst = next() < 0.02;
+    cmd.pass = cmd.switchTo = next() < 0.02;
+    cmd.check = next() < 0.03;
+    cmd.poke = next() < 0.03;
+    cmd.change = next() < 0.001;
+    cmd.skip = next() < 0.01;
+    cmd.shootReleased = held && !cmd.shootHeld;
+    return cmd;
+  };
+}
+// A whole match, squeezed into one number: everybody's place every tenth of a second
+function matchPrint(seed, opts, human) {
+  freshMatch(seed, opts);
+  game.autoPlay = !human;
+  const keys = human ? randomKeys(seed) : null;
+  let print = 2166136261;
+  const add = function (v) { print = Math.imul(print ^ Math.round(v * 1e6), 16777619) >>> 0; };
+  for (let i = 0; i < 60 * 60 * 20 && game.phase !== 'over'; i++) {
+    steps(1, keys ? keys() : undefined);
+    if (i % 6) continue;
+    for (const b of game.skaters.concat(game.goalies, [game.puck])) { add(b.x); add(b.y); }
+    add(NHL.rng.state / 1e6);
+  }
+  return print.toString(16) + ' ' + game.score.join('-');
+}
+
+test('all rules OFF: whole matches are exactly the ones from before there was a referee', function () {
+  // These numbers were made with the game as it was before the rules were built.
+  // (Another browser may round some sums a little differently. Then every
+  // match runs differently, and there is nothing to compare here.)
+  let probe = 0;
+  for (let i = 1; i < 400; i++) probe += Math.sin(i * 1.7) * Math.hypot(i * 0.37, 1.1) + Math.atan2(i, 3.3) + Math.cos(i * 0.71) + Math.sqrt(i);
+  NHL.gameSettings.rules = { goalie: false, offside: false, penalties: false };
+  if (String(probe) !== '5849.61210572672') { allRulesOn(); return [true, 'this browser rounds differently: not compared']; }
+  const want = ['4b2293aa 0-1', '34aac036 1-4', '67066a1f 1-5', '9a7fdb21 1-2', '8d87411a 1-5'];
+  const got = [];
+  got.push(matchPrint(901, { rival: 'LAK' }));
+  got.push(matchPrint(902, { rival: 'CHI', difficulty: 'hard', pace: 'arcade' }));
+  got.push(matchPrint(903, { rival: 'EDM', difficulty: 'medium' }, true));
+  got.push(matchPrint(904, { rival: 'BOS', difficulty: 'easy' }, true));
+  NHL.gameSettings.strategy = 'attack';
+  got.push(matchPrint(905, { rival: 'NYR', difficulty: 'hard' }, true));
+  NHL.gameSettings.strategy = 'balanced';
+  allRulesOn();
+  return [got.join() === want.join(), got.join(', ')];
+});
+
+test('faceoffs at every dot: nobody outside the rink, on top of somebody else, in a goalie or offside', function () {
+  refMatch(1, []);
+  const wrong = [];
+  const spots = [];
+  for (const y of [-1, 1]) for (const x of [21.03, 6.1]) for (const s of [-1, 1]) spots.push({ x: x * s, y: y * RINK.dotSideOffset });
+  spots.push(endDot(0, 3), endDot(1, -3));
+  for (const spot of spots) {
+    const places = faceoffPlaces(spot);
+    const all = places[0].concat(places[1]);
+    all.forEach(function (p, i) {
+      const q = { x: p.x, y: p.y, vx: 0, vy: 0 };
+      keepInsideRink(q, CONFIG.SKATER_RADIUS, 0);
+      if (Math.hypot(q.x - p.x, q.y - p.y) > 0.001) wrong.push(JSON.stringify(spot) + ': ' + i + ' is outside');
+      all.forEach(function (o, j) { if (j > i && Math.hypot(o.x - p.x, o.y - p.y) < 1.3) wrong.push(JSON.stringify(spot) + ': ' + i + ' and ' + j); });
+      for (const g of GOALS) if (Math.hypot(p.x - g.lineX, p.y) < 2) wrong.push(JSON.stringify(spot) + ': ' + i + ' in the crease');
+      const team = i < 5 ? 0 : 1;
+      if (Math.abs(spot.x) < 10 && uOf(team, p.x) > TACTICS.BLUE_U) wrong.push(JSON.stringify(spot) + ': ' + i + ' offside');
+      if ((p.x - spot.x) * teamDir(team) > 0.5 && Math.hypot(p.x - spot.x, p.y - spot.y) < RINK.circleRadius) wrong.push(JSON.stringify(spot) + ': ' + i + ' on the wrong side');
+    });
+    // and it is fair: the same for both teams, seen from their own end
+    const other = faceoffPlaces({ x: -spot.x, y: -spot.y });
+    places[0].forEach(function (p, i) { if (Math.hypot(p.x + other[1][i].x, p.y + other[1][i].y) > 1e-9) wrong.push('not the same for both teams'); });
+  }
+  allRulesOn();
+  return [wrong.length === 0, wrong.slice(0, 3).join('; ') || spots.length + ' dots'];
+});
+
+// Goalie g holds the puck; the nearest rival of his is this far away
+function goalieHolds(team, room, wide) {
+  const g = game.goalies[team];
+  game.skaters.forEach(function (s, i) { place(s, -g.x * 0.2 + i, -9 + i * 2); });
+  if (game.puck.carrier) loosePuck();
+  place(game.puck, g.x + GOALS[team].opens * 0.5, wide || 0.3);
+  const rival = game.skaters.find(function (s) { return s.team !== team; });
+  place(rival, g.x + GOALS[team].opens * room, 0.5);
+  holdPuck(g);
+  return g;
+}
+test('GOALIE WHISTLE: a rival close to a goalie who holds the puck stops play, with a faceoff in his end on the puck\'s side', function () {
+  const seen = [];
+  for (const team of [0, 1]) for (const side of [-0.6, 0.6]) {
+    refMatch(3, ['goalie']);
+    NHL.rulesTold = { goalie: true };
+    let told = null;
+    const on = function (e) { told = e; };
+    NHL.events.on('whistle', on);
+    goalieHolds(team, 1.4, side);
+    let n = 0;
+    while (game.phase === 'live' && n < 120) { steps(1); n++; }
+    const held = n / 60;
+    let wait = 0;
+    while (game.phase !== 'live' && wait < 600) { steps(1); wait++; if (game.phase === 'faceoff' && game.phaseTimer > 1.1) seen.spot = { x: game.puck.x, y: game.puck.y, c: game.controlled.role }; }
+    NHL.events.off('whistle', on);
+    const spot = seen.spot;
+    seen.push(told && told.kind === 'goalie' && told.team === team && held > 0.2 && held < 0.9 && wait / 60 > 2.5 && wait / 60 < 3.5 &&
+      Math.sign(spot.x) === Math.sign(GOALS[team].lineX) && Math.abs(Math.abs(spot.x) - 21.03) < 0.05 && Math.sign(spot.y) === Math.sign(side) && spot.c === 'C'
+      ? 'ok ' + (wait / 60).toFixed(1) + ' s' : 'WRONG ' + JSON.stringify([told && told.kind, held, wait, spot]));
+  }
+  allRulesOn();
+  return [seen.join().indexOf('WRONG') < 0, seen.join(', ')];
+});
+
+test('GOALIE WHISTLE: nobody close, or the rule is off: he passes on as always', function () {
+  const play = function (rules, room) {
+    refMatch(4, rules);
+    goalieHolds(1, room);
+    let passed = false;
+    const on = function (e) { passed = passed || e.byGoalie; };
+    NHL.events.on('pass', on);
+    for (let i = 0; i < 70 && !passed && game.phase === 'live'; i++) {
+      for (const s of game.skaters) if (s.team === 0 && room > 3) place(s, 5, s.y);
+      steps(1);
+    }
+    NHL.events.off('pass', on);
+    return passed ? 'pass' : game.phase;
+  };
+  const got = [play(['goalie'], 6), play([], 1.4), play(['goalie'], 1.4)];
+  allRulesOn();
+  return [got.join() === 'pass,pass,whistle', 'far: ' + got[0] + ', rule off: ' + got[1] + ', close: ' + got[2]];
+});
+
+test('GOALIE WHISTLE: a loose rebound is never whistled: you may bang it in, holding SPACE all the time', function () {
+  let shots = 0;
+  let robbed = 0;
+  for (let k = 0; k < 12; k++) {
+    refMatch(20 + k, ['goalie'], { human: true });
+    const me = game.controlled;
+    const g = game.goalies[1];
+    game.skaters.forEach(function (s, i) { if (s !== me) place(s, -20, -9 + i * 2); });
+    if (game.puck.carrier) loosePuck();
+    place(me, g.x - 2.6, 0.9 - k * 0.15);
+    me.facing = 0;
+    me.noPickupTimer = 0;
+    game.passTarget = null;
+    place(game.puck, g.x - 0.9, 0.4 - k * 0.07);   // lying in his crease
+    game.puck.lastTeam = 0;
+    let shot = false;
+    const on = function (e) { shot = shot || e.team === 0; };
+    NHL.events.on('shot', on);
+    // SPACE held from before, skating at it (with SPACE held he bangs it at once)
+    for (let i = 0; i < 40 && !shot && game.phase === 'live'; i++) steps(1, Object.assign({}, NO_COMMAND, { moveX: 1, shootHeld: true }));
+    NHL.events.off('shot', on);
+    if (shot) shots++;
+    else if (game.phase === 'whistle') robbed++;
+  }
+  // And in real matches: every whistle comes while he holds it, with a rival close
+  let whistles = 0;
+  let wrong = 0;
+  const check = function (w) {
+    whistles++;
+    if (game.puck.heldBy !== w.goalie || w.goalie.team !== w.team || distance(w.skater, w.goalie) > 6 || w.skater.team === w.team) wrong++;
+  };
+  NHL.events.on('whistle', check);
+  for (let m = 0; m < 6; m++) { refMatch(50 + m, ['goalie']); steps(60 * 200); }
+  NHL.events.off('whistle', check);
+  allRulesOn();
+  return [shots >= 11 && robbed <= 1 && whistles > 2 && wrong === 0, shots + ' of 12 rebounds shot, ' + robbed + ' covered first; ' + whistles + ' whistles, ' + wrong + ' wrong'];
+});
+
+test('a whistle: SPACE or a click goes on (not in the first moment), fires no shot, and reading long changes nothing', function () {
+  const wait = function (when, how) {
+    refMatch(6, ['goalie'], { human: true });
+    NHL.rulesTold = {};
+    goalieHolds(1, 1.4);
+    let n = 0;
+    while (game.phase === 'live' && n++ < 120) steps(1, NO_COMMAND);
+    const first = game.whistle.first;
+    let t = 0;
+    while (game.phase === 'whistle' && t < 900) {
+      const cmd = Object.assign({}, NO_COMMAND);
+      if (how && t >= when * 60) { cmd[how] = true; cmd.shootHeld = how === 'skip'; }
+      steps(1, cmd);
+      t++;
+    }
+    while (game.phase === 'faceoff') steps(1, NO_COMMAND);
+    steps(200, NO_COMMAND);
+    return { t: t / 60, first: first, after: snapshot() };
+  };
+  const long = wait(0, null);          // reads all of it
+  const early = wait(0.1, 'skip');     // SPACE at once: it counts from 0.6 s
+  const space = wait(2, 'skip');
+  const click = wait(3, 'next');
+  allRulesOn();
+  return [long.first && long.t > 6 && early.t > 0.55 && early.t < 0.75 && space.t > 1.95 && space.t < 2.1 && click.t < 3.1 &&
+    long.after === early.after && early.after === space.after && space.after === click.after,
+    'read ' + long.t.toFixed(1) + ' s, SPACE at once ' + early.t.toFixed(1) + ' s, at 2 s: ' + space.t.toFixed(1) + ', click at 3 s: ' + click.t.toFixed(1) + '; the same match after: ' + (long.after === click.after)];
+});
+
+test('the goal replay never goes back over a faceoff (everybody would jump across the ice)', function () {
+  refMatch(8, ['goalie']);
+  setupRecording();
+  const play = function (n) { for (let i = 0; i < n; i++) { steps(1); recordReplayStep(); } };
+  play(200);
+  startFaceoff(endDot(1, 3));
+  const lineUp = replay.count;
+  play(130);
+  while (game.phase !== 'live') play(1);
+  goalScored(0);
+  const goalAt = replay.goalStep;
+  play(60);
+  startReplay();
+  const ok = replay.active && replay.from >= lineUp && replay.to > goalAt;
+  const detail = 'faceoff at step ' + lineUp + ', goal at ' + goalAt + ', replay from ' + replay.from;
+  replay.active = false;
+  setupRecording();
+  allRulesOn();
+  return [ok, detail];
+});
+
+// ---------------------------------------------------------------------
 //  Run them all
 // ---------------------------------------------------------------------
 (function runAll() {

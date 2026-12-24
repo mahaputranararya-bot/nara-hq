@@ -178,7 +178,8 @@ function keepYouInFrame(lookX, lookY, puckX, puckY, you) {
 function cameraTarget(alpha, dt) {
   const puck = game.puck;
   if (!puck) return { x: 0, y: CAMERA3D.AIM_Y };
-  const p = blendedSim(puck, alpha);
+  // Play was stopped: already look at the dot of the next faceoff (rules.js)
+  const p = game.phase === 'whistle' ? game.whistle.spot : blendedSim(puck, alpha);
   // After a goal: ease toward the net that was scored on
   if (game.phase === 'goal') {
     const goal = GOALS[game.lastGoalTeam === 0 ? 1 : 0];

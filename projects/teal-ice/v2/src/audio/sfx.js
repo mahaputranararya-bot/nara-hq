@@ -347,6 +347,7 @@ NHL.events.on('goal', function (e) {
   playSound('net_swish', { x: net.lineX });
 });
 NHL.events.on('puckDrop', function () { playSound('whistle'); });
+NHL.events.on('whistle', function () { playSound('whistle'); });
 NHL.events.on('periodEnd', function () { playSound('buzzer'); });
 NHL.events.on('gameEnd', function () { playSound('buzzer'); });
 NHL.events.on('menuMove', function () { playSound('menu_move'); });

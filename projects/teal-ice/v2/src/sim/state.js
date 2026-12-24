@@ -25,7 +25,7 @@ const game = {
   // --- The match ---
   seed: 0,           // the random seed this match started with (same seed = same match)
   time: 0,           // seconds of match time (stops while paused)
-  phase: 'faceoff',  // 'faceoff', 'live', 'goal' or 'break' (see match.js)
+  phase: 'faceoff',  // 'faceoff', 'live', 'goal', 'whistle' or 'break' (see match.js)
   phaseTimer: 0,     // counts down how long the current phase lasts
   period: 1,         // 1, 2, 3...
   overtime: false,   // true during sudden-death overtime
@@ -51,5 +51,9 @@ const game = {
   passLockUntil: 0,  // keep control on the pass receiver until this time
   autoPlay: false,   // testing only: lets the computer play for you too
   puck: null,
+
+  // --- The referee (rules.js) ---
+  whistle: null,     // why play stopped: { kind, team, spot, first, age, wait... } (phase 'whistle')
+  faceoffSpot: null, // the dot of this faceoff { x, y } (null = centre ice)
 };
 NHL.game = game;

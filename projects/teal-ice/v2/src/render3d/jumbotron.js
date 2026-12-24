@@ -189,6 +189,7 @@ function paintJumbotron() {
     // Bottom line: what's happening
     let msg = 'GO SHARKS GO!';
     if (game.phase === 'faceoff') msg = 'FACEOFF';
+    else if (game.phase === 'whistle') msg = 'WHISTLE';
     else if (game.phase === 'break') msg = 'END OF PERIOD ' + game.period;
     else if (game.phase === 'over') msg = game.winner === 0 ? 'SHARKS WIN!  GG FIRAS' : 'FINAL';
     p.fillStyle = COLORS.teal;

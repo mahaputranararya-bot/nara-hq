@@ -214,7 +214,7 @@ function drawBroadcast3d(dt) {
   const t = broadcast3d.t;
   if (game.phase === 'faceoff') {
     // (after the intro, the matchup card was already shown: just the strip)
-    const first = !broadcast3d.introShown && game.period === 1 && !game.overtime && game.score[0] + game.score[1] === 0 && matchStats.shots[0] + matchStats.shots[1] === 0;
+    const first = !broadcast3d.introShown && !game.faceoffSpot && game.period === 1 && !game.overtime && game.score[0] + game.score[1] === 0 && matchStats.shots[0] + matchStats.shots[1] === 0;
     if (first) drawMatchupCard(t);
     else drawFaceoffStrip(t);
   } else if (game.phase === 'break') {

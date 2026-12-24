@@ -173,6 +173,7 @@ function readCommand() {
     shootHeld: shootButton.held,
     shootReleased: shootButton.released,
     next: next,
+    skip: confirmPressed(),      // on after a whistle (sim/rules.js)
   };
 }
 

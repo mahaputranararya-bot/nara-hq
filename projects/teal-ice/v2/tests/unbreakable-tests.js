@@ -411,6 +411,16 @@ function mouseWalk(threeD) {
   clickOn('item1'); need(pauseMenu.page === 'settings', 'settings');
   SETTINGS_ITEMS.forEach(function (item, i) {
     if (item.id === 'soundmenu') { clickOn('item' + i); closePanel(soundMenu); return; }
+    if (item.id === 'rules') {
+      clickOn('item' + i); need(pauseMenu.page === 'rules', 'rules');
+      RULE_LIST.forEach(function (rule, k) {
+        const on = ruleOn(rule.name);
+        clickOn('item' + k); need(ruleOn(rule.name) !== on, 'rule ' + rule.label);
+        clickOn('item' + k, -1); need(ruleOn(rule.name) === on, 'rule ' + rule.label + ' back');
+      });
+      clickOn('back'); need(pauseMenu.page === 'settings', 'back from the rules');
+      return;
+    }
     if (item.id === 'graphics' && threeD) return;   // (building the other levels takes long: tested by hand)
     const was = item.value();
     clickOn('item' + i, 1); const next = item.value();
@@ -732,6 +742,60 @@ test('the new shapes are made in small pieces: a match that starts before they a
 });
 
 // ---------------------------------------------------------------------
+//  The referee (sim/rules.js, ui/rulecards.js)
+// ---------------------------------------------------------------------
+// Their goalie holds the puck with your skater next to him: the whistle blows
+function whistleNow() {
+  const g = game.goalies[1];
+  game.skaters.forEach(function (s, i) { s.x = s.px = -6 + i; s.y = s.py = -9 + 2 * i; s.vx = s.vy = 0; });
+  if (game.puck.carrier) loosePuck();
+  game.phase = 'live';
+  game.puck.x = g.x - 0.5; game.puck.y = 0.3;
+  game.controlled.x = game.controlled.px = g.x - 1.4;
+  game.controlled.y = game.controlled.py = 0.5;
+  holdPuck(g);
+  return until(function () { return game.phase === 'whistle'; }, 90);
+}
+test('the referee\'s message in both views: a click anywhere or SPACE goes on, Esc still pauses, a rule switched off meanwhile is no problem', function () {
+  const seen = [];
+  for (const view of ['2d', '3d']) {
+    if (!useView(view)) continue;
+    live('LAK', 5);
+    NHL.rulesTold = {};
+    let ok = whistleNow();
+    frames(45);
+    ok = ok && game.whistle.first && mouse.areas.some(function (a) { return a.id === 'playon'; });
+    // Esc: paused, and the message waits
+    tap('Escape');
+    const left = game.phaseTimer;
+    frames(30);
+    ok = ok && game.paused && game.phase === 'whistle' && game.phaseTimer === left;
+    // the RULES page with keys: every switch off and on again, remembered by the browser
+    openPausePage('rules'); frames(1);
+    RULE_LIST.forEach(function (rule) {
+      tap('Enter'); ok = ok && !ruleOn(rule.name) && fakeStore.data[RULE_SAVE_KEY + rule.name] === 'off';
+      loadGameSettings(); ok = ok && !ruleOn(rule.name);
+      tap('KeyD'); ok = ok && ruleOn(rule.name) && fakeStore.data[RULE_SAVE_KEY + rule.name] === 'on';
+      tap('KeyS');
+    });
+    setRule('goalie', false);
+    tap('Escape'); ok = ok && pauseMenu.page === 'settings';
+    tap('Escape'); tap('Escape');
+    ok = ok && !game.paused && game.phase === 'whistle';
+    clickAt(640, 250); frames(1);
+    ok = ok && game.phase === 'faceoff' && Math.abs(game.puck.x) > 20;
+    setRule('goalie', true);
+    until(function () { return game.phase === 'live'; });
+    ok = ok && whistleNow() && !game.whistle.first;
+    frames(45); tap('Space');
+    ok = ok && game.phase === 'faceoff' && !broken();
+    until(function () { return game.phase === 'live'; });
+    seen.push(view + (ok ? ' fine' : ' WRONG'));
+  }
+  return [seen.length > 0 && seen.join().indexOf('WRONG') < 0, seen.join(', ')];
+});
+
+// ---------------------------------------------------------------------
 //  Settings, storage, window
 // ---------------------------------------------------------------------
 test('every camera with every speed, difficulty and strategy, changed during one match', function () {
@@ -760,7 +824,7 @@ test('saved settings blocked, full or full of rubbish: the game starts with its 
     const keep = Object.assign({}, fakeStore.data);
     fakeStore.mode = mode === 'rubbish' ? 'ok' : mode;
     if (mode === 'rubbish') {
-      for (const k of [PACE_SAVE_KEY, DIFFICULTY_SAVE_KEY, AUTOLINES_SAVE_KEY, STRATEGY_SAVE_KEY, CAMERA_SAVE_KEY, HINTS_SAVE_KEY, MINIMAP.SAVE_KEY]) fakeStore.data[k] = '??';
+      for (const k of [PACE_SAVE_KEY, DIFFICULTY_SAVE_KEY, AUTOLINES_SAVE_KEY, STRATEGY_SAVE_KEY, CAMERA_SAVE_KEY, HINTS_SAVE_KEY, MINIMAP.SAVE_KEY, RULE_SAVE_KEY + 'goalie', TOLD_SAVE_KEY]) fakeStore.data[k] = '??';
       fakeStore.data[MIX.SAVE_KEY] = '{"master": "loud", "sfx"';
     }
     loadGameSettings(); loadVolumes(); loadMinimapChoice();

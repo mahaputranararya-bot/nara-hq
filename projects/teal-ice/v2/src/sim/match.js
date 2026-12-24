@@ -10,6 +10,7 @@
 //      'faceoff' - everyone frozen on their spots, "FACEOFF" shows
 //      'live'    - playing; the clock runs
 //      'goal'    - celebrating; then back to 'faceoff' (or the end, in overtime)
+//      'whistle' - the referee stopped play (rules.js); then 'faceoff'
 //      'break'   - between periods; then 'faceoff' for the next period
 //      'over'    - the match has ended (the result screen shows)
 //
@@ -18,7 +19,7 @@
 //            startNextPeriod, afterGoal, endGame, lineUpForFaceoff,
 //            rememberPositions
 //  Needs:    everything else in src/sim (tactics.js for teamPoint and
-//            updateTactics), NHL.events, NHL.rng
+//            updateTactics, rules.js for the whistle), NHL.events, NHL.rng
 // =====================================================================
 
 'use strict';
@@ -51,6 +52,7 @@ const NO_COMMAND = {
   moveX: 0, moveY: 0, burst: false, pass: false, check: false, change: false, shootHeld: false, shootReleased: false,
   poke: false, protect: false, switchTo: false,   // the moves (moves.js)
   next: false,                                    // don't wait for the rest of the break
+  skip: false,                                    // SPACE or ENTER: on after a whistle
 };
 
 // Set up a new match against a rival (a team code like 'LAK').
@@ -75,6 +77,8 @@ function startMatch(rivalCode, seed) {
   game.oldKeys = null;
   game.shootUsed = false;
   game.phase = 'live';   // startFaceoff() switches this to 'faceoff'
+  game.whistle = null;
+  game.faceoffSpot = null;
   game.skaters = [];
   for (let team = 0; team < 2; team++) {
     const lineup = game.teams[team].lineup;
@@ -94,7 +98,10 @@ function startMatch(rivalCode, seed) {
   lineUpForFaceoff();
 }
 
-function startFaceoff() {
+// spot = the faceoff dot { x, y } after a whistle (rules.js); nothing = centre ice
+function startFaceoff(spot) {
+  game.faceoffSpot = spot || null;
+  game.whistle = null;
   lineUpForFaceoff();
   game.phase = 'faceoff';
   game.phaseTimer = CONFIG.FACEOFF_TIME;
@@ -130,6 +137,11 @@ function updateMatch(dt, cmd) {
     if (cmd.change) requestLineChange(0, 'both', true);   // done at the next faceoff
     game.phaseTimer -= dt;
     if (game.phaseTimer <= 0 || cmd.next) startNextPeriod();
+    return;
+  }
+
+  if (game.phase === 'whistle') {
+    updateWhistle(dt, cmd);   // (rules.js)
     return;
   }
 
@@ -206,12 +218,13 @@ function endGame() {
   NHL.events.emit('gameEnd', { winner: game.winner, score: game.score.slice(), overtime: game.overtime });
 }
 
-// Everyone back to their faceoff spots, puck at centre ice
+// Everyone back to their faceoff spots, the puck at centre ice (or at the dot)
 function lineUpForFaceoff() {
   changeLinesAtStoppage();   // finish or make line changes at the stoppage (lines.js)
   let i = 0;
+  const places = faceoffPlaces(game.faceoffSpot);   // (rules.js)
   for (let team = 0; team < 2; team++) {
-    for (const spot of FACEOFF_SPOTS[team]) {
+    for (const spot of places[team]) {
       const s = game.skaters[i++];
       if (!s) break;
       s.x = spot.x;
@@ -238,6 +251,11 @@ function lineUpForFaceoff() {
   }
   for (const g of game.goalies) resetGoalie(g);
   dropPuckAtCentre();
+  if (game.faceoffSpot) {
+    game.puck.x = game.faceoffSpot.x;
+    game.puck.y = game.faceoffSpot.y;
+    for (const g of game.goalies) g.y = g.targetY = goalieTargetY(g);   // he already looks at the dot
+  }
   game.passTarget = null;
   resetPlans();
   // You start on the Sharks centre, who takes the faceoff

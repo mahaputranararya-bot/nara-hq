@@ -19,6 +19,7 @@
 //    arrows change a setting, Esc goes back. The mouse does the same:
 //    every line and button is a clickable area (ui/mouse.js).
 //
+//    The RULES page inside SETTINGS is in ui/rulecards.js.
 //    Settings work right away. GAME SPEED and DIFFICULTY are remembered
 //    by the browser here; the others (view, graphics, sound, minimap,
 //    FPS) are remembered by their own files, like before.
@@ -49,6 +50,7 @@ const STRATEGY_SAVE_KEY = 'nhl27-firas-strategy';      // 'balanced', 'attack' o
 const STRATEGY_ORDER = ['balanced', 'attack', 'defend'];
 const CAMERA_SAVE_KEY = 'nhl27-firas-camera';          // 'tv', 'behind' or 'overhead'
 const HINTS_SAVE_KEY = 'nhl27-firas-keyhints';         // 'on' or 'off'
+const RULE_SAVE_KEY = 'nhl27-firas-rule-';             // + the rule's name: 'on' or 'off' (ui/rulecards.js)
 const STRATEGY_HELP = {
   balanced: 'BALANCED: one player chases the puck, the defence hold the blue line when you attack.',
   attack: 'ATTACK: two hunt the puck, two at the net. Pass to them! More goals for both teams, and tired legs. Best when behind late.',
@@ -85,6 +87,7 @@ function loadGameSettings() {
   const camera = readSetting(CAMERA_SAVE_KEY);
   if (camera === 'tv' || camera === 'behind' || camera === 'overhead') NHL.gameSettings.camera = camera;
   if (readSetting(HINTS_SAVE_KEY) === 'off') NHL.gameSettings.keyHints = false;
+  for (const name in NHL.gameSettings.rules) if (readSetting(RULE_SAVE_KEY + name) === 'off') NHL.gameSettings.rules[name] = false;
   applyPace(NHL.gameSettings.pace);
 }
 
@@ -209,8 +212,9 @@ function openPausePage(name) {
 
 function backToMain() {
   const from = pauseMenu.page;
-  pauseMenu.page = 'main';
-  pauseMenu.index = Math.max(0, visibleItems(PAUSE_ITEMS).findIndex(function (it) { return it.id === from; }));
+  // (a page inside another page goes back to that one: RULES -> SETTINGS)
+  pauseMenu.page = PAUSE_PAGES[from] && PAUSE_PAGES[from].parent ? PAUSE_PAGES[from].parent : 'main';
+  pauseMenu.index = Math.max(0, pageItems().findIndex(function (it) { return it.id === from; }));
   NHL.events.emit('menuBack');
 }
 
@@ -361,8 +365,8 @@ function drawPauseList(items, noHelp) {
   const hasValues = items.some(function (it) { return it.value; });
   // Long lists get a little tighter so they stay above the footer
   const tight = items.length > 8;
-  const itemH = tight ? 40 : L.itemH;
-  const gap = tight ? 6 : L.itemGap;
+  const itemH = items.length > 10 ? 37 : tight ? 40 : L.itemH;
+  const gap = items.length > 10 ? 5 : tight ? 6 : L.itemGap;
   items.forEach(function (item, i) {
     const y = L.top + i * (itemH + gap);
     const on = i === pauseMenu.index;
@@ -408,7 +412,7 @@ function drawPauseList(items, noHelp) {
   }
 }
 
-// Simple word wrap for the help text on the right
+// Simple word wrap for the help text on the right. Returns the y of the next line.
 function drawWrapped(text, x, y, maxWidth, size, color) {
   ctx.font = size + 'px ' + FONT_TEXT;
   const words = String(text).split(' ');
@@ -425,6 +429,7 @@ function drawWrapped(text, x, y, maxWidth, size, color) {
     }
   }
   if (line) drawText(line, x, y + row * (size + 8), size, color, 'left', FONT_TEXT);
+  return y + (row + 1) * (size + 8);
 }
 
 function drawControlsPage() {

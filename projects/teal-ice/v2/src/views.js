@@ -144,7 +144,7 @@ function drawViewNote(dt) {
   // In a match: above the bottom row with the key hints and the WHY messages (render2d/aim.js).
   // It never covers what a new player has to read: below the keys on the team screen,
   // and at the top while the 3D view shows the intro or the FACEOFF bar.
-  const busyBelow = views.mode === '3d' && game.screen === 'play' && (introActive() || game.phase === 'faceoff');
+  const busyBelow = views.mode === '3d' && game.screen === 'play' && (introActive() || game.phase === 'faceoff' || game.phase === 'whistle');
   const y = game.screen === 'select' ? 694 : busyBelow ? 30 : VIEW_H - 58;
   ctx.fillRect(VIEW_W / 2 - 220, y - 20, 440, 40);
   drawText(views.noteText, VIEW_W / 2, y, 18, COLORS.orange);

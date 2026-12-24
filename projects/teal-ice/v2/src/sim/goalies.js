@@ -17,7 +17,8 @@
 //    A save is not the end: more than half of them leave a REBOUND (off the
 //    pads it goes to the side it hit) and he is off balance for a moment.
 //    Glove catches and many soft shots are covered, and he falls on a
-//    loose puck in his crease.
+//    loose puck in his crease. With a rival close by he keeps it and play
+//    stops (rules.js); otherwise he passes on.
 //
 //  Provides: makeGoalie, resetGoalie, updateGoalie, goalieTargetY,
 //            goalieTargetOut, goalieSeesShot, goalieScreens,
@@ -25,7 +26,7 @@
 //            goalieCovers, goaliePokes, goalieClear
 //  Needs:    CONFIG, RINK, GOALS, game, helpers, NHL.events,
 //            loosePuck / passPuck (puck.js), nearestOpponentDistance (ai.js),
-//            bestPassTarget (tactics.js)
+//            bestPassTarget (tactics.js), goalieKeepsIt (rules.js)
 // =====================================================================
 
 'use strict';
@@ -61,6 +62,8 @@ function makeGoalie(team, player) {
     low: 0,              // 1 = low and wide for someone in close
     pokeWait: 0,         // > 0 until he can lunge at the puck again
     looseTime: 0,        // how long a loose puck has been lying in his crease
+    keeps: null,         // the rival who is so close that he keeps the puck for a whistle (rules.js)
+    heldFrom: 0,         // where the puck was (y) when he took it
   };
 }
 
@@ -146,6 +149,7 @@ function updateGoalie(g, dt) {
   // Holding a covered puck? Pass it out after a moment.
   if (game.puck.heldBy === g) {
     g.holdTimer -= dt;
+    if (goalieKeepsIt(g)) return;   // a rival is close: play stops (rules.js)
     if (g.holdTimer <= 0) goalieClear(g);
     return;
   }
@@ -260,12 +264,14 @@ function pokeAway(g) {
 function holdPuck(g) {
   const puck = game.puck;
   puck.heldBy = g;
+  g.heldFrom = puck.y;   // (the side of the faceoff, if play stops)
   puck.vx = 0;
   puck.vy = 0;
   puck.vz = 0;
   puck.z = 0;
   puck.shotTimer = 0;
   g.shotComing = false;
+  g.keeps = null;
   g.holdTimer = CONFIG.GOALIE_HOLD_TIME;
 }
 
