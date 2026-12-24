@@ -7,13 +7,14 @@
 //        time. The first time ever it is a bigger card with a small drawing;
 //        after that one line. SPACE, ENTER or a click goes on at once.
 //      - small signs during play: "wait for the puck" above your skater when
-//        he is about to be offside, and a strip while a team is offside.
+//        he is about to be offside, a strip while a team is offside or a
+//        penalty is coming, and the POWER PLAY CLOCK next to the score.
 //      - the RULES page (Esc -> SETTINGS -> RULES): a switch for each rule
 //        with its explanation, by keys and mouse.
 //    Drawn on the top canvas, the same in 3D and in Classic 2D.
 //
 //  Provides: RULE_WORDS, RULE_CARD, drawRuleCard, drawRulePicture, setRule,
-//            drawRefereeSigns
+//            drawRefereeSigns, drawPowerPlayClock, powerPlay
 //  Needs:    game, RULE_NAMES / ruleOn (sim/rules.js), the drawing helpers
 //            (render2d/view.js), drawButton / clickArea (ui/mouse.js),
 //            PAUSE_PAGES, addSettingsItem, drawPauseList, drawWrapped,
@@ -63,7 +64,47 @@ const RULE_WORDS = {
       next: 'It is the same for you: the puck goes over their blue line first, then you.',
     };
   },
+  tripping: function (w) {
+    return foulWords(w, 'TRIPPING', 'took his legs from behind with the stick',
+      'Your poke (Q) came from behind: it missed the puck and took his legs.',
+      'Poke from the side or from the front. Right behind him? Skate up next to him first.');
+  },
+  interference: function (w) {
+    return foulWords(w, 'INTERFERENCE', 'hit a player who did not have the puck',
+      'You hit (R) a player who did not have the puck.',
+      'Only hit the man who has the puck, or who had it a moment ago.');
+  },
+  boarding: function (w) {
+    return foulWords(w, 'BOARDING', 'hit him from behind into the boards',
+      'You hit him (R) from behind, right in front of the boards. That is dangerous.',
+      'Near the boards hit him from the side, or poke (Q) the puck.');
+  },
 };
+
+// The words for a penalty. did = what he did; you = the same, about you; next = how to avoid it
+function foulWords(w, name, did, you, next) {
+  const s = w.skater;
+  const he = s && s.player ? '#' + s.player.number : 'He';
+  const secs = PENALTY.TIME + ' seconds';
+  const both = w.calls && w.calls.length > 1;
+  const mine = w.yours;   // (your own skater, not a team-mate)
+  const after = both ? 'Both teams made a foul: one man less for each, for ' + secs + '.'
+    : w.served ? 'Two of his team are in the box already, so one of them sits ' + secs + ' longer.' : '';
+  if (w.team === 0) {
+    return {
+      title: name + (both ? ': BOTH TEAMS' : ': PENALTY FOR YOUR TEAM'), ours: false,
+      line: (mine ? 'You ' : he + ' ') + did + '. ' + (after || he + ' sits for ' + secs + ': one Shark less.'),
+      what: (mine ? you : he + ' ' + did + '.') + ' ' + (after || he + ' sits in the penalty box for ' + secs + ': you play with one Shark less until he is back, or until they score.'),
+      next: next,
+    };
+  }
+  return {
+    title: name + (both ? ': BOTH TEAMS' : ': PENALTY FOR ' + game.teams[1].code), ours: true,
+    line: he + ' ' + did + '. ' + (after || 'POWER PLAY: one man more for ' + secs + '!'),
+    what: he + ' ' + did + '. ' + (after || 'He sits in the penalty box for ' + secs + ': you have one man more, a POWER PLAY. It ends when you score.'),
+    next: both || w.served ? next : 'One of your team-mates is always free: pass (E) until he can shoot.',
+  };
+}
 
 // The rules on the RULES page: name (sim/rules.js), label, words, drawing
 const RULE_LIST = [
@@ -71,6 +112,8 @@ const RULE_LIST = [
     help: 'A goalie holds the puck and a rival is close to him: play stops, with a faceoff next to his net. When nobody is close he passes it on. A loose puck is never whistled.' },
   { name: 'offside', label: 'OFFSIDE', picture: 'offside',
     help: 'The puck goes over the blue line first, then the players. Somebody was there too early? He has to skate out before his team touches the puck again. Your team-mates wait at the line by themselves, and you are never blamed for them, only for your own skater, after a warning.' },
+  { name: 'penalties', label: 'PENALTIES', picture: 'penalties',
+    help: 'Three fouls: a poke from behind that takes his legs (TRIPPING), a hit on somebody without the puck (INTERFERENCE), a hit from behind into the boards (BOARDING). The man sits ' + PENALTY.TIME + ' seconds in the penalty box and the other team plays with one man more. A goal by that team ends it.' },
 ];
 
 // ---------------------------------------------------------------------
@@ -155,7 +198,66 @@ const RULE_PICTURES = {
     drawText('1', 76, 84, 17, PIC.mark);
     drawText('2', 176, 22, 17, PIC.mark);
   },
+  // Behind him, the stick between his legs
+  tripping: function () {
+    picPuck(196, 82);
+    picMan(166, 74, PIC.them, 0.1);
+    picArrow(184, 48, 226, 48, '#8aa0a6');
+    ctx.strokeStyle = PIC.mark;
+    ctx.lineWidth = 5;
+    ctx.beginPath();
+    ctx.moveTo(108, 80); ctx.lineTo(158, 86);
+    ctx.stroke();
+    fillCircle(100, 76, 10, '#0b0f10');
+    fillCircle(100, 76, 8.5, PIC.us);
+    picCross(140, 84);
+    drawText('FROM BEHIND', 86, 124, 17, PIC.mark);
+  },
+  // The puck is far away
+  interference: function () {
+    picPuck(214, 36);
+    picMan(190, 30, PIC.them, 0.1);
+    picMan(136, 96, PIC.them, 0.6);
+    picMan(66, 96, PIC.us, 0);
+    picArrow(84, 96, 120, 96, PIC.mark);
+    picCross(136, 96);
+    drawText('NO PUCK', 128, 132, 17, PIC.mark);
+  },
+  // His face to the boards
+  boarding: function () {
+    ctx.fillStyle = '#d9b43a';
+    ctx.fillRect(214, 0, 10, 150);
+    ctx.fillStyle = '#b9c6ca';
+    ctx.fillRect(224, 0, 26, 150);
+    picMan(186, 74, PIC.them, 0);
+    picPuck(206, 88);
+    picMan(88, 74, PIC.us, 0);
+    picArrow(108, 74, 168, 74, PIC.mark);
+    picCross(186, 74);
+    drawText('FROM BEHIND', 96, 124, 17, PIC.mark);
+  },
+  penalties: function () {
+    ctx.fillStyle = '#b9c6ca';
+    ctx.fillRect(0, 104, 250, 46);
+    ctx.fillStyle = '#d9b43a';
+    ctx.fillRect(0, 100, 250, 7);
+    ctx.fillStyle = 'rgba(8, 14, 16, 0.85)';
+    ctx.fillRect(78, 108, 94, 36);
+    fillCircle(125, 126, 10, '#0b0f10');
+    fillCircle(125, 126, 8.5, PIC.them);
+    [[38, 32], [86, 62], [38, 78], [128, 30], [158, 74]].forEach(function (p) { picMan(p[0], p[1], PIC.us, 0.1); });
+    [[100, 24], [186, 30], [192, 66], [120, 74]].forEach(function (p) { picMan(p[0], p[1], PIC.them, Math.PI); });
+    drawText('5 ON 4', 216, 126, 17, '#0b0f10');
+  },
 };
+function picCross(x, y) {
+  ctx.strokeStyle = COLORS.hockeyRed;
+  ctx.lineWidth = 5;
+  ctx.beginPath();
+  ctx.moveTo(x - 14, y - 14); ctx.lineTo(x + 14, y + 14);
+  ctx.moveTo(x + 14, y - 14); ctx.lineTo(x - 14, y + 14);
+  ctx.stroke();
+}
 
 // Draws the picture of a rule in the box x, y (250 x 150)
 function drawRulePicture(name, x, y) {
@@ -225,8 +327,15 @@ function drawRuleCard() {
 // project = where a place on the ice is on the screen (3D or 2D)
 // top = the height of the strip (each view has its own free place)
 function drawRefereeSigns(project, top) {
+  if (game.phase !== 'live' || game.paused || game.autoPlay) return;
+  // A foul: the referee's arm is up, play goes on until that team has the puck
+  const call = game.delayed[0];
+  if (call) {
+    if (call.team === 0) drawSign('PENALTY COMING FOR YOUR TEAM: ' + call.foul.toUpperCase(), top, COLORS.orange);
+    else drawSign('PENALTY COMING FOR ' + game.teams[1].code + ': PLAY ON, YOU HAVE NOTHING TO LOSE', top, COLORS.teal);
+  }
   const o = game.offside;
-  if (!o || game.phase !== 'live' || game.paused || game.autoPlay) return;
+  if (!o) return;
   const me = game.controlled;
   if (me && (o.warn > 0.05 || o.late[0].indexOf(me) >= 0)) {
     const at = project(me.x, me.y, 2.1);
@@ -249,6 +358,7 @@ function drawRefereeSigns(project, top) {
     }
   }
   const team = offsideTeam();
+  if (call) return;
   if (team === 0) drawSign('OFFSIDE: SKATE BACK OVER THE BLUE LINE, DON\'T TOUCH THE PUCK', top, COLORS.orange);
   else if (team === 1) drawSign('OFFSIDE ' + game.teams[1].code + ': THEY MUST SKATE OUT FIRST', top, COLORS.teal);
 }
@@ -265,6 +375,39 @@ function drawSign(text, y, color) {
   ctx.textBaseline = 'middle';
   ctx.fillStyle = COLORS.white;
   ctx.fillText(text, VIEW_W / 2 + 3, y + 1);
+}
+
+// ---------------------------------------------------------------------
+//  The power play clock, next to the score
+// ---------------------------------------------------------------------
+// null = nobody in the box. up: the team with more men (-1 = the same)
+function powerPlay() {
+  if (!game.penalties.length) return null;
+  const men = [5 - game.short[0], 5 - game.short[1]];
+  const up = men[0] > men[1] ? 0 : men[1] > men[0] ? 1 : -1;
+  const next = [nextOutOfBox(0), nextOutOfBox(1)];
+  const p = up >= 0 ? next[1 - up] : !next[0] ? next[1] : !next[1] || next[0].left < next[1].left ? next[0] : next[1];
+  const secs = Math.ceil(Math.max(0, p ? p.left : 0));
+  return { up: up, men: Math.max(men[0], men[1]) + ' ON ' + Math.min(men[0], men[1]), secs: secs,
+    clock: Math.floor(secs / 60) + ':' + (secs % 60 < 10 ? '0' : '') + secs % 60,
+    label: up === 0 ? 'POWER PLAY' : up === 1 ? 'ONE SHARK LESS' : 'BOTH TEAMS' };
+}
+// A box of w x h with its top left corner at x, y; the second line under it
+function drawPowerPlayClock(x, y, w, h) {
+  const p = powerPlay();
+  if (!p || game.phase === 'over') return;
+  const color = p.up === 0 ? COLORS.teal : p.up === 1 ? COLORS.orange : '#8aa0a6';
+  ctx.fillStyle = 'rgba(7, 13, 15, 0.92)';
+  ctx.fillRect(x, y, w, h + 19);
+  ctx.fillStyle = color;
+  ctx.fillRect(x, y, w * 0.56, h);
+  ctx.fillRect(x, y + h, w, 2);
+  drawText(p.men, x + w * 0.28, y + h / 2 + 1, Math.min(20, h * 0.62), p.up === 0 ? COLORS.white : COLORS.black);
+  // The last seconds blink
+  const blink = p.secs <= 5 && game.phase === 'live' && Math.floor(game.time * 4) % 2 === 0;
+  drawText(p.clock, x + w * 0.78, y + h / 2 + 1, Math.min(22, h * 0.68), blink ? COLORS.orange : COLORS.white);
+  const label = p.up === 1 && game.short[0] - game.short[1] > 1 ? 'TWO SHARKS LESS' : p.label;
+  drawText(label, x + w / 2, y + h + 11, 12, '#dff4f6', 'center', FONT_TEXT);
 }
 
 // Remember which messages were shown: the first time only happens once

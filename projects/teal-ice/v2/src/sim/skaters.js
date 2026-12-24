@@ -28,7 +28,11 @@ function makeSkater(team, x, y, facing, entry) {
     team: team,           // 0 = Sharks, 1 = the rival team
     player: entry.player, // name, number and position from roster.js
     role: roleInfo.role,  // where this skater plays: LW, C, RW, LD or RD
-    roleInfo: roleInfo,   // { role, name, forward, lane } (see LINEUP_ROLES)
+    roleInfo: roleInfo,   // the job he does: { role, name, forward, lane } (see LINEUP_ROLES)
+    home: roleInfo,       // his own position (with a man in the box others take over his job, penalties.js)
+    box: null,            // his penalty while he sits in the box (penalties.js)
+    pokeBehind: false,    // he pressed poke right behind the puck carrier (penalties.js)
+    hadPuckAt: -99,       // when he last had the puck (game.time, for the referee)
     markTarget: null,     // the attacker this skater is marking (see tactics.js)
     slotGuard: false,     // true while guarding the slot in front of our net (tactics.js)
     x: x, y: y,           // position (metres)
@@ -495,6 +499,7 @@ function landCheck(hitter, target, closing) {
     puck.lastTeam = hitter.team;
   }
   NHL.events.emit('bodyCheck', { hitter: hitter, target: target, power: power, hadPuck: hadPuck, x: target.x, y: target.y });
+  judgeCheck(hitter, target, closing, hadPuck);   // a foul? (penalties.js)
 }
 
 function updateCheckTimers(s, dt) {

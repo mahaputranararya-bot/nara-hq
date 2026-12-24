@@ -353,7 +353,7 @@ NHL.PACES = PACES;
 //   strategy:   the Sharks' style: 'balanced', 'attack' or 'defend' (tactics.js)
 //   rules:      the real NHL rules, each on or off (sim/rules.js)
 NHL.gameSettings = { pace: 'broadcast', difficulty: 'team', autoLines: true, strategy: 'balanced', camera: 'tv', keyHints: true,
-  rules: { goalie: true, offside: true } };
+  rules: { goalie: true, offside: true, penalties: true } };
 
 // Copy one pace's numbers into CONFIG. Called when a match starts and
 // when you change GAME SPEED in the pause menu.

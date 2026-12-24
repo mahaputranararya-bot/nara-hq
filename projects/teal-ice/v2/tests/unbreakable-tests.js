@@ -86,7 +86,7 @@ test('no hiccup during play: the first picture loads the whole arena, a line cha
   requestLineChange(0, 'both', true);
   frames(60 * 8);
   NHL.events.off('lineChange', count);
-  const right = game.skaters.every(function (s, i) { return modelCache.plate.who[i] === cellOwner(teamOf(s), s.player); });
+  const right = game.everyone.every(function (s, i) { return modelCache.plate.who[i] === cellOwner(teamOf(s), s.player); });
   return [things > 20 && !missing.length && changes > 0 && right && modelCache.plate.texture.version === whole,
     things + ' things, not loaded: ' + (missing.join(', ') || 'none') + '; ' + changes + ' changes, shirts right: ' + right + ', whole picture sent again ' + (modelCache.plate.texture.version - whole) + ' times'];
 });
@@ -580,10 +580,10 @@ test('everybody is a new model, follows every move, holds his stick and never ch
     drawFrame(0.5, 1 / 60); drawFrame(0.5, 1 / 60); drawFrame(0.5, 1 / 60);   // (a line change is painted within a few pictures)
     const count = skins3d.list.length;
     if (kind === 'one' && count !== 1) wrong = wrong || 'one: ' + count + ' new skaters';
-    if (kind === 'all' && skins3d.onIce !== game.skaters.length + game.goalies.length) wrong = wrong || 'all: ' + skins3d.onIce + ' on the ice';
+    if (kind === 'all' && skins3d.onIce !== game.everyone.length + game.goalies.length) wrong = wrong || 'all: ' + skins3d.onIce + ' players (all ten and both goalies are drawn, also a man in the penalty box)';
     if (kind === 'off' && count) wrong = wrong || 'off: ' + count + ' new players';
     // after line changes everybody wears his own number and face
-    if (kind === 'all') game.skaters.forEach(function (s, i) { if (skins3d.kit.who[i].indexOf(cellOwner(teamOf(s), s.player)) !== 0) wrong = wrong || 'player ' + i + ' has somebody else\'s face'; });
+    if (kind === 'all') game.everyone.forEach(function (s, i) { if (skins3d.kit.who[i].indexOf(cellOwner(teamOf(s), s.player)) !== 0) wrong = wrong || 'player ' + i + ' has somebody else\'s face'; });
     return JSON.stringify([game.time, game.score, game.puck.x, game.puck.y, game.skaters.map(function (s) { return [s.x, s.y, s.player.number]; }), NHL.rng.state]);
   };
   const a = play('off');
@@ -594,7 +594,7 @@ test('everybody is a new model, follows every move, holds his stick and never ch
   const gone = skins3d.list.length === 0 && players3d.goalies.every(function (g) { return !g.userData.newGoalie; });
   CONFIG.NEW_SKATER = 'all';
   drawFrame(0.5, 1 / 60);
-  const back = skins3d.list.length >= game.skaters.length + game.goalies.length;
+  const back = skins3d.list.length >= game.everyone.length + game.goalies.length;
   useView('2d');
   return [all && !wrong && !broken() && a === b && a === c && gone && back && worstHand < 0.05,
     'default all ' + all + ', same match ' + (a === b && a === c) + ', hand to stick at most ' + (worstHand * 100).toFixed(1) + ' cm, old models with the switch ' + gone + ', and new again ' + back + (wrong ? ', ' + wrong : '')];
@@ -838,6 +838,63 @@ test('every message of the referee, for both teams, long and short, in both view
     }
   } finally { ctx.fillText = realFill; }
   return [!bad && shown > 0, shown + ' messages' + (bad ? ', WRONG:' + bad : '')];
+});
+
+test('a power play in both views: the sign, the clock next to the score, the man in the box, replays, line changes, switched off', function () {
+  const seen = [];
+  const texts = [];
+  const realFill = ctx.fillText;
+  ctx.fillText = function (t) { texts.push(String(t)); return realFill.apply(ctx, arguments); };
+  const shows = function (words) { texts.length = 0; frames(2); const all = texts.join('|'); return words.every(function (w) { return all.indexOf(w) >= 0; }) && !/undefined|NaN/.test(all); };
+  try {
+    for (const view of ['2d', '3d']) {
+      if (!useView(view)) continue;
+      const wrong = [];
+      const need2 = function (ok, what) { if (!ok) wrong.push(what); };
+      live('LAK', 9);
+      NHL.rulesTold = { tripping: true, interference: true, boarding: true };
+      const me = game.controlled;
+      const rival = game.skaters.find(function (s) { return s.team === 1 && s.role === 'LD'; });
+      if (game.puck.carrier) loosePuck();
+      game.skaters.forEach(function (s, i) { s.x = s.px = -12 + 2 * i; s.y = s.py = -8; });
+      game.puck.x = 0; game.puck.y = 9; game.puck.vx = game.puck.vy = 0; game.puck.lastTeam = 0;
+      callFoul('boarding', rival, me);
+      need2(shows(['PENALTY COMING FOR LAK']), 'the sign');
+      givePuckTo(rival); frames(1);
+      need2(game.phase === 'whistle' && shows(['BOARDING: PENALTY FOR LAK']), 'the message');
+      frames(45); tap('Space');
+      need2(game.phase === 'faceoff' && !!rival.box && shows(['5 ON 4', '0:25', 'POWER PLAY']), 'the clock');
+      until(function () { return game.phase === 'live'; });
+      if (view === '3d') { const shape = players3d.skaters[game.everyone.indexOf(rival)]; need2(shape.position.z > RINK.bottom + 1.2 && shape.visible !== false, 'he sits behind the boards'); }
+      // paused: LINES shows him, the clock stands still; the instant replay
+      frames(60);
+      tap('Escape');
+      const left = game.penalties[0].left;
+      openPausePage('lines'); need2(shows(['LINES']), 'the lines page');
+      frames(30); need2(game.penalties[0].left === left, 'the clock runs while paused');
+      startFreeReplay(); frames(40); tap('KeyR'); frames(20); tap('Escape'); frames(3);
+      need2(game.paused && !broken(), 'the instant replay ' + broken());
+      while (game.paused) { tap('Escape'); }
+      // a second one, now ours: four each. And X while he is in the box
+      callFoul('tripping', game.controlled, rival); givePuckTo(game.controlled); frames(2);
+      need2(shows(['TRIPPING: PENALTY FOR YOUR TEAM', 'You ']), 'your own foul');
+      frames(45); tap('Space'); tap('KeyX');
+      need2(game.phase === 'faceoff' && game.skaters.length === 8 && game.controlled.roleInfo.role === 'C' && !game.controlled.box, 'four each');
+      until(function () { return game.phase === 'live'; });
+      // a goal, its replay, and on
+      goalScored(0);
+      let n = 0;
+      until(function () { n += NHL.replay.active ? 1 : 0; return game.phase === 'live' && !NHL.replay.active; });
+      need2(game.skaters.length === 8 && !broken(), 'after a goal four each ' + broken());
+      setRule('penalties', false);
+      frames(120);
+      need2(game.skaters.length === 10 && !game.penalties.length && !broken(), 'switched off ' + game.skaters.length + broken());
+      setRule('penalties', true);
+      frames(60);
+      seen.push(view + (wrong.length ? ' WRONG: ' + wrong.join(', ') : ' fine'));
+    }
+  } finally { ctx.fillText = realFill; }
+  return [seen.length > 0 && seen.join().indexOf('WRONG') < 0, seen.join('; ')];
 });
 
 // ---------------------------------------------------------------------

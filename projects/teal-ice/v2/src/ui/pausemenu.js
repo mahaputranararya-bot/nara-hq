@@ -551,7 +551,8 @@ function drawLinesTable(x, y) {
       }
       unit.forEach(function (e, j) {
         const yy = row + j * 22;
-        drawTextToFit('#' + e.player.number + '  ' + e.player.name, x + 145, yy + 1, 15, 230, on ? '#dff4f6' : '#9fb3b6', 'left', FONT_TEXT);
+        const boxed = game.penalties.find(function (p) { return p.skater.entry === e; });
+        drawTextToFit('#' + e.player.number + '  ' + e.player.name + (boxed ? '  PENALTY BOX ' + Math.ceil(boxed.left) + ' s' : ''), x + 145, yy + 1, 15, 230, on ? '#dff4f6' : '#9fb3b6', 'left', FONT_TEXT);
         drawEnergyBar(x + 390, yy - 4, 150, 9, e.energy);
       });
       row += unit.length * 22 + 10;

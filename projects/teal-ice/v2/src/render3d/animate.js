@@ -510,9 +510,10 @@ function updateStickPose(A, s, dt, carrying, k, pushing, kind, isScorer) {
 // Sitting with the stick upright, watching the puck. When their team
 // scores they jump up and raise their sticks; when the other team scores
 // their heads drop.
-function poseBenchPlayer(shape, dt) {
+// (s = a skater in the penalty box, on the near side of the rink)
+function poseBenchPlayer(shape, dt, s) {
   const rig = shape.userData.rig;
-  const seat = shape.userData.bench;
+  const seat = s ? { team: s.team, i: 0 } : shape.userData.bench;
   const A = animState(shape);
   if (!rigPoints.ready) makeRigPoints();
   const goal = game.phase === 'goal';
@@ -532,7 +533,8 @@ function poseBenchPlayer(shape, dt) {
   // Look at the puck (the head turns, the body a little)
   const puck = game.puck;
   let yaw = 0;
-  if (puck) yaw = clamp(Math.atan2(puck.x - shape.position.x, puck.y - shape.position.z), -1.2, 1.2);
+  const side = s ? -1 : 1;
+  if (puck) yaw = clamp(Math.atan2(side * (puck.x - shape.position.x), side * (puck.y - shape.position.z)), -1.2, 1.2);
   A.twist = approach(A.twist, yaw, 4, dt);
   rig.turn.rotation.x = 0;
   rig.torso.rotation.set(0, A.twist * 0.25, -A.lean * (1 - up * 0.7));
@@ -597,7 +599,7 @@ function animateGoalie(shape, g, dt) {
 //  EVENTS -> start an animation
 // ---------------------------------------------------------------------
 function shapeOfSkater(s) {
-  const i = game.skaters.indexOf(s);
+  const i = game.everyone.indexOf(s);
   return i >= 0 ? players3d.skaters[i] : null;
 }
 function shapeOfGoalie(g) {

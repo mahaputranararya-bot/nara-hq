@@ -241,6 +241,7 @@ function tryPoke(s) {
   s.pokeTimer = MOVES.POKE_TIME;
   s.pokeCooldown = MOVES.POKE_COOLDOWN;
   s.pokeOut = s === game.controlled && !game.autoPlay ? MOVES.POKE_OUT : 0;
+  s.pokeBehind = pokesFromBehind(s);   // (penalties.js: only then it can be a foul)
   return pokeNow(s, s.pokeOut <= 0);
 }
 
@@ -290,6 +291,7 @@ function pokeNow(s, last) {
   s.pokeOut = 0;
   s.offBalance = Math.max(s.offBalance, MOVES.POKE_MISS);
   NHL.events.emit('pokeMiss', { skater: s, why: why });
+  if (carrier && carrier.team !== s.team) judgePoke(s, carrier);   // from behind: his legs? (penalties.js)
   return false;
 }
 

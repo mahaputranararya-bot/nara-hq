@@ -37,7 +37,8 @@ const game = {
   teams: [null, null], // [home, rival]: team objects from NHL.TEAMS (see sim/teams.js)
   stats: [null, null], // the game numbers each team plays with this match (matchStatsFor in teams.js)
   difficultyLabel: '', // the rival's EASY / MEDIUM / HARD for this match (the DIFFICULTY setting can change it)
-  skaters: [],       // the ten skaters: 5 Sharks (LW, C, RW, LD, RD), then 5 rivals
+  skaters: [],       // the skaters on the ice: 5 Sharks (LW, C, RW, LD, RD), then 5 rivals
+  everyone: [],      // the same, with the men in the penalty box (always ten)
   plans: [null, null], // each team's "coach" plan: who presses, etc. (sim/tactics.js)
   lines: null,       // each team's lines, pairs and energy (sim/lines.js)
   goalies: [],       // [Sharks goalie, rival goalie]
@@ -55,6 +56,9 @@ const game = {
   // --- The referee (rules.js) ---
   whistle: null,     // why play stopped: { kind, team, spot, first, age, wait... } (phase 'whistle')
   faceoffSpot: null, // the dot of this faceoff { x, y } (null = centre ice)
+  penalties: [],     // the men in the penalty box (penalties.js)
+  delayed: [],       // fouls the referee has seen, not served yet
+  short: [0, 0],     // how many men of each team are in the box
   offside: null,     // who is over the blue line too early (updateOffside), null = the rule is off
 };
 NHL.game = game;

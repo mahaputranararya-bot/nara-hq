@@ -255,6 +255,15 @@ there is a faceoff at one of the red dots. **SPACE**, Enter or a click goes on a
   on, but he has to skate back out before his team touches the puck again; if not, there is a faceoff outside the
   zone. Your team-mates wait at the line by themselves and you are never blamed for them. For your own skater there
   is a warning first ("WAIT FOR THE PUCK").
+- **Penalties:** three fouls. **Tripping:** a poke (F) from right behind him that misses the puck and takes his
+  legs. **Interference:** a body check (R) on a man who does not have the puck. A hit just after his pass and a fight
+  for a loose puck are fair. **Boarding:** a hard hit in the back close to the boards. First you see "PENALTY COMING":
+  play goes on until the team that made the foul touches the puck (when the others score first, the penalty is gone).
+  Then the man sits in the penalty box for 25 seconds of play and his team has one skater less. The power play clock
+  is next to the score. A goal by the team with more players ends it early; a goal by the short team does not. A team
+  never has fewer than 3 skaters: a third penalty is served after the others. When your own man goes to the box you
+  get another one. One man less? Stay close together in front of your net, and shoot the puck far away when you
+  get it. One man more? Pass quickly until somebody is free.
 
 ### Energy and line changes (X)
 Every player has **energy** (the small bar next to YOU on the scoreboard). Skating drains
@@ -399,7 +408,7 @@ explained in `index.html`.
 | `roster.js`, `data/teams.js` | The data you edit (players, teams) |
 | `src/config.js` | All tuning numbers and colours, and the shared `NHL` object |
 | `src/events.js` | The "announce / listen" system: the game announces things like `goal` or `shot`, and sounds and effects listen |
-| `src/sim/` | The game logic: rink, skaters, puck, goalies, computer players, match rules. It never draws and never plays sounds. `tactics.js` is each team's "coach" (who chases the puck, who marks whom, where each position stands, who is the best pass); `ai.js` is each computer player; `shooting.js` is aiming and how sure a shot is; `styles.js` is how each rival likes to play; `moves.js` is the poke check, shield, fake, block, one-timer and switching by hand; `rules.js` is the referee |
+| `src/sim/` | The game logic: rink, skaters, puck, goalies, computer players, match rules. It never draws and never plays sounds. `tactics.js` is each team's "coach" (who chases the puck, who marks whom, where each position stands, who is the best pass); `ai.js` is each computer player; `shooting.js` is aiming and how sure a shot is; `styles.js` is how each rival likes to play; `moves.js` is the poke check, shield, fake, block, one-timer and switching by hand; `rules.js` is the referee (whistles, goalie whistle, offside); `penalties.js` is the fouls, the penalty box and the power play |
 | `src/render2d/` | The Classic top-down drawing, the menus, the scoreboard and the minimap. `aim.js` draws the shot and pass targets and the WHY messages (both views) |
 | `src/render3d/` | The 3D view (uses `lib/three.min.js`). `scene.js` the renderer and "camera film", `quality.js` the graphics levels (G) and FPS counter (F), `lighting.js` the arena lights, shadows and reflections, `ice.js` the ice and skate marks, `rink.js` the boards, ads and glass, `arena.js` the stands, LED ribbon and roof, `crowd.js` the fans, `jumbotron.js`, `nets.js`, `models.js` builds the players from shapes, `animate.js` moves their arms, legs and sticks, `clay.js` (makes smooth shapes) + `skaterbody.js` + `goaliebody.js` (the shapes of the new players) + `goaliemoves.js` (how the goalie moves) + `skinpaint.js` (their colours) + `skaterskin.js` (draws them) the new player models (`models.js` and `animate.js` still make the old ones), `players.js` puts them on the ice (and on the benches), `mirror.js` their mirror image in the ice, `benches.js` the team benches and penalty boxes, `effects.js` spray, puck trail, goal lamps and confetti, `camera.js` the TV camera, the intro, celebration and replay cameras, `menus.js` the menus over the live arena, `playcams.js` the BEHIND PLAYER and OVERHEAD cameras, `pointers.js` the arrows that show where you and the puck are, `broadcast.js` the TV graphics (matchup card, faceoff strip, period box score), `post.js` glow and smooth edges, `frame.js` draws each frame |
 | `src/smooth.js` | Takes the jumps out of the picture: the drawn puck slides onto a blade, bodies turn quickly instead of snapping round (the match itself never uses it) |

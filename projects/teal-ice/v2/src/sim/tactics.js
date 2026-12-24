@@ -433,6 +433,8 @@ function positionSpot(s) {
     // (with the offside rule: not past the blue line)
     const wait = ruleOn('offside') ? Math.min(strategyOf(team).wait, T_LINE) : strategyOf(team).wait;
     return teamPoint(team, wait, (vOf(team, puck.y) > 0 ? -1 : 1) * 6);
+  } else if (strategyOf(team).box && puckInOurZone(team)) {
+    return boxSpot(s);
   } else if (s.slotGuard) {
     return slotSpot(s);
   } else if (strategyOf(team).trap && !(s.markTarget && puckInOurZone(team))) {
@@ -473,6 +475,15 @@ const STRATEGIES = {
   attack:   { pinch: 6,    chasers: 2, cheat: true,  join: true,  trap: false, high: false, block: 0.7, bold: 3, legs: 1.6, loose: true, crash: true, hunt: true, wait: 9 },
   defend:   { pinch: -1.8, chasers: 1, cheat: false, join: false, trap: true,  high: true,  block: 1.2, bold: 1, legs: 1 },
 };
+// With more or fewer men on the ice (penalties.js) both teams do this,
+// whatever the strategy is:
+//   powerPlay  the defence come in, pass until somebody is free (ai.js aiPowerPlay);
+//   short      a box in front of our net (nobody follows an attacker out of
+//              it), one chaser, block shots, and clear the puck down the ice.
+const SPECIAL = {
+  powerPlay: { pinch: 5,  chasers: 2, cheat: false, join: false, trap: false, high: false, block: 1,   bold: 1.3, legs: 1, loose: true, powerPlay: true },
+  short:     { pinch: -3, chasers: 1, cheat: false, join: false, trap: true,  high: true,  block: 1.5, bold: 0.5, legs: 1, box: true },
+};
 const RIVAL_LATE = 50;   // the rival's coach changes his plan in the last seconds of the last period
 
 function strategyNameOf(team) {
@@ -483,6 +494,9 @@ function strategyNameOf(team) {
   return game.score[1] < game.score[0] ? 'attack' : 'defend';
 }
 function strategyOf(team) {
+  // Somebody is in the penalty box: both coaches have a plan for that
+  const more = manAdvantage(team);
+  if (more) return more > 0 ? SPECIAL.powerPlay : SPECIAL.short;
   const name = strategyNameOf(team);
   // A rival has its own way to play BALANCED (its style, styles.js)
   if (team === 1 && name === 'balanced') return stylePlan();
@@ -508,6 +522,17 @@ function trapSpot(s) {
   }
   if (role.forward) return teamPoint(team, clamp(pu - 6, -13, 4), role.lane * 5.5 + pv * 0.25);
   return teamPoint(team, clamp(pu - 13, -19, -6), role.lane * 3.5 + pv * 0.25);
+}
+
+// One man short, in our own end: a box in front of our net that slides with
+// the puck: the defence low, the forwards high.
+function boxSpot(s) {
+  const role = roleOf(s);
+  const P = PENALTY;
+  const pv = clamp(vOf(s.team, game.puck.y), -9, 9);
+  const lane = role.lane || (pv > 0 ? 1 : -1);   // (the centre: on the side of the puck)
+  if (role.forward) return teamPoint(s.team, -TACTICS.GOAL_U + P.BOX_HIGH, lane * P.BOX_WIDE + pv * 0.3);
+  return teamPoint(s.team, -TACTICS.GOAL_U + P.BOX_LOW, lane * (P.BOX_WIDE - 1) + pv * 0.2);
 }
 
 // Is this skater the forward who goes to the front of the net?

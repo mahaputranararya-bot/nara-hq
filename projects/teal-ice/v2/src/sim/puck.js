@@ -362,6 +362,7 @@ function goalScored(team) {
   game.lastScorer = toucher && toucher.team === team ? toucher : null;
   game.phase = 'goal';
   game.phaseTimer = CONFIG.GOAL_CELEBRATION_TIME;
+  penaltyGoal(team);   // a power play goal ends the penalty (penalties.js)
   if (game.puck.carrier) loosePuck();
   game.puck.heldBy = null;   // even if the goalie grabbed it behind the line, it's in
   NHL.events.emit('goal', { team: team, scorer: game.lastScorer, score: game.score.slice(), overtime: game.overtime });

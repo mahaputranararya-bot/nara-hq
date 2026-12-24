@@ -9,6 +9,8 @@
 //                      play stops. (Nobody close: he passes on, as always.)
 //                      Faceoff in his end. A loose puck is never whistled.
 //
+//      PENALTIES       (penalties.js) tripping, interference, boarding.
+//
 //      OFFSIDE         nobody may be over the blue line before the puck. When
 //                      a team brings the puck in while one of them already is
 //                      there, play goes on as long as he skates out first; it
@@ -41,7 +43,7 @@ const RULES = {
   MESSAGE_FIRST: 9,     // ...the first time ever longer: there is more to read (SPACE goes on)
   MESSAGE_MIN: 0.6,     // SPACE counts from here: you may still be pressing it for the shot
   // Goalie whistle
-  GOALIE_ROOM: 2.0,     // a rival this close to a goalie who holds the puck (metres): he keeps it...
+  GOALIE_ROOM: 1.6,     // a rival this close to a goalie who holds the puck (metres): he keeps it...
   GOALIE_WAIT: 0.4,     // ...and the referee blows after this moment (seconds)
   // Offside
   LINE_PUCK: 0.22,      // the puck is over the blue line this far past its middle (the line is 0.3 m wide)
@@ -67,10 +69,12 @@ function ruleOn(name) {
 // ---------------------------------------------------------------------
 //  The whistle
 // ---------------------------------------------------------------------
-// kind = what happened: 'goalie'... (the words are in ui/rulecards.js)
+// kind = what happened: 'goalie', 'offside' or the foul (the words are in ui/rulecards.js)
 // spot = where the faceoff will be
-// who  = more about it, for the message: { team, skater, goalie }
+// who  = more about it, for the message: { team, skater, goalie, victim, calls }
 function blowWhistle(kind, spot, who) {
+  // Play stops anyway: then the penalty that was waiting comes first
+  if (game.delayed.length && !(who && who.calls)) { penaltyWhistle(); return; }
   const first = !NHL.rulesTold[kind];
   NHL.rulesTold[kind] = true;
   game.whistle = Object.assign({ kind: kind, spot: spot, first: first, age: 0, wait: first && !game.autoPlay ? RULES.MESSAGE_FIRST : RULES.MESSAGE }, who);
@@ -96,8 +100,12 @@ function updateWhistle(dt, cmd) {
   for (const s of list) {
     s.moveX = 0;
     s.moveY = 0;
-    s.vx *= 1 - 1.2 * dt;
-    s.vy *= 1 - 1.2 * dt;
+    if (w.calls && !w.served && s.downTimer <= 0 && w.calls.some(function (c) { return c.skater === s; })) {
+      aiSteer(s, penaltyBox(s.team, 0).x, RINK.bottom - s.radius, false);   // off to the penalty box
+    } else {
+      s.vx *= 1 - 1.2 * dt;
+      s.vy *= 1 - 1.2 * dt;
+    }
     updateSkaterPhysics(s, dt);
   }
   for (let i = 0; i < list.length; i++) for (let j = i + 1; j < list.length; j++) bump(list[i], list[j]);
@@ -181,7 +189,8 @@ function goalieKeepsIt(g) {
 //  Every step while the puck is live (from updateMatch)
 // ---------------------------------------------------------------------
 function updateReferee(dt) {
-  updateOffside(dt);
+  updatePenalties(dt);   // (penalties.js)
+  if (game.phase === 'live') updateOffside(dt);
 }
 
 // ---------------------------------------------------------------------

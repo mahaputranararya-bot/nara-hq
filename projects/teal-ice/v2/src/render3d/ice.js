@@ -340,7 +340,7 @@ function drawSkateMarks(dt) {
   const c = ice3d.marksCtx;
   c.globalCompositeOperation = 'lighter';   // marks add up
   c.lineCap = 'round';
-  const bodies = game.skaters.concat(game.goalies);
+  const bodies = game.everyone.concat(game.goalies);
   bodies.forEach(function (s, i) {
     const speed = Math.hypot(s.vx || 0, s.vy || 0);
     const last = ice3d.lastPos[i];
@@ -361,7 +361,7 @@ function drawSkateMarks(dt) {
     const dirY = (s.y - last.y) / moved;
     const sideX = -dirY;
     const sideY = dirX;
-    const isGoalie = i >= game.skaters.length;
+    const isGoalie = i >= game.everyone.length;
     const stopping = s.skid > 0.15;
     for (const side of [-1, 1]) {
       const off = side * (isGoalie ? 0.2 : 0.12) + sway;

@@ -178,8 +178,11 @@ function keepYouInFrame(lookX, lookY, puckX, puckY, you) {
 function cameraTarget(alpha, dt) {
   const puck = game.puck;
   if (!puck) return { x: 0, y: CAMERA3D.AIM_Y };
-  // Play was stopped: already look at the dot of the next faceoff (rules.js)
-  const p = game.phase === 'whistle' ? game.whistle.spot : blendedSim(puck, alpha);
+  // Play was stopped: already look at the dot of the next faceoff (rules.js).
+  // A penalty: first at the man who skates to the box
+  const w = game.phase === 'whistle' ? game.whistle : null;
+  const sentOff = w && w.calls && !w.served && game.phaseTimer > 0.8;
+  const p = !w ? blendedSim(puck, alpha) : sentOff ? blendedSim(w.skater, alpha) : w.spot;
   // After a goal: ease toward the net that was scored on
   if (game.phase === 'goal') {
     const goal = GOALS[game.lastGoalTeam === 0 ? 1 : 0];
@@ -189,7 +192,8 @@ function cameraTarget(alpha, dt) {
   broadcastCam.lead += (wantLead - broadcastCam.lead) * (1 - Math.exp(-CAMERA3D.LEAD_SMOOTH * (dt || 0)));
   const pull = broadcastCam.shot * broadcastCam.shotDir * CAMERA3D.SHOT_PULL;
   const x = clamp(p.x + broadcastCam.lead + pull, -CAMERA3D.MAX_X, CAMERA3D.MAX_X);
-  const y = CAMERA3D.AIM_Y + p.y * CAMERA3D.TILT_FOLLOW;
+  // (the box is at the near boards: tilt down enough to see him above the message)
+  const y = CAMERA3D.AIM_Y + p.y * CAMERA3D.TILT_FOLLOW + (sentOff ? Math.max(0, p.y - 2) * 0.45 : 0);
   const you = game.controlled;
   if (you && !game.autoPlay && game.phase === 'live' && game.puck.carrier !== you) {
     const at = blendedSim(you, alpha);

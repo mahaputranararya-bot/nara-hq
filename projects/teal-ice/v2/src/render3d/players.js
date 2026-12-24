@@ -45,7 +45,7 @@ const PLAYER3D = {
 
 const players3d = {
   group: null,          // holds everything in this file
-  skaters: [],          // one 3D shape per game skater (same order as game.skaters)
+  skaters: [],          // one 3D shape per game skater (same order as game.everyone)
   goalies: [],
   bench: [],            // the players sitting on the team benches (benches.js)
   puck: null,
@@ -227,11 +227,11 @@ function startingPlayerOf(s) {
 // After line changes: new names and numbers for the players on the ice and
 // on the benches (one shared picture, see repaintPlayerCells in models.js)
 function repaintLineCells() {
-  const cells = game.skaters.map(function (s, i) { return [i, teamOf(s), s.player]; });
+  const cells = game.everyone.map(function (s, i) { return [i, teamOf(s), s.player]; });
   players3d.bench.forEach(function (shape, k) {
     const seat = shape.userData.bench;
     const team = game.teams[seat.team];
-    if (team) cells.push([game.skaters.length + game.goalies.length + k, team, benchPlayer(team, seat.i)]);
+    if (team) cells.push([game.everyone.length + game.goalies.length + k, team, benchPlayer(team, seat.i)]);
   });
   players3d.cellsDirty = !repaintPlayerCells(cells);   // (not all done? go on in the next frame)
   if (skins3d.list.length) for (const c of cells) paintSkinRow(c[0], c[1], c[2]);   // (new skaters: also another face)
@@ -261,13 +261,13 @@ function buildPlayers3d() {
   const group = new THREE.Group();
   group.name = 'players';
   // Each player gets one cell of the shared name/number picture (models.js)
-  players3d.skaters = game.skaters.map(function (s, i) {
+  players3d.skaters = game.everyone.map(function (s, i) {
     const shape = makeSkater3d(teamOf(s), s.player, i);
     group.add(shape);
     return shape;
   });
   players3d.goalies = game.goalies.map(function (g, i) {
-    const shape = makeGoalie3d(game.teams[g.team], g.player, game.skaters.length + i);
+    const shape = makeGoalie3d(game.teams[g.team], g.player, game.everyone.length + i);
     group.add(shape);
     return shape;
   });
@@ -278,7 +278,7 @@ function buildPlayers3d() {
     benchSeats().forEach(function (seat, k) {
       const team = game.teams[seat.team];
       if (!team) return;
-      const cell = game.skaters.length + game.goalies.length + k;
+      const cell = game.everyone.length + game.goalies.length + k;
       const player = benchPlayer(team, seat.i);
       paintPlayerCell(cell, team, player);
       const shape = CONFIG.NEW_SKATER === 'all' ? buildNewSkater(team, player, cell) : buildSkaterModel(team, player, cell);
@@ -360,14 +360,14 @@ function updateBatches() {
 function buildKey() {
   // (Skaters by their STARTING player: a line change only repaints the
   // names and numbers, see repaintLineCells, instead of rebuilding all)
-  const names = game.skaters.map(function (s) {
+  const names = game.everyone.map(function (s) {
     const p = s.entry && game.lines ? startingPlayerOf(s) : s.player;
     return p ? p.number + p.name : '-';
   }).concat(game.goalies.map(function (g) {
     return g.player ? g.player.number + g.player.name : '-';
   })).join(',');
   return game.teams.map(function (t) { return t ? t.code + t.primary + t.secondary + t.accent : '-'; }).join('|') +
-    '|' + game.skaters.length + '|' + game.goalies.length + '|' + names + '|' + CONFIG.NEW_SKATER;
+    '|' + game.everyone.length + '|' + game.goalies.length + '|' + names + '|' + CONFIG.NEW_SKATER;
 }
 
 const puckInGlove = new THREE.Vector3();
@@ -379,11 +379,17 @@ function updatePlayers3d(alpha, dt) {
   if (players3d.cellsDirty) repaintLineCells();
   const animDt = game.paused ? 0 : Math.min(dt || 0, 0.1);
 
-  game.skaters.forEach(function (s, i) {
+  game.everyone.forEach(function (s, i) {
     const shape = players3d.skaters[i];
     const p = blendedSim(s, alpha);
-    simTo3d(p.x, p.y, 0, shape.position);
+    // In the penalty box (benches.js): on the seat behind the boards
+    const inBox = clamp((p.y - RINK.bottom) / PENALTY.BOX_OUT, 0, 1);
+    simTo3d(p.x, p.y + inBox * (BENCH3D.SEAT_GROW - PENALTY.BOX_OUT), inBox * BENCH3D.FLOOR, shape.position);
     shape.userData.turn.rotation.y = -blendedFacing3d(s, alpha);
+    if (inBox > 0.95) {
+      poseBenchPlayer(shape, animDt, s);
+      return;
+    }
     animateSkater(shape, s, animDt);
     poseKnockedDown(shape, s, animDt);
   });
@@ -415,7 +421,7 @@ function updatePlayers3d(alpha, dt) {
   // Stickhandling: a carried puck is DRAWN moving side to side with the
   // blade (animate.js decides how far). Only the picture moves, not the game.
   if (puck.carrier) {
-    const shape = players3d.skaters[game.skaters.indexOf(puck.carrier)];
+    const shape = players3d.skaters[game.everyone.indexOf(puck.carrier)];
     const A = shape && shape.userData.anim;
     if (A && A.handle) {
       const f = blendedFacing3d(puck.carrier, alpha);

@@ -40,15 +40,17 @@ function drawPlayScreen() {
     if (s === game.controlled) drawControlRing(s);
   }
   for (const g of game.goalies) drawGoalie(g);
-  for (const s of game.skaters) drawSkater(s);
+  drawPenaltyBoxes();
+  for (const s of game.everyone) drawSkater(s);
   if (carried) drawPuck();
   drawParticles();
   for (const s of game.skaters) drawPowerBar(s);
   ctx.restore();
   if (!replayActive()) drawAimAids(worldToScreen);   // shot and pass targets (aim.js)
   drawHud();
+  drawPowerPlayClock(VIEW_W / 2 - 80, 87, 160, 26);   // (ui/rulecards.js)
   drawMatchMessages();
-  if (!replayActive()) drawRefereeSigns(worldToScreen, 106);
+  if (!replayActive()) drawRefereeSigns(worldToScreen, game.penalties.length ? 154 : 106);
   drawRuleCard();   // why the referee stopped play (ui/rulecards.js)
   if (!game.paused && !replayActive()) {
     drawWhy();

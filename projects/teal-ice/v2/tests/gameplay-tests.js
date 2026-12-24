@@ -2127,6 +2127,488 @@ test('OFFSIDE in whole matches: the computer waits at the line, attacks keep the
     '); somebody over the line too early ' + Math.round(100 * on.over / on.near) + '% of the time (without ' + Math.round(100 * off.over / off.near) + '%), wrong whistles ' + on.wrong];
 });
 
+// --- Penalties -----------------------------------------------------------
+// Play on until something is true (at most n steps)
+function until(fn, n, cmd) {
+  for (let i = 0; i < n && !fn(); i++) steps(1, cmd);
+  return fn();
+}
+// A rival puck carrier (or a Shark) skates away; "by" is somewhere around him. Nobody else is near.
+// where: the angle around him, 0 = in front of him, PI = right behind; d = how far away.
+function foulScene(team, where, d, opts) {
+  refMatch(7, ['penalties'], opts);
+  const by = game.skaters.find(function (s) { return s.team === team && s.role === 'C'; });
+  const him = game.skaters.find(function (s) { return s.team !== team && s.role === 'LW'; });
+  game.skaters.forEach(function (s, i) { if (s !== by && s !== him) place(s, -12 + 2.4 * i, -11); });
+  if (game.puck.carrier) loosePuck();
+  place(him, 0, 3);
+  him.facing = 0.6; him.vx = Math.cos(0.6) * 6; him.vy = Math.sin(0.6) * 6;
+  place(by, him.x + Math.cos(him.facing + where) * d, him.y + Math.sin(him.facing + where) * d);
+  by.facing = Math.atan2(him.y - by.y, him.x - by.x);
+  if (opts && opts.human && team === 0) setControlled(by);
+  return { by: by, him: him, puck: game.puck, away: function () { place(game.puck, -10, 9); game.puck.lastTeam = him.team; } };
+}
+function called() { return game.delayed.map(function (c) { return c.foul + c.team; }).join() || 'nothing'; }
+function wantAll(list) {   // [[what, got, want], ...]
+  const wrong = list.filter(function (l) { return l[1] !== l[2]; });
+  return [wrong.length === 0, wrong.map(function (l) { return l[0] + ': ' + l[1] + ' (not ' + l[2] + ')'; }).join('; ') || list.length + ' cases'];
+}
+// Poke at the carrier from there: the random number decides if the stick gets the puck
+function pokeFrom(team, where, d, slow) {
+  let foul = 'nothing';
+  let hits = 0;
+  for (let i = 0; i < 60; i++) {
+    const c = foulScene(team, where, d);
+    givePuckTo(c.him);
+    const stick = stickPoint(c.him);
+    place(game.puck, stick.x, stick.y);
+    game.time += 1;
+    if (slow) c.him.vx = c.him.vy = 0;
+    NHL.rng.seed(100 + i);
+    tryPoke(c.by);
+    if (game.delayed.length) { if (c.him.downTimer <= 0) return 'a foul, but he did not fall'; foul = called(); } else if (!game.puck.carrier) hits++;
+  }
+  return foul + (hits ? '' : ' (never the puck)');
+}
+function hitAt(c, closing) {
+  // the last moment of a body check: both close together, "by" with speed
+  const a = Math.atan2(c.him.y - c.by.y, c.him.x - c.by.x);
+  c.by.checkTarget = c.by.checkTarget === undefined ? c.him : c.by.checkTarget;
+  c.by.checkTimer = 0.2;
+  landCheck(c.by, c.him, closing);
+  return called();
+}
+
+test('PENALTIES: tripping is a poke from right behind that misses, never from the side or the front, the same for both teams', function () {
+  const list = [];
+  for (const team of [0, 1]) {
+    list.push(['from behind', pokeFrom(team, Math.PI, 1.3).split(' (')[0], 'tripping' + team]);
+    list.push(['a bit beside behind', pokeFrom(team, 2.5, 1.3), 'tripping' + team]);
+    list.push(['from the side', pokeFrom(team, 1.5, 1.4), 'nothing']);
+    list.push(['from the front', pokeFrom(team, 0, 1.6), 'nothing']);
+    list.push(['he stands still', pokeFrom(team, Math.PI, 1.3, true).split(' (')[0], 'nothing']);
+    // the stick gets the puck: no foul
+    const c = foulScene(team, Math.PI, 1.3);
+    givePuckTo(c.him); game.time += 1;
+    c.by.pokeBehind = true;
+    knockLoose(c.by, c.him, true);
+    list.push(['the stick gets the puck', called(), 'nothing']);
+    // the rule is off
+    const off = foulScene(team, Math.PI, 1.3);
+    NHL.gameSettings.rules.penalties = false;
+    givePuckTo(off.him); game.time += 1;
+    judgePoke(off.by, off.him);
+    list.push(['the rule is off', called() + (off.him.downTimer > 0), 'nothingfalse']);
+  }
+  allRulesOn();
+  return wantAll(list);
+});
+
+test('PENALTIES: YOUR poke is only a foul when you pressed it right behind him; his turning away from your stick is not', function () {
+  const go = function (startBehind) {
+    const c = foulScene(0, startBehind ? Math.PI : 1.4, 1.3, { human: true });
+    givePuckTo(c.him); game.time += 1;
+    setControlled(c.by);
+    c.by.pokeCooldown = 0;
+    // nothing in reach at first: the stick stays out
+    const puck = { x: game.puck.x, y: game.puck.y };
+    game.puck.x += 6;
+    tryPoke(c.by);
+    game.puck.x = puck.x; game.puck.y = puck.y;
+    // a moment later he is right behind him, and it misses
+    place(c.by, c.him.x - Math.cos(0.6) * 1.3, c.him.y - Math.sin(0.6) * 1.3);
+    judgePoke(c.by, c.him);
+    return called();
+  };
+  const list = [['pressed beside him', go(false), 'nothing'], ['pressed behind him', go(true), 'tripping0']];
+  allRulesOn();
+  return wantAll(list);
+});
+
+test('PENALTIES: interference is a hit on a man without the puck: not just after his pass, not near a loose puck, not by accident', function () {
+  const list = [];
+  for (const team of [0, 1]) {
+    const go = function (change) {
+      const c = foulScene(team, 1.2, 1.1);
+      c.away();
+      c.by.checkTarget = c.him;
+      if (change) change(c);
+      return hitAt(c, 5);
+    };
+    list.push(['no puck near', go(), 'interference' + team]);
+    list.push(['he has the puck', go(function (c) { givePuckTo(c.him); c.by.checkTarget = c.him; }), 'nothing']);
+    list.push(['he just passed', go(function (c) { c.him.hadPuckAt = game.time - 0.5; }), 'nothing']);
+    list.push(['he passed two seconds ago', go(function (c) { c.him.hadPuckAt = game.time - 2; }), 'interference' + team]);
+    list.push(['a loose puck near him', go(function (c) { place(game.puck, c.him.x + 2, c.him.y); }), 'nothing']);
+    list.push(['a pass is almost there', go(function (c) { place(game.puck, c.him.x + 5, c.him.y); game.passTarget = c.him; game.passLockUntil = game.time + 1; }), 'nothing']);
+    list.push(['he wanted to hit another man', go(function (c) { c.by.checkTarget = game.skaters.find(function (s) { return s.team !== team && s !== c.him; }); }), 'nothing']);
+    list.push(['the rule is off', go(function () { NHL.gameSettings.rules.penalties = false; }), 'nothing']);
+  }
+  allRulesOn();
+  return wantAll(list);
+});
+
+test('PENALTIES: boarding is a hard hit in the back close to the boards, with or without the puck', function () {
+  const list = [];
+  for (const team of [0, 1]) {
+    const go = function (y, face, closing) {
+      const c = foulScene(team, 1.2, 1.1);
+      place(c.him, 2, y); c.him.facing = face;
+      place(c.by, 2, y - 1.05);
+      givePuckTo(c.him);
+      c.by.checkTarget = c.him;
+      return hitAt(c, closing || 6);
+    };
+    const wall = RINK.bottom - 1.6;
+    list.push(['in the back at the boards', go(wall, Math.PI / 2), 'boarding' + team]);
+    list.push(['from the side at the boards', go(wall, 0), 'nothing']);
+    list.push(['he looks at him', go(wall, -Math.PI / 2), 'nothing']);
+    list.push(['in the back, open ice', go(0, Math.PI / 2), 'nothing']);
+    list.push(['in the back at the boards, softly', go(wall, Math.PI / 2, 3), 'nothing']);
+  }
+  allRulesOn();
+  return wantAll(list);
+});
+
+// A match with these men in the box (their position names), straight into live play
+function shortMatch(seed, sharks, rivals, opts) {
+  refMatch(seed, (opts && opts.rules) || ['penalties'], opts);
+  sendOff(0, sharks);
+  sendOff(1, rivals);
+  startFaceoff();
+  steps(1);
+  game.phase = 'live';
+}
+function sendOff(team, roles) {
+  for (const role of roles) {
+    const s = game.everyone.find(function (o) { return o.team === team && o.role === role; });
+    game.delayed = [{ foul: 'tripping', team: team, skater: s, victim: null }];
+    settlePenalties();
+  }
+}
+function menOn(team) { return game.skaters.filter(function (s) { return s.team === team; }).length; }
+function jobsOf(team) { return game.skaters.filter(function (s) { return s.team === team; }).map(function (s) { return s.roleInfo.role; }).sort().join(' '); }
+// Is everything as it must be? '' = yes
+function menWrong() {
+  if (game.everyone.length !== 10) return 'not ten';
+  for (let team = 0; team < 2; team++) {
+    const on = menOn(team);
+    const box = game.everyone.filter(function (s) { return s.team === team && s.box; });
+    if (on < 3 || on + box.length !== 5) return on + ' on the ice, ' + box.length + ' in the box';
+    if (game.short[team] !== box.length) return 'wrong count';
+    if (box.some(function (s) { return game.skaters.indexOf(s) >= 0 || s === game.controlled || s === game.puck.carrier; })) return 'a man in the box plays';
+    if (box.some(function (s) { return Math.abs(s.x - teamDir(team) * -PENALTY.BOX_X) > 1 || s.y < RINK.bottom - 1; })) return 'not in his own box';
+    // no player twice, no player gone
+    const lines = game.lines[team];
+    const all = lines.forwards[0].concat(lines.forwards[1], lines.defence[0], lines.defence[1]);
+    const there = game.everyone.filter(function (s) { return s.team === team; }).map(function (s) { return s.entry; });
+    if (all.some(function (e, i) { return all.indexOf(e) !== i; })) return 'a player is on two lines';
+    if (there.some(function (e, i) { return there.indexOf(e) !== i || all.indexOf(e) < 0; })) return 'a player is there twice';
+    if (offIcePlayers(team).length + 5 !== all.length) return 'the bench is wrong';
+  }
+  for (const p of game.penalties) if (p.left > PENALTY.TIME || p.skater.box !== p || p.more.length > 4) return 'a strange penalty';
+  return '';
+}
+
+test('DELAYED PENALTY: play goes on until the team that made the foul has the puck; their goal cancels it', function () {
+  const list = [];
+  for (const team of [0, 1]) {
+    const start = function () {
+      const c = foulScene(team, Math.PI, 1.3);
+      givePuckTo(c.him); game.time += 1;
+      c.by.pokeBehind = true;
+      judgePoke(c.by, c.him);
+      return c;
+    };
+    let c = start();
+    const mate = game.skaters.find(function (s) { return s.team !== team && s !== c.him; });
+    givePuckTo(mate); updateReferee(STEP_DT);
+    list.push(['the other team has it', game.phase + called(), 'livetripping' + team]);
+    givePuckTo(c.by); updateReferee(STEP_DT);
+    list.push(['then they get it', game.phase + ' ' + (game.whistle || {}).kind, 'whistle tripping']);
+    const spot = game.whistle.spot;
+    list.push(['faceoff in their end', near(spot.x, endDot(team, 1).x) && spot.x * teamDir(team) < 0, true]);
+    until(function () { return game.phase === 'live'; }, 900);
+    list.push(['he sits', !!c.by.box + ' ' + menOn(team) + ' ' + menOn(1 - team) + menWrong(), 'true 4 5']);
+    // their goalie holds it
+    c = start();
+    game.puck.x = game.goalies[team].x; holdPuck(game.goalies[team]); updateReferee(STEP_DT);
+    list.push(['their goalie holds it', game.phase, 'whistle']);
+    // the other team scores first
+    c = start();
+    goalScored(1 - team);
+    until(function () { return game.phase === 'live'; }, 1500);
+    list.push(['a goal cancels it', menOn(0) + ' ' + menOn(1) + ' ' + called(), '5 5 nothing']);
+    // the end of the period comes first
+    c = start();
+    game.puck.lastTeam = 1 - team;
+    game.clock = 0.001; updateClock(STEP_DT);
+    until(function () { return game.phase === 'live'; }, 1500);
+    list.push(['the period ends first: he sits in the next one', !!c.by.box + ' ' + game.period + menWrong(), 'true 2']);
+    // the other team makes a foul too
+    c = start();
+    callFoul('interference', c.him, c.by); updateReferee(STEP_DT);
+    list.push(['both teams', game.phase + (game.whistle.calls || []).length, 'whistle2']);
+    until(function () { return game.phase === 'live'; }, 900);
+    list.push(['four against four', menOn(0) + ' ' + menOn(1) + menWrong(), '4 4']);
+    // switched off meanwhile
+    c = start();
+    NHL.gameSettings.rules.penalties = false; givePuckTo(c.by); steps(2);
+    list.push(['switched off', game.phase + called() + menOn(team), 'livenothing5']);
+  }
+  allRulesOn();
+  return wantAll(list);
+});
+
+test('THE BOX: 25 seconds of play, a goal by the team with more men ends it, a goal by the short team does not; then he comes back', function () {
+  const list = [];
+  for (const team of [0, 1]) {
+    const roles = [team === 0 ? ['LW'] : [], team === 1 ? ['LW'] : []];
+    // the time: only while the puck is live
+    shortMatch(31, roles[0], roles[1]);
+    const him = game.everyone.find(function (s) { return s.box; });
+    let live = 0;
+    let bad = '';
+    let jump = 0;
+    let last = { x: him.x, y: him.y };
+    for (let i = 0; i < 60 * 200 && him.box; i++) {
+      if (game.phase === 'goal') { game.phase = 'live'; game.puck.x = 0; }   // (goals don't count here)
+      if (game.phase === 'live') live++;
+      steps(1);
+      bad = bad || menWrong();
+      if (game.phase !== 'faceoff') jump = Math.max(jump, Math.hypot(him.x - last.x, him.y - last.y));
+      last = { x: him.x, y: him.y };
+    }
+    if (him.team === team && !bad) list.push(['seconds of play', Math.abs(live / 60 - PENALTY.TIME - PENALTY.WALK) < 0.1 || game.score.join() !== '0,0', true]);
+    list.push(['nothing wrong in the box', bad, '']);
+    list.push(['he walks out, no jump', jump < 0.3, true]);
+    list.push(['back on the ice', menOn(team) + ' ' + (him.y < RINK.bottom), '5 true']);
+    // a goal by the team with more men
+    shortMatch(32, roles[0], roles[1]);
+    goalScored(1 - team);
+    until(function () { return game.phase === 'live'; }, 1500);
+    list.push(['power play goal', menOn(team), 5]);
+    // a goal by the short team
+    shortMatch(33, roles[0], roles[1]);
+    const left = game.penalties[0].left;
+    goalScored(team);
+    until(function () { return game.phase === 'live'; }, 1500);
+    list.push(['short-handed goal', menOn(team) + ' ' + (left - game.penalties[0].left < 0.1), '4 true']);
+  }
+  // four against four: a goal ends nothing
+  shortMatch(34, ['C'], ['LD']);
+  goalScored(0);
+  until(function () { return game.phase === 'live'; }, 1500);
+  list.push(['four against four', menOn(0) + ' ' + menOn(1), '4 4']);
+  // five against three: one comes back
+  shortMatch(35, [], ['LD', 'C']);
+  game.penalties[1].left = 5;
+  goalScored(0);
+  until(function () { return game.phase === 'live'; }, 1500);
+  list.push(['five against three', menOn(1) + ' ' + game.penalties[0].skater.role, '4 LD']);
+  allRulesOn();
+  return wantAll(list);
+});
+
+test('THE BOX: never fewer than three skaters; a third penalty is served after the others; every job is taken', function () {
+  const list = [];
+  const want = { LW: 'C LD RD RW', C: 'C LD RD RW', RW: 'C LD LW RD', LD: 'C LD RD RW', RD: 'C LD LW RD' };
+  const all = ['LW', 'C', 'RW', 'LD', 'RD'];
+  for (const team of [0, 1]) {
+    for (const a of all) {
+      shortMatch(41, team ? [] : [a], team ? [a] : []);
+      list.push([a + ' off', jobsOf(team) + menWrong(), want[a]]);
+      for (const b of all) {
+        if (a === b) continue;
+        shortMatch(42, team ? [] : [a, b], team ? [a, b] : []);
+        list.push([a + ' and ' + b + ' off', jobsOf(team) + menWrong(), 'C LD RD']);
+      }
+    }
+    // three in a row
+    shortMatch(43, team ? [] : ['C', 'LD', 'RW'], team ? ['C', 'LD', 'RW'] : []);
+    list.push(['a third one', menOn(team) + ' ' + game.penalties.length + menWrong(), '3 2']);
+    let steps3 = 0;
+    let bad = '';
+    let went = 0;
+    for (let i = 0; i < 60 * 400 && game.penalties.length; i++) {
+      if (game.phase === 'goal' || game.phase === 'break') { game.phase = 'live'; game.clock = 90; game.puck.x = 0; }
+      game.delayed = [];   // (no more fouls)
+      if (menOn(team) === 3 && game.phase === 'live') steps3++;
+      if (game.phase === 'live') went++;
+      steps(1);
+      bad = bad || menWrong();
+    }
+    list.push(['the third is served too', Math.abs(went / 60 - 2 * PENALTY.TIME - PENALTY.WALK) < 0.2 && !bad, true]);
+    list.push(['all back', menOn(0) + ' ' + menOn(1) + bad, '5 5']);
+  }
+  allRulesOn();
+  return wantAll(list);
+});
+
+test('THE BOX: line changes while short: nobody twice, nobody lost, and the man from the box plays with the line that is on the ice', function () {
+  const wrong = [];
+  for (const roles of [['C'], ['LD'], ['LW', 'RD'], ['LD', 'RD'], ['C', 'RW']]) {
+    for (const how of ['at a faceoff', 'on the fly']) {
+      shortMatch(51, roles, [roles[0]]);
+      const men = game.everyone.filter(function (s) { return s.box; });
+      const names = men.map(function (s) { return s.entry.player.name; }).join();
+      for (let k = 0; k < 2; k++) {
+        requestLineChange(0, 'both', true);
+        requestLineChange(1, 'both', true);
+        if (how === 'at a faceoff') { startFaceoff(); until(function () { return game.phase === 'live'; }, 300); }
+        for (let i = 0; i < 60 * 9; i++) {
+          if (game.phase === 'goal') startFaceoff();
+          game.delayed = [];
+          for (const p of game.penalties) if (p.left < 5) p.left = 5;
+          steps(1);
+          const w = menWrong();
+          if (w) { wrong.push(roles + ' ' + how + ': ' + w); break; }
+        }
+      }
+      if (men.map(function (s) { return s.entry.player.name; }).join() !== names) wrong.push(roles + ' ' + how + ': somebody else sits in the box');
+      for (const p of game.penalties.slice()) p.left = 0.01;
+      steps(60);
+      for (let team = 0; team < 2; team++) {
+        const half = game.everyone.filter(function (s) { return s.team === team && !s.changing && isOnBenchLine(s); });
+        if (game.phase === 'live' && !game.lines[team].wantF && !game.lines[team].wantD && half.length) wrong.push(roles + ' ' + how + ': ' + half.map(function (s) { return s.role; }) + ' came back with the wrong line');
+      }
+      if (menWrong()) wrong.push(roles + ' ' + how + ' at the end: ' + menWrong());
+    }
+  }
+  allRulesOn();
+  return [wrong.length === 0, wrong.slice(0, 3).join('; ') || '10 cases'];
+});
+
+test('YOUR man is sent off: you get another one, a centre is there for the faceoff, and you can go on playing', function () {
+  const list = [];
+  for (const role of ['LW', 'C', 'RW', 'LD', 'RD']) {
+    refMatch(61, ['penalties'], { human: true });
+    const me = game.skaters.find(function (s) { return s.team === 0 && s.role === role; });
+    setControlled(me);
+    callFoul('interference', me, game.skaters[5]);
+    const yours = game.delayed[0].yours;
+    givePuckTo(me); updateReferee(STEP_DT);
+    list.push([role + ': your foul', yours + ' ' + (game.whistle || {}).yours, 'true true']);
+    until(function () { return game.phase === 'faceoff'; }, 900);
+    const now = game.controlled;
+    list.push([role + ': you are the centre at the faceoff', now !== me && !now.box && now.roleInfo.role, 'C']);
+    const keys = randomKeys(5);
+    let bad = '';
+    for (let i = 0; i < 60 * 30; i++) { steps(1, keys()); bad = bad || menWrong(); }
+    list.push([role + ': playing on', bad, '']);
+  }
+  allRulesOn();
+  return wantAll(list);
+});
+
+test('PENALTIES switched off in the middle: everybody comes back, whatever is going on', function () {
+  const list = [];
+  for (const when of ['live', 'whistle', 'faceoff', 'goal', 'break']) {
+    shortMatch(71, ['C', 'LD'], ['RW']);
+    if (when === 'whistle') { callFoul('tripping', game.skaters[0], game.skaters[8]); blowWhistle('goalie', endDot(1, 3), { team: 1, goalie: game.goalies[1] }); }
+    if (when === 'faceoff') startFaceoff();
+    if (when === 'goal') goalScored(1);
+    if (when === 'break') { game.clock = 0.001; updateClock(STEP_DT); }
+    const was = game.phase;
+    NHL.gameSettings.rules.penalties = false;
+    until(function () { return game.phase === 'live' && !game.penalties.length; }, 60 * 16);
+    list.push([when, was + ' ' + game.skaters.length + ' ' + game.delayed.length + (game.skaters === game.everyone) + jobsOf(0), when + ' 10 0trueC LD LW RD RW']);
+    // and on again
+    NHL.gameSettings.rules.penalties = true;
+    steps(120);
+    list.push([when + ', on again', menWrong(), '']);
+  }
+  allRulesOn();
+  return wantAll(list);
+});
+
+test('PENALTIES go on in the next period and in overtime, and a power play goal in overtime wins', function () {
+  const list = [];
+  shortMatch(81, [], ['C']);
+  const p = game.penalties[0];
+  steps(60);
+  const left = p.left;
+  game.clock = 0.001; updateClock(STEP_DT);
+  list.push(['the break', game.phase, 'break']);
+  steps(30);
+  until(function () { return game.phase === 'live'; }, 1500);
+  list.push(['the same time left', near(p.left, left, 0.05) + ' ' + menOn(1) + ' P' + game.period, 'true 4 P2']);
+  game.period = CONFIG.NUM_PERIODS; game.score = [1, 1]; game.clock = 0.001; updateClock(STEP_DT);
+  until(function () { return game.phase === 'live'; }, 1500);
+  list.push(['overtime', game.overtime + ' ' + menOn(1), 'true 4']);
+  const before = p.left;
+  steps(30);
+  list.push(['the clock of the penalty runs there', before - p.left > 0.4 || game.phase !== 'live', true]);
+  if (game.phase === 'live') goalScored(0);
+  until(function () { return game.phase === 'over'; }, 900);
+  list.push(['over', game.phase, 'over']);
+  // and a new match starts with everybody
+  freshMatch(82);
+  list.push(['a new match', game.skaters.length + menWrong() + called(), '10nothing']);
+  allRulesOn();
+  return wantAll(list);
+});
+
+test('POWER PLAY: one man more clearly helps, but is not a sure goal; the short team clears the puck', function () {
+  const run = function (men) {
+    let goals = 0;
+    let against = 0;
+    let clears = 0;
+    for (let m = 0; m < 60; m++) {
+      refMatch(500 + m, ['penalties'], { rival: NHL.RIVALS[m % 31].code, difficulty: 'medium' });
+      const team = m % 2;
+      if (men < 5) sendOff(1 - team, ['LW']);
+      startFaceoff(endDot(1 - team, 3));
+      for (let i = 0; i < 60 * 27; i++) {
+        steps(1);
+        if (game.phase === 'goal') { if (game.lastGoalTeam === team) goals++; else against++; break; }
+        game.delayed = [];
+      }
+      if (men < 5 && uOf(team, game.puck.x) < 0) clears++;
+    }
+    return { goals: goals, against: against, clears: clears };
+  };
+  const up = run(4);
+  const even = run(5);
+  allRulesOn();
+  return [up.goals > even.goals && up.goals < 36 && up.against <= even.against + 2, 'of 60: ' + up.goals + ' goals with one man more (against ' + up.against + '), ' + even.goals + ' with five each (against ' + even.against + ')'];
+});
+
+test('whole matches with random keys and every rule: always the right number of men, nobody lost, every match ends', function () {
+  const wrong = [];
+  const n = { penalties: 0, stops: 0, matches: 0, three: 0 };
+  const count = function () { n.penalties++; };
+  const stop = function () { n.stops++; };
+  NHL.events.on('penalty', count);
+  NHL.events.on('whistle', stop);
+  for (let m = 0; m < 14; m++) {
+    refMatch(9100 + m, ['goalie', 'offside', 'penalties'], { rival: NHL.RIVALS[(m * 5) % 31].code, human: true, difficulty: ['easy', 'medium', 'hard'][m % 3], pace: m % 4 === 3 ? 'arcade' : 'broadcast' });
+    const keys = randomKeys(9100 + m);
+    let bad = '';
+    let waited = 0;
+    let i = 0;
+    for (; i < 60 * 60 * 20 && game.phase !== 'over' && !bad; i++) {
+      const cmd = keys();
+      if (m % 2) cmd.check = cmd.check || (i % 20 === 0);   // somebody who hits everything
+      steps(1, cmd);
+      if (game.phase !== 'over') bad = menWrong();
+      if (menOn(0) === 3 || menOn(1) === 3) n.three++;
+      waited = game.phase === 'live' ? 0 : waited + 1;
+      if (waited > 60 * 12) bad = 'stuck in ' + game.phase;
+      for (const s of game.skaters) if (!isFinite(s.x + s.y) || Math.abs(s.y) > RINK.width / 2 + 0.2) bad = 'a skater is outside';
+      // a switch now and then
+      if (m % 7 === 6 && i % 1500 === 1499) NHL.gameSettings.rules.penalties = !NHL.gameSettings.rules.penalties;
+    }
+    if (game.phase !== 'over') bad = bad || 'did not end';
+    if (bad) wrong.push('match ' + m + ' step ' + i + ': ' + bad);
+    n.matches++;
+  }
+  NHL.events.off('penalty', count);
+  NHL.events.off('whistle', stop);
+  allRulesOn();
+  return [wrong.length === 0 && n.penalties > 14, wrong.slice(0, 3).join('; ') || n.matches + ' matches, ' + n.penalties + ' penalties, ' + n.stops + ' stops, ' + Math.round(n.three / 60) + ' s with three men'];
+});
+
 // ---------------------------------------------------------------------
 //  Run them all
 // ---------------------------------------------------------------------

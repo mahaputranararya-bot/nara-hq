@@ -87,7 +87,7 @@ function replayBodiesAt(i) {
   const bodies = [];
   const perSkater = SKATER_FIELDS.length + 1;
   const downAt = SKATER_FIELDS.indexOf('downTimer');
-  for (let n = 0; n < game.skaters.length; n++) {
+  for (let n = 0; n < game.everyone.length; n++) {
     bodies.push({ x: f[k], y: f[k + 1], h: f[k + downAt] > 0 ? 0.7 : 1.85 });
     k += perSkater;
   }
@@ -316,7 +316,7 @@ function drawFreeReplayFrame(dt, drawScene) {
   saveLive();
   try {
     applyStep(i0);
-    for (const s of game.skaters) { s.px = s.x; s.py = s.y; s.pfacing = s.facing; }
+    for (const s of game.everyone) { s.px = s.x; s.py = s.y; s.pfacing = s.facing; }
     for (const g of game.goalies) { g.px = g.x; g.py = g.y; }
     game.puck.px = game.puck.x;
     game.puck.py = game.puck.y;

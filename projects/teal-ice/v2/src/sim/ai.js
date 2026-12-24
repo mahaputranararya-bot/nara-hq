@@ -143,7 +143,10 @@ function aiThink(s) {
     // The puck is right here and nobody has poked it yet: try
     if (carrier && carrier.team !== s.team) aiMaybePoke(s, carrier);
   }
-  if (carrier !== s && !s.changing) keepSpace(s);
+  if (carrier !== s && !s.changing) {
+    keepSpace(s);
+    aiMaybeFinish(s);
+  }
 }
 
 // Two team-mates on the same spot are one team-mate too many: whoever has
@@ -255,7 +258,33 @@ function aiPress(s, carrier) {
   const y = carrier.y + carrier.vy * 0.25 + Math.sin(toNet) * 0.62;
   setAiTarget(s, x, y, true);
   if (distance(s, carrier) > 7.8) aiMaybeBurst(s);
-  else if (!aiMaybePoke(s, carrier)) aiMaybeCheck(s, carrier);
+  else if (!aiMaybePoke(s, carrier) && !aiMaybeHook(s, carrier)) aiMaybeCheck(s, carrier);
+}
+
+// Beaten: he is right behind the man who skates at our net, and the stick goes
+// out anyway. Often that is a TRIPPING penalty (penalties.js). Your own
+// team-mates never do it.
+function aiMaybeHook(s, carrier) {
+  if (!ruleOn('penalties') || (s.team === 0 && !game.autoPlay)) return false;
+  if (s.pokeCooldown > 0 || s.checkTimer > 0 || !isRush(s.team, carrier)) return false;
+  if (!pokesFromBehind(s)) return false;
+  if (randomBetween(0, 1) >= PENALTY.AI_HOOK * Math.min(0.6, statsOf(s).aggression) * styleOf(s.team).check) return false;
+  tryPoke(s);
+  return true;
+}
+
+// The man he was after has just passed the puck. Hitting teams sometimes
+// finish the check: in time it is a fair hit, too late it is INTERFERENCE.
+function aiMaybeFinish(s) {
+  if (!ruleOn('penalties') || (s.team === 0 && !game.autoPlay) || s.checkCooldown > 0) return;
+  for (const o of game.skaters) {
+    if (o.team === s.team || o === game.puck.carrier || o.downTimer > 0) continue;
+    const ago = game.time - o.hadPuckAt;
+    if (ago > 1.6 || distance(s, o) > 2.4) continue;
+    if (Math.abs(wrapAngle(Math.atan2(o.y - s.y, o.x - s.x) - s.facing)) > 0.6) continue;
+    if (randomBetween(0, 1) < PENALTY.AI_LATE * Math.min(0.6, statsOf(s).aggression) * styleOf(s.team).check) tryCheck(s);
+    return;
+  }
 }
 
 // Stick close enough? Try a poke check. More often when the poke is
@@ -308,6 +337,8 @@ function aiMaybeCheck(s, carrier) {
   if (d > 2.6) return;
   const off = Math.abs(wrapAngle(Math.atan2(carrier.y - s.y, carrier.x - s.x) - s.facing));
   if (off > 0.8) return;
+  // (Your team-mates don't hit anybody into the boards from behind)
+  if (s.team === 0 && !game.autoPlay && ruleOn('penalties') && wouldBoard(s, carrier)) return;
   if (randomBetween(0, 1) < CONFIG.CHECK_AI_CHANCE * statsOf(s).aggression * statsOf(s).aggression * 2 * styleOf(s.team).check) tryCheck(s);
 }
 
@@ -334,6 +365,13 @@ function aiWithPuck(s) {
   }
   const pass = bestPassTarget(s);
   const pressure = nearestOpponentDistance(s);
+  const plan = strategyOf(s.team);
+  // Fewer men, in our own end, somebody comes: get it out, all the way down
+  if (plan.box && uOf(s.team, s.x) < -TACTICS.BLUE_U + 1 && pressure < PENALTY.CLEAR_ROOM && randomBetween(0, 1) < PENALTY.CLEAR) {
+    aiClear(s);
+    return;
+  }
+  if (plan.powerPlay && uOf(s.team, s.x) > TACTICS.BLUE_U && aiPowerPlay(s, pass, pressure)) return;
   // 1b. Farther out with time and only a narrow gap: a POINT SHOT through
   //     the traffic, much more often with a team-mate in front of the goalie
   //     (a screen, a tip, a rebound). This is the answer to a packed slot.
@@ -385,6 +423,40 @@ function aiWithPuck(s) {
   }
   setAiTarget(s, x, y, true);
   if (pressure > 8.3) aiMaybeBurst(s);
+}
+
+// One man more, in their end, no shot yet: be patient. There is always
+// somebody free: move the puck until he is in a good spot (a pass across the
+// ice is a one-timer), and don't skate into the four in front of the net.
+function aiPowerPlay(s, pass, pressure) {
+  const mine = shotQuality(s.team, s.x, s.y);
+  if (pass.target && pass.open && pass.quality > 0.15) {
+    const better = pass.quality > mine - 0.05;
+    if (randomBetween(0, 1) < (pressure < 3.5 ? 0.5 : better ? PENALTY.PP_PASS : 0.05)) {
+      passPuck(s, pass.target);
+      return true;
+    }
+  }
+  const threat = nearestOpponent(s);
+  if (!threat || pressure > 7) return false;   // room: go in
+  // Along a ring around the net, away from the nearest of them
+  const goal = attackGoalOf(s);
+  const front = (s.x - goal.lineX) * goal.opens;
+  const r = clamp(Math.hypot(front, s.y - RINK.cy), 7.5, 13);
+  const a = Math.atan2(s.y - RINK.cy, Math.max(0.5, front));
+  const his = Math.atan2(threat.y - RINK.cy, Math.max(0.5, (threat.x - goal.lineX) * goal.opens));
+  let to = a + (a >= his ? 0.5 : -0.5);
+  if (Math.abs(to) > 1.15) to = a - (a >= his ? 0.5 : -0.5);
+  setAiTarget(s, goal.lineX + goal.opens * Math.cos(to) * r, RINK.cy + Math.sin(to) * r, true);
+  return true;
+}
+
+// Clear the puck: hard along the boards on his side, past everybody
+function aiClear(s) {
+  const dir = attackDirOf(s);
+  const side = s.y < RINK.cy ? -1 : 1;
+  const y = RINK.cy + side * (RINK.width / 2 - 1.6);
+  shoot(s, PENALTY.CLEAR_POWER, Math.atan2(y - s.y, dir * TACTICS.BLUE_U - s.x), 0.15);
 }
 
 // While winding up: glide (don't skate in closer), turn toward the net,

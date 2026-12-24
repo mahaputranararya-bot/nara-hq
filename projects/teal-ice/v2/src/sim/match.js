@@ -19,7 +19,7 @@
 //            startNextPeriod, afterGoal, endGame, lineUpForFaceoff,
 //            rememberPositions
 //  Needs:    everything else in src/sim (tactics.js for teamPoint and
-//            updateTactics, rules.js for the whistle), NHL.events, NHL.rng
+//            updateTactics, rules.js for the whistle, penalties.js), NHL.events, NHL.rng
 // =====================================================================
 
 'use strict';
@@ -87,6 +87,7 @@ function startMatch(rivalCode, seed) {
       game.skaters.push(makeSkater(team, spot.x, spot.y, team === 0 ? 0 : Math.PI, entry));
     });
   }
+  setupPenalties();   // nobody in the box (penalties.js)
   setupLines();   // energy and the 2 lines + 2 pairs of each team (lines.js)
   game.goalies = [makeGoalie(0, game.teams[0].lineup.goalie), makeGoalie(1, game.teams[1].lineup.goalie)];
   game.puck = makePuck(RINK.cx, RINK.cy);
@@ -221,13 +222,13 @@ function endGame() {
 
 // Everyone back to their faceoff spots, the puck at centre ice (or at the dot)
 function lineUpForFaceoff() {
+  settlePenalties();         // into the penalty box, and out of it (penalties.js)
   changeLinesAtStoppage();   // finish or make line changes at the stoppage (lines.js)
-  let i = 0;
   const places = faceoffPlaces(game.faceoffSpot);   // (rules.js)
   for (let team = 0; team < 2; team++) {
-    for (const spot of places[team]) {
-      const s = game.skaters[i++];
-      if (!s) break;
+    for (const s of game.skaters) {
+      if (s.team !== team) continue;
+      const spot = places[team][LINEUP_ROLES.indexOf(s.roleInfo)];
       s.x = spot.x;
       s.y = spot.y;
       s.vx = 0;
@@ -261,14 +262,14 @@ function lineUpForFaceoff() {
   game.offside = null;   // (rules.js looks afresh)
   resetPlans();
   // You start on the Sharks centre, who takes the faceoff
-  game.controlled = game.skaters.find(function (s) { return s.team === 0 && s.role === 'C'; }) || game.skaters[0];
+  game.controlled = game.skaters.find(function (s) { return s.team === 0 && s.roleInfo.role === 'C'; }) || game.skaters[0];
   rememberPositions();   // a jump, not a move: don't blend it when drawing
 }
 
 // Save where everything is before a step, so the drawing can blend
 // smoothly between the last two steps (see render2d/players.js).
 function rememberPositions() {
-  for (const s of game.skaters) {
+  for (const s of game.everyone) {
     s.px = s.x;
     s.py = s.y;
     s.pfacing = s.facing;

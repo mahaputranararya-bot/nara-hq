@@ -67,11 +67,11 @@ const DEFENCE_SLOT = { LD: 0, RD: 1 };
 
 // Which unit a skater belongs to: 'F' (forwards) or 'D' (defence)
 function unitOf(s) {
-  return s.roleInfo.forward ? 'F' : 'D';
+  return s.home.forward ? 'F' : 'D';
 }
 
 function slotOf(s) {
-  return s.roleInfo.forward ? FORWARD_SLOT[s.role] : DEFENCE_SLOT[s.role];
+  return s.home.forward ? FORWARD_SLOT[s.role] : DEFENCE_SLOT[s.role];
 }
 
 // Called by startMatch after the skaters are made
@@ -153,7 +153,8 @@ function benchAverage(team, unit) {
 // 3D benches and the pause menu
 function offIcePlayers(team) {
   if (!game.lines || !game.lines[team]) return [];
-  const onIce = game.skaters.filter(function (s) { return s.team === team; }).map(function (s) { return s.entry; });
+  // (the men in the penalty box are not on the bench either)
+  const onIce = game.everyone.filter(function (s) { return s.team === team; }).map(function (s) { return s.entry; });
   const lines = game.lines[team];
   const all = lines.forwards[0].concat(lines.forwards[1], lines.defence[0], lines.defence[1]);
   return all.filter(function (e) { return onIce.indexOf(e) < 0; });
@@ -189,6 +190,10 @@ function updateLines(dt) {
     // Skating drains energy, more at full speed
     const k = clamp(speedOf(s) / CONFIG.SKATE_MAX_SPEED, 0, 1.3);
     s.entry.energy = Math.max(0, s.entry.energy - (LINES.DRAIN_BASE + LINES.DRAIN_SPEED * k * k) * strategyOf(s.team).legs * dt);
+  }
+  for (const p of game.penalties) {   // so does a man in the penalty box
+    const e = p.skater.entry;
+    e.energy = Math.min(1, e.energy + LINES.REST_RATE * dt);
   }
   for (let team = 0; team < 2; team++) {
     const lines = game.lines[team];
@@ -269,14 +274,29 @@ function swapSkater(s) {
   s.downTimer = 0;
   s.offBalance = 0;
   NHL.events.emit('lineChange', { team: s.team, skater: s, unit: unit, on: fresh.player, off: tired.player });
-  // Everyone of the unit swapped? Then that line/pair is now the one on the ice
+  finishChange(s.team, unit);
+}
+
+// Everyone of the unit swapped? Then that line/pair is now the one on the ice
+function finishChange(team, unit) {
+  const lines = game.lines[team];
+  const men = game.skaters.filter(function (o) { return o.team === team && unitOf(o) === unit; });
   const benchList = unitEntries(lines, unit, 'bench');
-  const allDone = game.skaters.every(function (o) {
-    return o.team !== s.team || unitOf(o) !== unit || benchList.indexOf(o.entry) >= 0;
-  });
-  if (allDone) {
-    if (unit === 'F') { lines.fOn = 1 - lines.fOn; lines.wantF = false; }
-    else { lines.dOn = 1 - lines.dOn; lines.wantD = false; }
+  if (!men.length || !men.every(function (o) { return benchList.indexOf(o.entry) >= 0; })) return;
+  if (unit === 'F') { lines.fOn = 1 - lines.fOn; lines.wantF = false; }
+  else { lines.dOn = 1 - lines.dOn; lines.wantD = false; }
+  // A man in the penalty box comes back onto the ice, not to the bench: from
+  // now on he belongs to the unit that is on the ice, and his replacement to
+  // the other one.
+  for (const p of game.penalties) {
+    const o = p.skater;
+    if (o.team !== team || unitOf(o) !== unit) continue;
+    const k = slotOf(o);
+    const off = unitEntries(lines, unit, 'bench');
+    if (off[k] !== o.entry) continue;
+    const on = unitEntries(lines, unit, 'on');
+    off[k] = on[k];
+    on[k] = o.entry;
   }
 }
 
@@ -294,9 +314,15 @@ function changeLinesAtStoppage() {
       if (!want) {
         if (unit === 'F') lines.wantF = true; else lines.wantD = true;
       }
-      for (const s of game.skaters) {
-        if (s.team === team && unitOf(s) === unit && !isOnBenchLine(s)) swapSkater(s);
+      const old = function (s) { return s.team === team && unitOf(s) === unit && !isOnBenchLine(s); };
+      // (Who goes off is decided before the first one goes: when he was the last
+      // one of a change, the others would go off again. Without the penalty rule
+      // that can still happen: those matches stay exactly as they always were.)
+      const list = ruleOn('penalties') ? game.skaters.filter(old) : game.skaters;
+      for (const s of list) {
+        if (list !== game.skaters || old(s)) swapSkater(s);
       }
+      if (game.penalties.length) finishChange(team, unit);   // (the last old man may sit in the box)
     }
   }
 }

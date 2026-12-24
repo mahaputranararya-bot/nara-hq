@@ -293,7 +293,7 @@ function updateSfx(dt) {
   // How fast everyone is skating (only during play)
   let speed = 0;
   if (!game.paused && (game.phase === 'live' || game.phase === 'goal')) {
-    for (const s of game.skaters) speed += Math.hypot(s.vx, s.vy);
+    for (const s of game.everyone) speed += Math.hypot(s.vx, s.vy);
   }
   const level = clamp(speed / 90, 0, 1);
   if (sfxState.skate && sfxState.skate.gain) {
@@ -302,7 +302,7 @@ function updateSfx(dt) {
   }
   // Hockey stops: a skater's skid jumps up
   if (game.paused) return;
-  game.skaters.forEach(function (s, i) {
+  game.everyone.forEach(function (s, i) {
     sfxState.stopCooldown[i] = Math.max(0, (sfxState.stopCooldown[i] || 0) - dt);
     const before = sfxState.lastSkid[i] || 0;
     sfxState.lastSkid[i] = s.skid;

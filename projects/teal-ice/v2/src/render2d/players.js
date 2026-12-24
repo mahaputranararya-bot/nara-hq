@@ -99,6 +99,21 @@ function drawPowerBar(s) {
 
 // A skater seen from above: shadow, stick, shoulders (jersey), helmet.
 // The shapes are v1's skater (15 pixels wide), scaled by k to the real size.
+// The penalty boxes behind the boards: only drawn while somebody sits there
+function drawPenaltyBoxes() {
+  for (const s of game.everyone) {
+    if (s.y < RINK.bottom + 0.3) continue;   // (by place, not by penalty: it is right in a replay too)
+    const mid = worldToScreen((s.team === 0 ? -1 : 1) * PENALTY.BOX_X, RINK.bottom);
+    const w = toPixels(4.4);
+    ctx.fillStyle = '#26343a';
+    roundedRectPath(mid.x - w / 2, mid.y + 3, w, toPixels(1.7), 5);
+    ctx.fill();
+    ctx.lineWidth = 2;
+    ctx.strokeStyle = teamOf(s).accent || COLORS.teal;
+    ctx.stroke();
+  }
+}
+
 function drawSkater(s) {
   if ((s.downTimer || 0) > 0) {
     drawDownSkater(s);

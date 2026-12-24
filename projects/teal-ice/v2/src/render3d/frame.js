@@ -135,6 +135,7 @@ function drawScorebug3d() {
   if (game.controlled) drawEnergyBar(x + w * 0.46, y + h + 12, w * 0.2, 6, energyOf(game.controlled));
   // shots on goal (stats.js), like the TV scorebug
   const sog = typeof matchStats !== 'undefined' ? matchStats.shots : null;
+  drawPowerPlayClock(x + w + 8, y, 158, h);   // (ui/rulecards.js)
   drawText(sog ? 'SOG ' + sog[0] + ' · ' + sog[1] : away.code + ' · ' + (game.difficultyLabel || away.difficulty), x + w - 10, y + h + 15, 13, '#9fc7cc', 'right', FONT_TEXT);
 }
 

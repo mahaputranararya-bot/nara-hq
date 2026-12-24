@@ -48,7 +48,7 @@ function updateSmooth(alpha, dt) {
   const fresh = scene !== smooth.scene || game.screen !== 'play' || !(dt > 0);
   smooth.scene = scene;
   updateSmoothPuck(alpha, dt, fresh);
-  game.skaters.forEach(function (s, i) {
+  game.everyone.forEach(function (s, i) {
     const real = s.pfacing === undefined ? s.facing : s.pfacing + wrapAngle(s.facing - s.pfacing) * alpha;
     const moved = s.px !== undefined && Math.hypot(s.x - s.px, s.y - s.py) > 2;   // (a new line-up)
     if (fresh || moved || smooth.facing[i] === undefined) {
@@ -102,6 +102,6 @@ function smoothPuck(alpha) {
 
 // Which way to draw this skater
 function smoothFacing(s) {
-  const f = smooth.facing[game.skaters.indexOf(s)];
+  const f = smooth.facing[game.everyone.indexOf(s)];
   return f === undefined ? s.facing : f;
 }

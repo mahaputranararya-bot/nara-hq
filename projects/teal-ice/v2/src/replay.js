@@ -70,12 +70,12 @@ function replayActive() {
 }
 
 function bodyCountOk() {
-  return game.skaters.length + game.goalies.length > 0 && game.puck;
+  return game.everyone.length + game.goalies.length > 0 && game.puck;
 }
 
 // Make (or remake) the buffer for this match's number of players
 function setupRecording() {
-  const n = game.skaters.length * (SKATER_FIELDS.length + 1) + game.goalies.length * GOALIE_FIELDS.length + PUCK_FIELDS.length + 3;
+  const n = game.everyone.length * (SKATER_FIELDS.length + 1) + game.goalies.length * GOALIE_FIELDS.length + PUCK_FIELDS.length + 3;
   replay.size = n;
   replay.cap = Math.round(REPLAY.KEEP * CONFIG.SIM_RATE);
   replay.frames = new Float32Array(n * replay.cap);
@@ -94,7 +94,7 @@ function recordReplayStep() {
   if (!replay.frames || replay.size === 0) setupRecording();
   const f = replay.frames;
   let k = (replay.count % replay.cap) * replay.size;
-  for (const s of game.skaters) {
+  for (const s of game.everyone) {
     for (const name of SKATER_FIELDS) f[k++] = s[name] || 0;
     f[k++] = s.charging ? 1 : 0;
   }
@@ -103,7 +103,7 @@ function recordReplayStep() {
   }
   const p = game.puck;
   for (const name of PUCK_FIELDS) f[k++] = p[name] || 0;
-  f[k++] = p.carrier ? game.skaters.indexOf(p.carrier) : -1;
+  f[k++] = p.carrier ? game.everyone.indexOf(p.carrier) : -1;
   f[k++] = game.phase === 'goal' ? 1 : 0;
   f[k++] = game.time;
   replay.count += 1;
@@ -118,7 +118,7 @@ function recordReplayStep() {
 function applyStep(i) {
   const f = replay.frames;
   let k = (i % replay.cap) * replay.size;
-  for (const s of game.skaters) {
+  for (const s of game.everyone) {
     for (const name of SKATER_FIELDS) s[name] = f[k++];
     s.charging = f[k++] > 0.5;
   }
@@ -128,7 +128,7 @@ function applyStep(i) {
   const p = game.puck;
   for (const name of PUCK_FIELDS) p[name] = f[k++];
   const carrier = f[k++];
-  p.carrier = carrier >= 0 ? game.skaters[carrier] : null;
+  p.carrier = carrier >= 0 ? game.everyone[carrier] : null;
   game.phase = f[k++] > 0.5 ? 'goal' : 'live';
   game.time = f[k++];
 }
@@ -139,7 +139,7 @@ const SAVE_GOALIE = GOALIE_FIELDS.concat(['px', 'py']);
 const SAVE_PUCK = PUCK_FIELDS.concat(['px', 'py', 'pz', 'carrier']);
 function saveLive() {
   replay.saved = {
-    skaters: game.skaters.map(function (s) { return SAVE_SKATER.map(function (n) { return s[n]; }); }),
+    skaters: game.everyone.map(function (s) { return SAVE_SKATER.map(function (n) { return s[n]; }); }),
     goalies: game.goalies.map(function (g) { return SAVE_GOALIE.map(function (n) { return g[n]; }); }),
     puck: SAVE_PUCK.map(function (n) { return game.puck[n]; }),
     phase: game.phase,
@@ -148,7 +148,7 @@ function saveLive() {
 }
 function restoreLive() {
   const sv = replay.saved;
-  game.skaters.forEach(function (s, i) { SAVE_SKATER.forEach(function (n, k) { s[n] = sv.skaters[i][k]; }); });
+  game.everyone.forEach(function (s, i) { SAVE_SKATER.forEach(function (n, k) { s[n] = sv.skaters[i][k]; }); });
   game.goalies.forEach(function (g, i) { SAVE_GOALIE.forEach(function (n, k) { g[n] = sv.goalies[i][k]; }); });
   SAVE_PUCK.forEach(function (n, k) { game.puck[n] = sv.puck[k]; });
   game.phase = sv.phase;
@@ -191,8 +191,8 @@ function updateReplayKeys() {
 function playReplayEvents(upTo) {
   for (const e of replay.events) {
     if (e.step <= replay.lastStep || e.step > upTo) continue;
-    if (e.kind === 'shot' && typeof animShot === 'function') animShot({ skater: game.skaters[e.index], team: e.team, power: e.power });
-    if (e.kind === 'pass' && typeof animPass === 'function') animPass({ from: game.skaters[e.index] });
+    if (e.kind === 'shot' && typeof animShot === 'function') animShot({ skater: game.everyone[e.index], team: e.team, power: e.power });
+    if (e.kind === 'pass' && typeof animPass === 'function') animPass({ from: game.everyone[e.index] });
     if (e.kind === 'save' && typeof animSave === 'function') animSave({ goalie: game.goalies[e.index] });
   }
   replay.lastStep = upTo;
@@ -216,7 +216,7 @@ function drawReplayFrame(dt, drawScene) {
   try {
     // previous step -> px/py, this step -> x/y, so the normal blending works
     applyStep(i0);
-    for (const s of game.skaters) { s.px = s.x; s.py = s.y; s.pfacing = s.facing; }
+    for (const s of game.everyone) { s.px = s.x; s.py = s.y; s.pfacing = s.facing; }
     for (const g of game.goalies) { g.px = g.x; g.py = g.y; }
     game.puck.px = game.puck.x;
     game.puck.py = game.puck.y;
@@ -300,10 +300,10 @@ function drawReplayOutro(dt) {
 // ---------------------------------------------------------------------
 NHL.events.on('gameStart', setupRecording);
 NHL.events.on('shot', function (e) {
-  replay.events.push({ step: replay.count, kind: 'shot', index: game.skaters.indexOf(e.skater), team: e.team, power: e.power });
+  replay.events.push({ step: replay.count, kind: 'shot', index: game.everyone.indexOf(e.skater), team: e.team, power: e.power });
 });
 NHL.events.on('pass', function (e) {
-  const i = game.skaters.indexOf(e.from);
+  const i = game.everyone.indexOf(e.from);
   if (i >= 0) replay.events.push({ step: replay.count, kind: 'pass', index: i });
 });
 NHL.events.on('save', function (e) {
