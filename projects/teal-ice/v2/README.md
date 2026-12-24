@@ -206,7 +206,7 @@ shadow where it is over the ice. The numbers are in "Puck height" in `src/config
 ### Shooting, goalies and the small moves
 - **Where to shoot from:** close and in the middle is best; from the side or far away the chance is
   small. No spot always scores. Against a MEDIUM goalie, all alone with a full charge and a corner
-  picked: about 5 of 10 from 5 to 7 m, 4 of 10 from 9 m, 2 of 10 from 12 m.
+  picked: about 6 of 10 from 5 to 7 m, 3 of 10 from 9 m, 2 of 10 from 12 m.
 - **A good shot in a match:** pick a corner and fill the power bar about three quarters. In the computer's
   tests that scored about 4 times as often as a short press and 1.6 times as often as the same shot
   without a corner.

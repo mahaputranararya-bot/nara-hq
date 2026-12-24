@@ -1,6 +1,6 @@
 # Teal Ice: status
 
-## Start here (last updated 23 Dec 2026, after round 6)
+## Start here (last updated 24 Dec 2026, after round 7, the last gameplay round for now)
 **What it is:** "NHL 27 — Firas Edition", a 3D ice hockey game for the browser, a private gift from Nara
 to his friend Firas. You play the Sharks, 5 against 5, against any of 31 rivals. It lives in `v2/`.
 (`game/` is version 1, "Teal Ice": finished, simple, shareable. Leave it alone.)
@@ -14,30 +14,33 @@ stamina and line changes · three strategies · 31 rivals with five playing styl
 habits of their own · goalies with their own moves, real rebounds · goal replay and a free-camera
 instant replay · crowd, music and sounds · own logos and sounds · hints for new players.
 
-**Balance now** (how often a computer stand-in for a person wins, 200 matches each, average MEDIUM 1240):
+**Balance now** (how often a computer stand-in for a person wins; 200 matches each, average player
+MEDIUM 1200 and HARD 600, beginner EASY 800). About 4.8 goals a match, both sides together:
 
 | | EASY | MEDIUM | HARD |
 |---|---|---|---|
-| Average player | 89% | 51% | 27% |
-| Beginner | 51% | 18% | 9% |
-| Good player | 95% | 77% | 57% |
+| Average player | 89% | 49% | 21% |
+| Beginner | 56% | 12% | 5% |
+| Good player | 96% | 71% | 51% |
 
 **Still weak:** often nobody is open for the puck carrier (three ideas tried, none helped: leave it) ·
 speed is measured without a real graphics card · everything is measured with stand-ins, nobody has
 played it for real yet.
 
 **Waiting for Nara:**
-1. Play 2-3 matches on MEDIUM and say what feels wrong. Try a WALL rival and a HITTERS rival (the team
-   screen shows how they play). Try a one-timer (E, then quickly hold SPACE) and a rebound (hold SPACE
-   after your own shot).
-2. Penalties with power plays, and offside: yes or no? (Not started, on purpose.)
-3. Parked: graphics round 3.
+1. Play 2-3 matches on MEDIUM and say what feels wrong. Try: hold SPACE early when they have the puck,
+   Q when a rival comes within a stick length, and a fake (Q while charging) from 10-15 m out.
+2. Pressing R (body check) again and again is too strong: 71% wins instead of about 50% on MEDIUM. Should
+   a missed check cost more, as a missed poke does now?
 
-**Run the tests:** double-click `v2/tests/gameplay-tests.html` (78, the rules, some seconds) and
+**Next work (decided by Nara, plan in `PLAN-v2-next.md`):** mouse in the menus, then better player
+models, then three real NHL rules.
+
+**Run the tests:** double-click `v2/tests/gameplay-tests.html` (85, the rules, some seconds) and
 `v2/tests/unbreakable-tests.html` (19, the whole game, about a minute). Both must say all passed.
 
 **Where the details are:** `v2/README.md` (keys, settings, what each file does) · below in this file:
-"Deeper gameplay" and Rounds 2-6 (newest at the end) · the plans `PLAN-v2.md`, `PLAN-v2-gameplay.md`.
+"Deeper gameplay" and Rounds 2-7 (newest at the end) · the plans `PLAN-v2.md`, `PLAN-v2-gameplay.md`, `PLAN-v2-next.md`.
 Everything under this line is the old diary, oldest first.
 
 ---
@@ -1763,3 +1766,81 @@ of the five pushes. Once 18 of 19 were clean, so nothing was pushed: a check wai
 too short when the computer is busy. It now waits for 0.4 s of the match. The rule itself was right 300
 times out of 300.
 Changed test: "a rival that is one goal behind" now adds the rival's own habits to the number it expects.
+
+## Round 7 (24 Dec 2026): moves that work for human hands, five goals again
+"Before" is `7cf8a36` (end of round 6). All numbers are computer stand-ins with human reaction times
+(quick 0.2-0.28 s, average 0.27-0.42 s, slow 0.38-0.58 s). Nara decided this is the last gameplay round
+for now.
+
+### 1. Every move with human hands (MEDIUM, quick / average / slow hands)
+| Move | Before | Now | Doing nothing special |
+|---|---|---|---|
+| Poke (Q): you win the puck | 7 / 9 / 9% | 12 / 13 / 13% | 8 / 8 / 8% |
+| Guard (hold SPACE early): they get a shot away | 52 / 54 / 55% | 34 / 37 / 39% | 55 / 53 / 56% |
+| Block at the wind-up | 35 / 33 / 31% | 38 / 37 / 30% | 30 / 28 / 29% |
+| Body check (R) works | 24 / 26 / 28% | 25 / 26 / 29% | (not changed) |
+| Fake, then a short shot from 10-15 m: goal | 8 / 8 / 7% | 21 / 19 / 12% | 18 / 17 / 18% (best normal shot) |
+| E: the new man stands between them and the net | 38 / 38 / 36% | 64 / 63 / 60% | |
+
+(700 to 3700 tries per number.)
+- **Poke:** your stick stays out for 0.3 s and reaches a little farther. Too early: he sees it.
+  A miss makes you wait 2.2 s, so pressing Q all the time does not pay much (see "not sure").
+- **Guard:** hold SPACE early and he stays between the puck and the net by himself, and kneels when they
+  wind up. It costs winning the puck back (29% instead of 37%), so do not hold it all the time.
+- **Fake:** a goalie who bites is stuck for a moment, and a short shot goes over him.
+- **Shield (Q with the puck):** holds off pokes much better (2.3 lost per 100 s, was 6.8). A body check
+  still beats it. Only worth it when somebody is close; earlier it only slows you down.
+- **Burst (SHIFT) past a defender:** he reacts a human moment late. Goals 6.8% instead of 5.2% when you just
+  skate on (2000 tries). Before, a burst gained nothing.
+- **E:** answers 89% of the presses (55% before). It did nothing while a rival's pass was on its way.
+- **A good shot:** corner picked, bar about three quarters full (0.7 s): 17%. Without a corner 11%, a short
+  press 4%. From close a shorter wind-up is better.
+- **Rebound:** SPACE after your own shot works 10-11% of the time and costs nothing. Not changed.
+
+### 2. Goals per match
+4.3 -> 4.8 (600 matches before, 1200 now). More goals through a screen, from rebounds and from tips. The
+goalie holds fewer pucks (39% -> 30%), and moves a little quicker but reacts a little later.
+
+### 3. HARD
+It was luck: 600 matches of the round 6 game gave 24%, not 27%. Now 21% (600).
+
+### 4. Dull stretches: rare, nothing changed
+A quiet stretch (no shot, hit, steal or chance) lasts 3.2 s on average, 9 of 10 end within 6.6 s. The longest
+one per match is 14 s on average, the worst in 200 matches 26 s. Over 15 s: 0.4 times per match, 2% of the
+play. The puck is then mostly loose near one of the nets.
+
+### Balance on the final code (round 6 in brackets)
+| Sharks played by | EASY | MEDIUM | HARD | BY TEAM |
+|---|---|---|---|---|
+| Average stand-in | 89% (89) | 49% (51) | 21% (27) | 51% (49) |
+| Beginner stand-in | 56% (51) | 12% (18) | 5% (9) | not measured |
+| Good stand-in | 96% (95) | 71% (77) | 51% (57) | not measured |
+| ARCADE: average stand-in | 88% (89) | 48% (51) | 22% (33) | 42% (56) |
+
+200 matches each, but average MEDIUM 1200, average HARD, ARCADE MEDIUM 600, BY TEAM 400, beginner EASY 800.
+The MEDIUM, HARD and BY TEAM rows were measured just before the EASY change, which does not touch them.
+- `RIVAL_THINK` is 1.12 (was 1.22), ARCADE 1.4 (was 1.6): the better moves made the player stronger.
+- That made EASY harder for beginners (48%, the same 800 matches), so on EASY the rivals now react 10%
+  slower (`EASY_THINK`): 56%.
+
+### What got worse, or is not sure
+- **MEDIUM and HARD look a bit harder for beginners and good players** (4 to 6 points). Each number can
+  be 6 or 7 points off, but they all point the same way. ARCADE HARD and BY TEAM fell by 11 and 14.
+- **R again and again is too strong**, and was already: 71% wins on MEDIUM (300 matches, before and now),
+  32% on HARD (300, before 40%). Not changed: Nara decides.
+- **Q again and again** won 58% in one measurement (300) and 54% in another (400). Perhaps a small help.
+- **Best trick shot:** 62% in one search on MEDIUM (200 tries; 56% in round 6). A steadier check of the
+  same kind of shot (3000 tries) says nothing changed: 58%.
+- Holding SPACE (24% wins) or Q (28% wins) all the time is a bad idea, as it should be.
+
+### How it was tested
+`gameplay-tests.html` 85 (7 new), `unbreakable-tests.html` 19. All 19 suites clean before each push that
+changed the game. Three times a push was stopped by them. Twice for a real reason (below), once because the
+test page needed more than 30 s to open on the busy computer; it now gets 150 s to open.
+Changed tests:
+- "a missed poke costs balance and has a cooldown": the miss now comes when the stick comes back, and the
+  longer wait is checked too.
+- "the styles really play differently": it failed 3 of 12 times on the old game too, by luck. Now 16 matches,
+  long shots count from 14 m instead of 12 m, and hits are compared per match. Same limits.
+- "HARD teams check more than EASY ones": 12 matches instead of 4, and it now asks for 1.3 times more (stricter).
+- In the goal test, 96 of 150 went in (limit 95). The limit stayed, the goalie was changed: now 90.
