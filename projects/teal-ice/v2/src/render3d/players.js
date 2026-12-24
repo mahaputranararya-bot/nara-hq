@@ -132,7 +132,7 @@ function makeBlobShadow(radius) {
 // A skater model (models.js) with a soft shadow under it
 function makeSkater3d(team, player, cell) {
   paintPlayerCell(cell, team, player);
-  const holder = buildSkaterModel(team, player, cell);
+  const holder = wantsNewSkater(cell) ? buildNewSkater(team, player, cell) : buildSkaterModel(team, player, cell);
   holder.add(makeBlobShadow(0.55));
   return holder;
 }
@@ -206,6 +206,7 @@ function clearPlayers3d() {
   for (const shape of players3d.skaters.concat(players3d.goalies)) disposeModel(shape);
   for (const b of players3d.batches) b.mesh.dispose();   // the batch only; the shapes are shared
   players3d.batches = [];
+  clearSkins3d();
   players3d.group.traverse(function (o) {
     if (o.geometry && !o.geometry.userData.shared && !o.userData.ownMaterial) o.geometry.dispose();
   });
@@ -233,6 +234,7 @@ function repaintLineCells() {
     if (team) cells.push([game.skaters.length + game.goalies.length + k, team, benchPlayer(team, seat.i)]);
   });
   players3d.cellsDirty = !repaintPlayerCells(cells);   // (not all done? go on in the next frame)
+  if (skins3d.list.length) for (const c of cells) paintSkinRow(c[0], c[1], c[2]);   // (new skaters: also another face)
 }
 NHL.events.on('lineChange', function () { players3d.cellsDirty = true; });
 
@@ -279,7 +281,7 @@ function buildPlayers3d() {
       const cell = game.skaters.length + game.goalies.length + k;
       const player = benchPlayer(team, seat.i);
       paintPlayerCell(cell, team, player);
-      const shape = buildSkaterModel(team, player, cell);
+      const shape = CONFIG.NEW_SKATER === 'all' ? buildNewSkater(team, player, cell) : buildSkaterModel(team, player, cell);
       shape.position.set(seat.x, seat.y, seat.z);
       shape.userData.turn.rotation.y = -Math.PI / 2;   // facing the ice
       shape.userData.bench = seat;
@@ -296,6 +298,7 @@ function buildPlayers3d() {
   buildBatches(group);
   // Their upside-down copies in the ice (mirror.js, MEDIUM/HIGH)
   if (typeof buildPlayerMirrors3d === 'function') buildPlayerMirrors3d(players3d.batches, group);
+  buildSkins3d(group);   // the new skaters (skaterskin.js), if there are any
   // The puck casts a real shadow too (MEDIUM/HIGH)
   players3d.puck.traverse(function (o) { if (o.isMesh) o.castShadow = true; });
   NHL.r3d.scene.add(group);
@@ -350,6 +353,7 @@ function updateBatches() {
     for (let i = 0; i < b.slots.length; i++) b.mesh.setMatrixAt(i, b.slots[i].matrixWorld);
     b.mesh.instanceMatrix.needsUpdate = true;
   }
+  updateSkins3d();
 }
 
 // Which teams, players and how many: when this changes, rebuild
@@ -363,7 +367,7 @@ function buildKey() {
     return g.player ? g.player.number + g.player.name : '-';
   })).join(',');
   return game.teams.map(function (t) { return t ? t.code + t.primary + t.secondary + t.accent : '-'; }).join('|') +
-    '|' + game.skaters.length + '|' + game.goalies.length + '|' + names;
+    '|' + game.skaters.length + '|' + game.goalies.length + '|' + names + '|' + CONFIG.NEW_SKATER;
 }
 
 // Copy positions from the game to the 3D models and pose them.

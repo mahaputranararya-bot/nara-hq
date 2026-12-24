@@ -238,6 +238,12 @@ function animateSkater(shape, s, dt) {
     crouch = Math.max(crouch, centre ? 0.78 : 0.6);
   }
 
+  // The new skater (skaterskin.js) sits lower in his knees: a real hockey stance
+  if (shape.userData.skinRow !== undefined) {
+    lean += 0.1;
+    crouch += 0.12;
+  }
+
   // SPACE held without the puck: low and ready in the shooting lane
   if (s.guard && !s.blocking) crouch = Math.max(crouch, 0.8);
 
@@ -304,6 +310,15 @@ function animateSkater(shape, s, dt) {
   const T = MODEL.STICK_PIVOT;
   const pump = A.pump;
   rig.stick.position.set(T[0] - A.raise * 0.15 + pump * 0.05 + (A.poke || 0) * 0.5, T[1] + A.raise * 0.75 + pump * 0.25, T[2] - A.raise * 0.1);
+
+  if (shape.userData.skinRow !== undefined) {
+    // The new skater: on one knee the hands come down with him (the stick lies
+    // flatter), and with the arms up the hands clear his face
+    const low = A.kneel * (1 - upright) * 0.36;
+    rig.stick.position.y += A.raise * 0.14 - low;
+    rig.stick.position.x += A.raise * 0.12 + low * 0.3;
+    rig.stick.rotation.z += low;
+  }
 
   // Body: turn (facing) + roll; torso leans and twists against the stride
   rig.turn.rotation.order = 'YXZ';

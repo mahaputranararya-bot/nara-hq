@@ -242,6 +242,9 @@ const CONFIG = {
   // AUTO starts at the level that worked last time (HIGH the first time),
   // measures the frames per second for a few seconds of play, and steps
   // down one level if it is below AUTO_MIN_FPS.
+  // The new player model (render3d/skaterbody.js). 'off' = the finished old one; 'one' = only the first
+  // player of your team; 'all' = every skater (goalies are still the old ones). Off until the look is approved.
+  NEW_SKATER: 'off',
   GRAPHICS: {
     low: {
       label: 'LOW',

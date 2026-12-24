@@ -532,6 +532,59 @@ test('the cursor hides during play and comes back; the mouse never changes the m
 });
 
 // ---------------------------------------------------------------------
+//  The new player model (CONFIG.NEW_SKATER)
+// ---------------------------------------------------------------------
+test('the new skater is switched off; switched on he follows every move, holds his stick and never changes the match', function () {
+  const off = CONFIG.NEW_SKATER === 'off';
+  if (!useView('3d')) return [off, 'no 3D here'];
+  let wrong = '';
+  let worstHand = 0;
+  const at = new THREE.Vector3();
+  const spot = new THREE.Vector3();
+  // Where a bone took its joint, read back from the bone picture
+  const boneSpot = function (row, name) {
+    const p = spot.setFromMatrixPosition(skinRest.bone[name]);
+    const k = (row * SKIN_BONES.length + SKIN_BONE[name]) * 12;
+    const b = skins3d.bones.data;
+    return at.set(b[k] * p.x + b[k + 1] * p.y + b[k + 2] * p.z + b[k + 3], b[k + 4] * p.x + b[k + 5] * p.y + b[k + 6] * p.z + b[k + 7], b[k + 8] * p.x + b[k + 9] * p.y + b[k + 10] * p.z + b[k + 11]);
+  };
+  const look = function () {
+    for (const one of skins3d.list) {
+      const rig = one.shape.userData.rig;
+      for (const name of SKIN_BONES) {
+        const d = boneSpot(one.row, name).distanceTo(one.shape.position);
+        if (!(d < 2.6)) wrong = wrong || name + ' of player ' + one.row + ' is ' + d + ' m away';
+      }
+      // the top hand is on the stick (its middle is where the stick turns)
+      const hand = boneSpot(one.row, 'handR').clone().distanceTo(spot.setFromMatrixPosition(rig.stick.matrixWorld));
+      if (!one.shape.userData.bench) worstHand = Math.max(worstHand, hand);
+    }
+  };
+  const play = function (kind) {
+    CONFIG.NEW_SKATER = kind;
+    live('EDM', 91);
+    game.autoPlay = true;
+    for (let i = 0; i < 50; i++) { for (let k = 0; k < 60; k++) simStep(); drawFrame(0.5, 1 / 60); look(); }
+    drawFrame(0.5, 1 / 60); drawFrame(0.5, 1 / 60); drawFrame(0.5, 1 / 60);   // (a line change is painted within a few pictures)
+    const count = skins3d.list.length;
+    if (kind === 'one' && count !== 1) wrong = wrong || 'one: ' + count + ' new skaters';
+    if (kind === 'all' && skins3d.onIce !== game.skaters.length) wrong = wrong || 'all: ' + skins3d.onIce + ' on the ice';
+    // after line changes everybody wears his own number and face
+    if (kind === 'all') game.skaters.forEach(function (s, i) { if (skins3d.kit.who[i].indexOf(cellOwner(teamOf(s), s.player)) !== 0) wrong = wrong || 'player ' + i + ' has somebody else\'s face'; });
+    return JSON.stringify([game.time, game.score, game.puck.x, game.puck.y, game.skaters.map(function (s) { return [s.x, s.y, s.player.number]; }), NHL.rng.state]);
+  };
+  const a = play('off');
+  const b = play('one');
+  const c = play('all');
+  CONFIG.NEW_SKATER = 'off';
+  drawFrame(0.5, 1 / 60);
+  const gone = skins3d.list.length === 0;
+  useView('2d');
+  return [off && !wrong && !broken() && a === b && a === c && gone && worstHand < 0.05,
+    'off ' + off + ', same match ' + (a === b && a === c) + ', hand to stick at most ' + (worstHand * 100).toFixed(1) + ' cm, all gone after ' + gone + (wrong ? ', ' + wrong : '')];
+});
+
+// ---------------------------------------------------------------------
 //  Settings, storage, window
 // ---------------------------------------------------------------------
 test('every camera with every speed, difficulty and strategy, changed during one match', function () {
