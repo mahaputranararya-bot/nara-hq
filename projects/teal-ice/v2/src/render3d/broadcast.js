@@ -173,6 +173,7 @@ function drawIntermission(t) {
   const next = last ? (tied ? 'TIED: OVERTIME NEXT, NEXT GOAL WINS' : 'FINAL') : periodName(game.period) + ' COMING UP';
   drawText(next, VIEW_W / 2, y + h - 14, 14, COLORS.orange, 'center', FONT_TEXT);
   ctx.restore();
+  drawNextPeriodButton(y + h + 14);   // (ui/mouse.js)
 }
 
 // The TV intro (intro.js): a "LIVE" bug, the matchup card and a skip hint
@@ -198,7 +199,8 @@ function drawIntro3d() {
   if (t > 0.7) drawMatchupCard(t - 0.7);
   ctx.save();
   ctx.globalAlpha = Math.min(1, Math.max(0, (t - 1.2) / 0.5)) * 0.85;
-  drawText('SPACE to skip', VIEW_W - 30, VIEW_H - 24, 14, '#cfe7ea', 'right', FONT_TEXT);
+  if (game.paused) drawText('SPACE to skip', VIEW_W - 30, VIEW_H - 24, 14, '#cfe7ea', 'right', FONT_TEXT);
+  else drawButton('skip', VIEW_W - 154, VIEW_H - 48, 132, 32, 'SKIP', endIntro, { key: 'SPACE', size: 16 });
   ctx.restore();
 }
 

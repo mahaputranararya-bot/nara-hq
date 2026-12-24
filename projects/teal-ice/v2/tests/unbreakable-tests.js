@@ -2,7 +2,7 @@
 //  NHL 27 — FIRAS EDITION  ·  tests/unbreakable-tests.js
 // =====================================================================
 //  Tries to break the whole game, run by unbreakable-tests.html: real key
-//  events, the real menus and both views. The game's own loop is stopped;
+//  and mouse events, the real menus and both views. The game's own loop is stopped;
 //  the tests run it by hand, so everything goes fast.
 //  A headless browser can read the results from window.TEST_RESULTS.
 //
@@ -337,6 +337,198 @@ test('a key press shows something at once: pass, shot, poke, body check', functi
   react('poke', 'KeyQ', false, function (me) { return me.pokeTimer > 0; });
   react('check', 'KeyR', false, function (me) { return me.checkTimer > 0 || me.checkCooldown > 0; });
   return [slow.length === 0, slow.join(', ') || 'all within 3 frames (0.05 s)'];
+});
+
+// ---------------------------------------------------------------------
+//  The mouse (ui/mouse.js): real mouse messages, on what is really drawn
+// ---------------------------------------------------------------------
+const realSize = { w: Object.getOwnPropertyDescriptor(window, 'innerWidth'), h: Object.getOwnPropertyDescriptor(window, 'innerHeight') };
+function setWindow(w, h) {
+  Object.defineProperty(window, 'innerWidth', w ? { value: w, configurable: true } : realSize.w);
+  Object.defineProperty(window, 'innerHeight', w ? { value: h, configurable: true } : realSize.h);
+  window.dispatchEvent(new Event('resize'));
+  frames(2);
+}
+// Send a mouse message to a place in the game's 1280 x 720 picture
+function mouseTo(x, y, type, extra) {
+  const place = function () {
+    const box = canvas.getBoundingClientRect();
+    return { clientX: box.left + x / VIEW_W * box.width, clientY: box.top + y / VIEW_H * box.height };
+  };
+  let at = place();
+  if (!document.elementFromPoint(at.clientX, at.clientY)) {   // this test page scrolls: bring the place into view
+    window.scrollBy(at.clientX - document.documentElement.clientWidth / 2, at.clientY - document.documentElement.clientHeight / 2);
+    at = place();
+  }
+  const what = document.elementFromPoint(at.clientX, at.clientY) || document.body;   // (the page decides what is there)
+  const Kind = type === 'wheel' ? WheelEvent : MouseEvent;
+  what.dispatchEvent(new Kind(type || 'mousemove', Object.assign({ bubbles: true, cancelable: true, button: 0 }, at, extra)));
+}
+function areaOf(id) {
+  const a = mouse.areas.find(function (q) { return q.id === id; });
+  return a ? { x: (a.left + a.right) / 2, y: (a.top + a.bottom) / 2, w: a.right - a.left } : null;
+}
+let missed = [];
+function clickAt(x, y) {
+  mouseTo(x, y); frames(1);
+  mouseTo(x, y, 'mousedown', { buttons: 1 }); frames(1);
+  mouseTo(x, y, 'mouseup'); frames(2);
+}
+// side: -1 = the left half, 1 = the right half
+function clickOn(id, side) {
+  const a = areaOf(id);
+  if (!a) { missed.push(id + ' is not there on ' + game.screen + '/' + pauseMenu.page); return; }
+  clickAt(a.x + (side || 0) * a.w / 4, a.y);
+}
+function closePanel(menu) {
+  if (!menu.open) { missed.push('a panel did not open'); return; }
+  menu.panel.querySelector('.sound-close').click();
+  frames(2);
+}
+function need(ok, what) { if (!ok) missed.push(what); }
+
+// Every screen, in and out again, with nothing but the mouse
+function mouseWalk(threeD) {
+  releaseAllKeys(); closeSoundMenu(); closeLogoMenu();
+  goToScreen('title'); frames(2);
+  clickOn('credits'); need(game.screen === 'credits', 'credits');
+  clickOn('back'); need(game.screen === 'title', 'back from the credits');
+  clickOn('sounds'); closePanel(soundMenu);
+  clickOn('logos'); closePanel(logoMenu);
+  clickOn('play'); need(game.screen === 'select', 'to the rivals');
+  clickOn('back'); need(game.screen === 'title', 'back from the rivals');
+  clickOn('play');
+  game.selectIndex = 0; selectView.byHand = false; frames(30);
+  mouseTo(300, 300); mouseTo(300, 300, 'wheel', { deltaY: 300 }); frames(30);
+  need(selectView.scroll > 200 && game.selectIndex === 0, 'the wheel scrolls the rivals and keeps the choice');
+  clickOn('team20'); need(game.selectIndex === 20 && game.screen === 'select', 'a click chooses a rival');
+  clickOn('team20'); need(game.screen === 'play' && game.teams[1].code === NHL.RIVALS[20].code, 'a second click plays');
+  if (threeD) { need(introActive(), 'the intro'); frames(30); clickOn('skip'); need(!introActive(), 'SKIP the intro'); }
+  until(function () { return game.phase === 'live'; }); quick(90); frames(1);
+  mouseTo(500, 400); frames(1);
+  clickOn('pause'); need(game.paused, 'the pause button');
+  frames(15);
+  clickOn('item1'); need(pauseMenu.page === 'settings', 'settings');
+  SETTINGS_ITEMS.forEach(function (item, i) {
+    if (item.id === 'soundmenu') { clickOn('item' + i); closePanel(soundMenu); return; }
+    if (item.id === 'graphics' && threeD) return;   // (building the other levels takes long: tested by hand)
+    const was = item.value();
+    clickOn('item' + i, 1); const next = item.value();
+    clickOn('item' + i, -1); need(next !== was && item.value() === was, 'setting ' + item.label + ': ' + was + ' > ' + next + ' > ' + item.value());
+  });
+  clickOn('back'); need(pauseMenu.page === 'main', 'back from the settings');
+  clickOn('item2'); need(pauseMenu.page === 'lines', 'lines');
+  clickOn('item1'); need(game.lines[0].wantF, 'change lines now');
+  clickOn('item2', 1); need(NHL.gameSettings.strategy === 'attack', 'strategy, right half');
+  clickOn('item2', -1); need(NHL.gameSettings.strategy === 'balanced', 'strategy, left half');
+  clickOn('back');
+  clickOn('item4'); need(pauseMenu.page === 'controls', 'controls'); clickOn('back');
+  clickOn('item3'); need(replay.free, 'instant replay');
+  clickOn('play'); need(!replay.playing, 'replay: pause');
+  clickOn('timeline'); need(Math.abs(replay.t / freeReplayLength() - 0.5) < 0.03, 'replay: the timeline');
+  const t = replay.t; clickOn('stepon'); need(replay.t > t, 'replay: a step');
+  clickOn('speed2'); need(replay.speedIndex === 2, 'replay: the speed');
+  clickOn('rewind'); need(replay.backwards && replay.playing, 'replay: rewind');
+  const yaw = freeCam.yaw;
+  mouseTo(500, 300); mouseTo(500, 300, 'mousedown', { buttons: 1 }); mouseTo(620, 300, 'mousemove', { buttons: 1 }); mouseTo(620, 300, 'mouseup'); frames(1);
+  need(freeCam.yaw !== yaw && !freeCam.dragging, 'replay: dragging turns the camera');
+  clickOn('exit'); need(!replay.free && game.paused, 'replay: exit');
+  frames(15);
+  clickOn('item5'); need(pauseMenu.confirm === 'restart', 'restart asks');
+  clickOn('no'); need(!pauseMenu.confirm && game.paused, 'NO');
+  game.score = [3, 1];
+  clickOn('item5'); clickOn('yes'); need(game.screen === 'play' && !game.paused && game.score[0] === 0, 'YES, RESTART');
+  if (threeD) { frames(30); clickOn('skip'); }
+  until(function () { return game.phase === 'live'; });
+  game.clock = 0.02; until(function () { return game.phase === 'break'; }, 600); mouseTo(400, 200); frames(2);
+  clickOn('nextperiod'); need(game.phase === 'faceoff' && game.period === 2, 'NEXT PERIOD');
+  mouseTo(405, 205); frames(1);
+  clickOn('pause'); frames(15); clickOn('item0'); need(!game.paused, 'RESUME');
+  mouseTo(410, 205); frames(1);
+  clickOn('pause'); frames(15); clickOn('item6'); need(pauseMenu.confirm === 'quit', 'quit asks');
+  clickOn('yes'); need(game.screen === 'title', 'YES, QUIT');
+  live(); game.period = 3; game.score = [1, 0]; game.clock = 0.02; until(function () { return game.screen === 'end'; }, 1200);
+  frames(70); clickOn('title'); need(game.screen === 'title', 'the final score');
+}
+
+test('the mouse alone reaches and leaves every screen, in 3D and Classic 2D, in three window sizes', function () {
+  missed = [];
+  const done = [];
+  for (const view of ['2d', '3d']) {
+    if (!useView(view)) continue;
+    for (const size of [[800, 450], [400, 620], [900, 260]]) {
+      setWindow(size[0], size[1]);
+      mouseWalk(view === '3d');
+      done.push(view + ' ' + size.join('x') + (missed.length ? ' (wrong: ' + missed.slice(0, 4).join('; ') + ')' : ''));
+      if (missed.length) break;
+    }
+  }
+  setWindow();
+  return [missed.length === 0, done.join(', ')];
+});
+
+test('one stray click never throws a match away, and a click on the ice does nothing', function () {
+  useView('2d');
+  const wrong = [];
+  live(); mouseTo(640, 400); frames(1);
+  for (const p of [[640, 400], [200, 300], [1000, 600]]) clickAt(p[0], p[1]);
+  if (game.paused || game.screen !== 'play') wrong.push('a click on the ice did something');
+  tap('Escape'); frames(15);
+  const quit = areaOf('item6');
+  for (let i = 0; i < 4; i++) { mouseTo(quit.x, quit.y, 'mousedown', { buttons: 1 }); mouseTo(quit.x, quit.y, 'mouseup'); frames(1); }
+  if (game.screen !== 'play' || pauseMenu.confirm !== 'quit') wrong.push('fast clicks on QUIT');
+  // Everywhere on the "are you sure?" picture except on the two buttons
+  const yes = mouse.areas.find(function (a) { return a.id === 'yes'; });
+  for (let x = 20; x < VIEW_W; x += 60) for (let y = 20; y < VIEW_H; y += 40) {
+    if (areaAt(x, y)) continue;
+    clickAt(x, y);
+    if (pauseMenu.confirm !== 'quit') { wrong.push('a click at ' + x + ', ' + y); pauseMenu.confirm = 'quit'; frames(1); }
+  }
+  // Down on YES but let go somewhere else: changed your mind
+  mouseTo(yes.left + 9, yes.top + 9, 'mousedown', { buttons: 1 }); frames(1); mouseTo(640, 650, 'mouseup'); frames(2);
+  if (game.screen !== 'play') wrong.push('let go next to YES');
+  tap('Escape'); resume();
+  return [wrong.length === 0, wrong.join('; ') || 'match kept'];
+});
+
+test('a mouse that lies still never takes the choice away from the arrow keys', function () {
+  useView('2d');
+  live(); tap('Escape'); frames(15);
+  const line = areaOf('item3');
+  mouseTo(line.x, line.y); frames(2);
+  const byMouse = pauseMenu.index === 3;
+  tap('KeyS'); tap('KeyS'); frames(20);
+  mouseTo(line.x, line.y); frames(3);   // browsers repeat the message without a movement
+  const kept = pauseMenu.index === 5;
+  mouseTo(line.x + 4, line.y); frames(2);
+  const again = pauseMenu.index === 3;
+  // A click counts where the mouse is, whatever the keys chose
+  tap('KeyW'); clickAt(line.x + 4, line.y);
+  const right = replay.free;
+  resume();
+  return [byMouse && kept && again && right, 'moving chooses ' + byMouse + ', the keys keep their choice ' + kept + ', moving again ' + again + ', a click counts where the mouse is ' + right];
+});
+
+test('the cursor hides during play and comes back; the mouse never changes the match', function () {
+  useView('2d');
+  live('EDM', 77); mouseTo(640, 400); frames(2);
+  const seen = document.body.style.cursor !== 'none' && !!areaOf('pause');
+  frames(150);
+  const hidden = document.body.style.cursor === 'none' && !areaOf('pause');
+  mouseTo(660, 400); frames(1);
+  const back = document.body.style.cursor !== 'none' && !!areaOf('pause');
+  const play = function (withMouse) {
+    startMatch('EDM', 78); goToScreen('play'); startFaceoff(); game.autoPlay = false;
+    for (let i = 0; i < 900; i++) {
+      if (withMouse) { mouseTo(200 + i % 700, 200 + i % 300); if (i % 7 === 0) mouseTo(300, 300, 'mousedown', { buttons: 1 }); if (i % 7 === 2) mouseTo(300, 300, 'mouseup'); }
+      simStep();   // (exactly 900 steps, both times)
+      drawFrame(0.5, 1 / 60);
+    }
+    return JSON.stringify([game.time, game.puck.x, game.puck.y, game.skaters.map(function (s) { return [s.x, s.y]; }), NHL.rng.state]);
+  };
+  const a = play(false);
+  const b = play(true);
+  return [seen && hidden && back && a === b, 'shows ' + seen + ', hides ' + hidden + ', back ' + back + ', same match ' + (a === b)];
 });
 
 // ---------------------------------------------------------------------

@@ -274,9 +274,10 @@ function drawReplayOverlay() {
   }
   drawText('REPLAY', x + 104, y + 21, 24, COLORS.white);
   ctx.fillStyle = 'rgba(8, 14, 16, 0.7)';
-  ctx.fillRect(VIEW_W - 300, y + 48, 278, 22);
-  const angleName = typeof REPLAY_ANGLES !== 'undefined' && REPLAY_ANGLES[replay.angle] ? REPLAY_ANGLES[replay.angle].label + '   ' : '';
-  drawText(angleName + 'SPACE: skip', VIEW_W - 161, y + 59, 14, '#9fc7cc', 'center', FONT_TEXT);
+  ctx.fillRect(x, y + 48, 188, 22);
+  const angleName = typeof REPLAY_ANGLES !== 'undefined' && REPLAY_ANGLES[replay.angle] ? REPLAY_ANGLES[replay.angle].label : '';
+  drawText(angleName, x + 94, y + 59, 14, '#9fc7cc', 'center', FONT_TEXT);
+  if (!game.paused) drawButton('skip', x - 150, y, 140, 40, 'SKIP', endReplay, { key: 'SPACE', size: 17 });
   // Opening wipe
   const s = replay.realT / REPLAY.STINGER;
   if (s < 2) drawStinger(Math.min(2, s * 2));

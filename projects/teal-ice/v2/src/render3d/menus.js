@@ -86,10 +86,12 @@ function updateMenuPreview3d(dt) {
   }
 }
 
-// A key + label "tile" for the title menu
-function drawMenuTile(x, y, key, label, sub, highlight) {
+// A key + label "tile" for the title menu. id and click: for the mouse
+function drawMenuTile(x, y, key, label, sub, id, click, pulse) {
   const w = 430;
   const h = 50;
+  const highlight = mouseIsOver(id) || pulse;
+  clickArea(id, x, y, w, h, { click: click });
   ctx.fillStyle = highlight ? 'rgba(0, 109, 117, 0.92)' : 'rgba(8, 18, 20, 0.86)';
   ctx.fillRect(x, y, w, h);
   ctx.fillStyle = highlight ? COLORS.orange : COLORS.teal;
@@ -121,12 +123,14 @@ function drawTitle3d() {
   drawText('FIRAS EDITION', x, 272, 50, COLORS.orange, 'left');
   drawText('Made exclusively for Firas 🦈', x, 318, 24, '#7fe3e8', 'left', FONT_TEXT);
   // The menu
-  const pulse = Math.floor(game.menuTime * 1.6) % 2 === 0;
-  drawMenuTile(x, 370, 'SPACE', 'PLAY', 'Sharks vs any of 31 rivals', pulse);
-  drawMenuTile(x, 430, 'L', 'CUSTOM CONTENT', 'Your team logos (and sounds)', false);
-  drawMenuTile(x, 490, 'O', 'SOUND SETTINGS', 'Volumes and the sound check', false);
-  drawMenuTile(x, 550, 'C', 'CREDITS', 'Made by Nara for Firas', false);
-  drawText('M  sound on/off      V  3D / Classic 2D      G  graphics      F  FPS', x, 650, 15, '#9fc7cc', 'left', FONT_TEXT);
+  // (PLAY blinks, until the mouse points at another tile)
+  const onTile = ['logos', 'sounds', 'credits'].some(mouseIsOver);
+  const pulse = !onTile && Math.floor(game.menuTime * 1.6) % 2 === 0;
+  drawMenuTile(x, 370, 'SPACE', 'PLAY', 'Sharks vs any of 31 rivals', 'play', TITLE_CLICKS.play, pulse);
+  drawMenuTile(x, 430, 'L', 'CUSTOM CONTENT', 'Your team logos (and sounds)', 'logos', TITLE_CLICKS.logos);
+  drawMenuTile(x, 490, 'O', 'SOUND SETTINGS', 'Volumes and the sound check', 'sounds', TITLE_CLICKS.sounds);
+  drawMenuTile(x, 550, 'C', 'CREDITS', 'Made by Nara for Firas', 'credits', TITLE_CLICKS.credits);
+  drawKeyChips([TITLE_CHIPS.mute, TITLE_CHIPS.view, TITLE_CHIPS.graphics, TITLE_CHIPS.fps], x, 650);
   // A small "live" broadcast bug in the corner
   ctx.fillStyle = 'rgba(8, 14, 16, 0.85)';
   ctx.fillRect(VIEW_W - 300, VIEW_H - 62, 270, 34);

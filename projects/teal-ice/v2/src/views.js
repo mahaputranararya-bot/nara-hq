@@ -18,7 +18,7 @@
 //  Provides: NHL.views (mode, has3d, toggle), startViews, drawFrame
 //  Needs:    start3dWorld / draw3d / resetCamera3d (render3d),
 //            draw2d (render2d/frame.js), ctx / drawText (render2d),
-//            game, NHL.events
+//            game, NHL.events, ui/mouse.js
 // =====================================================================
 
 'use strict';
@@ -155,6 +155,7 @@ function drawViewNote(dt) {
 // alpha = how far we are between the last two game steps (0..1)
 // dt    = real seconds since the last frame
 function drawFrame(alpha, dt) {
+  beginClickAreas();   // the mouse: what can be clicked in this picture (ui/mouse.js)
   // 3D: the match, the result screen and (render3d/menus.js) the menus over the live arena
   const use3d = NHL.views.mode === '3d' && NHL.views.has3d && (game.screen === 'play' || game.screen === 'end' || isMenuScreen(game.screen));
   showCanvas3d(use3d);
@@ -167,6 +168,8 @@ function drawFrame(alpha, dt) {
     if (game.screen === 'play') drawReplayOutro(dt);
   }
   drawViewNote(dt);
+  drawPauseButton();
+  finishClickAreas(dt);
 }
 
 NHL.views.toggle = toggleView;

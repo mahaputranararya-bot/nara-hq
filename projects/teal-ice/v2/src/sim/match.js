@@ -50,6 +50,7 @@ const FACEOFF_SPOTS = [0, 1].map(function (team) {
 const NO_COMMAND = {
   moveX: 0, moveY: 0, burst: false, pass: false, check: false, change: false, shootHeld: false, shootReleased: false,
   poke: false, protect: false, switchTo: false,   // the moves (moves.js)
+  next: false,                                    // don't wait for the rest of the break
 };
 
 // Set up a new match against a rival (a team code like 'LAK').
@@ -128,7 +129,7 @@ function updateMatch(dt, cmd) {
   if (game.phase === 'break') {
     if (cmd.change) requestLineChange(0, 'both', true);   // done at the next faceoff
     game.phaseTimer -= dt;
-    if (game.phaseTimer <= 0) startNextPeriod();
+    if (game.phaseTimer <= 0 || cmd.next) startNextPeriod();
     return;
   }
 

@@ -16,7 +16,8 @@
 //      QUIT TO MENU       back to the title screen (asks first; Q too)
 //
 //    Keys: W/S or the arrows move, ENTER or SPACE choose, A/D or the
-//    arrows change a setting, Esc goes back.
+//    arrows change a setting, Esc goes back. The mouse does the same:
+//    every line and button is a clickable area (ui/mouse.js).
 //
 //    Settings work right away. GAME SPEED and DIFFICULTY are remembered
 //    by the browser here; the others (view, graphics, sound, minimap,
@@ -33,7 +34,8 @@
 //            (setPaused, goToScreen, startGame), the 2D drawing helpers
 //            (render2d/view.js), CONTROLS_LIST (render2d/hud.js), and
 //            (if there) GFX / cycleGraphics (render3d/quality.js),
-//            toggleView (views.js), openSoundMenu (soundmenu.js)
+//            toggleView (views.js), openSoundMenu (soundmenu.js),
+//            clickArea, clearClickAreas, drawButton (ui/mouse.js)
 // =====================================================================
 
 'use strict';
@@ -220,6 +222,31 @@ NHL.events.on('pause', function () {
   pauseMenu.t = 0;
 });
 
+// The answers to "are you sure?" (keys and buttons)
+function confirmYes() {
+  const what = pauseMenu.confirm;
+  if (!what) return;
+  pauseMenu.confirm = null;
+  NHL.events.emit('menuSelect');
+  if (what === 'quit') goToScreen('title');
+  else startGame(game.teams[1].code);
+}
+function confirmNo() {
+  pauseMenu.confirm = null;
+  NHL.events.emit('menuBack');
+}
+
+// ENTER on a line of a list (a click does the same)
+function chooseItem(item) {
+  if (item.run) item.run();
+  else if (item.enter) { item.enter(); NHL.events.emit('menuSelect'); }
+  else if (item.change) changeItem(item, 1);
+}
+function changeItem(item, dir) {
+  item.change(dir);
+  NHL.events.emit('menuMove');
+}
+
 // ---------------------------------------------------------------------
 //  Keys (one game step; called by updatePlay in screens.js while paused)
 // ---------------------------------------------------------------------
@@ -227,16 +254,8 @@ function updatePauseMenu(dt) {
   pauseMenu.t += dt;
   // "Are you sure?"
   if (pauseMenu.confirm) {
-    if (confirmPressed() || wasPressed('KeyY')) {
-      const what = pauseMenu.confirm;
-      pauseMenu.confirm = null;
-      NHL.events.emit('menuSelect');
-      if (what === 'quit') goToScreen('title');
-      else startGame(game.teams[1].code);
-    } else if (wasPressed('Escape') || wasPressed('Backspace')) {
-      pauseMenu.confirm = null;
-      NHL.events.emit('menuBack');
-    }
+    if (confirmPressed() || wasPressed('KeyY')) confirmYes();
+    else if (wasPressed('Escape') || wasPressed('Backspace')) confirmNo();
     return;
   }
   if (wasPressed('KeyQ')) {   // the shortcut to quit. It asks first: Q is also the poke key
@@ -268,14 +287,8 @@ function updatePauseMenu(dt) {
   const item = items[i];
   const left = menuPressed('ArrowLeft') || menuPressed('KeyA');
   const right = menuPressed('ArrowRight') || menuPressed('KeyD');
-  if (item.change && (left || right)) {
-    item.change(left ? -1 : 1);
-    NHL.events.emit('menuMove');
-  } else if (confirmPressed()) {
-    if (item.run) item.run();
-    else if (item.enter) { item.enter(); NHL.events.emit('menuSelect'); }
-    else if (item.change) { item.change(1); NHL.events.emit('menuMove'); }
-  }
+  if (item.change && (left || right)) changeItem(item, left ? -1 : 1);
+  else if (confirmPressed()) chooseItem(item);
 }
 
 // ---------------------------------------------------------------------
@@ -298,6 +311,7 @@ function drawPauseMenu() {
   grad.addColorStop(1, 'rgba(3, 8, 10, 0.55)');
   ctx.fillStyle = grad;
   ctx.fillRect(0, 0, VIEW_W, VIEW_H);
+  clearClickAreas();   // the mouse (ui/mouse.js): only this menu can be clicked now
 
   ctx.save();
   ctx.translate((ease - 1) * 120, 0);
@@ -309,6 +323,7 @@ function drawPauseMenu() {
   drawText(title, L.panelX, L.top - 42, 40, COLORS.white, 'left');
   ctx.fillStyle = COLORS.orange;
   ctx.fillRect(L.panelX, L.top - 16, 64, 4);
+  if (pauseMenu.page !== 'main') drawButton('back', 584, L.top - 62, 130, 36, 'BACK', backToMain, { key: 'ESC', size: 17 });
 
   if (pauseMenu.page === 'controls') drawControlsPage();
   else if (extra && extra.draw) extra.draw();
@@ -360,6 +375,19 @@ function drawPauseList(items, noHelp) {
     }
     const disabled = item.enabled && !item.enabled();
     const color = disabled ? '#5d7478' : COLORS.white;
+    // The mouse: moving over a line lights it up, a click is ENTER. A setting
+    // has two halves: left = the value before, right = the next one.
+    clickArea('item' + i, L.panelX, y, L.panelW, itemH, {
+      hover: function () {
+        if (pauseMenu.index === i) return;
+        pauseMenu.index = i;
+        NHL.events.emit('menuMove');
+      },
+      click: function (mx) {
+        if (item.change) changeItem(item, mx < L.panelX + L.panelW / 2 ? -1 : 1);
+        else chooseItem(item);
+      },
+    });
     drawText(item.label, L.panelX + 24, y + itemH / 2 + 1, 21, color, 'left');
     if (hasValues && item.value) {
       const value = item.value();
@@ -417,8 +445,9 @@ function drawControlsPage() {
 }
 
 function drawConfirmBox() {
+  clearClickAreas();   // only YES and NO can be clicked now
   const w = 560;
-  const h = 170;
+  const h = 190;
   const x = (VIEW_W - w) / 2;
   const y = (VIEW_H - h) / 2;
   ctx.fillStyle = 'rgba(0, 0, 0, 0.5)';
@@ -428,17 +457,19 @@ function drawConfirmBox() {
   ctx.fill();
   ctx.fillStyle = COLORS.teal;
   ctx.fillRect(x, y, w, 6);
-  const what = pauseMenu.confirm === 'quit' ? 'QUIT TO THE MENU?' : 'RESTART THE MATCH?';
+  const quit = pauseMenu.confirm === 'quit';
+  const what = quit ? 'QUIT TO THE MENU?' : 'RESTART THE MATCH?';
   drawText(what, VIEW_W / 2, y + 56, 32, COLORS.white);
   drawText('This match will be lost.', VIEW_W / 2, y + 92, 18, '#9fc7cc', 'center', FONT_TEXT);
-  drawText('ENTER  -  yes          ESC  -  no', VIEW_W / 2, y + 134, 20, COLORS.orange);
+  drawButton('yes', x + 30, y + 122, 240, 44, quit ? 'YES, QUIT' : 'YES, RESTART', confirmYes, { key: 'ENTER', size: 19 });
+  drawButton('no', x + w - 270, y + 122, 240, 44, 'NO, GO BACK', confirmNo, { key: 'ESC', size: 19 });
 }
 
 function drawPauseFooter() {
   let text;
   if (pauseMenu.confirm) return;
-  if (pauseMenu.page === 'main') text = 'W/S or ↑↓  choose     ENTER  select     ESC  resume';
-  else if (pauseMenu.page === 'settings') text = 'W/S or ↑↓  choose     A/D or ←→  change     ESC  back';
+  if (pauseMenu.page === 'main') text = 'W/S or ↑↓  choose     ENTER  select     ESC  resume          or use the mouse';
+  else if (pauseMenu.page === 'settings') text = 'W/S or ↑↓  choose     A/D or ←→  change     ESC  back          mouse: click the left or the right half of a line';
   else if (PAUSE_PAGES[pauseMenu.page] && PAUSE_PAGES[pauseMenu.page].footer) text = PAUSE_PAGES[pauseMenu.page].footer;
   else text = 'ESC  back';
   ctx.fillStyle = 'rgba(8, 14, 16, 0.9)';
@@ -473,7 +504,7 @@ const LINES_ITEMS = [
 PAUSE_PAGES.lines = {
   title: 'LINES & STRATEGY',
   items: function () { return LINES_ITEMS; },
-  footer: 'W/S choose     A/D change     ENTER select     ESC back',
+  footer: 'W/S choose     A/D change     ENTER select     ESC back          mouse: click the left or the right half of a line',
   draw: function () {
     drawPauseList(LINES_ITEMS, true);
     const item = LINES_ITEMS[clamp(pauseMenu.index, 0, LINES_ITEMS.length - 1)];

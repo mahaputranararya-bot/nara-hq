@@ -158,6 +158,8 @@ function turnForCamera(move) {
 // (Same shape as NO_COMMAND in sim/match.js.)
 function readCommand() {
   const move = turnForCamera(readMoveInput());
+  const next = typeof mouse !== 'undefined' && mouse.next;   // the NEXT PERIOD button (ui/mouse.js)
+  if (next) mouse.next = false;
   return {
     moveX: move.x,
     moveY: move.y,
@@ -170,6 +172,7 @@ function readCommand() {
     change: wasPressed('KeyX'),  // change lines now
     shootHeld: shootButton.held,
     shootReleased: shootButton.released,
+    next: next,
   };
 }
 

@@ -20,7 +20,8 @@
 //         A / D or Left / Right   orbit around the puck
 //         W / S or Up / Down      camera higher / lower
 //         Q / E or mouse wheel    zoom in / out
-//         mouse drag              orbit and tilt
+//         mouse drag              orbit and tilt (not on a button)
+//         mouse on the timeline   jump to that moment
 //         SPACE                   play / pause
 //         , and .                 one step back / forward (pauses)
 //         R                       rewind (play backwards); R again = forwards
@@ -39,7 +40,8 @@
 //  Needs:    replay.js (replay, REPLAY, applyStep, saveLive, restoreLive,
 //            playReplayEvents, SKATER_FIELDS, GOALIE_FIELDS), game,
 //            GOALS, CONFIG, teamDir, clamp, input.js (isDown,
-//            wasPressed, releaseAllKeys), drawing helpers at draw time
+//            wasPressed, releaseAllKeys), drawing helpers and ui/mouse.js
+//            at draw time
 // =====================================================================
 
 'use strict';
@@ -260,27 +262,40 @@ function stepFreeReplay(n) {
   replay.t = clamp(now + n, 0, total) / CONFIG.SIM_RATE;
 }
 
+// SPACE
+function playOrPause() {
+  const len = freeReplayLength();
+  if (!replay.playing) {
+    // at the end going forward (or the start going back): start over
+    if (!replay.backwards && replay.t >= len) replay.t = 0;
+    if (replay.backwards && replay.t <= 0) replay.t = len;
+  }
+  replay.playing = !replay.playing;
+}
+
+// R: play backwards, or forwards again
+function turnAround() {
+  const len = freeReplayLength();
+  replay.backwards = !replay.backwards;
+  if (replay.backwards && replay.t <= 0) replay.t = len;
+  if (!replay.backwards && replay.t >= len) replay.t = 0;
+  replay.playing = true;
+}
+
+// The timeline: jump to a moment (share = 0 the start, 1 the end); pauses
+function jumpInReplay(share) {
+  replay.playing = false;
+  replay.t = clamp(share, 0, 1) * freeReplayLength();
+}
+
 // Keys: one game step (called by updatePlay in ui/screens.js)
 function updateFreeReplay() {
   if (wasPressed('Escape') || wasPressed('Backspace') || wasPressed('KeyP')) {
     endFreeReplay();
     return;
   }
-  const len = freeReplayLength();
-  if (wasPressed('Space') || wasPressed('Enter')) {
-    if (!replay.playing) {
-      // at the end going forward (or the start going back): start over
-      if (!replay.backwards && replay.t >= len) replay.t = 0;
-      if (replay.backwards && replay.t <= 0) replay.t = len;
-    }
-    replay.playing = !replay.playing;
-  }
-  if (wasPressed('KeyR')) {
-    replay.backwards = !replay.backwards;
-    if (replay.backwards && replay.t <= 0) replay.t = len;
-    if (!replay.backwards && replay.t >= len) replay.t = 0;
-    replay.playing = true;
-  }
+  if (wasPressed('Space') || wasPressed('Enter')) playOrPause();
+  if (wasPressed('KeyR')) turnAround();
   if (wasPressed('Comma')) stepFreeReplay(-1);
   if (wasPressed('Period')) stepFreeReplay(1);
   for (let n = 0; n < FREE_REPLAY.SPEEDS.length; n++) {
@@ -350,7 +365,8 @@ function freeReplayCamera(cam, alpha) {
 
 // Mouse: drag to orbit and tilt, the wheel zooms (only during the free replay)
 window.addEventListener('mousedown', function (e) {
-  if (!replay.free || e.button !== 0) return;
+  // (on a button or the timeline the mouse belongs to that: ui/mouse.js)
+  if (!replay.free || e.button !== 0 || mouse.pressed) return;
   freeCam.dragging = true;
   freeCam.lastX = e.clientX;
   freeCam.lastY = e.clientY;
@@ -390,7 +406,7 @@ function drawFreeReplayOverlay() {
   const len = freeReplayLength();
   const barX = 200;
   const barW = VIEW_W - 400;
-  const barY = VIEW_H - 74;
+  const barY = VIEW_H - 112;
   ctx.fillStyle = 'rgba(8, 14, 16, 0.85)';
   ctx.fillRect(barX - 170, barY - 20, barW + 340, 40);
   ctx.fillStyle = 'rgba(255, 255, 255, 0.2)';
@@ -407,6 +423,8 @@ function drawFreeReplayOverlay() {
   const ago = len - replay.t;
   drawTextToFit((ago < 0.05 ? 'NOW' : '-' + ago.toFixed(1) + ' s') + '   ' + FREE_REPLAY.SPEED_NAMES[replay.speedIndex],
     barX + barW + 160, barY + 1, 16, 150, '#cfe9ec', 'right', FONT_TEXT);
+  clickArea('timeline', barX - 8, barY - 16, barW + 16, 32, { hold: function (mx) { jumpInReplay((mx - barX) / barW); } });
+  drawFreeReplayButtons(barY + 20);
 
   // Keys
   ctx.fillStyle = 'rgba(8, 14, 16, 0.9)';
@@ -418,6 +436,39 @@ function drawFreeReplayOverlay() {
     : '(camera: 3D view only)   ';
   drawTextToFit(camKeys + 'SPACE play/pause   , . step   R rewind   1-4 speed   ESC back',
     VIEW_W / 2, VIEW_H - 19, 15, VIEW_W - 30, '#cfe9ec', 'center', FONT_TEXT);
+}
+
+// The same controls as the keys, to click
+function drawFreeReplayButtons(y) {
+  const has3d = NHL.views.mode === '3d' && NHL.views.has3d;
+  const list = [
+    ['rewind', 112, replay.backwards ? 'FORWARDS' : 'REWIND', turnAround, 'R'],
+    ['stepback', 60, 'I◀', function () { stepFreeReplay(-1); }],
+    ['play', 128, replay.playing ? 'PAUSE' : 'PLAY', playOrPause, 'SPACE'],
+    ['stepon', 60, '▶I', function () { stepFreeReplay(1); }],
+  ];
+  FREE_REPLAY.SPEED_NAMES.forEach(function (name, n) {
+    list.push(['speed' + n, 56, name, function () { replay.speedIndex = n; }, '', replay.speedIndex === n]);
+  });
+  if (has3d) {
+    list.push(['zoomin', 44, '+', function () { zoomFreeCam(0.8); }]);
+    list.push(['zoomout', 44, '-', function () { zoomFreeCam(1.25); }]);
+    list.push(['camback', 150, 'RESET CAMERA', resetFreeCam, 'C']);
+  }
+  list.push(['exit', 110, 'EXIT', endFreeReplay, 'ESC']);
+  const gap = 8;
+  const total = list.reduce(function (sum, b) { return sum + b[1] + gap; }, -gap);
+  let x = VIEW_W / 2 - total / 2;
+  ctx.fillStyle = 'rgba(8, 14, 16, 0.85)';
+  ctx.fillRect(30, y, VIEW_W - 60, 52);
+  for (const b of list) {
+    drawButton(b[0], x, y + 8, b[1], 34, b[2], b[3], { key: b[4], on: b[5], size: 15 });
+    x += b[1] + gap;
+  }
+}
+
+function zoomFreeCam(times) {
+  freeCam.dist = clamp(freeCam.dist * times, FREE_REPLAY.MIN_DIST, FREE_REPLAY.MAX_DIST);
 }
 
 // Leaving the match ends it; so does the window losing focus (it pauses)

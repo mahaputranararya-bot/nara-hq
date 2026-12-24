@@ -81,6 +81,7 @@ function drawMatchMessages() {
     drawBigText('END OF PERIOD ' + game.period, VIEW_W / 2, cy - 30, 52, COLORS.white);
     const next = tiedAfterLast ? 'Tied! Overtime: next goal wins' : 'Period ' + (game.period + 1) + ' coming up';
     drawBigText(next, VIEW_W / 2, cy + 30, 28, COLORS.orange);
+    drawNextPeriodButton(cy + 62);   // (ui/mouse.js)
   }
 }
 
@@ -148,6 +149,7 @@ const CONTROLS_LIST = [
   ['V  /  N', '3D view or Classic 2D  /  Minimap on or off'],
   ['G  /  F', '3D graphics level  /  Frames-per-second counter'],
   ['O  (paused)', 'Sound settings  (SPACE skips the intro and goal replay)'],
+  ['MOUSE', 'All menus. In a match: move it for a pause button'],
   ['INSTANT REPLAY camera', 'A/D orbit, W/S up/down, Q/E or wheel zoom, drag, C reset'],
   ['INSTANT REPLAY time', 'SPACE play/pause, , . step, R rewind, 1-4 speed, ESC back'],
 ];

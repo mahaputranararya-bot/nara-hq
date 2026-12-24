@@ -195,11 +195,7 @@ function drawEndOverlay3d() {
     drawText('SHOTS ON GOAL   ' + matchStats.shots[0] + '  -  ' + matchStats.shots[1], VIEW_W / 2, game.overtime ? 385 : 362, 17, '#9fc7cc', 'center', FONT_TEXT);
     drawThreeStars(game.menuTime);
   }
-  if (game.menuTime > 0.8) {
-    ctx.fillStyle = 'rgba(3, 16, 18, 0.75)';
-    ctx.fillRect(VIEW_W / 2 - 260, 538, 520, 44);
-    drawText('Press SPACE for the title screen', VIEW_W / 2, 560, 26, COLORS.white);
-  }
+  drawEndButton();   // (render2d/screens.js)
 }
 
 // The three stars of the match, one card each, appearing one by one

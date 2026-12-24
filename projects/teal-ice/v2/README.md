@@ -133,6 +133,7 @@ allows it).
 | **C** (during a match) | Camera: **TV**, **BEHIND PLAYER**, **OVERHEAD** (3D view; also in Esc -> Settings -> CAMERA; the browser remembers it) |
 | **Esc** or **P** | Pause menu: Resume, Settings, Lines & strategy, Instant replay, Controls, Restart, Quit to menu (**Q** while paused also asks to quit) |
 | **INSTANT REPLAY** (in the pause menu) | The last 7 seconds with a camera you move. **A/D** or arrows: orbit. **W/S**: camera up / down. **Q/E** or the mouse wheel: zoom. **Mouse drag**: orbit and tilt. **SPACE**: play / pause. **,** and **.**: one step back / forward. **R**: rewind (R again: forwards). **1 2 3 4**: speed 1x, 1/2, 1/4, 1/10. **C**: camera back to the start spot. **Esc**: back to the pause menu |
+| **Mouse** (menus only) | Everything you can choose with keys can also be clicked: the title screen, the rivals (the wheel scrolls; click a team, then click it again or click PLAY), the pause menu, the settings (click the left half of a line for the value before, the right half for the next one), the instant replay (also the timeline), YES / NO, and SKIP. During a match the cursor hides after 2 seconds; move the mouse and a small **pause button** appears at the top right. The mouse never steers the match |
 | **M** | Sound on/off |
 | **V** | Switch 3D view / Classic 2D view |
 | **N** | Minimap on/off (a small top-down rink in the corner of the 3D view; the browser remembers it) |
@@ -389,6 +390,7 @@ explained in `index.html`.
 | `src/intro.js` | The TV intro before the opening faceoff (3D only; the match waits) |
 | `src/stats.js` | Match stats for the TV graphics: shots on goal, goals per period, scorers, assists and the three stars (it only listens, never changes the game) |
 | `src/ui/screens.js` | What the keys do on each screen |
+| `src/ui/mouse.js` | The mouse: every screen tells it what can be clicked while it draws; buttons; the pause button |
 | `src/ui/pausemenu.js` | The pause menu (Esc) and the game settings (game speed, difficulty...) |
 | `tests/gameplay-tests.html` | Double-click it to run the game-logic tests (PASS / FAIL list) |
 | `tests/unbreakable-tests.html` | Double-click it to try to break the whole game: keys at bad moments, losing the window, blocked storage, a lost 3D picture, strange window sizes, many matches. Takes about a minute and doesn't touch your saved settings |

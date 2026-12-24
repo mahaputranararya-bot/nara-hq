@@ -9,9 +9,12 @@
 //
 //  Provides: SELECT_LAYOUT, DIFFICULTY_COLORS, MENU, drawMenuBackground,
 //            drawTitleScreen, drawCreditsScreen, drawSelectScreen,
-//            drawEndScreen, drawSharkFin, drawStatBar
+//            drawEndScreen, drawEndButton, drawSharkFin, drawStatBar,
+//            TITLE_CLICKS, TITLE_CHIPS, drawKeyChips, selectView
 //  Needs:    view.js, effects.js (confetti), COLORS, game, NHL.RIVALS,
-//            NHL.HOME_TEAM, NHL.dataProblems, drawMuteIcon (hud.js)
+//            NHL.HOME_TEAM, NHL.dataProblems, drawMuteIcon (hud.js),
+//            clickArea / drawButton (ui/mouse.js), openScreen, backToTitle,
+//            playChosenRival (ui/screens.js)
 // =====================================================================
 
 'use strict';
@@ -61,11 +64,46 @@ function drawTitleScreen() {
   ctx.fillRect(VIEW_W / 2 - 300, 248, 600, 7);
   drawText('Made exclusively for Firas 🦈', VIEW_W / 2, 310, 34, '#7fe3e8', 'center', FONT_TEXT);
 
-  if (Math.floor(game.menuTime * 2) % 2 === 0) {
-    drawText('Press SPACE to start', VIEW_W / 2, 610, 34, COLORS.orange);
-  }
-  drawText('C  credits     L  custom content (logos)     O  sound settings     M  sound on/off     V  3D / Classic 2D', VIEW_W / 2, 675, 17, '#9fc7cc', 'center', FONT_TEXT);
+  const blink = Math.floor(game.menuTime * 2) % 2 === 0;
+  drawButton('play', VIEW_W / 2 - 170, 580, 340, 56, 'PLAY', TITLE_CLICKS.play, { key: 'SPACE', size: 30, on: blink });
+  drawKeyChips([TITLE_CHIPS.credits, TITLE_CHIPS.logos, TITLE_CHIPS.sounds, TITLE_CHIPS.mute, TITLE_CHIPS.view], VIEW_W / 2, 662, 'center');
   drawMuteIcon();
+}
+
+// What a click does on the title screen: the same as the keys (ui/screens.js, ui/logos.js, ui/soundmenu.js)
+const TITLE_CLICKS = {
+  play: function () { openScreen('select'); },
+  credits: function () { openScreen('credits'); },
+  logos: function () { openLogoMenu(); },
+  sounds: function () { openSoundMenu(); },
+};
+const TITLE_CHIPS = {
+  credits: { id: 'credits', key: 'C', label: 'credits', click: TITLE_CLICKS.credits },
+  logos: { id: 'logos', key: 'L', label: 'custom content (logos)', click: TITLE_CLICKS.logos },
+  sounds: { id: 'sounds', key: 'O', label: 'sound settings', click: TITLE_CLICKS.sounds },
+  mute: { id: 'mute', key: 'M', label: 'sound on/off', click: function () { NHL.events.emit('muteToggle'); } },
+  view: { id: 'view', key: 'V', label: '3D / Classic 2D', click: function () { NHL.events.emit('viewToggle'); } },
+  graphics: { id: 'graphics', key: 'G', label: 'graphics', click: function () { NHL.events.emit('graphicsToggle'); } },
+  fps: { id: 'fps', key: 'F', label: 'FPS', click: function () { NHL.events.emit('fpsToggle'); } },
+};
+
+// A row of small "key + what it does" buttons. x = the left end, or the middle ('center')
+function drawKeyChips(chips, x, y, align) {
+  const gap = 8;
+  ctx.font = '15px ' + FONT_TEXT;
+  const widths = chips.map(function (c) { return ctx.measureText(c.key + '  ' + c.label).width + 22; });
+  const total = widths.reduce(function (sum, w) { return sum + w + gap; }, -gap);
+  let left = align === 'center' ? x - total / 2 : x;
+  chips.forEach(function (c, i) {
+    const lit = mouseIsOver(c.id);
+    ctx.fillStyle = lit ? 'rgba(0, 163, 173, 0.96)' : 'rgba(12, 26, 30, 0.8)';
+    roundedRectPath(left, y - 15, widths[i], 30, 4);
+    ctx.fill();
+    drawText(c.key, left + 11, y + 1, 15, lit ? COLORS.white : COLORS.orange, 'left', FONT_TEXT);
+    drawText(c.label, left + widths[i] - 11, y + 1, 15, lit ? COLORS.white : '#9fc7cc', 'right', FONT_TEXT);
+    clickArea(c.id, left, y - 15, widths[i], 30, { click: c.click });
+    left += widths[i] + gap;
+  });
 }
 
 // "NHL 27 — FIRAS EDITION" on one line: NHL 27 in white, the rest in
@@ -163,7 +201,7 @@ function drawCreditsScreen() {
   drawText('Thanks for playing!', VIEW_W / 2, 345, 24, '#7fe3e8', 'center', FONT_TEXT);
   drawText('Private fan-made gift. Not affiliated with the NHL, any NHL team, or EA.',
     VIEW_W / 2, 640, 17, '#9fc7cc', 'center', FONT_TEXT);
-  drawText('Press SPACE or C to go back', VIEW_W / 2, 685, 18, COLORS.white, 'center', FONT_TEXT);
+  drawButton('back', VIEW_W / 2 - 110, 664, 220, 40, 'BACK', backToTitle, { key: 'SPACE' });
 }
 
 
@@ -179,7 +217,28 @@ const SELECT_LAYOUT = {
   height: 448,              // how much of the grid shows at once (the rest scrolls)
   panelX: 836, panelW: 404,
 };
-const selectView = { scroll: 0 };   // how far the grid is scrolled (pixels), eased smoothly
+const selectView = {
+  scroll: 0,        // how far the grid is scrolled (pixels), eased smoothly
+  byHand: false,    // true: the wheel or the scrollbar decides, until an arrow key is used
+  target: 0,        // where the hand wants it
+};
+
+// A card was clicked: light it up. Clicked again (it is lit up): play!
+function clickTeam(i) {
+  if (i === game.selectIndex) {
+    playChosenRival();
+    return;
+  }
+  game.selectIndex = i;
+  selectView.byHand = true;   // the list stays where it is
+  selectView.target = selectView.scroll;
+  NHL.events.emit('menuMove');
+}
+
+function scrollTeams(to) {
+  selectView.byHand = true;
+  selectView.target = to;
+}
 
 function drawSelectScreen(dt) {
   const L = SELECT_LAYOUT;
@@ -193,15 +252,20 @@ function drawSelectScreen(dt) {
   const rows = Math.ceil(rivals.length / L.columns);
   const row = Math.floor(game.selectIndex / L.columns);
   const maxScroll = Math.max(0, rows * pitch - L.gapY - L.height);
-  let target = selectView.scroll;
-  if (row * pitch < target) target = row * pitch;
-  if (row * pitch + L.cardH > target + L.height) target = row * pitch + L.cardH - L.height;
+  let target = selectView.byHand ? selectView.target : selectView.scroll;
+  if (!selectView.byHand) {
+    if (row * pitch < target) target = row * pitch;
+    if (row * pitch + L.cardH > target + L.height) target = row * pitch + L.cardH - L.height;
+  }
   target = clamp(target, 0, maxScroll);
+  selectView.target = target;
   selectView.scroll += (target - selectView.scroll) * Math.min(1, dt * 14);
   if (Math.abs(target - selectView.scroll) < 0.5) selectView.scroll = target;
 
   // The cards (clipped to the grid area)
   const gridW = L.columns * L.cardW + (L.columns - 1) * L.gapX;
+  const wheel = function (d) { scrollTeams(clamp(selectView.target + d, 0, maxScroll)); };
+  clickArea('teams', L.x - 6, L.y - 6, gridW + 30, L.height + 12, { wheel: wheel, arrow: true });
   ctx.save();
   ctx.beginPath();
   ctx.rect(L.x - 6, L.y - 6, gridW + 12, L.height + 12);
@@ -210,7 +274,9 @@ function drawSelectScreen(dt) {
     const x = L.x + (i % L.columns) * (L.cardW + L.gapX);
     const y = L.y + Math.floor(i / L.columns) * pitch - selectView.scroll;
     if (y > L.y + L.height || y + L.cardH < L.y) continue;   // scrolled out of view
-    drawTeamCard(rivals[i], x, y, i === game.selectIndex);
+    drawTeamCard(rivals[i], x, y, i === game.selectIndex, mouseIsOver('team' + i));
+    clickArea('team' + i, x, y, L.cardW, L.cardH, {
+      click: function () { clickTeam(i); }, wheel: wheel, clip: [L.x - 6, L.y - 6, gridW + 12, L.height + 12] });
   }
   ctx.restore();
 
@@ -221,31 +287,37 @@ function drawSelectScreen(dt) {
     const thumbY = L.y + (L.height - thumbH) * (selectView.scroll / maxScroll);
     ctx.fillStyle = '#16292d';
     ctx.fillRect(barX, L.y, 5, L.height);
-    ctx.fillStyle = COLORS.teal;
+    ctx.fillStyle = mouseIsOver('teambar') ? COLORS.orange : COLORS.teal;
     ctx.fillRect(barX, thumbY, 5, thumbH);
+    clickArea('teambar', barX - 6, L.y, 18, L.height, { wheel: wheel, hold: function (mx, my) {
+      scrollTeams(clamp((my - L.y - thumbH / 2) / (L.height - thumbH), 0, 1) * maxScroll);
+    } });
   }
 
   drawTeamPanel(rivals[game.selectIndex]);
 
-  drawText('Arrow keys / WASD to choose,  SPACE or Enter to play,  Esc to go back',
-    VIEW_W / 2, 612, 19, COLORS.white, 'center', FONT_TEXT);
+  drawButton('back', L.x, 594, 130, 40, 'BACK', backToTitle, { key: 'ESC' });
+  drawTextToFit('Arrow keys / WASD or the mouse to choose,  SPACE or a second click to play',
+    (L.x + 130 + L.panelX) / 2, 614, 17, L.panelX - L.x - 160, COLORS.white, 'center', FONT_TEXT);
+  drawButton('play', L.panelX, 594, L.panelW, 40, 'PLAY  vs  ' + rivals[game.selectIndex].code, playChosenRival, { key: 'SPACE', size: 22, on: true });
   drawText('WASD skate   |   SPACE hold, let go: shoot   |   E pass   |   Q poke / shield   |   R body check   |   SHIFT burst   |   Esc pause',
     VIEW_W / 2, 648, 17, COLORS.white, 'center', FONT_TEXT);
   drawDataStatus(692);
 }
 
 // One small card: badge in the team's colours, code, full name, difficulty
-function drawTeamCard(team, x, y, selected) {
+function drawTeamCard(team, x, y, selected, under) {
   const L = SELECT_LAYOUT;
-  ctx.fillStyle = selected ? '#14363b' : '#0e1b1e';
+  ctx.fillStyle = selected ? '#14363b' : under ? '#1b3338' : '#0e1b1e';
   ctx.fillRect(x, y, L.cardW, L.cardH);
   ctx.lineWidth = selected ? 3 : 1.5;
-  ctx.strokeStyle = selected ? COLORS.orange : '#2a4146';
+  ctx.strokeStyle = selected ? COLORS.orange : under ? COLORS.teal : '#2a4146';
   ctx.strokeRect(x, y, L.cardW, L.cardH);
   drawJerseyDot(x + 32, y + L.cardH / 2, team, 19);
   drawText(team.code, x + 62, y + 20, 20, COLORS.white, 'left');
   drawText(team.difficulty, x + L.cardW - 12, y + 20, 13, DIFFICULTY_COLORS[team.difficulty], 'right');
-  drawTextToFit(team.name, x + 62, y + 43, 15, L.cardW - 72, '#cfe9ec', 'left', FONT_TEXT);
+  if (selected && under) drawText('CLICK AGAIN TO PLAY', x + 62, y + 43, 13, COLORS.orange, 'left');
+  else drawTextToFit(team.name, x + 62, y + 43, 15, L.cardW - 72, '#cfe9ec', 'left', FONT_TEXT);
 }
 
 // The big panel on the right for the highlighted team
@@ -338,7 +410,12 @@ function drawEndScreen() {
   drawConfetti();   // only falls if the Sharks won
   drawTextToFit(headline, VIEW_W / 2, 220, 64, VIEW_W - 100, color);
   drawFinalScore(360);
-  if (game.menuTime > 0.8) drawText('Press SPACE for the title screen', VIEW_W / 2, 560, 26, COLORS.white);
+  drawEndButton();
+}
+
+// (After a short wait, so a click or key from the match doesn't skip the result)
+function drawEndButton() {
+  if (game.menuTime > 0.8) drawButton('title', VIEW_W / 2 - 200, 538, 400, 46, 'TITLE SCREEN', function () { openScreen('title'); }, { key: 'SPACE', size: 24 });
 }
 
 function drawFinalScore(y) {

@@ -2,7 +2,9 @@
 //  NHL 27 — FIRAS EDITION  ·  src/ui/screens.js
 // =====================================================================
 //  What this file does:
-//    What the keys do on each screen, and how you move between them:
+//    What the keys do on each screen, and how you move between them
+//    (the mouse does the same: the clickable places are made while the
+//    screens are drawn, see ui/mouse.js):
 //      title  --SPACE-->  select  --SPACE/Enter-->  play  -->  end  --SPACE-->  title
 //      title  --C-->  credits  --SPACE or C-->  title
 //      play:  Esc or P opens the pause menu (ui/pausemenu.js)
@@ -10,6 +12,7 @@
 //    them into HTML menus.)
 //
 //  Provides: updateScreens, goToScreen, startGame, setPaused
+//            openScreen, backToTitle, playChosenRival
 //  Needs:    game, input.js, sim/match.js, SELECT_LAYOUT (render2d/screens.js),
 //            NHL.RIVALS, NHL.events
 // =====================================================================
@@ -20,6 +23,7 @@
 // main.js 60 times per second.
 function updateScreens(dt) {
   game.menuTime += dt;
+  if (updateMouse()) return;   // a click (ui/mouse.js) did something: the keys wait one step
   if (game.screen === 'title') updateTitle();
   else if (game.screen === 'credits') updateCredits();
   else if (game.screen === 'select') updateSelect();
@@ -35,22 +39,32 @@ function goToScreen(name) {
   NHL.events.emit('screenChange', { from: from, to: name });
 }
 
+// Go on to a screen / back to one, with its sound (keys and clicks both use these)
+function openScreen(name) {
+  NHL.events.emit('menuSelect');
+  goToScreen(name);
+}
+function backToTitle() {
+  NHL.events.emit('menuBack');
+  goToScreen('title');
+}
+
 function updateTitle() {
-  if (confirmPressed()) {
-    NHL.events.emit('menuSelect');
-    goToScreen('select');
-  } else if (wasPressed('KeyC')) {
-    NHL.events.emit('menuSelect');
-    goToScreen('credits');
-  }
+  if (confirmPressed()) openScreen('select');
+  else if (wasPressed('KeyC')) openScreen('credits');
 }
 
 function updateCredits() {
-  if (confirmPressed() || wasPressed('KeyC') || wasPressed('Escape')) {
-    NHL.events.emit('menuBack');
-    goToScreen('title');
-  }
+  if (confirmPressed() || wasPressed('KeyC') || wasPressed('Escape')) backToTitle();
 }
+
+// Start against the rival that is lit up on the team screen
+function playChosenRival() {
+  NHL.events.emit('menuSelect');
+  startGame(NHL.RIVALS[game.selectIndex].code);
+}
+
+const SELECT_KEYS = ['ArrowLeft', 'KeyA', 'ArrowRight', 'KeyD', 'ArrowDown', 'KeyS', 'ArrowUp', 'KeyW'];
 
 // The team grid: left/right move one team, up/down move one row.
 function updateSelect() {
@@ -58,6 +72,8 @@ function updateSelect() {
   const cols = SELECT_LAYOUT.columns;
   const lastRow = Math.floor((count - 1) / cols);
   let i = clamp(game.selectIndex, 0, count - 1);
+  // The keys always bring the list back to the card that is lit up
+  if (SELECT_KEYS.some(menuPressed)) selectView.byHand = false;
   if (menuPressed('ArrowLeft') || menuPressed('KeyA')) i = (i + count - 1) % count;
   if (menuPressed('ArrowRight') || menuPressed('KeyD')) i = (i + 1) % count;
   if (menuPressed('ArrowDown') || menuPressed('KeyS')) {
@@ -76,13 +92,8 @@ function updateSelect() {
     game.selectIndex = i;
     NHL.events.emit('menuMove');
   }
-  if (wasPressed('Escape')) {
-    NHL.events.emit('menuBack');
-    goToScreen('title');
-  } else if (confirmPressed()) {
-    NHL.events.emit('menuSelect');
-    startGame(NHL.RIVALS[game.selectIndex].code);
-  }
+  if (wasPressed('Escape')) backToTitle();
+  else if (confirmPressed()) playChosenRival();
 }
 
 // Start a whole new game against the chosen rival (a team code like 'LAK')
@@ -135,10 +146,7 @@ function updatePlay(dt) {
 
 function updateEnd() {
   // A short wait so a SPACE held from the game doesn't skip this screen
-  if (game.menuTime > 0.8 && confirmPressed()) {
-    NHL.events.emit('menuSelect');
-    goToScreen('title');
-  }
+  if (game.menuTime > 0.8 && confirmPressed()) openScreen('title');
 }
 
 // The window lost focus or the tab was hidden: pause the match
