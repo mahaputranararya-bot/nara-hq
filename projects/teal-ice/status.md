@@ -31,7 +31,7 @@ played it for real yet.
 **Waiting for Nara:**
 1. Play 2-3 matches on MEDIUM and say what feels wrong. Try: hold SPACE early when they have the puck,
    Q when a rival comes within a stick length, and a fake (Q while charging) from 10-15 m out.
-2. Look at the new players and goalies (he has not seen them yet). The old models are still there: `NEW_SKATER: 'off'` in `v2/src/config.js`.
+2. Say if he and Firas like the new players and goalies (he got before/after pictures and a zip on 24 Dec; no answer yet). The old models are still there: `NEW_SKATER: 'off'` in `v2/src/config.js`.
 3. Do the whistles feel right? About 7 stops a match. A rule that annoys can be switched off: Esc -> SETTINGS -> RULES.
 
 **Pressing R (body check) again and again** is no longer the best way to win: 49% on MEDIUM (it was 71%), 23% on HARD (it was 32%).
