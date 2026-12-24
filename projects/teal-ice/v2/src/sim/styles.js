@@ -126,9 +126,10 @@ function styleOf(team) {
   return mixedStyles[key];
 }
 
-// How slowly the rival decides because of its style. Behind at the end of
-// the match (its coach calls ATTACK) even a patient team hurries.
+// How slowly the rival decides because of its style (and on EASY). Behind at
+// the end of the match (its coach calls ATTACK) even a patient team hurries.
 function rivalPace() {
   const think = styleOf(1).think;
-  return strategyNameOf(1) === 'attack' ? Math.min(1, think) : think;
+  const calm = NHL.gameSettings.difficulty === 'easy' ? CONFIG.EASY_THINK : 1;   // EASY: time to learn the keys
+  return (strategyNameOf(1) === 'attack' ? Math.min(1, think) : think) * calm;
 }

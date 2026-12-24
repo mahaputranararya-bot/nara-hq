@@ -197,6 +197,7 @@ const CONFIG = {
   // --- Computer players ---
   AI_SHOOT_RANGE: 16.6,     // the AI shoots when about this close to the goal (and has an angle)
   AI_POINT_RANGE: 21,       // point shots (through traffic) from up to this far
+  EASY_THINK: 1.1,          // on EASY the rivals take this much longer to react (on top of RIVAL_THINK below)
   AI_LOOK_SMOOTH: 0.1,      // how fast that look follows (per step): lower = calmer
   AI_LOOK: true,            // computer skaters look where they go, or at the puck (not at every little push)
   AI_AIM_ERROR: 0.30,       // biggest aiming mistake (radians) for a team with accuracy 0.

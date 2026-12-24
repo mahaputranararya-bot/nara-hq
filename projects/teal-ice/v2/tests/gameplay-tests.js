@@ -167,6 +167,15 @@ test('ARCADE: the rivals think slower than in BROADCAST, but only while a person
   return [arcade > normal * 1.15 && arcade > demo * 1.1 && Math.abs(demo - demo2) < demo * 0.05 && normal > demo * 0.7, 'BROADCAST ' + normal.toFixed(2) + ' s, ARCADE ' + arcade.toFixed(2) + ' s, computer against computer ' + demo.toFixed(2) + ' s'];
 });
 
+test('EASY gives a new player more time: the rivals react slower there than on MEDIUM', function () {
+  const pace = function (level) { freshMatch(8, { human: true, difficulty: level }); return rivalPace(); };
+  const easy = pace('easy');
+  const medium = pace('medium');
+  const hard = pace('hard');
+  freshMatch(1);
+  return [easy > medium * 1.05 && near(medium, hard), 'EASY ' + easy.toFixed(2) + ', MEDIUM ' + medium.toFixed(2) + ', HARD ' + hard.toFixed(2)];
+});
+
 test('the same seed gives exactly the same match (ARCADE, 3000 steps)', function () {
   freshMatch(78, { pace: 'arcade' });
   steps(3000);
