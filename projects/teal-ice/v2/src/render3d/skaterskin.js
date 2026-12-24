@@ -38,6 +38,9 @@ const SKIN3D = {
   // [close, mid]; smaller than "mid" = the far net. (LOW never uses the close one.)
   // Only the ONE nearest player gets the close net: five of them made a close-up 18% slower.
   TALL: { low: [99999, 210], medium: [420, 190], high: [300, 85] },
+  SLIM: 0.016,          // the shape that throws the shadows is this much slimmer (metres)
+  TALLER: 0.035,        // players are up to this much taller or shorter (0.035 = 3.5%, about 6 cm)...
+  WIDER: 0.05,          // ...and this much broader or slimmer. Only the picture, never the game
   VISOR: 0.2,           // how much of the visor you see (0..1)
   LAYER: 4,             // only the camera of HIGH's real reflection sees this layer
   NOBODY: [31],         // a row that no player uses: all its bones are zero, so nothing is seen
@@ -50,6 +53,7 @@ const skins3d = {
   visor: null,
   bones: null,          // the bone picture { data, texture }
   kit: null,            // the kit picture { data, texture }
+  build: [],            // [{ tall, wide }] by row: how big this player is drawn (1 = average)
   material: null,
   depth: null,
   body: [],             // the three shapes, kept for the whole session
@@ -139,39 +143,35 @@ function newStickGeometry(team) {
     const band = [team.accent, team.secondary, team.primary].find((c) => brightness(c) < 0.6) || STICK_WOOD;
     bar(len * 0.6, len * 0.6 + 0.16, 0.0346, 0.0266, band, 0.5);
     bar(len * 0.6 + 0.17, len * 0.6 + 0.19, 0.0346, 0.0266, band, 0.5);
-    // the blade: rows of points from the heel to the toe
-    const N = 14;
-    const pos = [];
-    const idx = [];
-    const tape = [];
-    for (let i = 0; i <= N; i++) {
-      const t = i / N;
-      const z = 0.085 - 0.3 * t;
-      const x = reach - 0.016 + 0.05 * t * t;                       // the curve
+    // The blade: black underneath, with turns of white tape round it. Each turn lies a
+    // little over the one before (thicker at one edge) and is wound at a slant.
+    const spot = function (t, up, side, fat) {      // t: 0 = heel, 1 = toe; up: 0 = the ice, 1 = the top edge
+      const x = reach - 0.016 + 0.05 * t * t;       // the curve
       const top = 0.068 + 0.012 * Math.sin(t * Math.PI) - 0.03 * Math.pow(Math.max(0, t - 0.78) / 0.22, 2);
       const low = 0.003 + 0.014 * Math.pow(Math.max(0, t - 0.7) / 0.3, 2) + 0.006 * Math.pow(Math.max(0, 0.12 - t) / 0.12, 2);
-      const thick = 0.0085 - 0.003 * t;
-      const slope = 0.012;                                          // the blade leans back a little
-      for (const p of [[-thick, low], [thick, low], [thick - slope, top], [-thick - slope, top]]) pos.push(x + p[0] - T[0], p[1] - T[1], z - T[2]);
-      tape.push(t);
-    }
-    for (let i = 0; i < N; i++) for (let k = 0; k < 4; k++) {
-      const a = i * 4 + k;
-      const b = i * 4 + (k + 1) % 4;
-      idx.push(a, b, a + 4, b, b + 4, a + 4);
-    }
-    idx.push(0, 2, 1, 0, 3, 2, N * 4, N * 4 + 1, N * 4 + 2, N * 4, N * 4 + 2, N * 4 + 3);
-    const blade = new THREE.BufferGeometry();
-    blade.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
-    blade.setIndex(idx);
-    const flat = blade.toNonIndexed();
-    flat.computeVertexNormals();
-    parts.push({ geo: flat, color: '#e9ebea' });
-    // turns of tape: thin edges across the blade
-    for (let i = 1; i < 11; i++) {
-      const t = i / 11.5;
-      const h = 0.062 + 0.012 * Math.sin(t * Math.PI) - 0.03 * Math.pow(Math.max(0, t - 0.78) / 0.22, 2) - 0.014 * Math.pow(Math.max(0, t - 0.7) / 0.3, 2);
-      parts.push({ geo: new THREE.BoxGeometry(0.0195 - 0.006 * t, h, 0.0028), color: '#aeb4b6', pos: [reach - 0.022 + 0.05 * t * t - T[0], 0.006 + h / 2 + 0.014 * Math.pow(Math.max(0, t - 0.7) / 0.3, 2) - T[1], 0.085 - 0.3 * t - T[2]], rot: [0.16, 0, 0.17] });
+      return [x + side * ((0.0085 - 0.003 * t) + fat) - 0.012 * up - T[0], low - fat * 0.5 + (top - low + fat) * up - T[1], 0.085 - 0.3 * t - T[2]];
+    };
+    const piece = function (t0, t1, slant, fat0, fat1, color) {
+      const pos = [];
+      const idx = [];
+      [[t0, fat0], [t1, fat1]].forEach(function (one) {
+        for (const p of [[-1, 0], [1, 0], [1, 1], [-1, 1]]) pos.push.apply(pos, spot(Math.max(0, Math.min(1, one[0] + slant * p[1])), p[1], p[0], one[1]));
+      });
+      for (let k = 0; k < 4; k++) { const n = (k + 1) % 4; idx.push(k, k + 4, n, n, k + 4, n + 4); }
+      idx.push(0, 1, 2, 0, 2, 3, 4, 6, 5, 4, 7, 6);
+      const geo = new THREE.BufferGeometry();
+      geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+      geo.setIndex(idx);
+      const flat = geo.toNonIndexed();
+      flat.computeVertexNormals();
+      parts.push({ geo: flat, color: color, shine: color === STICK_WOOD ? 0.5 : 0 });
+    };
+    for (let i = 0; i < 7; i++) piece(i / 7, (i + 1) / 7, 0, 0, 0, STICK_WOOD);
+    const TURNS = 11;
+    for (let i = 0; i < TURNS; i++) {
+      const t = 0.09 + 0.8 * i / TURNS;
+      const worn = Math.max(0, 1 - Math.abs(t - 0.45) / 0.3);        // a bit grey where the puck always hits
+      piece(t, t + 0.8 / TURNS + 0.006, 0.035, 0.0007, 0.0021, shadeHex(i % 2 ? '#eceeed' : '#e5e7e7', 1 - 0.07 * worn));
     }
     return parts;
   });
@@ -218,191 +218,27 @@ function paintSkinRow(row, team, player) {
   const cell = cellOffset(row);
   K.data.set([cell[0], cell[1], ((n * 7) % 5) / 2 - 1, ((n * 3) % 4) / 1.5 - 1], (row * 12 + 8) * 4);   // jaw and nose: -1..1
   K.texture.needsUpdate = true;
+  skins3d.build[row] = bodyBuild(player);
+}
+
+// Every player his own size, from his shirt number and position: always the
+// same for the same player. Defencemen are a little taller and broader.
+function bodyBuild(player) {
+  const n = player ? Number(player.number) || 0 : 0;
+  const back = player && player.position === 'D' ? 0.35 : 0;
+  const pick = function (k) { return (n * k + 3) % 11 / 5 - 1; };   // -1..1
+  return {
+    tall: 1 + SKIN3D.TALLER * Math.min(1, pick(7) * 0.8 + back),
+    wide: 1 + SKIN3D.WIDER * Math.min(1, pick(4) * 0.8 + back),
+  };
 }
 
 // ---------------------------------------------------------------------
-//  THE SHADER: bones, team colours, stripes, names, cloth
+//  THE MATERIALS (the painting itself is in skinpaint.js)
 // ---------------------------------------------------------------------
-const SKIN_VERTEX = [
-  'attribute float aWho;',
-  'attribute vec2 aFace;',
-  'uniform sampler2D uKit;',
-].join('\n');
-
-// The library's own bone code reads four whole tables per point. Ours reads
-// three rows per bone, only for bones that pull on this point: much lighter.
-function skinBones(vertexShader) {
-  return vertexShader
-    .replace('#include <common>', '#include <common>\n' + SKIN_VERTEX)
-    .replace('#include <skinning_pars_vertex>', [
-      'uniform highp sampler2D boneTexture;',
-      'vec4 boneRow0, boneRow1, boneRow2;',
-      'void pullBone(float bone, float weight) {',
-      '  if (weight <= 0.0) return;',
-      '  ivec2 at = ivec2(int(bone) * 3, int(aWho + 0.5));',
-      '  boneRow0 += weight * texelFetch(boneTexture, at, 0);',
-      '  boneRow1 += weight * texelFetch(boneTexture, at + ivec2(1, 0), 0);',
-      '  boneRow2 += weight * texelFetch(boneTexture, at + ivec2(2, 0), 0);',
-      '}',
-    ].join('\n'))
-    .replace('#include <skinbase_vertex>', [
-      'boneRow0 = vec4(0.0); boneRow1 = vec4(0.0); boneRow2 = vec4(0.0);',
-      'pullBone(skinIndex.x, skinWeight.x);',
-      'pullBone(skinIndex.y, skinWeight.y);',
-      'pullBone(skinIndex.z, skinWeight.z);',
-      'pullBone(skinIndex.w, skinWeight.w);',
-    ].join('\n'))
-    .replace('#include <skinnormal_vertex>', 'objectNormal = vec3(dot(boneRow0.xyz, objectNormal), dot(boneRow1.xyz, objectNormal), dot(boneRow2.xyz, objectNormal));')
-    .replace('#include <skinning_vertex>', 'vec4 restSpot = vec4(transformed, 1.0);\n  transformed = vec3(dot(boneRow0, restSpot), dot(boneRow1, restSpot), dot(boneRow2, restSpot));')
-    .replace('#include <begin_vertex>', [
-      '#include <begin_vertex>',
-      '  // his own face: jaw and nose',
-      '  vec2 faceShape = texelFetch(uKit, ivec2(8, int(aWho + 0.5)), 0).zw;',
-      '  transformed.z += aFace.x * 0.13 * faceShape.x;',
-      '  transformed.xy += vec2(0.996, -0.09) * aFace.y * 0.0042 * faceShape.y;',
-    ].join('\n'));
-}
-
-function skinColours(shader, uniforms, detail) {
-  const f = function (x) { return x.toFixed(4); };
-  makeRestPose();
-  const D = skinRest.swingDirR;                                  // the upper arm, seen from the torso
-  const O = new THREE.Vector3(0, 0.42, 1).addScaledVector(D, -(0.42 * D.y + D.z)).normalize();   // straight out of the sleeve
-  const X = new THREE.Vector3().crossVectors(O, D).normalize();   // across the sleeve
-  if (X.x < 0) X.multiplyScalar(-1);
-  const E = new THREE.Vector3(0, MODEL.SHOULDER_Y, MODEL.SHOULDER_Z).addScaledVector(D, MODEL.UPPER_ARM);   // the elbow
-  const v3 = function (v) { return 'vec3(' + f(v.x) + ', ' + f(v.y) + ', ' + f(v.z) + ')'; };
-  shader.uniforms.uKit = uniforms.uKit;
-  shader.uniforms.uPrint = uniforms.uPrint;
-  shader.vertexShader = skinBones(shader.vertexShader)
-    .replace('#include <common>', '#include <common>\nattribute vec3 aKit;\nattribute vec3 aRest;\nflat varying float vWho;\nflat varying float vZone;\nvarying vec2 vKit;\nvarying vec3 vRest;')
-    .replace('#include <uv_vertex>', '#include <uv_vertex>\n  vWho = aWho; vZone = aKit.x; vKit = aKit.yz; vRest = aRest;');
-  shader.fragmentShader = shader.fragmentShader
-    .replace('#include <common>', [
-      '#include <common>',
-      'uniform sampler2D uKit;',
-      'uniform sampler2D uPrint;',
-      'flat varying float vWho;',
-      'flat varying float vZone;',
-      'varying vec2 vKit;',
-      'varying vec3 vRest;',
-      'vec4 kitCell(int i) { return texelFetch(uKit, ivec2(i, int(vWho + 0.5)), 0); }',
-      'float kitBand(float a, float b, float x, float w) { return clamp((x - a) / w + 0.5, 0.0, 1.0) * clamp((b - x) / w + 0.5, 0.0, 1.0); }',
-      'float holeAt(vec3 p, vec3 a, vec3 b) { vec3 d = b - a; return length(p - a - d * clamp(dot(p - a, d) / dot(d, d), 0.0, 1.0)); }',
-      '// a piece of the name and number picture at (u, v), in this player\'s cell',
-      'vec4 kitPrint(vec2 cell, vec2 p, vec4 box, vec2 dx, vec2 dy) {',
-      '  if (p.x <= 0.0 || p.x >= 1.0 || p.y <= 0.0 || p.y >= 1.0) return vec4(0.0);',
-      '  vec2 size = vec2(' + f(1 / MODEL.ATLAS_COLS) + ', ' + f(1 / MODEL.ATLAS_ROWS) + ') * box.zw;',
-      '  vec4 c = textureGrad(uPrint, cell + vec2(' + f(1 / MODEL.ATLAS_COLS) + ', ' + f(1 / MODEL.ATLAS_ROWS) + ') * box.xy + p * size, dx * size, dy * size);',
-      '  return vec4(c.rgb / max(c.a, 0.05), smoothstep(0.3, 0.7, c.a));',
-      '}',
-    ].join('\n'))
-    .replace('#include <color_fragment>', [
-      '  float shine = vKit.y;',
-      '  vec3 cloth = vec3(1.0);',
-      '  float wide = max(fwidth(vKit.x), 0.0006);',
-      '  vec3 rdx = dFdx(vRest);',
-      '  vec3 rdy = dFdy(vRest);',
-      '  if (vZone > 0.5) {',
-      '    vec2 cell = kitCell(8).xy;',
-      '    if (vZone < 1.5) {',
-      '      // THE SHIRT: hem stripes, sleeve stripes, collar, prints',
-      '      float b = vKit.x;',
-      '      vec3 S = kitCell(1).rgb;',
-      '      vec3 A = kitCell(2).rgb;',
-      '      cloth = kitCell(0).rgb;',
-      '      cloth = mix(cloth, S, kitBand(-0.150, -0.055, b, wide));',
-      '      cloth = mix(cloth, A, kitBand(-0.095, -0.078, b, wide));',
-      '      if (vRest.y > 0.5) cloth = mix(cloth, S, 1.0 - smoothstep(0.0985, 0.1, length(vec2(vRest.x * 1.02 - 0.012, vRest.z))));',
-      '      if (b > 1.18) {',
-      '        float down = dot(vec3(vRest.xy, abs(vRest.z)) - ' + v3(E) + ', ' + v3(skinRest.foreDirR) + ');   // metres from the elbow',
-      '        float up1 = dot(vec3(vRest.xy, abs(vRest.z)) - ' + v3(E) + ', ' + v3(D) + ');',
-      '        down = mix(up1, down, smoothstep(-0.075, 0.075, up1 + down));   // (the same bend as the cloth itself)',
-      '        float w2 = max(fwidth(down), 0.0006);',
-      '        cloth = mix(cloth, S, kitBand(0.066, 0.138, down, w2));',
-      '        cloth = mix(cloth, A, kitBand(0.095, 0.109, down, w2));',
-      '      }',
-      '      vec4 ink = vec4(0.0);',
-      '      float side = vRest.z < 0.0 ? -1.0 : 1.0;',
-      '      vec3 arm = vec3(vRest.x, vRest.y - ' + f(MODEL.SHOULDER_Y) + ', abs(vRest.z) - ' + f(MODEL.SHOULDER_Z) + ');',
-      '      float outward = dot(arm, ' + v3(O) + ');',
-      '      if (outward > 0.045 && abs(vRest.z) > 0.2) {',
-      '        vec2 k = vec2(side / 0.115, -1.0 / 0.115);',
-      '        vec2 p = vec2(dot(arm, ' + v3(X) + '), dot(arm, ' + v3(D) + ') - 0.075) * k + 0.5;',
-      '        ink = kitPrint(cell, p, vec4(0.75, 0.0, 0.25, 0.5), vec2(dot(rdx, ' + v3(X) + '), dot(rdx, ' + v3(D) + ')) * k, vec2(dot(rdy, ' + v3(X) + '), dot(rdy, ' + v3(D) + ')) * k);',
-      '      } else if (vRest.x < 0.0) {',
-      '        vec2 k = vec2(1.0 / 0.385, 1.0 / 0.42);',
-      '        ink = kitPrint(cell, vec2(vRest.z * k.x + 0.5, (vRest.y - 0.085) * k.y), vec4(0.0, 0.0, 0.75, 1.0), rdx.zy * k, rdy.zy * k);',
-      '      } else {',
-      '        vec2 k = vec2(-1.0 / 0.215, 1.0 / 0.215);',
-      '        ink = kitPrint(cell, vec2(vRest.z * k.x + 0.5, (vRest.y - 0.2) * k.y), vec4(0.75, 0.5, 0.25, 0.5), rdx.zy * k, rdy.zy * k);',
-      '      }',
-      '      cloth = mix(cloth, ink.rgb, ink.a);',
-      '    } else if (vZone < 2.5) {',
-      '      // PANTS: a stripe down the outside',
-      '      cloth = kitCell(3).rgb;',
-      '      float w = max(fwidth(vRest.x), 0.0006);',
-      '      cloth = mix(cloth, kitCell(1).rgb, kitBand(-0.026, 0.026, vRest.x, w) * step(0.075, vRest.z) * step(0.06, vRest.y));',
-      '    } else if (vZone < 3.5) {',
-      '      // SOCKS',
-      '      cloth = kitCell(0).rgb;',
-      '      cloth = mix(cloth, kitCell(1).rgb, kitBand(0.46, 0.72, vKit.x, wide));',
-      '      cloth = mix(cloth, kitCell(2).rgb, kitBand(0.572, 0.612, vKit.x, wide));',
-      '    } else if (vZone < 4.5) {',
-      '      cloth = kitCell(4).rgb;',
-      '      // the air holes',
-      '      vec3 h = vec3(vRest.xy, abs(vRest.z));',
-      '      float hole = min(min(holeAt(h, ' + v3(new THREE.Vector3(0.075, 0.228, 0.053)) + ', ' + v3(new THREE.Vector3(0.028, 0.253, 0.055)) + '), holeAt(h, ' + v3(new THREE.Vector3(-0.002, 0.261, 0.055)) + ', ' + v3(new THREE.Vector3(-0.055, 0.253, 0.053)) + ')),',
-      '        min(holeAt(h, ' + v3(new THREE.Vector3(0.062, 0.196, 0.089)) + ', ' + v3(new THREE.Vector3(0.014, 0.21, 0.096)) + '), holeAt(h, ' + v3(new THREE.Vector3(-0.018, 0.212, 0.097)) + ', ' + v3(new THREE.Vector3(-0.068, 0.203, 0.088)) + ')));',
-      '      float dark = 1.0 - smoothstep(0.0065, 0.0095, hole);',
-      '      cloth *= 1.0 - 0.8 * dark;',
-      '      shine *= 1.0 - dark;',
-      '      if (vRest.x < 0.0) {',
-      '        vec2 k = vec2(1.0 / 0.085, 1.0 / 0.075);',
-      '        vec4 ink = kitPrint(cell, vec2(vRest.z * k.x + 0.5, (vRest.y - 0.095) * k.y), vec4(0.75, 0.0, 0.25, 0.5), rdx.zy * k, rdy.zy * k);',
-      '        cloth = mix(cloth, ink.rgb, ink.a);',
-      '      }',
-      '    } else if (vZone < 5.5) {',
-      '      cloth = kitCell(5).rgb;',
-      '    } else if (vZone < 6.5) {',
-      '      vec4 s = kitCell(6);',
-      '      cloth = s.rgb;',
-      '      float m = abs(vRest.z);',
-      '      if (vRest.x > 0.085 && m < 0.03) {',
-      '        // the lips, and the line between them',
-      '        float lip = 0.0066 * (1.0 - m * m * 1700.0) - abs(vRest.y - 0.0497);',
-      '        cloth *= mix(vec3(1.0), vec3(0.95, 0.73, 0.71), smoothstep(-0.0012, 0.0014, lip));',
-      '        cloth *= 1.0 - 0.6 * smoothstep(0.0013, 0.0003, abs(vRest.y - 0.0504 + m * m * 3.0)) * smoothstep(0.025, 0.019, m);',
-      '      }',
-      '      cloth = mix(cloth, kitCell(7).rgb * 0.9 + s.rgb * 0.12, vKit.x * s.a);',
-      '    } else if (vZone < 7.5) {',
-      '      cloth = kitCell(7).rgb;',
-      '    } else {',
-      '      // the eye: white, iris, pupil',
-      '      float r = length(vec2(vRest.y - 0.1121, abs(vRest.z) - 0.0312));',
-      '      vec3 iris = mix(vec3(0.05, 0.03, 0.018), vec3(0.09, 0.13, 0.15), step(0.045, kitCell(7).r)) * (0.75 + 90.0 * r);',
-      '      cloth = mix(iris, vec3(0.27, 0.255, 0.25), smoothstep(0.0054, 0.0062, r));',
-      '      cloth *= smoothstep(0.0021, 0.0027, r);',
-      '    }',
-      detail ? [
-        '    // the knitted cloth of the shirt and socks, only when you are close enough to see it',
-        '    if (vZone < 3.5 && (vZone < 1.5 || vZone > 2.5)) {',
-        '      float size = max(length(rdx), length(rdy));',
-        '      float seen = 1.0 - smoothstep(0.0006, 0.0015, size);',
-        '      if (seen > 0.0) {',
-        '        vec2 knit = vec2((vRest.x + vRest.z) * 1250.0, vRest.y * 1250.0);',
-        '        cloth *= 1.0 - 0.2 * seen * smoothstep(0.15, 0.75, sin(knit.x) * sin(knit.y));',
-        '      }',
-        '    }',
-      ].join('\n') : '',
-      '  }',
-      '  diffuseColor.rgb = cloth * vColor;',
-    ].join('\n'));
-}
-
 function skinUniforms() {
   plateMaterial();   // (makes the name picture if there is none yet)
-  return { uKit: { value: skins3d.kit.texture }, uPrint: { value: modelCache.plate.texture } };
+  return { uKit: { value: skins3d.kit.texture }, uPrint: { value: modelCache.plate.texture }, uFold: { value: foldPicture() } };
 }
 
 function skinMaterial() {
@@ -420,7 +256,8 @@ function skinMaterial() {
   const d = new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking });
   d.onBeforeCompile = function (shader) {
     shader.uniforms.uKit = skinUniforms().uKit;
-    shader.vertexShader = skinBones(shader.vertexShader);
+    // (the shape that throws the shadow is a little slimmer, so the folds don't shade themselves)
+    shader.vertexShader = skinBones(shader.vertexShader).replace('#include <begin_vertex>', '#include <begin_vertex>\n  transformed -= normal * ' + SKIN3D.SLIM.toFixed(4) + ';');
   };
   d.customProgramCacheKey = function () { return 'new-skater-shadow'; };
   skins3d.depth = d;
@@ -508,6 +345,11 @@ function skinNetFor(one, tall, nearest) {
   if (nearest && tall > T[0] * (one.net === 0 ? easy : 1)) return 0;
   if (tall > T[1] * (one.net <= 1 ? easy : 1)) return 1;
   return 2;
+}
+
+// Everyone his own height: the whole player, from the ice up (stick too, so his hands stay on it)
+function sizeSkins3d() {
+  for (const one of skins3d.list) one.shape.userData.turn.scale.setScalar(skins3d.build[one.row].tall);
 }
 
 // Every frame, after posing: the bones of every new skater
@@ -607,7 +449,6 @@ function makeSkinTemp() {
   for (const n of ['hipsP', 'waist', 'headP', 'hip', 'knee', 'ankle', 'shoulder', 'elbow', 'hand', 'wrist', 'dir', 'dir2', 'hinge', 'shaft', 'free', 'pole', 'grip', 'v', 'ahead']) T[n] = new THREE.Vector3();
   for (const n of ['none', 'torso', 'head', 'q', 'q2', 'q3', 'half']) T[n] = new THREE.Quaternion();
   T.m = new THREE.Matrix4();
-  T.one = new THREE.Vector3(1, 1, 1);
   T.scale = new THREE.Vector3();
   T.headWorld = new THREE.Matrix4();
   T.ready = true;
@@ -616,9 +457,10 @@ function makeSkinTemp() {
 let boneRow = 0;
 let boneWorld = null;
 // One bone: where it is now (in the "turn" group), written as "from the rest pose to now, in the arena"
-function putBone(index, position, quaternion, stretch) {
+// wide: this player's own width (body, arms and legs; not the head and the hands)
+function putBone(index, position, quaternion, stretch, wide) {
   const T = skinTemp;
-  T.m.compose(position, quaternion, stretch ? T.scale.set(1, stretch, 1) : T.one).premultiply(boneWorld);
+  T.m.compose(position, quaternion, T.scale.set(wide || 1, stretch || 1, wide || 1)).premultiply(boneWorld);
   if (index === SKIN_BONE.head) T.headWorld.copy(T.m);
   T.m.multiply(T.rest[index]);
   const e = T.m.elements;
@@ -635,13 +477,14 @@ function writeBones(shape, row) {
   const rig = shape.userData.rig;
   boneRow = row;
   boneWorld = rig.turn.matrixWorld;
+  const w = skins3d.build[row].wide;
   // Hips, waist, chest, neck, head
   T.hipsP.copy(rig.hips.position);
-  putBone(B.hips, T.hipsP, T.none);
+  putBone(B.hips, T.hipsP, T.none, 1, w);
   T.waist.copy(T.hipsP).add(rig.torso.position);
   T.torso.copy(rig.torso.quaternion);
-  putBone(B.spine, T.waist, T.half.slerpQuaternions(T.none, T.torso, 0.5));
-  putBone(B.torso, T.waist, T.torso);
+  putBone(B.spine, T.waist, T.half.slerpQuaternions(T.none, T.torso, 0.5), 1, w);
+  putBone(B.torso, T.waist, T.torso, 1, w);
   T.headP.copy(rig.head.position).applyQuaternion(T.torso).add(T.waist);
   T.head.copy(T.torso).multiply(rig.head.quaternion);
   putBone(B.neck, T.headP, T.half.slerpQuaternions(T.torso, T.head, 0.5));
@@ -656,10 +499,10 @@ function writeBones(shape, row) {
     T.q3.copy(T.q2).multiply(leg.userData.ankle.quaternion);
     T.knee.set(0, -M.THIGH, 0).applyQuaternion(T.q).add(T.hip);
     T.ankle.set(0, -M.SHIN, 0).applyQuaternion(T.q2).add(T.knee);
-    putBone(at, T.hip, T.half.slerpQuaternions(T.none, T.q, 0.5));
-    putBone(at + 1, T.hip, T.q);
-    putBone(at + 2, T.knee, T.half.slerpQuaternions(T.q, T.q2, 0.5));
-    putBone(at + 3, T.knee, T.q2);
+    putBone(at, T.hip, T.half.slerpQuaternions(T.none, T.q, 0.5), 1, w);
+    putBone(at + 1, T.hip, T.q, 1, w);
+    putBone(at + 2, T.knee, T.half.slerpQuaternions(T.q, T.q2, 0.5), 1, w);
+    putBone(at + 3, T.knee, T.q2, 1, w);
     putBone(at + 4, T.ankle, T.q3);
   }
   // Arms: animate.js has put the shoulder, the elbow and the hand
@@ -712,12 +555,12 @@ function writeBones(shape, row) {
     // the shoulder of the shirt swings with the arm, but does not twist
     T.v.copy(T.dir).applyQuaternion(T.half.copy(T.torso).invert());
     T.q.setFromUnitVectors(k === 0 ? skinRest.swingDirL : skinRest.swingDirR, T.v).premultiply(T.torso);
-    putBone(at, T.shoulder, T.q);
+    putBone(at, T.shoulder, T.q, 1, w);
     armFrame(T.dir, T.hinge, T.q);
-    putBone(at + 1, T.shoulder, T.q);
+    putBone(at + 1, T.shoulder, T.q, 1, w);
     armFrame(T.dir2, T.hinge, T.q2);
-    putBone(at + 2, T.elbow, T.half.slerpQuaternions(T.q, T.q2, 0.5));
-    putBone(at + 3, T.elbow, T.q2, longer);
+    putBone(at + 2, T.elbow, T.half.slerpQuaternions(T.q, T.q2, 0.5), 1, w);
+    putBone(at + 3, T.elbow, T.q2, longer, w);
     putBone(at + 4, T.hand, T.q3);
   }
 }

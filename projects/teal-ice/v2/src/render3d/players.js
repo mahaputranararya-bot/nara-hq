@@ -348,6 +348,7 @@ function buildBatches(group) {
 
 // Every frame, after posing: copy where each slot is into its batch
 function updateBatches() {
+  sizeSkins3d();   // (new players: everyone his own height, skaterskin.js)
   players3d.group.updateMatrixWorld(true);
   for (const b of players3d.batches) {
     for (let i = 0; i < b.slots.length; i++) b.mesh.setMatrixAt(i, b.slots[i].matrixWorld);

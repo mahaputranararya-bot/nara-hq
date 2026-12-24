@@ -219,10 +219,10 @@ function straighten(x, y, z) {
 }
 
 // The ribbed collar: a ring that dips in front
-function collarRing(f, h, side) {
+function collarRing(f, h, side, thick) {
   const r = Math.hypot(f * 1.02 - 0.012, side);
   const up = h - (0.597 - 0.026 * ramp(-0.02, 0.09, f));
-  return Math.hypot((r - 0.084) * 0.9, up * 0.62) - 0.0125;
+  return Math.hypot((r - 0.084) * 0.9, up * 0.62) - thick;
 }
 
 // Filled in by the shirt's formula: is this spot more sleeve than body (above 0)? How deep under the cloth is it?
@@ -291,17 +291,17 @@ function shirtClay(folds, soft) {
     shirtPart.sleeve = d - s;
     d = softJoin(d, s, 0.1);
     shirtPart.skin = d;
-    if (folds && Math.abs(d) < 0.04) d -= shirtFolds(x, y, z, f, h, r, arm) * folds;
+    if (folds && Math.abs(d) < 0.04) d -= shirtFolds(x, y, z, f, h, arm) * folds;
     // The hem: cut off, and hollow, so the shirt hangs over the pants
     const hem = hemHeight(f, z);
     d = openEnd(d, h - hem, soft);
     // The neck hole, and the collar round it
     d = softCut(d, -clayLimb(x, y, z, neckA, neckB, 0.07, 0.078), 0.012);
-    return h > 0.5 ? softJoin(d, collarRing(f, h, z), 0.008) : d;
+    return h > 0.5 ? softJoin(d, collarRing(f, h, z, soft > 0.04 ? 0.026 : 0.0125), 0.008) : d;
   };
 }
 
-function shirtFolds(x, y, z, f, h, r, arm) {
+function shirtFolds(x, y, z, f, h, arm) {
   // Where on the sleeve? along = metres from the shoulder; (u, v) = around it
   const sx = x - arm.S[0];
   const sy = y - arm.S[1];
@@ -319,25 +319,23 @@ function shirtFolds(x, y, z, f, h, r, arm) {
   const pz = onFore ? ez : sz;
   const u = (px * ac.x + py * ac.y + pz * ac.z) / 0.08;      // + = the inside of the elbow
   const v = (px * arm.hinge.x + py * arm.hinge.y + pz * arm.hinge.z) / 0.08;
-  const onArm = ramp(0.02, 0.1, along1) * (r > 1.02 ? 1 : 0.2);
+  const onArm = ramp(0.02, 0.1, along1) * ramp(-0.03, 0.05, shirtPart.sleeve);
   let up = 0;
   if (onArm > 0) {
     // rings of cloth pushed together inside the elbow, and long slanting folds along the sleeve
     const inner = ramp(-0.6, 0.7, u);
-    up += onArm * hill(arm.reach, 0.12, along) * (0.35 + 0.65 * inner) * 0.0105 * clayFolds(along * 27 + v * 0.35, u * 0.7 + 3, v * 0.6 + arm.side);
-    up += onArm * (1 - hill(arm.reach, 0.09, along)) * ramp(0.47, 0.38, along) * 0.0085 * clayFolds(along * 10 + v * 0.9 + u * 0.5, u * 1.3 + 7, v * 1.3 - along * 5 + arm.side * 2);
+    up += onArm * hill(arm.reach, 0.12, along) * (0.35 + 0.65 * inner) * 0.0105 * clayFolds(along * 25 + v * 0.35, u * 0.7 + 3, v * 0.6 + arm.side, true);
+    up += onArm * (1 - hill(arm.reach, 0.09, along)) * ramp(0.47, 0.38, along) * 0.0085 * clayFolds(along * 10 + v * 0.9 + u * 0.5, u * 1.3 + 7, v * 1.3 - along * 5 + arm.side * 2, true);
   }
   const onBody = 1 - onArm;
   if (onBody > 0) {
-    const cz = z / 0.22;
-    const cf = f / 0.15;
-    // the waist: cloth hangs in soft, mostly level folds
-    up += onBody * hill(-0.02, 0.23, h) * 0.0092 * clayFolds(cf * 1.1 + 5, h * 11.5 + cz * 0.9 + Math.sin(cz * 2.1 + cf) * 0.7, cz * 1.6);
-    // chest and back: long folds from the shoulders down
-    up += onBody * hill(0.24, 0.33, h) * 0.0095 * clayFolds(cf * 2.2 + 11, h * 3.2 + cz * 1.2, cz * 3.1);
+    // hanging folds (skinpaint.js: the same ones are painted); front and back meet softly at the sides
+    const back = ramp(0.03, -0.03, f);
+    const all = (back < 1 ? shirtDrape(false, h, z, true) * (1 - back) : 0) + (back > 0 ? shirtDrape(true, h, z, true) * back : 0);
+    up += onBody * ramp(-0.23, -0.12, h) * ramp(0.52, 0.42, h) * 0.0075 * all;
     // the armpit: folds that spread like a fan
     const da = Math.hypot(h - 0.33, Math.abs(z) - 0.2);
-    if (da < 0.2) up += hill(0.03, 0.17, da) * 0.0075 * clayFolds(Math.atan2(h - 0.33, f) * 2.4, da * 5, 4 + arm.side);
+    if (da < 0.2) up += hill(0.03, 0.17, da) * 0.004 * clayFolds(Math.atan2(h - 0.33, f) * 2.4, da * 5, 4 + arm.side, true);
   }
   return up;
 }
@@ -539,14 +537,6 @@ function helmetEdge(x, z) {
   const low = 0.082 - 0.034 * ramp(1.7, 2.4, a);
   return front + (low - front) * ramp(0.86, 1.24, a);
 }
-// Long air holes: two on the top and two on the side, left and right
-function helmetVents(x, y, m) {
-  return Math.min(
-    clayLimb(x, y, m, [0.075, 0.228, 0.053], [0.028, 0.253, 0.055], 0.008, 0.008),
-    clayLimb(x, y, m, [-0.002, 0.261, 0.055], [-0.055, 0.253, 0.053], 0.008, 0.008),
-    clayLimb(x, y, m, [0.062, 0.196, 0.089], [0.014, 0.21, 0.096], 0.0075, 0.0075),
-    clayLimb(x, y, m, [-0.018, 0.212, 0.097], [-0.068, 0.203, 0.088], 0.0075, 0.0075));
-}
 // hollow: only the close net is fine enough for a real shell; the others are solid with a dark underside
 function helmetClay(hollow) {
   return function (x, y, z) { return helmetShell(x, y, z, hollow); };
@@ -554,11 +544,10 @@ function helmetClay(hollow) {
 function helmetShell(x, y, z, hollow) {
   const m = Math.abs(z);
   let d = clayBall(x, y, z, -0.012, 0.142, 0, 0.134, 0.122, 0.106);
-  // a harder shape: a flat, raised middle and a step at the sides
-  d -= 0.006 * ramp(0.042, 0.026, m) * ramp(0.12, 0.2, y) + 0.004 * ramp(0.145, 0.163, y + x * 0.12) * ramp(0.045, 0.065, m);
+  // a harder shape: a flat, raised middle (the air holes are painted, skinpaint.js)
+  d -= 0.005 * ramp(0.062, 0.03, m) * ramp(0.1, 0.22, y);
   d -= 0.005 * ramp(-0.09, -0.12, x) * hill(0.1, 0.05, y);
   if (hollow) {
-    d = softCut(d, -helmetVents(x, y, m), 0.004);
     d = softCut(d, -clayBall(x, y, z, -0.012, 0.14, 0, 0.1175, 0.1065, 0.0905), 0.004);
   }
   d = softCut(d, helmetEdge(x, z) - y, 0.007);
@@ -638,6 +627,17 @@ function legWeights(x, y, z, out, side) {
 // ---------------------------------------------------------------------
 //  GLUE IT ALL TOGETHER
 // ---------------------------------------------------------------------
+// The net cuts a sharp edge in little steps. Move the points next to an edge
+// exactly onto it: above(x, y, z) = metres above the cut, up = the direction of "above"
+function straightEdge(net, cell, above, up) {
+  const p = net.points;
+  for (let i = 0; i < p.length; i += 3) {
+    const d = above(p[i], p[i + 1], p[i + 2]);
+    if (Math.abs(d) > cell * 0.62) continue;
+    for (let a = 0; a < 3; a++) p[i + a] -= up[a] * d;
+  }
+}
+
 // The size of the net for each part: [close, mid, far] (metres)
 const BODY_CELLS = {
   shirt: [0.0165, 0.031, 0.054], pants: [0.018, 0.034, 0.058], sock: [0.0145, 0.028, 0.048], boot: [0.0115, 0.0215, 0.038],
@@ -682,7 +682,8 @@ function buildSkaterBody(level) {
   const STEPS = level === 2 ? [0.05, 0.13] : [0.014, 0.035, 0.075, 0.15];
   const shade = function (x, y, z, nx, ny, nz) {
     let dark = 0;
-    for (const s of STEPS) dark += Math.max(0, Math.min(1, (s - nearest(x + nx * s, y + ny * s, z + nz * s)) / s)) / STEPS.length;
+    const here = Math.min(0, nearest(x, y, z));     // (in the valley of a fold: that is no dark corner yet)
+    for (const s of STEPS) dark += Math.max(0, Math.min(1, (s - nearest(x + nx * s, y + ny * s, z + nz * s) + here) / s)) / STEPS.length;
     // (facing down = away from the lamps is a little darker too)
     return Math.max(0.22, 1 - dark * 0.92) * (1 - 0.1 * Math.max(0, -ny));
   };
@@ -741,7 +742,9 @@ function buildSkaterBody(level) {
   const C = function (name) { return BODY_CELLS[name][level]; };
 
   // --- Shirt ---
-  add(sculpt(shirtClay(folds, C('shirt')), [-0.32, J.waist.y - 0.26, -0.72], [0.62, J.waist.y + 0.68, 0.72], C('shirt')), {
+  const shirt = sculpt(shirtClay(folds, C('shirt')), [-0.32, J.waist.y - 0.26, -0.72], [0.62, J.waist.y + 0.68, 0.72], C('shirt'));
+  straightEdge(shirt, C('shirt'), function (x, y, z) { const q = straighten(x, y, z); return q[1] - hemHeight(q[0], z); }, [0, 1, 0]);
+  add(shirt, {
     zone: SKIN_ZONE.SHIRT, weights: shirtWeights,
     paint: function (x, y, z, normal, out) {
       const L = z < 0 ? 'L' : 'R';
@@ -778,6 +781,7 @@ function buildSkaterBody(level) {
     const A = J['ankle' + L];
     const H = J['hip' + L];
     // --- Socks ---
+    const inBoot = local(bootClay, J.bone['foot' + L]);
     add(sculpt(sockClay(side, folds), [Math.min(H.x, K.x, A.x) - 0.12, A.y - 0.06, Math.min(H.z, A.z) - 0.11], [K.x + 0.13, H.y - 0.06, Math.max(H.z, A.z) + 0.11], C('sock')), {
       zone: SKIN_ZONE.SOCK, hide: function (x, y, z) { return y < A.y - 0.005 || (x - H.x) * (K.x - H.x) + (y - H.y) * (K.y - H.y) < 0.27 * MODEL.THIGH; }, weights: function (x, y, z, out) {
         const w = [];
@@ -788,7 +792,10 @@ function buildSkaterBody(level) {
         for (const one of out) one[1] *= 1 - foot;
         out.push([B['foot' + L], foot]);
       },
-      paint: function (x, y, z, normal, out) { out.band = ((x - K.x) * (A.x - K.x) + (y - K.y) * (A.y - K.y) + (z - K.z) * (A.z - K.z)) / (MODEL.SHIN * MODEL.SHIN); },
+      paint: function (x, y, z, normal, out) {
+        out.band = ((x - K.x) * (A.x - K.x) + (y - K.y) * (A.y - K.y) + (z - K.z) * (A.z - K.z)) / (MODEL.SHIN * MODEL.SHIN);
+        if (inBoot(x, y, z) < 0.012) out.color = [0.06, 0.06, 0.06];   // between the laces you see the dark tongue
+      },
     });
     // --- Skates ---
     const foot = J.bone['foot' + L];
@@ -887,27 +894,15 @@ function addSkateBlade(addShape, foot, weights, bootWeights, level) {
   }
 }
 
-// Eyes with lids, brows, the helmet's ear loops and the chin strap
+// Eyes, the helmet's ear loops and the chin strap
 function addFace(addShape, headAt, weights, level) {
   if (level === 2) return;
   const at = function (x, y, z) { return new THREE.Matrix4().makeTranslation(x, y, z); };
   const seg = level === 0 ? [20, 16] : [10, 8];
   for (const side of [-1, 1]) {
-    // the eyeball (the iris is painted by the material)
-    const eye = new THREE.SphereGeometry(0.0118, seg[0], seg[1]);
-    addShape(eye, at(0.0865, 0.1125, side * 0.0315), { place: headAt, zone: SKIN_ZONE.EYE, shine: 0.85, weights: weights, light: 0.85 });
-    // the lids: two caps with a slit between them; the upper one ends in dark lashes
-    for (const up of [1, -1]) {
-      const lid = new THREE.SphereGeometry(0.0131, seg[0], 6, 0, Math.PI * 2, 0, Math.PI * 0.37);
-      if (up < 0) lid.rotateX(Math.PI);
-      lid.rotateZ(up > 0 ? -0.16 : 0.12);
-      addShape(lid, at(0.0863, 0.1125, side * 0.0315), { place: headAt, zone: SKIN_ZONE.SKIN, shine: 0.2, weights: weights, light: 0.6, paint: function (x, y, z, normal, out) {
-        out.color = up > 0 && x > 0.092 && y < 0.1165 ? [0.2, 0.16, 0.15] : [0.92, 0.8, 0.78];
-      } });
-    }
-    // brow
-    const brow = new THREE.CatmullRomCurve3([[0.0995, 0.1292, 0.013], [0.1005, 0.1328, 0.026], [0.0925, 0.1342, 0.039], [0.0815, 0.1302, 0.049]].map(function (p) { return new THREE.Vector3(p[0], p[1], p[2] * side); }));
-    addShape(new THREE.TubeGeometry(brow, level === 0 ? 8 : 4, 0.0036, 5, false), null, { place: headAt, zone: SKIN_ZONE.HAIR, weights: weights, light: 0.9 });
+    // the eye with its lids: one smooth bump; the almond shape, iris and lashes are painted (skinpaint.js)
+    const eye = new THREE.SphereGeometry(0.0152, seg[0], seg[1]);
+    addShape(eye, at(0.0832, 0.1122, side * 0.0312), { place: headAt, zone: SKIN_ZONE.EYE, weights: weights, light: 0.8 });
     // ear loop of the helmet, and the strap under the chin
     const loop = new THREE.CatmullRomCurve3([[0.024, 0.1, 0.1], [0.022, 0.066, 0.096], [-0.002, 0.052, 0.094], [-0.028, 0.066, 0.096], [-0.032, 0.1, 0.099]].map(function (p) { return new THREE.Vector3(p[0], p[1], p[2] * side); }));
     addShape(new THREE.TubeGeometry(loop, level === 0 ? 14 : 7, 0.0055, 5, false), null, { place: headAt, zone: SKIN_ZONE.HELMET, shine: 0.7, weights: weights, light: 0.95 });

@@ -82,9 +82,11 @@ function clayNoise(x, y, z) {
   const d = clayHash(i, j + 1, k + 1) * (1 - u) + clayHash(i + 1, j + 1, k + 1) * u;
   return (a * (1 - v) + b * v) * (1 - w) + (c * (1 - v) + d * v) * w;
 }
-// Cloth: round hills with narrower valleys between them, -1..1 (about 0 on average)
-function clayFolds(x, y, z) {
+// Cloth: round hills with narrower valleys between them, -1..1 (about 0 on average).
+// round: true = softer valleys, for the real shape (a net can't show a sharp one)
+function clayFolds(x, y, z, round) {
   const n = clayNoise(x, y, z) * 2 - 1;
+  if (round) return Math.sqrt(n * n + 0.09) * 2.6 - 1.35;
   const hills = Math.sqrt(n * n + 0.012) * 2.1;
   return 1 - 2 * Math.exp(-hills * 1.35) - 0.12;
 }
@@ -108,9 +110,11 @@ function claySlope(clay, x, y, z, h, out, at) {
 function sculpt(clay, from, to, cell) {
   const lo = from.map(function (v) { return v - cell * 2; });   // (a little room around it)
   const hi = to.map(function (v) { return v + cell * 2; });
-  const nx = Math.ceil((hi[0] - lo[0]) / cell) + 1;
-  const ny = Math.ceil((hi[1] - lo[1]) / cell) + 1;
-  const nz = Math.ceil((hi[2] - lo[2]) / cell) + 1;
+  // (the net sits in the middle of the box: left and right of a face or a helmet get the same net)
+  for (let a = 0; a < 3; a++) lo[a] -= (Math.ceil((hi[a] - lo[a]) / cell) * cell - (hi[a] - lo[a])) / 2;
+  const nx = Math.ceil((hi[0] - lo[0]) / cell - 1e-6) + 1;
+  const ny = Math.ceil((hi[1] - lo[1]) / cell - 1e-6) + 1;
+  const nz = Math.ceil((hi[2] - lo[2]) / cell - 1e-6) + 1;
   const sx = nx;
   const sy = nx * ny;
   const value = new Float32Array(nx * ny * nz);
