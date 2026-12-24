@@ -36,7 +36,8 @@ const SKIN3D = {
   ROWS: 32,             // as many players as the name atlas has cells
   // From how many pixels tall is a player drawn with the finer net?
   // [close, mid]; smaller than "mid" = the far net. (LOW never uses the close one.)
-  TALL: { low: [99999, 210], medium: [420, 130], high: [300, 85] },
+  // Only the ONE nearest player gets the close net: five of them made a close-up 18% slower.
+  TALL: { low: [99999, 210], medium: [420, 190], high: [300, 85] },
   VISOR: 0.2,           // how much of the visor you see (0..1)
   LAYER: 4,             // only the camera of HIGH's real reflection sees this layer
   NOBODY: [31],         // a row that no player uses: all its bones are zero, so nothing is seen
@@ -501,10 +502,10 @@ function clearSkins3d() {
 }
 
 // Which net for a player this many pixels tall on the screen?
-function skinNetFor(one, tall) {
+function skinNetFor(one, tall, nearest) {
   const T = SKIN3D.TALL[GFX.level] || SKIN3D.TALL.high;
   const easy = 0.88;   // (once he has the finer net he keeps it a little longer: no flicker)
-  if (tall > T[0] * (one.net === 0 ? easy : 1)) return 0;
+  if (nearest && tall > T[0] * (one.net === 0 ? easy : 1)) return 0;
   if (tall > T[1] * (one.net <= 1 ? easy : 1)) return 1;
   return 2;
 }
@@ -517,9 +518,21 @@ function updateSkins3d() {
   const eye = camera.position;
   const pixels = 1.9 * NHL.r3d.renderer.domElement.height / (2 * Math.tan(camera.fov * Math.PI / 360));
   const lists = [[], [], []];
+  // How tall is everybody on the screen, and who is the nearest?
+  if (!skinTemp.ready) makeSkinTemp();
+  const ahead = camera.getWorldDirection(skinTemp.ahead);
+  let nearest = null;
+  let most = 0;
+  S.list.forEach(function (one) {
+    const p = one.shape.position;
+    const behind = (p.x - eye.x) * ahead.x + (p.y - eye.y) * ahead.y + (p.z - eye.z) * ahead.z < -1.5;   // behind the camera
+    one.tall = behind ? 0 : pixels / Math.max(0.5, eye.distanceTo(p));
+    const counts = one.tall * (one.net === 0 ? 1.15 : 1);   // (two men side by side: no jumping to and fro)
+    if (counts > most) { most = counts; nearest = one; }
+  });
   S.list.forEach(function (one, i) {
     writeBones(one.shape, one.row);
-    one.net = skinNetFor(one, pixels / Math.max(0.5, eye.distanceTo(one.shape.position)));
+    one.net = skinNetFor(one, one.tall, one === nearest);
     lists[one.net].push(one.row);
     S.visor.setMatrixAt(i, skinTemp.headWorld);
   });
@@ -591,7 +604,7 @@ function makeSkinTemp() {
   const T = skinTemp;
   makeRestPose();
   T.rest = SKIN_BONES.map(function (name) { return skinRest.bone[name].clone().invert(); });
-  for (const n of ['hipsP', 'waist', 'headP', 'hip', 'knee', 'ankle', 'shoulder', 'elbow', 'hand', 'wrist', 'dir', 'dir2', 'hinge', 'shaft', 'free', 'pole', 'grip', 'v']) T[n] = new THREE.Vector3();
+  for (const n of ['hipsP', 'waist', 'headP', 'hip', 'knee', 'ankle', 'shoulder', 'elbow', 'hand', 'wrist', 'dir', 'dir2', 'hinge', 'shaft', 'free', 'pole', 'grip', 'v', 'ahead']) T[n] = new THREE.Vector3();
   for (const n of ['none', 'torso', 'head', 'q', 'q2', 'q3', 'half']) T[n] = new THREE.Quaternion();
   T.m = new THREE.Matrix4();
   T.one = new THREE.Vector3(1, 1, 1);

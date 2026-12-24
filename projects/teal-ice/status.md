@@ -1,6 +1,6 @@
 # Teal Ice: status
 
-## Start here (last updated 24 Dec 2026: the mouse works in every menu, one new player model is being made)
+## Start here (last updated 24 Dec 2026: the mouse works in every menu, one new skater is ready to be looked at)
 **What it is:** "NHL 27 — Firas Edition", a 3D ice hockey game for the browser, a private gift from Nara
 to his friend Firas. You play the Sharks, 5 against 5, against any of 31 rivals. It lives in `v2/`.
 (`game/` is version 1, "Teal Ice": finished, simple, shareable. Leave it alone.)
@@ -37,15 +37,15 @@ in a natural way. Measure it again after part 3.
 
 **Next work (decided by Nara, plan in `PLAN-v2-next.md`):**
 1. Mouse in the menus: DONE (24 Dec).
-2. Better player models: one new skater is being made first, behind a switch that is OFF. The look has to be
-   approved before all players and goalies get it.
+2. Better player models: the new skater is made, but switched OFF. **The look has to be approved first**; after
+   that all skaters, the bench and the goalies get it. To see him: `NEW_SKATER: 'all'` in `v2/src/config.js`.
 3. Three real NHL rules: not started.
 
 **Run the tests:** double-click `v2/tests/gameplay-tests.html` (85, the rules, some seconds) and
-`v2/tests/unbreakable-tests.html` (23, the whole game, a few minutes). Both must say all passed.
+`v2/tests/unbreakable-tests.html` (24, the whole game, a few minutes). Both must say all passed.
 
 **Where the details are:** `v2/README.md` (keys, settings, what each file does) · below in this file:
-"Deeper gameplay", Rounds 2-7 and "Mouse in the menus" (newest at the end) · the plans `PLAN-v2.md`, `PLAN-v2-gameplay.md`, `PLAN-v2-next.md`.
+"Deeper gameplay", Rounds 2-7, "Mouse in the menus" and "The new skater" (newest at the end) · the plans `PLAN-v2.md`, `PLAN-v2-gameplay.md`, `PLAN-v2-next.md`.
 Everything under this line is the old diary, oldest first.
 
 ---
@@ -1869,3 +1869,45 @@ so what you see and what you can click are always the same thing, at any window 
 **How it was tested.** 4 new tests in `unbreakable-tests` (now 23): every screen reached and left with the mouse
 alone, at 3 window sizes, in 3D and 2D; stray clicks; a still mouse next to the keys; the mouse never changes a
 match. Two more suites use a real browser mouse. All 21 suites passed before the push (`af2495e`).
+
+## The new skater (24 Dec 2026, plan part 2, checkpoint): MADE, SWITCHED OFF, WAITING FOR APPROVAL
+Nara: the players look like dolls (ball at the shoulder, tube arms, torn shirt edge). Only the player model was
+changed. Lighting, ice, crowd and arena were not touched.
+
+**What he is.** One closed body that bends over 25 bones, instead of loose tubes and balls. All shapes are made by
+code, nothing downloaded. Loose shirt with a clean edge and folds, pads that show through, real pants, socks,
+skates with laces and steel, gloves with fingers around the stick, helmet with air holes, visor and strap, taped
+stick. A made-up face (several shapes, 6 skin tones, never a real person). Deeper hockey crouch.
+All moves still work. Colours, names, numbers and the own logo still work.
+
+**The switch:** `NEW_SKATER` in `v2/src/config.js`: `'off'` (now), `'one'` (first player of your team) or `'all'`
+(every skater and the bench; goalies are still old). The old model code is still there.
+
+**Files:** `clay.js` (makes smooth shapes from formulas), `skaterbody.js` (the body), `skaterskin.js` (paint, bones,
+drawing), all in `v2/src/render3d/`. Three versions of the body: fine (64,000 triangles, only the ONE nearest
+player, never on LOW), middle (17,000) and light (5,000, most of the time). The old player had 8,300.
+
+**Speed, old -> new** (10 new skaters + the bench, old goalies; time for one picture on a computer WITHOUT a graphics
+card, so only compare old with new):
+
+| | TV | BEHIND | Close-up of a group (replay) |
+|---|---|---|---|
+| LOW | 164 -> 167 ms (+2%) | 182 -> 182 ms (same) | 179 -> 195 ms (+8%) |
+| MEDIUM | 285 -> 281 ms (-1%) | 312 -> 305 ms (-2%) | 292 -> 322 ms (+9 to 10%) |
+| HIGH | 504 -> 523 ms (+4%) | 507 -> 525 ms (+4%) | 482 -> 521 ms (+8%) |
+
+Fewer draw calls everywhere (LOW 74 -> 57, MEDIUM 141 -> 92, HIGH 216 -> 151). LOW does not need a simpler body
+of its own: it already uses the light one. The numbers move a few % from run to run.
+
+**Still weak:**
+- The first match of a session starts about 0.9 s later when he is switched on (his shapes are made then).
+- Small bits of sock show between the laces; the folds on the lower back look a bit lumpy from very near.
+- The light body (far away, and LOW) has almost no folds.
+- Old goalies next to new skaters look odd. They are next, after approval.
+- Never tried on a real graphics card.
+
+**Tests:** 1 new test (switched off = old player; switched on = follows every move, hand on the stick, the match
+stays exactly the same). `unbreakable-tests` has 24 now. All 21 suites passed before every push.
+
+**Next, only after approval:** give him to everybody, make the goalies the same way, make the shapes while the title
+screen is shown, then the three NHL rules (part 3).
