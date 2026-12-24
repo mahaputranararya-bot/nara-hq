@@ -48,6 +48,7 @@ function drawPlayScreen() {
   if (!replayActive()) drawAimAids(worldToScreen);   // shot and pass targets (aim.js)
   drawHud();
   drawMatchMessages();
+  if (!replayActive()) drawRefereeSigns(worldToScreen, 106);
   drawRuleCard();   // why the referee stopped play (ui/rulecards.js)
   if (!game.paused && !replayActive()) {
     drawWhy();

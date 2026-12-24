@@ -1916,6 +1916,217 @@ test('the goal replay never goes back over a faceoff (everybody would jump acros
   return [ok, detail];
 });
 
+// --- Offside -----------------------------------------------------------
+// The puck in this team's own directions (u = metres toward the net they attack)
+function puckAt(team, u, v, vu) {
+  const p = teamPoint(team, u, v || 0);
+  place(game.puck, p.x, p.y);
+  game.puck.vx = (vu || 0) * teamDir(team);
+}
+// It slides there (the referee only judges a puck that really crossed the line)
+function slidePuck(team, u) {
+  for (let i = 0; i < 60 && Math.abs(uOf(team, game.puck.x) - u) > 0.01; i++) {
+    puckAt(team, uOf(team, game.puck.x) + clamp(u - uOf(team, game.puck.x), -0.6, 0.6));
+    updateOffside(STEP_DT);
+  }
+}
+function manAt(s, u, v) { const p = teamPoint(s.team, u, v || 0); place(s, p.x, p.y); }
+const LINE = 7.62;
+// Everybody far back, a loose puck in the middle that nobody touched. Then the referee looks once.
+function offsideScene(team, opts) {
+  refMatch(5, ['offside'], opts);
+  game.skaters.forEach(function (s, i) { manAt(s, -18, -8 + (i % 5) * 4); });
+  if (game.puck.carrier) loosePuck();
+  game.passTarget = null;
+  puckAt(team, 0);
+  game.offside = null;
+  updateOffside(STEP_DT);
+  return game.skaters.filter(function (s) { return s.team === team; });
+}
+// The puck goes over the line, brought by "team" (carried by "who", or loose)
+function bringIn(team, who, by) {
+  const puck = game.puck;
+  slidePuck(team, LINE - 0.6);
+  for (const u of [LINE - 0.1, LINE + 0.5]) {
+    if (who) manAt(who, u - 1.1, who.lane || 0);
+    puckAt(team, u);
+    if (who && puck.carrier !== who) givePuckTo(who);
+    puck.lastTeam = by === undefined ? team : by;
+    updateOffside(STEP_DT);
+    if (game.phase !== 'live') return game.phase;
+  }
+  return game.phase;
+}
+
+test('OFFSIDE is judged fairly, for both teams: only a man clearly over the line before a puck his own team brings in', function () {
+  const wrong = [];
+  const expect = function (what, got, want) { if (got !== want) wrong.push(what + ': ' + got); };
+  for (const team of [0, 1]) {
+    let men = offsideScene(team);
+    manAt(men[0], LINE + 3, 5);
+    expect('a team-mate far in', bringIn(team, men[1]), 'whistle');
+    const w = game.whistle || {};
+    expect('the faceoff outside the zone', w.spot && Math.abs(uOf(team, w.spot.x) - (LINE - 1.52)) < 0.01 && w.team === team && w.skater === men[0], true);
+    men = offsideScene(team);
+    expect('a man alone with the puck', bringIn(team, men[1]), 'live');
+    men = offsideScene(team);
+    manAt(men[0], LINE + 0.8, 5);
+    expect('half a step over the line', bringIn(team, men[1]), 'live');
+    // the puck carrier goes in backwards, his body first
+    men = offsideScene(team);
+    manAt(men[1], LINE + 1.6, 0); slidePuck(team, LINE - 0.1); givePuckTo(men[1]); updateOffside(STEP_DT); puckAt(team, LINE + 0.5); updateOffside(STEP_DT);
+    expect('the puck carrier\'s body first', game.phase, 'live');
+    // they bring it in themselves, or touched it last
+    men = offsideScene(team);
+    manAt(men[0], LINE + 5, 2);
+    expect('the other team carries it into its own end', bringIn(team, game.skaters.find(function (s) { return s.team !== team; })), 'live');
+    loosePuck(); puckAt(team, LINE + 2); givePuckTo(men[0]); updateOffside(STEP_DT);
+    expect('...and then he may take it', game.phase, 'live');
+    men = offsideScene(team);
+    manAt(men[0], LINE + 5, 2);
+    expect('it came off the other team', bringIn(team, null, 1 - team), 'live');
+  }
+  allRulesOn();
+  return [wrong.length === 0, wrong.join('; ') || 'the same for both teams'];
+});
+
+test('DELAYED OFFSIDE: play goes on while he skates out; it stops only if his team touches the puck before that', function () {
+  const wrong = [];
+  const expect = function (what, got, want) { if (got !== want) wrong.push(what + ': ' + got); };
+  for (const team of [0, 1]) {
+    // shot in with a man in there: a sign, no whistle
+    let men = offsideScene(team);
+    manAt(men[0], LINE + 4, 5);
+    expect('shot in', bringIn(team, null), 'live');
+    expect('the sign', offsideTeam(), team);
+    // the other team has it: play goes on
+    const them = game.skaters.find(function (s) { return s.team !== team; });
+    slidePuck(team, 20); givePuckTo(them); updateOffside(STEP_DT);
+    expect('the other team touches it', game.phase + offsideTeam(), 'live' + team);
+    // he skated out: all forgotten
+    manAt(men[0], LINE - 0.5, 5); updateOffside(STEP_DT);
+    expect('he is out', offsideTeam(), -1);
+    manAt(men[0], LINE + 4, 5); loosePuck(); game.puck.lastTeam = team; givePuckTo(men[0]); updateOffside(STEP_DT);
+    expect('then he may play', game.phase, 'live');
+    // touched too early
+    men = offsideScene(team);
+    manAt(men[0], LINE + 4, 5);
+    bringIn(team, null);
+    slidePuck(team, 12); givePuckTo(men[2]); updateOffside(STEP_DT);
+    expect('touched before he is out', game.phase, 'whistle');
+    // the puck leaves the zone: also forgotten
+    men = offsideScene(team);
+    manAt(men[0], LINE + 4, 5);
+    bringIn(team, null);
+    puckAt(team, LINE - 1); updateOffside(STEP_DT);
+    expect('the puck is out again', offsideTeam(), -1);
+    // the rule is switched off meanwhile
+    men = offsideScene(team);
+    manAt(men[0], LINE + 4, 5);
+    bringIn(team, null);
+    NHL.gameSettings.rules.offside = false;
+    puckAt(team, 12); givePuckTo(men[2]); steps(3);
+    expect('switched off', game.phase + offsideTeam(), 'live-1');
+  }
+  allRulesOn();
+  return [wrong.length === 0, wrong.join('; ') || 'the same for both teams'];
+});
+
+test('OFFSIDE never punishes you for a team-mate, or for a man you just got (pass, E, automatic switch)', function () {
+  const got = [];
+  // a computer team-mate is far in, you carry the puck in
+  let men = offsideScene(0, { human: true });
+  manAt(men[0], LINE + 5, 5);
+  got.push('team-mate ' + bringIn(0, men[1]));
+  // you just got a man who is already far in
+  for (const how of ['pass', 'E', 'automatic']) {
+    men = offsideScene(0, { human: true });
+    manAt(men[0], LINE + 4, 5);
+    setControlled(men[1]);
+    updateOffside(STEP_DT);
+    if (how === 'pass') { game.passTarget = men[0]; game.passLockUntil = game.time + 1; }
+    setControlled(men[0]);
+    puckAt(0, 2, 3, 18);
+    game.puck.lastTeam = 0;
+    let n = 0;
+    while (game.puck.x < LINE + 4 && game.phase === 'live' && n++ < 100) { game.puck.x += 18 * STEP_DT; game.time += STEP_DT; updateOffside(STEP_DT); }
+    if (game.phase === 'live') { givePuckTo(men[0]); updateOffside(STEP_DT); }
+    got.push(how + ' ' + game.phase);
+  }
+  allRulesOn();
+  return [got.every(function (g) { return / live$/.test(g); }), got.join(', ')];
+});
+
+test('OFFSIDE: before your own skater is called there is a warning you can read, and stopping at the line is enough', function () {
+  const go = function (stops) {
+    const men = offsideScene(0, { human: true });
+    const me = men[0];
+    setControlled(me);
+    manAt(me, 1, 6);
+    game.puck.lastTeam = 0;
+    let warned = 0;
+    let turned = false;
+    let first = 99;
+    for (let i = 0; i < 400 && game.phase === 'live'; i++) {
+      puckAt(0, Math.min(-7 + i * 0.05, 14), 0, 3);   // our puck comes slowly behind him
+      const o = game.offside;
+      if (o.warn > 0.05) { warned += STEP_DT; first = Math.min(first, me.x); }
+      if (stops && o.warn > 0.4) turned = true;
+      const v = !turned ? 4.5 : me.x > 5 ? -6 : 0;
+      me.vx = v;
+      me.x += v * STEP_DT;
+      game.time += STEP_DT;
+      updateOffside(STEP_DT);
+      if (stops && o.in[0]) { givePuckTo(me); updateOffside(STEP_DT); break; }
+      if (o.in[0] && !stops) { givePuckTo(me); updateOffside(STEP_DT); }
+    }
+    return { phase: game.phase, warned: warned, from: first, kind: game.whistle ? game.whistle.kind : '-' };
+  };
+  const bad = go(false);
+  const good = go(true);
+  allRulesOn();
+  return [bad.phase === 'whistle' && bad.kind === 'offside' && bad.warned > 0.55 && bad.from < LINE && good.phase === 'live' && good.warned > 0.3,
+    'went on: ' + bad.kind + ' after ' + bad.warned.toFixed(1) + ' s of warning, from ' + (LINE - bad.from).toFixed(1) + ' m before the line; stopped: ' + good.phase];
+});
+
+test('OFFSIDE in whole matches: the computer waits at the line, attacks keep their speed, few whistles, never a wrong one', function () {
+  const run = function (rules) {
+    const r = { stops: 0, wrong: 0, in: 0, speed: 0, over: 0, near: 0, stuck: 0 };
+    const check = function (w) {
+      r.stops++;
+      if (w.kind !== 'offside' || !isOverLine(w.skater) || w.skater.team !== w.team || uOf(w.team, game.puck.x) < LINE) r.wrong++;
+    };
+    NHL.events.on('whistle', check);
+    for (let m = 0; m < 5; m++) {
+      refMatch(70 + m, rules, { rival: NHL.RIVALS[m * 6].code, difficulty: 'medium' });
+      let was = [false, false];
+      for (let i = 0; i < 60 * 240 && game.phase !== 'over'; i++) {
+        steps(1);
+        if (game.phase !== 'live') continue;
+        const c = game.puck.carrier;
+        for (let team = 0; team < 2; team++) {
+          const now = uOf(team, game.puck.x) > LINE;
+          if (now && !was[team] && c && c.team === team) { r.in++; r.speed += c.vx * teamDir(team); }
+          was[team] = now;
+          if (c && c.team === team && !now && uOf(team, game.puck.x) > 0) {
+            r.near++;
+            if (game.skaters.some(function (s) { return s !== c && s.team === team && isOverLine(s); })) r.over++;
+          }
+        }
+      }
+    }
+    NHL.events.off('whistle', check);
+    r.speed /= r.in;
+    return r;
+  };
+  const on = run(['offside']);
+  const off = run([]);
+  allRulesOn();
+  return [on.wrong === 0 && on.stops <= 8 && on.in > off.in * 0.75 && on.speed > off.speed * 0.85 && on.over / on.near < off.over / off.near,
+    'per match: ' + on.stops / 5 + ' offsides, carried in ' + on.in / 5 + ' times at ' + on.speed.toFixed(1) + ' m/s (without the rule ' + off.in / 5 + ' at ' + off.speed.toFixed(1) +
+    '); somebody over the line too early ' + Math.round(100 * on.over / on.near) + '% of the time (without ' + Math.round(100 * off.over / off.near) + '%), wrong whistles ' + on.wrong];
+});
+
 // ---------------------------------------------------------------------
 //  Run them all
 // ---------------------------------------------------------------------

@@ -418,6 +418,8 @@ function markSpot(d, a) {
 // ---------------------------------------------------------------------
 //  WHERE TO STAND
 // ---------------------------------------------------------------------
+// (waiting for the puck: just before the blue line, for the offside rule, rules.js)
+const T_LINE = TACTICS.BLUE_U - 1;
 // The spot for a skater who is not carrying and not pressing.
 function positionSpot(s) {
   const team = s.team;
@@ -428,7 +430,9 @@ function positionSpot(s) {
     spot = attackSpot(s, puck.carrier || puck.heldBy || puck);
   } else if (s === plan.cheater && uOf(team, puck.x) < 0) {
     // Waiting up the ice, on the side away from the puck
-    return teamPoint(team, strategyOf(team).wait, (vOf(team, puck.y) > 0 ? -1 : 1) * 6);
+    // (with the offside rule: not past the blue line)
+    const wait = ruleOn('offside') ? Math.min(strategyOf(team).wait, T_LINE) : strategyOf(team).wait;
+    return teamPoint(team, wait, (vOf(team, puck.y) > 0 ? -1 : 1) * 6);
   } else if (s.slotGuard) {
     return slotSpot(s);
   } else if (strategyOf(team).trap && !(s.markTarget && puckInOurZone(team))) {
@@ -542,7 +546,9 @@ function attackSpot(s, holder) {
     } else if (hu > T.BLUE_U) {
       // In their zone: hold the blue line, at "the point". ATTACK pinches
       // the defence in deeper, DEFEND keeps them outside the line.
-      u = T.BLUE_U + 1.4 + st.pinch;
+      // (With the offside rule a step farther in: when the puck comes back over
+      // the line everybody has to skate out.)
+      u = T.BLUE_U + (ruleOn('offside') ? Math.max(2.4, 1.4 + st.pinch) : 1.4 + st.pinch);
       v = role.lane * (st.pinch > 0 ? 5 : 6.5) + hv * 0.2;
     } else {
       // Further back: stay behind the play, wide near our own net
@@ -726,8 +732,10 @@ function bestPassTarget(from, options) {
   const hasDir = opts.dirX !== undefined && Math.hypot(opts.dirX, opts.dirY) > 0.1;
   let bestOpen = null;
   let bestAny = null;
+  const offside = ruleOn('offside') && game.offside && !puckIsIn(from.team);
   for (const r of game.skaters) {
     if (r.team !== from.team || r === from) continue;
+    if (offside && isOverLine(r)) continue;   // he is over the blue line before the puck: no use
     const value = passValue(from.team, r);
     let score = value.score;
     if (hasDir) {

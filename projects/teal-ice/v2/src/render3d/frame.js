@@ -293,6 +293,7 @@ function draw3d(alpha, dt) {
   drawScorebug3d();
   if (game.phase === 'goal') drawGoalBanner3d();
   else drawBroadcast3d(dt);   // faceoff cards, intermission box (broadcast.js)
+  if (!replayActive()) drawRefereeSigns(projectToScreen, 108);
   drawRuleCard();   // why the referee stopped play (ui/rulecards.js)
   if (!game.paused && !replayActive()) {
     drawWhy();

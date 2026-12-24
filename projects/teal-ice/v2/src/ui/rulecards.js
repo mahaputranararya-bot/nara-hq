@@ -6,11 +6,14 @@
 //      - the message when he stops play: what happened, and what to do next
 //        time. The first time ever it is a bigger card with a small drawing;
 //        after that one line. SPACE, ENTER or a click goes on at once.
+//      - small signs during play: "wait for the puck" above your skater when
+//        he is about to be offside, and a strip while a team is offside.
 //      - the RULES page (Esc -> SETTINGS -> RULES): a switch for each rule
 //        with its explanation, by keys and mouse.
 //    Drawn on the top canvas, the same in 3D and in Classic 2D.
 //
-//  Provides: RULE_WORDS, RULE_CARD, drawRuleCard, drawRulePicture, setRule
+//  Provides: RULE_WORDS, RULE_CARD, drawRuleCard, drawRulePicture, setRule,
+//            drawRefereeSigns
 //  Needs:    game, RULE_NAMES / ruleOn (sim/rules.js), the drawing helpers
 //            (render2d/view.js), drawButton / clickArea (ui/mouse.js),
 //            PAUSE_PAGES, addSettingsItem, drawPauseList, drawWrapped,
@@ -47,12 +50,27 @@ const RULE_WORDS = {
       next: 'Win the puck, then skate or pass it out of your end.',
     };
   },
+  offside: function (w) {
+    return w.team === 0 ? {
+      title: 'OFFSIDE', ours: false,
+      line: 'You were over the blue line before the puck. Wait there until the puck is in.',
+      what: 'You skated over the blue line before the puck. The puck must always go in first: on a stick, with a pass or with a shot.',
+      next: 'Wait at the blue line until the puck is over it. A warning above your skater shows when you are too early.',
+    } : {
+      title: 'OFFSIDE: ' + game.teams[1].code, ours: true,
+      line: 'A rival was over your blue line before the puck. Faceoff outside your end.',
+      what: 'A rival was over your blue line before the puck, and then his team touched it. The faceoff is outside your end: good for you.',
+      next: 'It is the same for you: the puck goes over their blue line first, then you.',
+    };
+  },
 };
 
 // The rules on the RULES page: name (sim/rules.js), label, words, drawing
 const RULE_LIST = [
   { name: 'goalie', label: 'GOALIE WHISTLE', picture: 'goalie',
     help: 'A goalie holds the puck and a rival is close to him: play stops, with a faceoff next to his net. When nobody is close he passes it on. A loose puck is never whistled.' },
+  { name: 'offside', label: 'OFFSIDE', picture: 'offside',
+    help: 'The puck goes over the blue line first, then the players. Somebody was there too early? He has to skate out before his team touches the puck again. Your team-mates wait at the line by themselves, and you are never blamed for them, only for your own skater, after a warning.' },
 ];
 
 // ---------------------------------------------------------------------
@@ -119,6 +137,24 @@ const RULE_PICTURES = {
     picMan(140, 62, PIC.us, 0.1);
     drawText('STOP', 60, 42, 26, PIC.mark);
   },
+  offside: function () {
+    ctx.fillStyle = COLORS.hockeyBlue;
+    ctx.fillRect(118, 0, 10, 150);
+    picNet(232, 75);
+    picPuck(76, 104);
+    picMan(54, 100, PIC.us, 0.1);
+    picArrow(88, 104, 172, 104, '#8aa0a6');
+    picMan(176, 48, PIC.us, 0.5);
+    // the one who is there too early
+    ctx.strokeStyle = COLORS.hockeyRed;
+    ctx.lineWidth = 5;
+    ctx.beginPath();
+    ctx.moveTo(162, 34); ctx.lineTo(190, 62);
+    ctx.moveTo(190, 34); ctx.lineTo(162, 62);
+    ctx.stroke();
+    drawText('1', 76, 84, 17, PIC.mark);
+    drawText('2', 176, 22, 17, PIC.mark);
+  },
 };
 
 // Draws the picture of a rule in the box x, y (250 x 150)
@@ -181,6 +217,54 @@ function drawRuleCard() {
     button(c.x + c.w - 178, c.y + 34);
   }
   ctx.restore();
+}
+
+// ---------------------------------------------------------------------
+//  Signs during play
+// ---------------------------------------------------------------------
+// project = where a place on the ice is on the screen (3D or 2D)
+// top = the height of the strip (each view has its own free place)
+function drawRefereeSigns(project, top) {
+  const o = game.offside;
+  if (!o || game.phase !== 'live' || game.paused || game.autoPlay) return;
+  const me = game.controlled;
+  if (me && (o.warn > 0.05 || o.late[0].indexOf(me) >= 0)) {
+    const at = project(me.x, me.y, 2.1);
+    if (!at.behind) {
+      const x = clamp(at.x, 130, VIEW_W - 130);
+      const y = clamp(at.y - 34, 110, VIEW_H - 70);
+      ctx.font = 'bold 17px ' + FONT_TEXT;
+      const text = o.late[0].length ? 'OFFSIDE: SKATE BACK' : 'WAIT FOR THE PUCK';
+      const w = ctx.measureText(text).width + 22;
+      ctx.fillStyle = 'rgba(6, 12, 14, 0.88)';
+      roundedRectPath(x - w / 2, y - 14, w, 28, 6);
+      ctx.fill();
+      ctx.lineWidth = 2;
+      ctx.strokeStyle = COLORS.orange;
+      ctx.stroke();
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillStyle = COLORS.orange;
+      ctx.fillText(text, x, y + 1);
+    }
+  }
+  const team = offsideTeam();
+  if (team === 0) drawSign('OFFSIDE: SKATE BACK OVER THE BLUE LINE, DON\'T TOUCH THE PUCK', top, COLORS.orange);
+  else if (team === 1) drawSign('OFFSIDE ' + game.teams[1].code + ': THEY MUST SKATE OUT FIRST', top, COLORS.teal);
+}
+
+// A strip at the top, in the middle
+function drawSign(text, y, color) {
+  ctx.font = 'bold 17px ' + FONT_TEXT;
+  const w = ctx.measureText(text).width + 40;
+  ctx.fillStyle = 'rgba(8, 14, 16, 0.9)';
+  ctx.fillRect(VIEW_W / 2 - w / 2, y - 16, w, 32);
+  ctx.fillStyle = color;
+  ctx.fillRect(VIEW_W / 2 - w / 2, y - 16, 7, 32);
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.fillStyle = COLORS.white;
+  ctx.fillText(text, VIEW_W / 2 + 3, y + 1);
 }
 
 // Remember which messages were shown: the first time only happens once

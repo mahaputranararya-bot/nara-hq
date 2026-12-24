@@ -251,6 +251,10 @@ there is a faceoff at one of the red dots. **SPACE**, Enter or a click goes on a
 
 - **Goalie whistle:** a goalie holds the puck and a rival is close to him: play stops, with a faceoff next to
   his net. When nobody is close he passes it on. A loose puck is never whistled: bang it in.
+- **Offside:** the puck goes over the blue line first, then the skaters. Somebody was there too early? Play goes
+  on, but he has to skate back out before his team touches the puck again; if not, there is a faceoff outside the
+  zone. Your team-mates wait at the line by themselves and you are never blamed for them. For your own skater there
+  is a warning first ("WAIT FOR THE PUCK").
 
 ### Energy and line changes (X)
 Every player has **energy** (the small bar next to YOU on the scoreboard). Skating drains

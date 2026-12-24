@@ -55,5 +55,6 @@ const game = {
   // --- The referee (rules.js) ---
   whistle: null,     // why play stopped: { kind, team, spot, first, age, wait... } (phase 'whistle')
   faceoffSpot: null, // the dot of this faceoff { x, y } (null = centre ice)
+  offside: null,     // who is over the blue line too early (updateOffside), null = the rule is off
 };
 NHL.game = game;

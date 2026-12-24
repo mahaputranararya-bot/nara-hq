@@ -159,6 +159,7 @@ function updateMatch(dt, cmd) {
   updatePuck(dt);
   updateLines(dt);   // energy, line changes (lines.js)
 
+  if (game.phase === 'live') updateReferee(dt);   // (rules.js)
   if (game.phase === 'live') {
     updateClock(dt);
   } else if (game.phase === 'goal') {
@@ -257,6 +258,7 @@ function lineUpForFaceoff() {
     for (const g of game.goalies) g.y = g.targetY = goalieTargetY(g);   // he already looks at the dot
   }
   game.passTarget = null;
+  game.offside = null;   // (rules.js looks afresh)
   resetPlans();
   // You start on the Sharks centre, who takes the faceoff
   game.controlled = game.skaters.find(function (s) { return s.team === 0 && s.role === 'C'; }) || game.skaters[0];

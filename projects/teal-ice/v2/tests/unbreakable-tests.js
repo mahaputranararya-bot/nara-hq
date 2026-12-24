@@ -794,6 +794,51 @@ test('the referee\'s message in both views: a click anywhere or SPACE goes on, E
   }
   return [seen.length > 0 && seen.join().indexOf('WRONG') < 0, seen.join(', ')];
 });
+test('every message of the referee, for both teams, long and short, in both views and every camera; the offside signs too', function () {
+  let shown = 0;
+  let bad = '';
+  const texts = [];
+  const realFill = ctx.fillText;
+  ctx.fillText = function (t) { texts.push(String(t)); return realFill.apply(ctx, arguments); };
+  try {
+    for (const view of ['2d', '3d']) {
+      if (!useView(view)) continue;
+      live('BOS', 21);
+      for (const cam of view === '3d' ? CAMERA_MODES : ['tv']) {
+        if (view === '3d') setCameraMode(cam);
+        for (const kind in RULE_WORDS) for (const team of [0, 1]) for (const told of [false, true]) {
+          game.phase = 'live';
+          NHL.rulesTold = {}; NHL.rulesTold[kind] = told;
+          const man = game.skaters[team * 5 + 2];
+          blowWhistle(kind, team ? neutralDot(0, 3) : endDot(1, -3), { team: team, skater: man, goalie: game.goalies[team], victim: game.skaters[(1 - team) * 5 + 1] });
+          texts.length = 0;
+          frames(3);
+          const words = RULE_WORDS[kind](game.whistle);
+          const all = texts.join(' ');
+          if (all.indexOf(words.title) < 0 || (!told && all.indexOf('NEXT TIME') < 0) || /undefined|NaN/.test(all)) bad += ' ' + [view, cam, kind, team, told].join('/');
+          shown++;
+        }
+        // your skater is over the line before our puck: the sign above him, then the strip
+        game.phaseTimer = 0; until(function () { return game.phase === 'live'; });
+        if (game.puck.carrier) loosePuck();
+        const me = game.controlled;
+        game.offside = null;
+        texts.length = 0;
+        for (let i = 0; i < 160 && game.phase === 'live'; i++) {
+          if (game.controlled !== me) setControlled(me);
+          game.skaters.forEach(function (s, k) { if (s !== me) { s.x = s.px = -14; s.y = s.py = k - 4; } });   // nobody else near the puck
+          me.x = me.px = 11; me.y = me.py = 6; me.vx = 1; me.vy = 0;
+          game.puck.x = Math.min(-2 + i * 0.075, 9); game.puck.y = -11; game.puck.vx = 4.5; game.puck.vy = 0; game.puck.lastTeam = 0;
+          frames(1);
+        }
+        const all = texts.join(' ');
+        if (all.indexOf('WAIT FOR THE PUCK') < 0 || all.indexOf('SKATE BACK') < 0) bad += ' ' + view + '/' + cam + '/signs';
+      }
+      if (view === '3d') setCameraMode('tv');
+    }
+  } finally { ctx.fillText = realFill; }
+  return [!bad && shown > 0, shown + ' messages' + (bad ? ', WRONG:' + bad : '')];
+});
 
 // ---------------------------------------------------------------------
 //  Settings, storage, window

@@ -213,6 +213,12 @@ function setAiTarget(s, x, y, hurry) {
 
 function aiChasePuck(s) {
   const puck = game.puck;
+  if (offsideTeam() === s.team) {
+    // One of us is still offside: stay near the puck, but don't touch it yet
+    const spot = teamPoint(s.team, uOf(s.team, puck.x) - 3, vOf(s.team, puck.y));
+    setAiTarget(s, spot.x, spot.y, true);
+    return;
+  }
   const lead = Math.min(0.6, distance(s, puck) / 25.9);   // aim where the puck is going
   setAiTarget(s, puck.x + puck.vx * lead, puck.y + puck.vy * lead, true);
   aiMaybeBurst(s);
@@ -457,8 +463,11 @@ function aiSteer(s, tx, ty, hurry) {
   const top = maxSpeedOf(s) * (hurry ? 1 : 0.75);
   const slowDownZone = 4.66;
   const wantSpeed = d > slowDownZone ? top : top * d / slowDownZone;
-  const wantVx = d > 0 ? dx / d * wantSpeed : 0;
+  let wantVx = d > 0 ? dx / d * wantSpeed : 0;
   const wantVy = d > 0 ? dy / d * wantSpeed : 0;
+  // Not over the blue line before the puck (rules.js)
+  const most = onsideSpeed(s);
+  if (wantVx * attackDirOf(s) > most) wantVx = most * attackDirOf(s);
   const pushX = wantVx - s.vx;
   const pushY = wantVy - s.vy;
   const len = Math.hypot(pushX, pushY);
