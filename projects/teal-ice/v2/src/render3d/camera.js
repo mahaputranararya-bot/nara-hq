@@ -61,6 +61,8 @@ const CAMERA3D = {
   CUT_IN_AT: 0.45,     // seconds after a goal: cut to the close celebration camera
   CUT_FOV: 40,         // the celebration camera's field of view (it pushes in to CUT_FOV - 6)
   MAX_X: 21,           // how far from centre ice it may look (so it stops near the end boards)
+  PHONE_MAX_X: 25,     // on a phone it goes further: the corners of the picture are under the thumbs
+  PHONE_TILT: 0.4,     // ...and it looks lower when the puck is at the near boards
   ZOOM_FOV: 27,        // field of view during a breakaway (smaller = closer)
   ZOOM_SPEED: 1.6,     // how quickly it zooms in and out
   GOAL_FOV: 29,        // slow push-in after a goal
@@ -102,9 +104,14 @@ function springTo(value, target, speed, time, dt) {
   return { value: target + (change + temp) * decay, speed: newSpeed };
 }
 
+// How far from centre ice the TV camera may look
+function tvMaxX() {
+  return phoneOn() ? CAMERA3D.PHONE_MAX_X : CAMERA3D.MAX_X;
+}
+
 // Jump straight to the puck (new match, or switching to the 3D view)
 function resetCamera3d() {
-  broadcastCam.x = clamp(game.puck ? game.puck.x : 0, -CAMERA3D.MAX_X, CAMERA3D.MAX_X);
+  broadcastCam.x = clamp(game.puck ? game.puck.x : 0, -tvMaxX(), tvMaxX());
   broadcastCam.y = CAMERA3D.AIM_Y;
   broadcastCam.fov = CAMERA3D.FOV;
   broadcastCam.zoom = 0;
@@ -161,7 +168,7 @@ function keepYouInFrame(lookX, lookY, puckX, puckY, you) {
   };
   for (let wide = 0; wide <= C.YOU_ZOOM_OUT; wide += 2) {
     for (let k = 0; k <= 12; k++) {
-      const x = lerp(lookX, clamp(you.x, -C.MAX_X, C.MAX_X), k / 12);
+      const x = lerp(lookX, clamp(you.x, -tvMaxX(), tvMaxX()), k / 12);
       if (k > 0 && !inside(x, wide, puckX, puckY, C.PUCK_EDGE)) break;   // the puck comes first
       if (inside(x, wide, you.x, you.y, C.YOU_EDGE)) {
         tvFrame.x = x;
@@ -191,9 +198,10 @@ function cameraTarget(alpha, dt) {
   const wantLead = clamp(puck.vx * CAMERA3D.LOOK_AHEAD, -CAMERA3D.MAX_LOOK_AHEAD, CAMERA3D.MAX_LOOK_AHEAD);
   broadcastCam.lead += (wantLead - broadcastCam.lead) * (1 - Math.exp(-CAMERA3D.LEAD_SMOOTH * (dt || 0)));
   const pull = broadcastCam.shot * broadcastCam.shotDir * CAMERA3D.SHOT_PULL;
-  const x = clamp(p.x + broadcastCam.lead + pull, -CAMERA3D.MAX_X, CAMERA3D.MAX_X);
+  const x = clamp(p.x + broadcastCam.lead + pull, -tvMaxX(), tvMaxX());
   // (the box is at the near boards: tilt down enough to see him above the message)
-  const y = CAMERA3D.AIM_Y + p.y * CAMERA3D.TILT_FOLLOW + (sentOff ? Math.max(0, p.y - 2) * 0.45 : 0);
+  const y = CAMERA3D.AIM_Y + p.y * CAMERA3D.TILT_FOLLOW + (sentOff ? Math.max(0, p.y - 2) * 0.45 : 0) +
+    (phoneOn() ? Math.max(0, p.y - 2) * CAMERA3D.PHONE_TILT : 0);
   const you = game.controlled;
   if (you && !game.autoPlay && game.phase === 'live' && game.puck.carrier !== you) {
     const at = blendedSim(you, alpha);

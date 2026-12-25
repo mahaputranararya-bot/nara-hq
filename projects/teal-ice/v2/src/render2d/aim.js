@@ -97,7 +97,7 @@ function drawShotTarget(shot, project) {
   ctx.fillStyle = color;
   ctx.fill();
   ctx.restore();
-  if (shot.reason) drawTag(shot.reason, x, y - r - 13, color);
+  if (shot.reason) drawTag(shot.reason, x, y - r - (phoneOn() ? 20 : 13), color);
 }
 
 function drawPassTarget(choice, project) {
@@ -124,11 +124,15 @@ function drawPassTarget(choice, project) {
   ctx.strokeStyle = color;
   ctx.stroke();
   ctx.restore();
-  drawTag('E', mid.x + rx + 11, mid.y, color);
+  if (phoneOn()) drawTag('PASS', clamp(mid.x + rx + 34, VIEW_LEFT + 50, VIEW_RIGHT - 50), mid.y, color);
+  else drawTag('E', mid.x + rx + 11, mid.y, color);
 }
 
 // A tiny label with a dark background
 function drawTag(text, x, y, color) {
+  phoneBigger(1.7, x, y, function () { drawTagAt(text, x, y, color); });
+}
+function drawTagAt(text, x, y, color) {
   ctx.font = 'bold 13px ' + FONT_TEXT;
   const w = ctx.measureText(text).width + 12;
   ctx.fillStyle = 'rgba(6, 12, 14, 0.8)';
@@ -190,6 +194,7 @@ function hintsNow() {
 function drawKeyHints() {
   if (game.autoPlay || !game.controlled || (game.phase !== 'live' && game.phase !== 'faceoff')) return;
   learnKeys();
+  if (phoneOn()) return;   // the buttons themselves say it (src/phone/pad.js)
   if (!NHL.gameSettings.keyHints || introActive()) return;
   const y = AIM.ROW_Y;
   const turned = typeof cameraTurnsKeys === 'function' && cameraTurnsKeys();
@@ -281,6 +286,10 @@ function whyBox() {
 }
 
 function drawWhy() {
+  if (phoneOn()) {
+    drawPhoneWhy();   // (src/phone/hud.js)
+    return;
+  }
   if (why.timer <= 0 || game.phase !== 'live' || !why.text) return;
   const b = whyBox();
   const color = why.good ? AIM.GOOD : AIM.BAD;

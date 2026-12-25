@@ -33,14 +33,14 @@ function drawMenuBackground() {
     glass.addColorStop(0.5, 'rgba(2, 10, 12, 0.58)');
     glass.addColorStop(1, 'rgba(2, 10, 12, 0.86)');
     ctx.fillStyle = glass;
-    ctx.fillRect(0, 0, VIEW_W, VIEW_H);
+    ctx.fillRect(VIEW_LEFT, 0, VIEW_RIGHT - VIEW_LEFT, VIEW_H);
     return;
   }
   const sky = ctx.createLinearGradient(0, 0, 0, VIEW_H);
   sky.addColorStop(0, '#031012');
   sky.addColorStop(1, '#0b2b30');
   ctx.fillStyle = sky;
-  ctx.fillRect(0, 0, VIEW_W, VIEW_H);
+  ctx.fillRect(VIEW_LEFT, 0, VIEW_RIGHT - VIEW_LEFT, VIEW_H);
 }
 
 
@@ -49,6 +49,7 @@ function drawMenuBackground() {
 // ---------------------------------------------------------------------
 function drawTitleScreen() {
   drawMenuBackground();
+  if (phoneOn()) return;   // (the menus for fingers: src/phone/pages.js)
   drawWater(470);
 
   // A shark fin glides across the water, bobbing gently, and loops around
@@ -191,6 +192,7 @@ function drawSharkFin(x, y, size) {
 // ---------------------------------------------------------------------
 function drawCreditsScreen() {
   drawMenuBackground();
+  if (phoneOn()) return;
   if (!MENU.over3d) {
     drawWater(520);
     drawSharkFin(VIEW_W / 2, 520 + Math.sin(game.menuTime * 2.2) * 3, 0.9);
@@ -244,6 +246,7 @@ function drawSelectScreen(dt) {
   const L = SELECT_LAYOUT;
   const rivals = NHL.RIVALS;
   drawMenuBackground();
+  if (phoneOn()) return;
   drawText('CHOOSE YOUR RIVAL', VIEW_W / 2, 50, 42, COLORS.white);
   drawText(NHL.HOME_TEAM.name + '  vs  ...   (' + rivals.length + ' teams)', VIEW_W / 2, 96, 21, COLORS.teal, 'center', FONT_TEXT);
 
@@ -395,6 +398,10 @@ function drawDataStatus(y) {
 // ---------------------------------------------------------------------
 function drawEndScreen() {
   drawMenuBackground();
+  if (phoneOn()) {
+    drawConfetti();
+    return;
+  }
   let headline;
   let color;
   if (game.winner === 0) {

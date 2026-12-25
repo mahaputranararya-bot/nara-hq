@@ -1023,6 +1023,232 @@ test('match after match against different teams: nothing piles up', function () 
 });
 
 // ---------------------------------------------------------------------
+//  The phone version (src/phone/): fingers on the glass
+// ---------------------------------------------------------------------
+const canTouch = typeof Touch === 'function' && typeof TouchEvent === 'function';
+const glass = {};   // the fingers on the glass now: number -> { x, y, el }
+function finger(id, type, x, y, el) {
+  const f = type === 'touchstart' ? glass[id] = { el: el } : glass[id];
+  if (x !== undefined && x !== null) { f.x = x; f.y = y; }
+  const make = function (k) { return new Touch({ identifier: Number(k), target: glass[k].el, clientX: glass[k].x, clientY: glass[k].y }); };
+  const changed = [make(id)];
+  if (type === 'touchend' || type === 'touchcancel') delete glass[id];
+  const all = Object.keys(glass).map(make);
+  const e = new TouchEvent(type, { touches: all, targetTouches: all.filter(function (t) { return t.target === f.el; }), changedTouches: changed, bubbles: true, cancelable: true });
+  f.el.dispatchEvent(e);
+  return e.defaultPrevented;
+}
+function thumb(id, name) {   // a finger on a button of the pad
+  const p = pad.places.find(function (q) { return q.button.id === name; });
+  finger(id, 'touchstart', p.x, p.y, pad.root);
+}
+function phoneNow() { setPhone(true); refitPhone(); frames(2); }
+function laptopNow() {
+  for (const id of Object.keys(glass)) delete glass[id];
+  setPhone(false); refitPhone(); frames(2);
+}
+function tapButton(words) {   // the way a finger does it: on the button that says so
+  frames(1);
+  const b = [].find.call(document.querySelectorAll('#phone button, .sound-close'), function (e) { return e.textContent.indexOf(words) === 0 && e.getClientRects().length > 0; });
+  if (!b) { missed.push('no button "' + words + '" on ' + pages.name); return; }
+  pages.newAt = -1e9;   // (the short deaf moment of a new page is over)
+  b.click();
+  frames(2);
+}
+
+test('PHONE: nothing of it exists on a laptop, the first touch brings it, a key or a mouse takes it away', function () {
+  if (phone.device) return [true, 'this is a phone'];
+  let ok = !phone.on && !document.body.classList.contains('phone') && VIEW_LEFT === 0 && VIEW_RIGHT === VIEW_W && resizeCanvas() === undefined;
+  if (!canTouch) return [ok, 'no touch in this browser'];
+  goToScreen('title'); frames(2);
+  const first = finger(1, 'touchstart', 300, 200, canvas);   // it only brings the buttons: no click comes after it
+  finger(1, 'touchend', null, null);
+  frames(3);
+  ok = ok && first && phone.on && pages.name === 'title' && game.screen === 'title' && !!document.querySelector('#phone .page-title button');
+  setWindow(844, 390);
+  ok = ok && VIEW_LEFT < -130 && VIEW_RIGHT > 1410 && Math.abs(canvas.width / canvas.height - 844 / 390) < 0.01;
+  // A key (the browser marks real keys; here we say it ourselves)
+  backToKeys(); frames(2);
+  ok = ok && !phone.on && document.getElementById('phone').style.display === 'none' && !document.body.classList.contains('phone');
+  phoneNow();
+  window.dispatchEvent(new PointerEvent('pointerdown', { pointerType: 'mouse', clientX: 5, clientY: 5 })); frames(2);
+  ok = ok && !phone.on;
+  setWindow();
+  ok = ok && VIEW_LEFT === 0 && VIEW_RIGHT === VIEW_W;
+  return [ok, 'picture 844 x 390 filled, back to 16:9'];
+});
+
+test('PHONE: a thumb plays the same match as the keys: skate, wind up, shoot, pass, burst, poke, check', function () {
+  if (!canTouch) return [true, 'no touch in this browser'];
+  if (!useView('2d')) return [false, 'no 2D'];
+  const plan = [[20, 'KeyD', 'stick'], [30, 'ShiftLeft', 'burst'], [70, 'Space', 'shoot'], [130, 'KeyE', 'pass'], [190, 'KeyQ', 'poke'], [240, 'KeyR', 'check'], [300, 'KeyE', 'pass'], [340, 'Space', 'shoot'], [420, 'KeyX', 'lines']];
+  const run = function (fingers) {
+    if (fingers) phoneNow(); else laptopNow();
+    live('LAK', 77);
+    frames(1);
+    const line = [];
+    for (let i = 0; i < 900; i++) {
+      for (const p of plan) {
+        if (i === p[0]) {
+          if (!fingers) key(p[1], true);
+          else if (p[2] === 'stick') { finger(1, 'touchstart', 100, phone.h - 100, pad.root); finger(1, 'touchmove', 100 + 60 * phone.unit, phone.h - 100); } else thumb(2, p[2]);
+        }
+        if (i === p[0] + (p[2] === 'stick' ? 600 : 25)) { if (!fingers) key(p[1], false); else finger(p[2] === 'stick' ? 1 : 2, 'touchend', null, null); }
+      }
+      if (game.phase !== 'live' && game.phase !== 'faceoff' && game.phase !== 'whistle') break;
+      // (steps by hand, with a picture now and then: both runs see the same steps)
+      simStep();
+      if (i % 30 === 0) line.push(game.puck.x.toFixed(6), game.controlled.x.toFixed(6), game.controlled.y.toFixed(6));
+    }
+    return line.join();
+  };
+  const keysRun = run(false);
+  const thumbRun = run(true);
+  laptopNow();
+  return [keysRun === thumbRun && keysRun.length > 300, 'the same ' + keysRun.split(',').length + ' numbers: ' + (keysRun === thumbRun)];
+});
+
+test('PHONE: a lost finger never leaves a button down or the skater skating; a menu tap never shoots', function () {
+  if (!canTouch) return [true, 'no touch in this browser'];
+  const lose = {
+    lift: function () { for (const id of Object.keys(glass)) finger(id, 'touchend', null, null); },
+    'slide away, then lift': function () { for (const id of Object.keys(glass)) finger(id, 'touchmove', 400, 60); for (const id of Object.keys(glass)) finger(id, 'touchend', null, null); },
+    'the phone takes it (cancel)': function () { finger(Object.keys(glass)[0], 'touchcancel', null, null); },
+    'another app': function () { loseFocus(); },
+    'page put away': function () { window.dispatchEvent(new Event('pagehide')); frames(1); },
+    'phone turned': function () { setWindow(390, 844); setWindow(844, 390); },
+    'pause button': function () { thumb(7, 'pause'); frames(1); },
+    'the whistle': function () { whistleNow(); frames(2); },
+  };
+  const wrong = [];
+  setWindow(844, 390); phoneNow();
+  for (const how in lose) {
+    for (const b of PAD.BUTTONS) {
+      for (const k of Object.keys(glass)) delete glass[k];
+      live('LAK', 9); frames(1);
+      if (b.id === 'shoot' || b.id === 'poke') { if (game.puck.carrier) loosePuck(); givePuckTo(game.controlled); game.puck.pickupTime = -9; }
+      const shots = NHL.events.counts.shot || 0;
+      finger(1, 'touchstart', 100, 300, pad.root); finger(1, 'touchmove', 160, 260);
+      thumb(2, b.id); frames(6);
+      const was = isDown(b.key) && (touchStick.x !== 0);
+      lose[how](); frames(3);
+      const stuck = PAD.BUTTONS.concat(PAD.SMALL).filter(function (q) { return isDown(q.key) || pad.held[q.id] || pad.els[q.id].classList.contains('down'); });
+      if (!was || stuck.length || touchStick.x || touchStick.y || pad.stick.finger !== null || shootButton.held) wrong.push(how + '/' + b.id + (was ? '' : ' (never went down)'));
+      // Only a finger you lift yourself shoots
+      const shot = (NHL.events.counts.shot || 0) > shots;
+      if (b.id === 'shoot' && shot && how !== 'lift' && how !== 'slide away, then lift') wrong.push(how + ' fired a shot');
+      if (game.paused) {
+        const before = NHL.events.counts.shot || 0;
+        tapButton('RESUME'); frames(20);
+        if (game.paused || shootButton.held || (NHL.events.counts.shot || 0) > before) wrong.push(how + ': RESUME did something else');
+      }
+    }
+  }
+  // SHOOT with the thumb slid up to FAKE: the fake, and no shot
+  live('LAK', 9); frames(1);
+  if (game.puck.carrier) loosePuck(); givePuckTo(game.controlled); game.puck.pickupTime = -9;
+  const fakes = NHL.events.counts.fakeShot || 0;
+  const shots = NHL.events.counts.shot || 0;
+  for (const k of Object.keys(glass)) delete glass[k];
+  game.skaters.forEach(function (s, i) { if (s.team === 1) { s.x = s.px = -20; s.y = s.py = i - 7; } });   // nobody near
+  thumb(2, 'shoot'); frames(30);
+  const fake = pad.places.find(function (q) { return q.button.id === 'poke'; });
+  finger(2, 'touchmove', fake.x, fake.y); frames(3);
+  finger(2, 'touchend', null, null); frames(5);
+  if ((NHL.events.counts.fakeShot || 0) !== fakes + 1 || (NHL.events.counts.shot || 0) !== shots || isDown('KeyQ')) wrong.push('the fake with one thumb');
+  setWindow(); laptopNow();
+  return [!wrong.length, Object.keys(lose).length * PAD.BUTTONS.length + ' times' + (wrong.length ? ', WRONG: ' + wrong.join(', ') : '')];
+});
+
+test('PHONE: every screen works with taps alone, and no screen names a key, a mouse or a laptop', function () {
+  const BAD = /\b(space|enter|esc|escape|shift|wasd|arrow|arrows|keys?|keyboard|click|mouse|wheel|laptops?|computer)\b|\([A-Z](?:, [A-Z])*\)|\b[A-Z]\/[A-Z]\b|\b(?:press|hold|tap) [A-Z]\b|undefined|NaN/i;
+  const seen = {};
+  const wrong = [];
+  missed = [];
+  phoneNow();
+  const note = function (t, where) {
+    t = String(t).trim();
+    if (!t || seen[t]) return;
+    seen[t] = where;
+    if (BAD.test(t) || /^[A-Z]$/.test(t) && 'T'.indexOf(t) < 0) wrong.push(where + ': "' + t.slice(0, 70) + '"');
+  };
+  // (letters painted on a jersey or the ice are pictures, not words: only the top canvas counts)
+  const realFill = ctx.fillText;
+  ctx.fillText = function (t) { note(t, 'picture ' + pages.name); return realFill.apply(ctx, arguments); };
+  const look = function () {
+    frames(3);
+    const walk = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+    const roots = [document.getElementById('phone'), soundMenu.open && soundMenu.panel, logoMenu.open && logoMenu.panel].filter(Boolean);
+    while (walk.nextNode()) if (roots.some(function (r) { return r.contains(walk.currentNode); })) note(walk.currentNode.nodeValue, pages.name);
+  };
+  try {
+    for (const view of ['2d', '3d']) {
+      if (!useView(view)) continue;
+      setWindow(844, 390);
+      frames(2); goToScreen('title'); look();
+      tapButton('CREDITS'); look(); tapButton('BACK');
+      tapButton('SOUND SETTINGS'); look(); tapButton('Close');
+      tapButton('CUSTOM CONTENT'); look(); tapButton('Close');
+      tapButton('PLAY'); need(game.screen === 'select', 'PLAY does not open the teams');
+      for (const code of ['BOS', 'LAK', 'EDM']) { tapButton(code); need(NHL.RIVALS[game.selectIndex].code === code, code + ' is not chosen with one tap'); look(); }
+      pages.told = false; tapButton('PLAY'); need(pages.name === 'howto', 'the thumbs are not explained'); look(); pages.howto = false;
+      startGame('EDM', 5); look(); if (view === '3d') { frames(60); tapButton('SKIP'); }
+      need(!introActive(), 'SKIP does not skip the intro');
+      until(function () { return game.phase === 'live'; });
+      // Every moment that has its own words on the buttons
+      for (const state in PAD_WORDS) {
+        const real = hintsNow;
+        hintsNow = function () { return state; };   // (a function of the page: put back below)
+        try { look(); } finally { hintsNow = real; }
+      }
+      // Every WHY message, with its tip
+      const me = game.controlled;
+      const you = { from: me, target: me, skater: me, stealer: null, goalie: game.goalies[1], hadPuck: true };
+      for (const m of [['steal', { charging: true }], ['steal', { poke: true }], ['steal', {}], ['steal', { from: null, stealer: me, poke: true }], ['bodyCheck', {}], ['bodyCheck', { hadPuck: false }], ['goaliePoke', {}],
+        ['pokeMiss', { why: 'shield' }], ['pokeMiss', { why: 'reach' }], ['pokeMiss', { why: 'seen' }], ['fakeShot', { goalieBit: true }], ['fakeShot', { defender: me }], ['shotBlock', {}], ['shot', { power: 0.05, team: 0 }], ['shot', { power: 1, oneTimer: true, team: 0 }]]) {
+        why.told = {}; why.timer = 0;
+        Object.assign(why, { shot: null, pass: null });
+        const listeners = NHL.events.listeners[m[0]];
+        for (const f of listeners) if (String(f).indexOf('sayWhy') >= 0) f(Object.assign({}, you, m[1]));
+        why.still = null; const h = view === '2d' ? drawPhoneWhy : drawWhy;
+        if (why.timer > 0) h(); else missed.push('no message for ' + m[0]);
+      }
+      sayWhy('tired', 'TIRED LEGS', 'Slower, weaker, less accurate. X changes the lines', false, null); drawWhy();
+      // The referee, long and short, and his signs
+      for (const kind in RULE_WORDS) for (const team of [0, 1]) for (const told of [false, true]) for (const yours of [false, true]) {
+        game.phase = 'live';
+        NHL.rulesTold = {}; NHL.rulesTold[kind] = told;
+        blowWhistle(kind, neutralDot(0, 3), { team: team, skater: game.skaters[team * 5 + 2], goalie: game.goalies[team], victim: me, yours: yours });
+        look(); need(pages.name === 'card', 'no card for ' + kind);
+      }
+      frames(45); tapButton('PLAY ON'); need(game.phase !== 'whistle', 'PLAY ON does not play on');
+      // Pause, and every page in it with every value
+      until(function () { return game.phase === 'live'; }); frames(2); setPaused(true, false); look();
+      tapButton('LINES'); look(); for (let i = 0; i < 3; i++) { tapButton('▶'); look(); } tapButton('BACK');
+      tapButton('CONTROLS'); look(); tapButton('BACK');
+      tapButton('SETTINGS'); look();
+      for (const id of ['camera', 'difficulty', 'pace']) { const item = SETTINGS_ITEMS.find(function (i) { return i.id === id; }); for (let i = 0; i < 4; i++) { changeItem(item, 1); look(); } }
+      tapButton('ALL ON'); need(pages.name === 'pause-rules', 'no RULES page'); look(); tapButton('BACK'); tapButton('BACK');
+      setGameSpeed('broadcast'); setDifficulty('team'); setCameraMode('tv');
+      tapButton('INSTANT REPLAY'); need(replay.free, 'no instant replay'); look(); tapButton('PAUSE'); look(); tapButton('REWIND'); look(); tapButton('SPEED'); look(); tapButton('BACK');
+      tapButton('RESTART'); look(); tapButton('NO'); tapButton('QUIT'); look(); tapButton('NO'); need(game.paused, 'NO leaves the pause');
+      for (const text of ['CLASSIC 2D VIEW  (V to switch)', '3D VIEW  (V to switch)', 'CAMERAS: 3D VIEW ONLY (V)', 'GRAPHICS: LOW  (G to change)', '3D COMES BACK WHEN THE LAPTOP IS READY', '3D is not available on this computer']) { showNote(text); look(); }
+      tapButton('RESUME'); need(!game.paused, 'RESUME does not go on');
+      // A goal with its replay, the break, the end
+      goalScored(0); look(); until(function () { return replay.active; }, 900); look(); if (replay.active) tapButton('SKIP');
+      until(function () { return game.phase === 'live'; });
+      game.clock = 0.02; until(function () { return game.phase === 'break'; }, 300); look(); tapButton('NEXT PERIOD'); need(game.phase !== 'break', 'NEXT PERIOD waits');
+      game.score = [3, 2]; game.period = 3; until(function () { return game.phase === 'live'; }); game.clock = 0.02;
+      until(function () { return game.screen === 'end'; }, 900); quick(70); look(); tapButton('TITLE SCREEN'); need(game.screen === 'title', 'the end does not lead to the title');
+      setWindow(390, 844); look(); need(phone.upright && pages.upright.classList.contains('shown'), 'upright: no "turn your phone"');
+      setWindow(844, 390);
+    }
+  } finally { ctx.fillText = realFill; setWindow(); laptopNow(); }
+  const n = Object.keys(seen).length;
+  return [!wrong.length && !missed.length && n > 250, n + ' texts' + (wrong.length ? ', NAMES A KEY: ' + wrong.slice(0, 12).join(' | ') : '') + (missed.length ? ', WRONG: ' + missed.slice(0, 8).join(', ') : '')];
+});
+
+// ---------------------------------------------------------------------
 //  Run them all (after the page has shown itself once)
 // ---------------------------------------------------------------------
 setTimeout(function runAll() {

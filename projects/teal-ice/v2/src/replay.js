@@ -235,8 +235,8 @@ function drawReplayFrame(dt, drawScene) {
 function drawStinger(cover) {
   if (cover <= 0 || cover >= 2) return;
   const slant = 260;
-  const w = VIEW_W + slant;
-  const left = (cover - 1) * w;           // band from left..left+w
+  const w = VIEW_RIGHT - VIEW_LEFT + slant;
+  const left = VIEW_LEFT + (cover - 1) * w;           // band from left..left+w
   ctx.save();
   ctx.beginPath();
   ctx.moveTo(left, 0);
@@ -259,7 +259,17 @@ function drawStinger(cover) {
 }
 
 function drawReplayOverlay() {
-  // The REPLAY bug, top right, with a blinking red dot
+  if (!phoneOn()) drawReplayBug();   // (on a phone: part of the page with the SKIP button, src/phone/pages.js)
+  // Opening wipe
+  const s = replay.realT / REPLAY.STINGER;
+  if (s < 2) drawStinger(Math.min(2, s * 2));
+  // Closing wipe starts just before the end
+  const left = (replay.to - (replay.from + replay.t * CONFIG.SIM_RATE)) / CONFIG.SIM_RATE / REPLAY.SPEED;
+  if (left < REPLAY.STINGER * 0.5) drawStinger(1 - left / (REPLAY.STINGER * 0.5));
+}
+
+// The REPLAY bug, top right, with a blinking red dot, and the SKIP button
+function drawReplayBug() {
   const x = VIEW_W - 210;
   const y = 18;
   ctx.fillStyle = 'rgba(0, 0, 0, 0.35)';
@@ -280,12 +290,6 @@ function drawReplayOverlay() {
   const angleName = typeof REPLAY_ANGLES !== 'undefined' && REPLAY_ANGLES[replay.angle] ? REPLAY_ANGLES[replay.angle].label : '';
   drawText(angleName, x + 94, y + 59, 14, '#9fc7cc', 'center', FONT_TEXT);
   if (!game.paused) drawButton('skip', x - 150, y, 140, 40, 'SKIP', endReplay, { key: 'SPACE', size: 17 });
-  // Opening wipe
-  const s = replay.realT / REPLAY.STINGER;
-  if (s < 2) drawStinger(Math.min(2, s * 2));
-  // Closing wipe starts just before the end
-  const left = (replay.to - (replay.from + replay.t * CONFIG.SIM_RATE)) / CONFIG.SIM_RATE / REPLAY.SPEED;
-  if (left < REPLAY.STINGER * 0.5) drawStinger(1 - left / (REPLAY.STINGER * 0.5));
 }
 
 // After the replay: the closing wipe slides away over the live picture

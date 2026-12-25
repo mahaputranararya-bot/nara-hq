@@ -84,11 +84,11 @@ function clickArea(id, x, y, w, h, what) {
   }
   // From "where it is drawn" to the canvas's real pixels, and back to 1280 x 720
   const m = ctx.getTransform();
-  const kx = VIEW_W / canvas.width;
+  const kx = (VIEW_RIGHT - VIEW_LEFT) / canvas.width;
   const ky = VIEW_H / canvas.height;
   mouse.drawing.push({
     id: id, what: what,
-    left: (left * m.a + m.e) * kx, right: (right * m.a + m.e) * kx,
+    left: (left * m.a + m.e) * kx + VIEW_LEFT, right: (right * m.a + m.e) * kx + VIEW_LEFT,
     top: (top * m.d + m.f) * ky, bottom: (bottom * m.d + m.f) * ky,
   });
 }
@@ -132,9 +132,9 @@ function mouseIsAwake() {
 // From a place in the window to the game's 1280 x 720 picture
 function placeMouse(e) {
   const box = canvas.getBoundingClientRect();
-  mouse.x = box.width > 0 ? (e.clientX - box.left) / box.width * VIEW_W : -1;
+  mouse.x = box.width > 0 ? VIEW_LEFT + (e.clientX - box.left) / box.width * (VIEW_RIGHT - VIEW_LEFT) : -1;
   mouse.y = box.height > 0 ? (e.clientY - box.top) / box.height * VIEW_H : -1;
-  mouse.onGame = e.target === canvas;
+  mouse.onGame = e.target === canvas && !phoneOn();   // (after a touch, browsers send pretend mouse messages)
 }
 
 window.addEventListener('mousemove', function (e) {
@@ -178,6 +178,12 @@ NHL.events.on('screenChange', function () {
   mouse.pressed = null;
   mouse.clicked = null;
   mouse.areas = [];
+});
+
+NHL.events.on('phoneChange', function () {   // fingers now, or a mouse again (src/phone/phone.js)
+  mouse.onGame = false;
+  mouse.pressed = null;
+  mouse.clicked = null;
 });
 
 // ---------------------------------------------------------------------

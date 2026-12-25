@@ -183,12 +183,16 @@ function drawIntro3d() {
   // fade to and from black at the very start (a TV cut-in)
   if (t < 0.4) {
     ctx.fillStyle = 'rgba(0, 0, 0, ' + (1 - t / 0.4) + ')';
-    ctx.fillRect(0, 0, VIEW_W, VIEW_H);
+    ctx.fillRect(VIEW_LEFT, 0, VIEW_RIGHT - VIEW_LEFT, VIEW_H);
   }
   // top left: LIVE bug with the arena name
   const a = Math.min(1, t / 0.5);
   ctx.save();
   ctx.globalAlpha = a;
+  if (phoneOn()) {   // bigger, and beside the notch
+    ctx.translate(VIEW_LEFT + phone.safe.left / phone.unit * VIEW_H / PHONE.HIGH, 0);
+    ctx.scale(1.4, 1.4);
+  }
   panel(22, 18, 300, 38, 1);
   ctx.fillStyle = COLORS.teal;
   ctx.fillRect(22, 18, 6, 38);
@@ -196,10 +200,11 @@ function drawIntro3d() {
   drawText('LIVE', 60, 38, 18, COLORS.white, 'left');
   drawText('TEAL ICE ARENA', 118, 38, 14, '#9fc7cc', 'left', FONT_TEXT);
   ctx.restore();
-  if (t > 0.7) drawMatchupCard(t - 0.7);
+  if (t > 0.7) phoneBigger(1.25, VIEW_W / 2, VIEW_H - 40, function () { drawMatchupCard(t - 0.7); });
   ctx.save();
   ctx.globalAlpha = Math.min(1, Math.max(0, (t - 1.2) / 0.5)) * 0.85;
-  if (game.paused) drawText('SPACE to skip', VIEW_W - 30, VIEW_H - 24, 14, '#cfe7ea', 'right', FONT_TEXT);
+  if (phoneOn()) { /* SKIP is a button for fingers: src/phone/pages.js */ }
+  else if (game.paused) drawText('SPACE to skip', VIEW_W - 30, VIEW_H - 24, 14, '#cfe7ea', 'right', FONT_TEXT);
   else drawButton('skip', VIEW_W - 154, VIEW_H - 48, 132, 32, 'SKIP', endIntro, { key: 'SPACE', size: 16 });
   ctx.restore();
 }
@@ -215,10 +220,10 @@ function drawBroadcast3d(dt) {
   if (game.phase === 'faceoff') {
     // (after the intro, the matchup card was already shown: just the strip)
     const first = !broadcast3d.introShown && !game.faceoffSpot && game.period === 1 && !game.overtime && game.score[0] + game.score[1] === 0 && matchStats.shots[0] + matchStats.shots[1] === 0;
-    if (first) drawMatchupCard(t);
-    else drawFaceoffStrip(t);
+    if (first) phoneBigger(1.2, VIEW_W / 2, VIEW_H - 20, function () { drawMatchupCard(t); });
+    else phoneBigger(1.25, VIEW_W / 2, VIEW_H - 20, function () { drawFaceoffStrip(t); });
   } else if (game.phase === 'break') {
-    drawIntermission(t);
+    phoneBigger(1.45, VIEW_W / 2, VIEW_H / 2 + 30, function () { drawIntermission(t); });
   }
 }
 

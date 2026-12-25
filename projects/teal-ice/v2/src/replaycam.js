@@ -387,6 +387,7 @@ window.addEventListener('wheel', function (e) {
 
 // The picture on top: an INSTANT REPLAY bug, the timeline and the keys
 function drawFreeReplayOverlay() {
+  if (phoneOn()) return;   // (buttons for fingers: src/phone/pages.js)
   // Top right bug
   const x = VIEW_W - 260;
   const y = 18;

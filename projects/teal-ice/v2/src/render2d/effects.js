@@ -73,7 +73,7 @@ function dropConfetti(dt) {
   if (Math.random() < 30 * dt) {
     const colors = [COLORS.teal, COLORS.orange, COLORS.white];
     const color = colors[Math.floor(Math.random() * colors.length)];
-    addParticle(effects.confetti, effectRandom(0, VIEW_W), -10, effectRandom(-30, 30), effectRandom(60, 140),
+    addParticle(effects.confetti, effectRandom(VIEW_LEFT, VIEW_RIGHT), -10, effectRandom(-30, 30), effectRandom(60, 140),
       6, effectRandom(3, 6), color, 0);
   }
 }

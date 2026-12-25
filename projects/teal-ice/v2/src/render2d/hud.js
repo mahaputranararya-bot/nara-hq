@@ -38,9 +38,13 @@ function playerLabel(p) {
 // The scoreboard: [badge] HOME NAME  score | period + clock | score  AWAY NAME [badge]
 function drawHud() {
   ctx.fillStyle = COLORS.black;
-  ctx.fillRect(0, 0, VIEW_W, 84);
+  ctx.fillRect(VIEW_LEFT, 0, VIEW_RIGHT - VIEW_LEFT, 84);
   ctx.fillStyle = COLORS.teal;
-  ctx.fillRect(0, 84, VIEW_W, 3);
+  ctx.fillRect(VIEW_LEFT, 84, VIEW_RIGHT - VIEW_LEFT, 3);
+  if (phoneOn()) {
+    drawPhoneScore();   // (src/phone/hud.js)
+    return;
+  }
 
   const home = game.teams[0];
   const away = game.teams[1];
@@ -127,6 +131,7 @@ function drawEnergyBar(x, y, w, h, energy) {
 
 // The pause menu (Esc or P) is in ui/pausemenu.js
 function drawPauseOverlay() {
+  if (phoneOn()) return;   // (a page for fingers: src/phone/pages.js)
   drawPauseMenu();
 }
 
@@ -163,6 +168,6 @@ function drawControlsHelp(y) {
 
 // Small "sound off" note in the corner when muted
 function drawMuteIcon() {
-  if (!NHL.audio.muted) return;
+  if (!NHL.audio.muted || phoneOn()) return;   // (on a phone: SOUND OFF in the menus)
   drawText('SOUND OFF (M)', VIEW_W - 20, VIEW_H - 18, 14, '#9fc7cc', 'right', FONT_TEXT);
 }

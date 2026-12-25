@@ -11,11 +11,14 @@
 //
 //    The game is always drawn at 1280 x 720 "logical" pixels, then
 //    scaled to fit the window. The top 87 pixels are the scoreboard.
+//    (A phone is wider than 16:9: there the picture fills the whole window,
+//    and VIEW_LEFT / VIEW_RIGHT say how far it goes on beside those 1280.)
 //
 //    paintOnOtherCanvas() lets the 3D view borrow these drawing functions
 //    to paint the rink lines onto the 3D ice (src/render3d/rink.js).
 //
-//  Provides: canvas, ctx, VIEW_W, VIEW_H, VIEW2D, worldToScreen, toPixels,
+//  Provides: canvas, ctx, VIEW_W, VIEW_H, VIEW_LEFT, VIEW_RIGHT, VIEW2D,
+//            worldToScreen, toPixels,
 //            resizeCanvas, resetCanvasTransform, paintOnOtherCanvas,
 //            FONT_BIG, FONT_TEXT,
 //            drawText, drawBigText, drawTextToFit, roundedRectPath,
@@ -32,6 +35,9 @@ let ctx = canvas.getContext('2d');
 
 const VIEW_W = 1280;
 const VIEW_H = 720;
+// The left and right end of the picture: 0 and 1280, or further out on a phone
+let VIEW_LEFT = 0;
+let VIEW_RIGHT = VIEW_W;
 
 // How the rink sits on the screen. 19.3 pixels per metre makes the rink
 // 1177 pixels long, the same length as v1's rink, so everything moves
@@ -56,15 +62,24 @@ function toPixels(metres) {
 // stretching it, and match the screen's pixel density (devicePixelRatio)
 // so lines and text stay sharp on high-resolution laptop screens.
 function resizeCanvas() {
-  const scale = Math.min(window.innerWidth / VIEW_W, window.innerHeight / VIEW_H);
-  const cssWidth = Math.floor(VIEW_W * scale);
+  const room = phoneWindow();   // (src/phone/phone.js; on a laptop simply the window)
+  const scale = Math.min(room.w / VIEW_W, room.h / VIEW_H);
+  let cssWidth = Math.floor(VIEW_W * scale);
   const cssHeight = Math.floor(VIEW_H * scale);
+  VIEW_LEFT = 0;
+  VIEW_RIGHT = VIEW_W;
+  if (phoneOn() && room.w > cssWidth) {
+    cssWidth = Math.floor(room.w);
+    const extra = (cssWidth / scale - VIEW_W) / 2;
+    VIEW_LEFT = -extra;
+    VIEW_RIGHT = VIEW_W + extra;
+  }
   // The stage holds this canvas and the 3D canvas; both fill it (style.css)
   const stage = document.getElementById('stage') || canvas;
   stage.style.width = cssWidth + 'px';
   stage.style.height = cssHeight + 'px';
 
-  const dpr = window.devicePixelRatio || 1;
+  const dpr = phoneOn() ? Math.min(PHONE.SHARP_2D, window.devicePixelRatio || 1) : window.devicePixelRatio || 1;
   canvas.width = Math.round(cssWidth * dpr);
   canvas.height = Math.round(cssHeight * dpr);
   resetCanvasTransform();
@@ -72,7 +87,8 @@ function resizeCanvas() {
 
 // After this, every drawing command can use 1280 x 720 coordinates.
 function resetCanvasTransform() {
-  ctx.setTransform(canvas.width / VIEW_W, 0, 0, canvas.height / VIEW_H, 0, 0);
+  const k = canvas.width / (VIEW_RIGHT - VIEW_LEFT);
+  ctx.setTransform(k, 0, 0, canvas.height / VIEW_H, -VIEW_LEFT * k, 0);
 }
 
 window.addEventListener('resize', resizeCanvas);
@@ -110,8 +126,13 @@ function paintOnOtherCanvas(otherCtx, rinkPixels, drawFn) {
 const FONT_BIG = '"Arial Black", "Arial Bold", Impact, sans-serif';
 const FONT_TEXT = 'Arial, Helvetica, sans-serif';
 
+// (Phones have no "Arial Black": there the big letters are made extra bold instead)
+function bigWeight(font) {
+  return phoneOn() && (!font || font === FONT_BIG) ? '900 ' : '';
+}
+
 function drawText(text, x, y, size, color, align, font) {
-  ctx.font = size + 'px ' + (font || FONT_BIG);
+  ctx.font = bigWeight(font) + size + 'px ' + (font || FONT_BIG);
   ctx.fillStyle = color;
   ctx.textAlign = align || 'center';
   ctx.textBaseline = 'middle';
@@ -120,7 +141,7 @@ function drawText(text, x, y, size, color, align, font) {
 
 // Big text with a dark outline, so it reads well on top of the white ice
 function drawBigText(text, x, y, size, color) {
-  ctx.font = size + 'px ' + FONT_BIG;
+  ctx.font = bigWeight() + size + 'px ' + FONT_BIG;
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
   ctx.lineJoin = 'round';
@@ -134,10 +155,11 @@ function drawBigText(text, x, y, size, color) {
 // Like drawText, but shrinks the font until the text fits in maxWidth
 function drawTextToFit(text, x, y, size, maxWidth, color, align, font) {
   const family = font || FONT_BIG;
-  ctx.font = size + 'px ' + family;
+  const weight = bigWeight(family);
+  ctx.font = weight + size + 'px ' + family;
   while (size > 10 && ctx.measureText(text).width > maxWidth) {
     size -= 1;
-    ctx.font = size + 'px ' + family;
+    ctx.font = weight + size + 'px ' + family;
   }
   drawText(text, x, y, size, color, align, family);
 }

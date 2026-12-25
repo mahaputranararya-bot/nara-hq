@@ -57,7 +57,7 @@ let projectVector = null;   // a spare 3D point, made the first time it is neede
 function projectToScreen(x, y, height) {
   if (!projectVector) projectVector = new THREE.Vector3();
   const v = simTo3d(x, y, height, projectVector).project(NHL.r3d.camera);
-  projected.x = (v.x + 1) / 2 * VIEW_W;
+  projected.x = VIEW_LEFT + (v.x + 1) / 2 * (VIEW_RIGHT - VIEW_LEFT);
   projected.y = (1 - v.y) / 2 * VIEW_H;
   projected.behind = v.z > 1;   // behind the camera: don't draw it
   return projected;
@@ -70,8 +70,8 @@ function drawPowerBar3d(s, alpha) {
   const top = PLAYER3D.HEAD_TOP + 0.35;
   const at = projectToScreen(p.x, p.y, top);
   if (at.behind) return;
-  const w = 48;
-  const h = 8;
+  const w = phoneOn() ? 76 : 48;
+  const h = phoneOn() ? 13 : 8;
   const x = at.x - w / 2;
   const y = at.y - h - 6;
   ctx.fillStyle = 'rgba(11, 15, 16, 0.8)';
@@ -88,6 +88,10 @@ function drawPowerBar3d(s, alpha) {
 //   [dot SJS  2] [dot LAK  1] [P2  1:41]
 //   YOU: #9 Forward 1 · LAK HARD
 function drawScorebug3d() {
+  if (phoneOn()) {
+    drawPhoneScore();   // bigger (src/phone/hud.js)
+    return;
+  }
   const home = game.teams[0];
   const away = game.teams[1];
   const x = 22;
@@ -174,6 +178,7 @@ function drawGoalBanner3d() {
 // The result screen over the 3D arena: a see-through panel with the
 // same words as the 2D result screen (render2d/screens.js)
 function drawEndOverlay3d() {
+  if (phoneOn()) return;   // (a page for fingers: src/phone/pages.js)
   const g = ctx.createLinearGradient(0, 120, 0, 520);
   g.addColorStop(0, 'rgba(3, 16, 18, 0)');
   g.addColorStop(0.25, 'rgba(3, 16, 18, 0.82)');
@@ -256,6 +261,7 @@ function draw3d(alpha, dt) {
   updateEffects3d(dt);
   updateIce3d(dt);
   updateCamera3d(dt, alpha);
+  phoneLift(dt);   // a phone: the ice a bit higher, above the thumbs (src/phone/hud.js)
   updateSkins3d();   // the new players: who can the camera see, and how big? (skaterskin.js)
   updateLights3d(broadcastCam.x, broadcastCam.y);
   if (typeof updateArena3d === 'function') updateArena3d(dt);
@@ -268,7 +274,7 @@ function draw3d(alpha, dt) {
 
   // The overlay on the see-through top canvas
   resetCanvasTransform();
-  ctx.clearRect(0, 0, VIEW_W, VIEW_H);
+  ctx.clearRect(VIEW_LEFT, 0, VIEW_RIGHT - VIEW_LEFT, VIEW_H);
   if (game.screen === 'end') {
     drawEndOverlay3d();
     drawFpsCounter();
@@ -292,7 +298,7 @@ function draw3d(alpha, dt) {
   for (const s of game.skaters) drawPowerBar3d(s, alpha);
   drawMinimap(alpha);   // N shows / hides it (render2d/minimap.js)
   drawScorebug3d();
-  if (game.phase === 'goal') drawGoalBanner3d();
+  if (game.phase === 'goal') phoneBigger(1.3, VIEW_W / 2, VIEW_H - 40, drawGoalBanner3d);
   else drawBroadcast3d(dt);   // faceoff cards, intermission box (broadcast.js)
   if (!replayActive()) drawRefereeSigns(projectToScreen, 108);
   drawRuleCard();   // why the referee stopped play (ui/rulecards.js)

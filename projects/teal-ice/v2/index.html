@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>NHL 27 — Firas Edition</title>
   <!-- Empty icon so the browser doesn't go looking for a favicon file -->
   <link rel="icon" href="data:,">
@@ -68,6 +68,8 @@
 
   <!-- 4. The keyboard -->
   <script src="src/input.js"></script>
+  <!-- The phone version: is it on, and how big is the window? (the rest of it: step 8) -->
+  <script src="src/phone/phone.js"></script>
 
   <!-- 5. Sounds (they listen to the game's events): the mixer and sound list,
           game sounds, the crowd, the music, and your own sound files -->
@@ -140,6 +142,10 @@
   <script src="src/ui/rulecards.js"></script>
   <!-- Team logos and the Custom Content screen (L) -->
   <script src="src/ui/logos.js"></script>
+  <!-- The phone version: bigger words, buttons for thumbs, menus to tap -->
+  <script src="src/phone/hud.js"></script>
+  <script src="src/phone/pad.js"></script>
+  <script src="src/phone/pages.js"></script>
 
   <!-- 9. Start! (the main loop) -->
   <script src="src/main.js"></script>

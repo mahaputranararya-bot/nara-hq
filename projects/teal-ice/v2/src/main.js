@@ -103,9 +103,22 @@ function stopLoop() {
 NHL.loop = { state: loop, tick: tick, start: startLoop, stop: stopLoop, STEP: STEP };
 
 // --- Start the game ---
-prepareTeams();                     // check data/teams.js and roster.js
-startMatch(NHL.RIVALS[0].code);     // a match in the background so everything exists
-startViews();                       // 3D if this computer can, otherwise Classic 2D
-game.screen = 'title';
-game.menuTime = 0;
-startLoop();
+function startEverything() {
+  prepareTeams();                     // check data/teams.js and roster.js
+  startMatch(NHL.RIVALS[0].code);     // a match in the background so everything exists
+  startViews();                       // 3D if this computer can, otherwise Classic 2D
+  game.screen = 'title';
+  game.menuTime = 0;
+  startLoop();
+}
+// The one-file phone version (tools/build-phone.js) has a loading picture:
+// the phone gets a moment to show it, and it goes away with the first
+// picture of the game. index.html has none, so there it starts at once.
+const loadingPicture = document.getElementById('loading');
+if (!loadingPicture) startEverything();
+else {
+  setTimeout(function () {
+    startEverything();
+    setTimeout(function () { loadingPicture.parentNode.removeChild(loadingPicture); }, 200);
+  }, 120);
+}

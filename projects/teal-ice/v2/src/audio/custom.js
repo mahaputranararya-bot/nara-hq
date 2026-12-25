@@ -94,6 +94,7 @@ function loadCustomSounds() {
 // assets/sounds/<name>.mp3 (or .ogg / .wav): ONLY when served by a web server
 function loadAssetSounds() {
   customSounds.ready = true;
+  if (window.NHL27_ONE_FILE) return;   // (the phone file: tools/build-phone.js)
   if (!/^https?:$/.test(window.location.protocol) || !window.fetch) return;
   for (const name of Object.keys(SOUNDS)) {
     if (audio.custom[name]) continue;   // a file loaded in the game wins
@@ -121,7 +122,7 @@ function tryAssetSound(name, types) {
 
 // Load a file the player picked for a sound name. done(ok, message)
 function setCustomSound(name, file, done) {
-  if (!audio.ctx || !SOUNDS[name]) return done(false, 'Press any key first (sound is still off)');
+  if (!audio.ctx || !SOUNDS[name]) return done(false, touchWords('Press any key first (sound is still off)'));
   const reader = new FileReader();
   reader.onload = function () {
     const bytes = reader.result;

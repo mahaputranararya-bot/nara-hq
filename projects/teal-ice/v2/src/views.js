@@ -137,6 +137,7 @@ function showCanvas3d(visible) {
 // The little note at the bottom after pressing V, fading out
 function drawViewNote(dt) {
   const views = NHL.views;
+  if (phoneOn()) return;   // (src/phone/pages.js shows it)
   if (views.noteTimer <= 0) return;
   views.noteTimer -= dt;
   ctx.globalAlpha = Math.min(1, views.noteTimer / 0.4);
@@ -155,6 +156,10 @@ function drawViewNote(dt) {
 // alpha = how far we are between the last two game steps (0..1)
 // dt    = real seconds since the last frame
 function drawFrame(alpha, dt) {
+  if (phoneRests()) {   // a phone's menu covers the ice: save the battery (src/phone/pages.js)
+    updatePhone(dt);
+    return;
+  }
   beginClickAreas();   // the mouse: what can be clicked in this picture (ui/mouse.js)
   // 3D: the match, the result screen and (render3d/menus.js) the menus over the live arena
   const use3d = NHL.views.mode === '3d' && NHL.views.has3d && (game.screen === 'play' || game.screen === 'end' || isMenuScreen(game.screen));
@@ -170,6 +175,7 @@ function drawFrame(alpha, dt) {
   drawViewNote(dt);
   drawPauseButton();
   finishClickAreas(dt);
+  updatePhone(dt);   // (src/phone/pages.js; nothing on a laptop)
 }
 
 NHL.views.toggle = toggleView;

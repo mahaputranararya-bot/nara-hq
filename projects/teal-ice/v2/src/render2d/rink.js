@@ -17,7 +17,7 @@
 
 function drawBackground() {
   ctx.fillStyle = '#071214';
-  ctx.fillRect(0, 0, VIEW_W, VIEW_H);
+  ctx.fillRect(VIEW_LEFT, 0, VIEW_RIGHT - VIEW_LEFT, VIEW_H);
 }
 
 // The outline of the rink (a rounded rectangle), as a canvas path.

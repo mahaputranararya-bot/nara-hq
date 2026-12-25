@@ -10,11 +10,16 @@
 //    That keeps the game logic separate from the keyboard (handy later
 //    for replays and a gamepad).
 //
+//    On a phone the buttons on the glass (src/phone/pad.js) press the same
+//    keys with pressKey() and releaseKey(), and the thumb stick gives the
+//    direction.
+//
 //    We use e.code (the physical key, like "KeyW") instead of e.key, so
 //    the controls work the same on any keyboard layout.
 //
 //  Provides: isDown, wasPressed, menuPressed, confirmPressed, readMoveInput,
-//            readCommand, endInputStep, releaseAllKeys, NHL.input
+//            readCommand, endInputStep, releaseAllKeys, pressKey, releaseKey,
+//            touchStick, NHL.input
 //  Needs:    game (sim/state.js), NHL.events
 // =====================================================================
 
@@ -30,10 +35,37 @@ const NO_SCROLL_KEYS = ['Space', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRigh
 // The SPACE (shoot) button needs extra care: a shot only charges from a
 // FRESH press made during play. That way the SPACE press that started the
 // game from a menu can't fire a shot by accident.
+const STICK_CORNER = 0.42;    // this much up or down on the thumb stick picks a corner
 const shootButton = {
   held: false,      // true from a fresh SPACE press until it is let go
   released: false,  // true until the next step after SPACE is let go
 };
+
+// The thumb stick of the phone version: -1..1 each way (0, 0 = nobody touches it)
+const touchStick = { x: 0, y: 0 };
+
+// A key goes down. "again" = the auto-repeat of a key that is held.
+function pressKey(code, again) {
+  if (!again) justPressed[code] = true;  // holding a key repeats keydown; ignore repeats
+  repeatPressed[code] = true;
+  keys[code] = true;
+  if (again) return;
+  if (code === 'KeyM') NHL.events.emit('muteToggle');
+  if (code === 'KeyV') NHL.events.emit('viewToggle');
+  if (code === 'KeyN') NHL.events.emit('minimapToggle');
+  if (code === 'KeyG') NHL.events.emit('graphicsToggle');   // 3D graphics quality
+  if (code === 'KeyF') NHL.events.emit('fpsToggle');        // frames-per-second counter
+  // Only a press made DURING a match can charge a shot
+  if (code === 'Space' && game.screen === 'play') shootButton.held = true;
+}
+
+function releaseKey(code) {
+  keys[code] = false;
+  if (code === 'Space') {
+    if (shootButton.held) shootButton.released = true;
+    shootButton.held = false;
+  }
+}
 
 window.addEventListener('keydown', function (e) {
   if (NO_SCROLL_KEYS.indexOf(e.code) >= 0) e.preventDefault();
@@ -51,25 +83,10 @@ window.addEventListener('keydown', function (e) {
     if (game.screen !== 'play' || game.paused) return;
     e.preventDefault();
   }
-  if (!e.repeat) justPressed[e.code] = true;  // holding a key repeats keydown; ignore repeats
-  repeatPressed[e.code] = true;
-  keys[e.code] = true;
-  if (e.code === 'KeyM' && !e.repeat) NHL.events.emit('muteToggle');
-  if (e.code === 'KeyV' && !e.repeat) NHL.events.emit('viewToggle');
-  if (e.code === 'KeyN' && !e.repeat) NHL.events.emit('minimapToggle');
-  if (e.code === 'KeyG' && !e.repeat) NHL.events.emit('graphicsToggle');   // 3D graphics quality
-  if (e.code === 'KeyF' && !e.repeat) NHL.events.emit('fpsToggle');        // frames-per-second counter
-  // Only a press made DURING a match can charge a shot
-  if (e.code === 'Space' && !e.repeat && game.screen === 'play') shootButton.held = true;
+  pressKey(e.code, e.repeat);
 });
 
-window.addEventListener('keyup', function (e) {
-  keys[e.code] = false;
-  if (e.code === 'Space') {
-    if (shootButton.held) shootButton.released = true;
-    shootButton.held = false;
-  }
-});
+window.addEventListener('keyup', function (e) { releaseKey(e.code); });
 
 // If the window loses focus we never get the keyup events, so let go of
 // every key. Otherwise a skater could keep skating on their own.
@@ -99,6 +116,7 @@ function releaseAllKeys() {
   for (const code in keys) keys[code] = false;
   shootButton.held = false;
   shootButton.released = false;
+  NHL.events.emit('keysReleased');   // (a phone lets go of its fingers too: src/phone/pad.js)
 }
 
 function isDown(code) {
@@ -127,8 +145,9 @@ function endInputStep() {
   shootButton.released = false;
 }
 
-// Direction the player is pushing (WASD or arrows), as an x/y pair.
+// Direction the player is pushing (WASD, arrows or the thumb stick), as an x/y pair.
 function readMoveInput() {
+  if (touchStick.x || touchStick.y) return { x: touchStick.x, y: touchStick.y };
   let x = 0;
   let y = 0;
   if (isDown('KeyA') || isDown('ArrowLeft')) x -= 1;
@@ -157,12 +176,17 @@ function turnForCamera(move) {
 // Everything the keyboard says for this step, in one small object.
 // (Same shape as NO_COMMAND in sim/match.js.)
 function readCommand() {
+  const stick = touchStick.x !== 0 || touchStick.y !== 0;
   const move = turnForCamera(readMoveInput());
+  // While you hold SHOOT, up / down picks a corner. A thumb is never exactly
+  // level, so a stick has to be pushed clearly up or down for that.
+  if (stick && shootButton.held && Math.abs(move.y) < STICK_CORNER) move.y = 0;
   const next = typeof mouse !== 'undefined' && mouse.next;   // the NEXT PERIOD button (ui/mouse.js)
   if (next) mouse.next = false;
   return {
     moveX: move.x,
     moveY: move.y,
+    stick: stick,                // from a thumb: it trembles a little (sim/skaters.js keepsHisPlace)
     burst: wasPressed('ShiftLeft') || wasPressed('ShiftRight'),
     pass: wasPressed('KeyE'),
     check: wasPressed('KeyR'),   // body check

@@ -297,7 +297,9 @@ function keepsHisPlace(me, cmd) {
   const old = game.oldKeys;
   const c = game.puck.carrier;
   if (!old) return false;
-  if ((!old.x && !old.y) || cmd.moveX !== old.x || cmd.moveY !== old.y || (c && c.team === 0) ||
+  // (a thumb on a stick is never quite still: there it has to move clearly)
+  const moved = cmd.stick ? Math.hypot(cmd.moveX - old.x, cmd.moveY - old.y) > 0.5 : cmd.moveX !== old.x || cmd.moveY !== old.y;
+  if ((!old.x && !old.y) || moved || (c && c.team === 0) ||
       game.time - game.autoSwitchAt > CONFIG.SWITCH_GRACE) {
     game.oldKeys = null;
     return false;

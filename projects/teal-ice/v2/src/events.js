@@ -91,6 +91,8 @@
 //    graphicsToggle G was pressed             {}            (next 3D graphics level, render3d/quality.js)
 //    fpsToggle    F was pressed               {}            (show/hide the frames-per-second counter)
 //    audioStart   the sound system just started (first key press)  {}  (custom.js loads your sounds)
+//    keysReleased every key was let go of at once {}           (a phone's buttons let go too)
+//    phoneChange  the phone version switched on or off { on }  (src/phone/phone.js)
 //    focusLost    the window lost focus or the tab was hidden  {}  (the match auto-pauses)
 //    replayStart  the goal replay begins (the match waits)  {}  (replay.js) -> whoosh
 //    replayEnd    the goal replay ended or was skipped     {}  (replay.js) -> whoosh
@@ -111,6 +113,7 @@ NHL.events = {
     'goalieCover', 'pokeMiss', 'fakeShot', 'shotBlock', 'manualSwitch', 'deflection', 'checkStart', 'bodyCheck', 'checkMiss', 'lineChangeCall', 'lineChange',
     'screenChange', 'menuMove', 'menuSelect', 'menuBack', 'muteToggle', 'viewToggle', 'minimapToggle',
     'graphicsToggle', 'fpsToggle', 'audioStart',
+    'keysReleased', 'phoneChange',
     'focusLost', 'replayStart', 'replayEnd', 'logoChange',
   ],
 

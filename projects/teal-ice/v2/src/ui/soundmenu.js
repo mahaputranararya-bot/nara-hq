@@ -76,6 +76,7 @@ function buildSoundMenu() {
   box.appendChild(soundMenu.list);
 
   const close = makeEl('button', 'sound-close', 'Close (Esc)');
+  soundMenu.close = close;
   close.addEventListener('click', closeSoundMenu);
   box.appendChild(close);
   document.getElementById('stage').appendChild(panel);
@@ -90,7 +91,7 @@ function fillSoundList() {
     const info = SOUNDS[name];
     const row = makeEl('div', 'sound-row');
     const text = makeEl('div', 'sound-name');
-    text.appendChild(makeEl('span', '', info.label || name));
+    text.appendChild(makeEl('span', '', touchWords(info.label || name)));
     const custom = customSounds.files[name];
     text.appendChild(makeEl('small', '', name + '  ·  ' + info.bus.toUpperCase() + '  ·  ' + (custom ? 'YOUR FILE: ' + custom : 'made by code')));
     row.appendChild(text);
@@ -103,7 +104,7 @@ function fillSoundList() {
       const h = playSound(name, opts);
       // loops play for 3 seconds in the sound check
       if (h && h.stop && info.loop) setTimeout(function () { h.stop(); }, 3000);
-      if (!h) soundMenu.note.textContent = audio.muted ? 'Sound is off (press M in the game to turn it on).' : 'Wait a moment and try again.';
+      if (!h) soundMenu.note.textContent = audio.muted ? touchWords('Sound is off (press M in the game to turn it on).') : 'Wait a moment and try again.';
     });
     row.appendChild(play);
 
@@ -148,6 +149,7 @@ function openSoundMenu() {
     inputs[i].nextSibling.textContent = inputs[i].value;
   });
   soundMenu.note.textContent = '';
+  soundMenu.close.textContent = touchWords('Close (Esc)');   // (no key names on a phone)
   fillSoundList();
   soundMenu.panel.style.display = 'flex';
   soundMenu.open = true;

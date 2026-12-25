@@ -128,6 +128,7 @@ function loadLogos() {
 // clicked page may not read its own files into the 3D view)
 function loadAssetLogos() {
   logos.ready = true;
+  if (window.NHL27_ONE_FILE) return;   // (the phone file: tools/build-phone.js)
   if (!/^https?:$/.test(window.location.protocol) || !window.fetch) return;
   for (const team of NHL.TEAMS) {
     if (logos.images[team.code]) continue;
@@ -209,14 +210,14 @@ function buildLogoMenu() {
   box.appendChild(makeEl('h2', '', 'CUSTOM CONTENT'));
   box.appendChild(makeEl('p', 'sound-help',
     'Load a logo picture (PNG, JPG, WEBP or SVG) for any team. It shows on the scoreboard, the team cards, the front of the jerseys and (Sharks) at centre ice. The browser keeps it for next time. Without a logo, a badge with the team\'s code is used. Only use pictures you are allowed to use, and keep this game private.'));
-  const sounds = makeEl('button', '', 'Your own sounds (O)');
+  const sounds = logoMenu.sounds = makeEl('button', '', 'Your own sounds (O)');
   sounds.addEventListener('click', function () { closeLogoMenu(); openSoundMenu(); });
   box.appendChild(sounds);
   logoMenu.note = makeEl('p', 'sound-note', '');
   box.appendChild(logoMenu.note);
   logoMenu.list = makeEl('div', 'logo-grid');
   box.appendChild(logoMenu.list);
-  const close = makeEl('button', 'sound-close', 'Close (Esc)');
+  const close = logoMenu.close = makeEl('button', 'sound-close', 'Close (Esc)');
   close.addEventListener('click', closeLogoMenu);
   box.appendChild(close);
   document.getElementById('stage').appendChild(panel);
@@ -291,6 +292,8 @@ function fillLogoList() {
 function openLogoMenu() {
   if (!logoMenu.panel) buildLogoMenu();
   logoMenu.note.textContent = '';
+  logoMenu.close.textContent = touchWords('Close (Esc)');   // (no key names on a phone)
+  logoMenu.sounds.textContent = touchWords('Your own sounds (O)');
   fillLogoList();
   logoMenu.panel.style.display = 'flex';
   logoMenu.open = true;

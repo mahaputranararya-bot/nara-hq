@@ -88,6 +88,8 @@ function makeMinimapPicture() {
 function minimapBox() {
   const w = MINIMAP.WIDTH;
   const h = w * RINK.width / RINK.length;
+  // A phone: under the small buttons at the top (the thumbs are at the bottom)
+  if (phoneOn()) return { x: VIEW_RIGHT - MINIMAP.MARGIN - phone.safe.right / phone.unit * VIEW_H / PHONE.HIGH - w, y: 118, w: w, h: h };
   return {
     x: VIEW_W - MINIMAP.MARGIN - w,
     y: VIEW_H - MINIMAP.MARGIN - MINIMAP.BOTTOM_GAP - h,

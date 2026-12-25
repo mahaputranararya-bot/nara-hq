@@ -313,6 +313,44 @@ passes and go to the net. Without the puck, each player marks an opponent.
 
 ---
 
+## The phone version
+
+The same game, the same rules, played with your thumbs on a phone or tablet.
+
+**How to get it:** a phone can't open a folder with many files, so the whole game is packed into
+**one file** first. On the laptop, in the `v2` folder (it needs Node.js, nothing else):
+
+```
+node tools/build-phone.js ../NHL27-Firas-phone.html
+```
+
+That file (about 1.8 MB) is the whole game. It needs no internet. Build it again after you change
+something in the game. It is still a **private gift**: send it to yourself or to Firas, don't put it online.
+
+**How to hold it:** on its side. Held upright it says "TURN YOUR PHONE" and the match waits. If your
+phone never turns (the turn lock is on), tap **MY PHONE DOESN'T TURN** on that screen.
+
+| Button | You have the puck | You don't have the puck |
+|---|---|---|
+| **Left thumb** (anywhere on the left) | Skate, every direction | Skate |
+| **SHOOT / BLOCK** (the big one) | Hold = harder, let go = shoot. The left thumb aims: up or down | Hold: down on one knee to block a shot |
+| **PASS / SWITCH** | Pass to where you skate | Take the player closest to the puck |
+| **SHIELD / POKE** | Hold: guard the puck | Poke the puck off his stick |
+| **FAKE** (the same button while you hold SHOOT) | Slide your thumb up from SHOOT to FAKE: a fake shot | |
+| **CHECK** | (does nothing) | Body check |
+| **BURST** | Sprint | Sprint |
+| **LINES, CAM, pause** (small, at the top right) | New legs, another camera, the pause menu | The same |
+
+- The word on a button is what it does right now. A dark button does nothing at this moment.
+- **Settings:** pause -> SETTINGS. There you also find GRAPHICS and the **FPS counter**.
+- **Instant replay:** drag to look around, two fingers to zoom, buttons for the rest.
+- It starts with the LOW graphics so the phone stays cool. AUTO goes one level up by itself if the phone is quick enough.
+- Another app, a call or a locked screen pauses the match. Come back and tap RESUME.
+- **No sound on an iPhone?** Look at the silent switch on its side, and tap once.
+
+**On a laptop nothing changes.** A laptop with a touch screen shows the thumb buttons after the first
+touch, and hides them again as soon as you use a key or the mouse.
+
 ## Change the players: `roster.js`
 
 `roster.js` has every team's players: name, jersey number and position. They are
@@ -423,6 +461,11 @@ explained in `index.html`.
 | `src/stats.js` | Match stats for the TV graphics: shots on goal, goals per period, scorers, assists and the three stars (it only listens, never changes the game) |
 | `src/ui/screens.js` | What the keys do on each screen |
 | `src/ui/mouse.js` | The mouse: every screen tells it what can be clicked while it draws; buttons; the pause button |
+| `src/phone/phone.js` | The phone version: is this a phone, the size of its screen, turned or upright, and the button names in the texts |
+| `src/phone/pad.js` | The thumbs: the stick and the buttons in a match, and what happens when a finger gets lost |
+| `src/phone/hud.js` | Score, clock, power play and messages, big enough for a phone |
+| `src/phone/pages.js` | The menus to tap: title, teams, pause, settings, replay, referee, breaks, result |
+| `tools/build-phone.js` | Packs the whole game into one file for a phone |
 | `src/ui/pausemenu.js` | The pause menu (Esc) and the game settings (game speed, difficulty...) |
 | `src/ui/rulecards.js` | The referee's messages and the RULES page |
 | `tests/gameplay-tests.html` | Double-click it to run the game-logic tests (PASS / FAIL list) |

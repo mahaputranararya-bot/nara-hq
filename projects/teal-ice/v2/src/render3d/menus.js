@@ -72,7 +72,7 @@ function menuCamera3d(cam, dt) {
 // match is set up again with that rival; the real match starts fresh
 // when you choose, so this never changes a game)
 function updateMenuPreview3d(dt) {
-  if (game.screen !== 'select') return;
+  if (game.screen !== 'select' || phoneOn()) return;   // (a phone's team page covers the ice)
   const rival = NHL.RIVALS[game.selectIndex];
   if (!rival || (game.teams[1] && game.teams[1].code === rival.code)) {
     menu3d.previewTimer = 0;
@@ -144,6 +144,7 @@ function drawTitle3d() {
 
 // The menu overlay over the 3D arena (frame.js)
 function drawMenus3d(dt) {
+  if (phoneOn()) return;   // (the menus for fingers: src/phone/pages.js)
   MENU.over3d = true;
   try {
     if (game.screen === 'title') drawTitle3d();

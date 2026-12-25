@@ -87,8 +87,8 @@ function drawDownSkater(s) {
 function drawPowerBar(s) {
   if (!s.charging) return;
   const p = blendedPos(s);
-  const w = 44;
-  const h = 7;
+  const w = phoneOn() ? 72 : 44;
+  const h = phoneOn() ? 12 : 7;
   const x = p.x - w / 2;
   const y = p.y - toPixels(s.radius) - 24;
   ctx.fillStyle = 'rgba(11, 15, 16, 0.8)';

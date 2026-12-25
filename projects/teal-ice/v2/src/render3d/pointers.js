@@ -28,6 +28,7 @@
 
 const POINTERS = {
   EDGE: { left: 62, right: 62, top: 112, bottom: 100 },   // the edge arrows stay this far inside the screen
+  PHONE_EDGE: { left: 62, right: 62, top: 190, bottom: 210 },
   SEEN: 14,            // a spot this many pixels inside the screen counts as "in the picture"
   YOU_COLOR: '#19c8d2',
   PUCK_COLOR: '#ff9a3c',
@@ -41,10 +42,11 @@ let pointerVector = null;
 // Where a spot off the screen should get its arrow. dirX / dirY = the way
 // from the middle of the screen to the spot. Returns { x, y, angle }.
 function edgeSpot(dirX, dirY) {
-  const E = POINTERS.EDGE;
-  const cx = (E.left + VIEW_W - E.right) / 2;
+  // (on a phone: also away from the thumbs at the bottom)
+  const E = phoneOn() ? POINTERS.PHONE_EDGE : POINTERS.EDGE;
+  const cx = VIEW_W / 2 + (E.left - E.right) / 2;
   const cy = (E.top + VIEW_H - E.bottom) / 2;
-  const halfW = (VIEW_W - E.right - E.left) / 2;
+  const halfW = (VIEW_RIGHT - VIEW_LEFT - E.right - E.left) / 2;
   const halfH = (VIEW_H - E.bottom - E.top) / 2;
   const len = Math.hypot(dirX, dirY) || 1;
   const dx = dirX / len;
@@ -57,7 +59,7 @@ function edgeSpot(dirX, dirY) {
 function findOnScreen(x, y, height) {
   const at = projectToScreen(x, y, height);
   const S = POINTERS.SEEN;
-  if (!at.behind && at.x > S && at.x < VIEW_W - S && at.y > S && at.y < VIEW_H - S) {
+  if (!at.behind && at.x > VIEW_LEFT + S && at.x < VIEW_RIGHT - S && at.y > S && at.y < VIEW_H - S) {
     return { seen: true, x: at.x, y: at.y };
   }
   if (!pointerVector) pointerVector = new THREE.Vector3();
@@ -69,6 +71,7 @@ function findOnScreen(x, y, height) {
 
 // A small arrowhead pointing down at (x, y)
 function drawMarker(x, y, size, color) {
+  if (phoneOn()) size *= 1.6;
   ctx.beginPath();
   ctx.moveTo(x, y);
   ctx.lineTo(x - size, y - size * 1.25);
@@ -86,6 +89,9 @@ function drawMarker(x, y, size, color) {
 // The arrow at the edge of the screen, with its label
 function drawEdgeArrow(dirX, dirY, label, color) {
   const e = edgeSpot(dirX, dirY);
+  phoneBigger(1.5, e.x, e.y, function () { drawEdgeArrowAt(e, label, color); });
+}
+function drawEdgeArrowAt(e, label, color) {
   ctx.save();
   ctx.translate(e.x, e.y);
   ctx.beginPath();

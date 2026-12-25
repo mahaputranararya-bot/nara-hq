@@ -284,6 +284,7 @@ function drawRulePicture(name, x, y) {
 // Called by both views every frame of a match
 function drawRuleCard() {
   const w = game.whistle;
+  if (phoneOn()) return;   // (a card for fingers: src/phone/pages.js)
   if (game.phase !== 'whistle' || !w || !RULE_WORDS[w.kind] || replayActive()) return;
   const words = RULE_WORDS[w.kind](w);
   const c = w.first ? RULE_CARD.LONG : RULE_CARD.SHORT;
@@ -341,20 +342,22 @@ function drawRefereeSigns(project, top) {
     const at = project(me.x, me.y, 2.1);
     if (!at.behind) {
       const x = clamp(at.x, 130, VIEW_W - 130);
-      const y = clamp(at.y - 34, 110, VIEW_H - 70);
-      ctx.font = 'bold 17px ' + FONT_TEXT;
-      const text = o.late[0].length ? 'OFFSIDE: SKATE BACK' : 'WAIT FOR THE PUCK';
-      const w = ctx.measureText(text).width + 22;
-      ctx.fillStyle = 'rgba(6, 12, 14, 0.88)';
-      roundedRectPath(x - w / 2, y - 14, w, 28, 6);
-      ctx.fill();
-      ctx.lineWidth = 2;
-      ctx.strokeStyle = COLORS.orange;
-      ctx.stroke();
-      ctx.textAlign = 'center';
-      ctx.textBaseline = 'middle';
-      ctx.fillStyle = COLORS.orange;
-      ctx.fillText(text, x, y + 1);
+      const y = clamp(at.y - 34, phoneOn() ? 200 : 110, VIEW_H - 70);
+      phoneBigger(1.6, x, y + 14, function () {
+        ctx.font = 'bold 17px ' + FONT_TEXT;
+        const text = o.late[0].length ? 'OFFSIDE: SKATE BACK' : 'WAIT FOR THE PUCK';
+        const w = ctx.measureText(text).width + 22;
+        ctx.fillStyle = 'rgba(6, 12, 14, 0.88)';
+        roundedRectPath(x - w / 2, y - 14, w, 28, 6);
+        ctx.fill();
+        ctx.lineWidth = 2;
+        ctx.strokeStyle = COLORS.orange;
+        ctx.stroke();
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillStyle = COLORS.orange;
+        ctx.fillText(text, x, y + 1);
+      });
     }
   }
   const team = offsideTeam();
@@ -365,6 +368,10 @@ function drawRefereeSigns(project, top) {
 
 // A strip at the top, in the middle
 function drawSign(text, y, color) {
+  if (phoneOn()) {
+    drawPhoneSign(text, color);
+    return;
+  }
   ctx.font = 'bold 17px ' + FONT_TEXT;
   const w = ctx.measureText(text).width + 40;
   ctx.fillStyle = 'rgba(8, 14, 16, 0.9)';
@@ -394,6 +401,7 @@ function powerPlay() {
 }
 // A box of w x h with its top left corner at x, y; the second line under it
 function drawPowerPlayClock(x, y, w, h) {
+  if (phoneOn()) return;   // (part of the phone's scoreboard: src/phone/hud.js)
   const p = powerPlay();
   if (!p || game.phase === 'over') return;
   const color = p.up === 0 ? COLORS.teal : p.up === 1 ? COLORS.orange : '#8aa0a6';

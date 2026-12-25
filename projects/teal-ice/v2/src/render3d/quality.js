@@ -95,6 +95,7 @@ function guessStartLevel() {
     }
   } catch (err) { name = ''; }
   GFX.chip = name;
+  if (phoneOn()) return 'low';   // a phone starts light; a smooth title takes it up (src/phone/pages.js)
   const cores = navigator.hardwareConcurrency || 4;
   if (/swiftshader|llvmpipe|softpipe|software|basic render/i.test(name) || cores <= 2) return 'low';
   if (/nvidia|geforce|quadro|rtx|gtx|radeon rx|radeon pro|apple m\d/i.test(name)) return 'high';
@@ -177,14 +178,14 @@ function measureFps(dt) {
     writeSaved(AUTO_SAVE_KEY, lower);
     GFX.autoWindow = 3;
     applyGraphics(lower);
-    if (typeof showNote === 'function') showNote('GRAPHICS: AUTO -> ' + CONFIG.GRAPHICS[lower].label);
+    if (typeof showNote === 'function' && !phoneOn()) showNote('GRAPHICS: AUTO -> ' + CONFIG.GRAPHICS[lower].label);
   } else if (fps < CONFIG.AUTO_MIN_FPS && scaleStep < AUTO_SCALES.length - 1) {
     // already LOW: draw fewer pixels (the picture gets a little softer)
     GFX.renderScale = AUTO_SCALES[Math.max(0, scaleStep) + 1];
     writeSaved(SCALE_SAVE_KEY, String(GFX.renderScale));
     GFX.autoWindow = 3;
     applyGraphics('low');
-    if (typeof showNote === 'function') showNote('GRAPHICS: AUTO -> LOW, sharpness ' + Math.round(GFX.renderScale * 100) + '%');
+    if (typeof showNote === 'function' && !phoneOn()) showNote('GRAPHICS: AUTO -> LOW, sharpness ' + Math.round(GFX.renderScale * 100) + '%');
   } else if (fps >= CONFIG.AUTO_MIN_FPS) {
     writeSaved(AUTO_SAVE_KEY, GFX.level);   // this level works: start here next time
     writeSaved(SCALE_SAVE_KEY, String(GFX.renderScale));
@@ -194,6 +195,10 @@ function measureFps(dt) {
 // The small counter in the bottom-left corner (F)
 function drawFpsCounter() {
   if (!GFX.showFps) return;
+  if (phoneOn()) {
+    drawPhoneFps();
+    return;
+  }
   const r3d = NHL.r3d;
   const text = Math.round(GFX.fps) + ' FPS  ·  ' + gfx().label + (GFX.choice === 'auto' ? ' (AUTO)' : '') +
     (GFX.renderScale < 1 ? ' ' + Math.round(GFX.renderScale * 100) + '%' : '') +

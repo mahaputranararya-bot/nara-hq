@@ -134,10 +134,13 @@ function resize3d() {
   const r3d = NHL.r3d;
   if (!r3d.renderer) return;
   const box = r3d.canvas.getBoundingClientRect();
-  const width = Math.max(1, Math.round(box.width));
-  const height = Math.max(1, Math.round(box.height));
+  // (a phone page that turned itself is measured on its side: src/phone/phone.js)
+  const width = Math.max(1, Math.round(phone.turned ? box.height : box.width));
+  const height = Math.max(1, Math.round(phone.turned ? box.width : box.height));
+  // (a phone has very small pixels: a bit more than the level's limit, or it looks blurred)
+  const sharpest = phoneOn() ? Math.max(PHONE.SHARP_3D, gfx().maxPixelRatio) : gfx().maxPixelRatio;
   // (AUTO on a slow computer may draw fewer pixels still: GFX.renderScale)
-  r3d.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, gfx().maxPixelRatio) * (GFX.renderScale || 1));
+  r3d.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, sharpest) * (GFX.renderScale || 1));
   r3d.renderer.setSize(width, height, false);   // false = leave the CSS size alone (style.css)
   r3d.camera.aspect = width / height;
   r3d.camera.updateProjectionMatrix();
