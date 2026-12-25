@@ -10,7 +10,7 @@ and in the game under Esc -> CONTROLS.
 
 **On a phone:** the same game packed into ONE file (about 1.8 MB), played with thumb buttons, phone on its side.
 Make the file with `node tools/build-phone.js <where>` in `v2/` (not kept in the project; build it again after a change).
-Buttons and tips: "The phone version" in `v2/README.md`. Private: never put it online.
+Buttons and tips: "The phone version" in `v2/README.md`. Private: nothing online except the owner-only link below, which Nara approved on 25 Dec.
 
 **Finished:** 3D arena, players and crowd (plus Classic 2D on V) · three cameras (C) · pause menu with
 settings · aimed and lifted shots, passes, one-timers, fakes, shield, poke, body check, shot block ·
@@ -33,7 +33,7 @@ speed is measured without a real graphics card · everything is measured with st
 played it for real yet.
 
 **Waiting for Nara (phone, 25 to 28 Dec):**
-(Azalea checked the built file and sent it to him in the chat on 25 Dec. On an iPhone a file may not open; a private link is only made if he says yes.)
+(Azalea checked the built file and sent it to him in the chat on 25 Dec. He has an iPhone 12 Pro Max and the file would not open there. He said yes to a private link, so the game is now a claude.ai page that only he can open: https://claude.ai/artifact/BQWiV5a6zByge4KbwX7WaX . Don't share it wider without his yes; offer to delete it after his test days.)
 - Does it open, turn, and make sound? Which phone is it?
 - The FPS number: pause -> SETTINGS -> FPS COUNTER -> ON, play a minute, tell the number. This decides what we polish first.
 - Are the buttons in the right place for his thumbs? Does a thumb ever hide the puck?
