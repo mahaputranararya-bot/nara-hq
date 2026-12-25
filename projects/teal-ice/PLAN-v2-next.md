@@ -66,3 +66,10 @@ After the rules: measure the balance again (average player about even on MEDIUM)
 
 ## Not now
 Lighting, crowd and ice looks, icing, pulled goalie, shootout, season mode, 2 players, gamepad, online.
+
+## Part 4: a phone version (Nara, 25 Dec 2026)
+Nara has no laptop for 3 days and asked for a phone version so he can test the game.
+- Same game, same code in `v2/`: touch controls and a phone layout are added. The laptop version stays as it is.
+- One single HTML file (a phone can't open a folder of files).
+- First a version he can really play, quickly. Polish after he has tried it.
+- v2 stays private: nothing goes online without his clear yes.
