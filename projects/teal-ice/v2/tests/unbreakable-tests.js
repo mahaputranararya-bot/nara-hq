@@ -1239,7 +1239,7 @@ test('PHONE: every screen works with taps alone, and no screen names a key, a mo
       until(function () { return game.phase === 'live'; });
       game.clock = 0.02; until(function () { return game.phase === 'break'; }, 300); look(); tapButton('NEXT PERIOD'); need(game.phase !== 'break', 'NEXT PERIOD waits');
       game.score = [3, 2]; game.period = 3; until(function () { return game.phase === 'live'; }); game.clock = 0.02;
-      until(function () { return game.screen === 'end'; }, 900); quick(70); look(); tapButton('TITLE SCREEN'); need(game.screen === 'title', 'the end does not lead to the title');
+      until(function () { return game.screen === 'end'; }, 900); showNote('LINE CHANGE!'); quick(70); look(); need(!pages.note.classList.contains('shown'), 'a note covers the final score'); tapButton('TITLE SCREEN'); need(game.screen === 'title', 'the end does not lead to the title');
       setWindow(390, 844); look(); need(phone.upright && pages.upright.classList.contains('shown'), 'upright: no "turn your phone"');
       setWindow(844, 390);
     }

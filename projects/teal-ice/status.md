@@ -1,12 +1,16 @@
 # Teal Ice: status
 
-## Start here (last updated 24 Dec 2026: three real NHL rules are in; now Nara plays)
+## Start here (last updated 25 Dec 2026: there is a phone version; now Nara plays on his phone)
 **What it is:** "NHL 27 — Firas Edition", a 3D ice hockey game for the browser, a private gift from Nara
 to his friend Firas. You play the Sharks, 5 against 5, against any of 31 rivals. It lives in `v2/`.
 (`game/` is version 1, "Teal Ice": finished, simple, shareable. Leave it alone.)
 
 **How to open it:** double-click `v2/index.html`. No internet, no installs. All keys are in `v2/README.md`
 and in the game under Esc -> CONTROLS.
+
+**On a phone:** the same game packed into ONE file (about 1.8 MB), played with thumb buttons, phone on its side.
+Make the file with `node tools/build-phone.js <where>` in `v2/` (not kept in the project; build it again after a change).
+Buttons and tips: "The phone version" in `v2/README.md`. Private: never put it online.
 
 **Finished:** 3D arena, players and crowd (plus Classic 2D on V) · three cameras (C) · pause menu with
 settings · aimed and lifted shots, passes, one-timers, fakes, shield, poke, body check, shot block ·
@@ -28,7 +32,12 @@ a referee with three real NHL rules: goalie whistle, offside, penalties (each wi
 speed is measured without a real graphics card · everything is measured with stand-ins, nobody has
 played it for real yet.
 
-**Waiting for Nara:**
+**Waiting for Nara (phone, 25 to 28 Dec):**
+- Does it open, turn, and make sound? Which phone is it?
+- The FPS number: pause -> SETTINGS -> FPS COUNTER -> ON, play a minute, tell the number. This decides what we polish first.
+- Are the buttons in the right place for his thumbs? Does a thumb ever hide the puck?
+
+**Waiting for Nara (any time):**
 1. Play 2-3 matches on MEDIUM and say what feels wrong. Try: hold SPACE early when they have the puck,
    Q when a rival comes within a stick length, and a fake (Q while charging) from 10-15 m out.
 2. Say if he and Firas like the new players and goalies (he got before/after pictures and a zip on 24 Dec; no answer yet). The old models are still there: `NEW_SKATER: 'off'` in `v2/src/config.js`.
@@ -36,15 +45,15 @@ played it for real yet.
 
 **Pressing R (body check) again and again** is no longer the best way to win: 49% on MEDIUM (it was 71%), 23% on HARD (it was 32%).
 
-**The plan in `PLAN-v2-next.md` is finished (24 Dec):** mouse in the menus, new player models, three real NHL rules.
-Nothing else is planned until Nara has played. Not now (his decision): lighting, crowd and ice looks, icing, pulled
+**The plan in `PLAN-v2-next.md`:** parts 1-3 finished 24 Dec (mouse in the menus, new player models, three real NHL rules),
+part 4 (the phone version) finished 25 Dec as a first playable version. Nothing else is planned until Nara has played. Not now (his decision): lighting, crowd and ice looks, icing, pulled
 goalie, shootout, season, 2 players, gamepad, online.
 
 **Run the tests:** double-click `v2/tests/gameplay-tests.html` (111, the match and its rules, about a minute) and
-`v2/tests/unbreakable-tests.html` (29, the whole game, some minutes). Both must say all passed.
+`v2/tests/unbreakable-tests.html` (34, the whole game and the phone version, some minutes). Both must say all passed.
 
 **Where the details are:** `v2/README.md` (keys, settings, what each file does) · below in this file:
-"Deeper gameplay", Rounds 2-7, "Mouse in the menus", "The new skater", "Everybody new" and "The referee" (newest at the end) · the plans `PLAN-v2.md`, `PLAN-v2-gameplay.md`, `PLAN-v2-next.md`.
+"Deeper gameplay", Rounds 2-7, "Mouse in the menus", "The new skater", "Everybody new", "The referee" and "The phone version" (newest at the end) · the plans `PLAN-v2.md`, `PLAN-v2-gameplay.md`, `PLAN-v2-next.md`.
 Everything under this line is the old diary, oldest first.
 
 ---
@@ -2034,3 +2043,26 @@ The tests stopped a push twice: once because of (1), once because the wider goal
 **Files:** `v2/src/sim/rules.js` (referee, goalie whistle, offside), `v2/src/sim/penalties.js` (fouls, box, power play), `v2/src/ui/rulecards.js` (messages, RULES page).
 
 **Next:** nothing until Nara has played.
+
+## The phone version (25 Dec 2026, plan part 4)
+**Why:** Nara has no laptop for three days and wants to test the game on his phone.
+**What it is:** the same game and the same match; only the controls, the menus and the size of the words are different.
+All of it sits in `src/phone/` (four files), the end of `style.css`, and small "is this a phone?" branches elsewhere.
+
+- **Controls:** a stick wherever the left thumb lands (every direction; turned for the BEHIND camera like the keys), five
+  big buttons for the right thumb, three small ones at the top. A button says what it does right now. They feed the same
+  keys as the keyboard, so a thumb and a key play exactly the same match (there is a test for that). One thing is new:
+  while you hold SHOOT a thumb is never exactly level, so up / down only counts when you push clearly.
+- **Nothing gets stuck:** a call, another app, turning the phone, a whistle or a menu lets go of everything, and never shoots.
+- **Upright:** "TURN YOUR PHONE" and the match waits. For phones with the turn lock on: MY PHONE DOESN'T TURN.
+- **Graphics:** starts on LOW. AUTO may go to MEDIUM when the title screen runs smoothly on a phone with enough memory.
+- **A touch laptop** starts as a laptop. The first touch shows the buttons, a key or the mouse hides them again.
+- **One file:** `tools/build-phone.js` puts everything into one page. It also works inside a locked frame (no saving, no
+  other files, strict page rules); then it only forgets the settings.
+
+**Checked (in an emulator, NOT on a real phone, and never in Safari):** whole matches with fingers only on five screen
+sizes, random fingers, turning in the middle, another app, a lost 3D picture, every text on every screen for key names.
+The laptop: all 21 suites, and 160 matches exactly the same as `b959dd6`.
+
+**Not known yet:** the real speed and heat, how it feels in the hand, everything that is special about an iPhone.
+**Small things left for the polish round:** Classic 2D: the right net is partly under SHIELD · a long match drains the battery (not measured).

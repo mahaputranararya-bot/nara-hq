@@ -240,10 +240,17 @@ function showPage(name, key) {
   pages.awake = PAGES.AWAKE;
 }
 
-// The short notes ("CAMERA: OVERHEAD"), the same as on the laptop
+// The short notes ("CAMERA: OVERHEAD"), the same as on the laptop. Not where
+// other words are in the middle of the screen (a "LINE CHANGE!" from the last
+// second of a match would cover the final score), and in the pause pages in
+// the empty strip at the top (LINES: in the free corner at the bottom).
+const NO_NOTE_PAGES = ['end', 'card', 'break', 'goal', 'goalreplay', 'confirm', 'howto', 'panel'];
 function showPhoneNote() {
   const views = NHL.views;
-  const on = views.noteTimer > 0 && !!views.noteText;
+  const on = views.noteTimer > 0 && !!views.noteText && NO_NOTE_PAGES.indexOf(pages.name) < 0;
+  pages.note.classList.toggle('middle', pages.name === 'pause-main');
+  pages.note.classList.toggle('right', ['pause-settings', 'pause-rules', 'pause-controls'].indexOf(pages.name) >= 0);
+  pages.note.classList.toggle('low', pages.name === 'pause-lines');
   if (on) {
     const text = touchWords(views.noteText);
     if (pages.note.textContent !== text) pages.note.textContent = text;

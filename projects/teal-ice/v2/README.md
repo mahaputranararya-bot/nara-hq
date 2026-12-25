@@ -469,7 +469,7 @@ explained in `index.html`.
 | `src/ui/pausemenu.js` | The pause menu (Esc) and the game settings (game speed, difficulty...) |
 | `src/ui/rulecards.js` | The referee's messages and the RULES page |
 | `tests/gameplay-tests.html` | Double-click it to run the game-logic tests (PASS / FAIL list) |
-| `tests/unbreakable-tests.html` | Double-click it to try to break the whole game: keys at bad moments, losing the window, blocked storage, a lost 3D picture, strange window sizes, many matches, every menu with only the mouse. Takes a few minutes and doesn't touch your saved settings |
+| `tests/unbreakable-tests.html` | Double-click it to try to break the whole game: keys at bad moments, losing the window, blocked storage, a lost 3D picture, strange window sizes, many matches, every menu with only the mouse, the phone version with fingers. Takes a few minutes and doesn't touch your saved settings |
 | `src/main.js` | The main loop: the game logic always runs exactly 60 steps per second, so a slow laptop never changes what happens in the game |
 
 Tip: open the browser console (**F12**) and type `NHL` to look inside the game.

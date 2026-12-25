@@ -240,7 +240,7 @@ const TOUCH_WORDS = [
   [/Every key in the game\./, 'What your thumbs do.'],
   [/Press any key first \(sound is still off\)/, 'Tap once more: the sound is still off'],
   [/press M in the game to turn it on/, 'turn it on in SETTINGS'],
-  [/3D COMES BACK WHEN THE LAPTOP IS READY/, '3D COMES BACK WHEN THE PHONE IS READY'],
+  [/3D COMES BACK WHEN THE LAPTOP IS READY/, '3D COMES BACK SOON'],
   [/^Settings key/, 'Settings button'],
   [/your laptop/g, 'your phone'],
   [/old laptops/g, 'older phones'],
