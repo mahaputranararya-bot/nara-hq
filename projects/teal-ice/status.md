@@ -33,6 +33,7 @@ speed is measured without a real graphics card · everything is measured with st
 played it for real yet.
 
 **Waiting for Nara (phone, 25 to 28 Dec):**
+(Azalea checked the built file and sent it to him in the chat on 25 Dec. On an iPhone a file may not open; a private link is only made if he says yes.)
 - Does it open, turn, and make sound? Which phone is it?
 - The FPS number: pause -> SETTINGS -> FPS COUNTER -> ON, play a minute, tell the number. This decides what we polish first.
 - Are the buttons in the right place for his thumbs? Does a thumb ever hide the puck?
@@ -50,7 +51,7 @@ part 4 (the phone version) finished 25 Dec as a first playable version. Nothing 
 goalie, shootout, season, 2 players, gamepad, online.
 
 **Run the tests:** double-click `v2/tests/gameplay-tests.html` (111, the match and its rules, about a minute) and
-`v2/tests/unbreakable-tests.html` (34, the whole game and the phone version, some minutes). Both must say all passed.
+`v2/tests/unbreakable-tests.html` (33, the whole game and the phone version, some minutes). Both must say all passed.
 
 **Where the details are:** `v2/README.md` (keys, settings, what each file does) · below in this file:
 "Deeper gameplay", Rounds 2-7, "Mouse in the menus", "The new skater", "Everybody new", "The referee" and "The phone version" (newest at the end) · the plans `PLAN-v2.md`, `PLAN-v2-gameplay.md`, `PLAN-v2-next.md`.
