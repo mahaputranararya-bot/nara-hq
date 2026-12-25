@@ -346,6 +346,8 @@ phone never turns (the turn lock is on), tap **MY PHONE DOESN'T TURN** on that s
 - **Instant replay:** drag to look around, two fingers to zoom, buttons for the rest.
 - It starts with the LOW graphics so the phone stays cool. AUTO goes one level up by itself if the phone is quick enough.
 - Another app, a call or a locked screen pauses the match. Come back and tap RESUME.
+- **It stays on "Building the arena"?** Then the app only shows a preview of the file (mail, chat and file apps
+  often do). It has to be opened in a real browser: Safari or Chrome.
 - **No sound on an iPhone?** Look at the silent switch on its side, and tap once.
 
 **On a laptop nothing changes.** A laptop with a touch screen shows the thumb buttons after the first

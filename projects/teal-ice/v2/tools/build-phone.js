@@ -65,6 +65,12 @@ const loading = [
   '<div style="font-size:44px;font-weight:900">NHL 27</div>',
   '<div style="font-size:19px;font-weight:900;color:#f58220;margin:4px 0 22px">FIRAS EDITION</div>',
   '<div style="font-size:16px;color:#9fe3e8">Building the arena... this takes a few seconds</div>',
+  // Some apps show only a PREVIEW of a page: no scripts run there and the game never starts.
+  // These words need no script: at once where scripts are off, otherwise after 12 seconds.
+  '<style>@keyframes loading-help { to { opacity: 1; } } .loading-help { opacity: 0; animation: loading-help 0.4s 12s forwards; }</style>',
+  '<noscript><style>.loading-help { animation-delay: 0s; }</style></noscript>',
+  '<div class="loading-help" style="font-size:15px;color:#ffb066;margin:22px 24px 0;max-width:460px;line-height:1.4">',
+  'Nothing happens? Then this app only shows a preview. Open the game in Safari or Chrome.</div>',
   '</div>',
 ].join('');
 // ONE_FILE: there are no sound or logo files next to this page, so don't look for them
