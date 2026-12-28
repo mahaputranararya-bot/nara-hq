@@ -1,0 +1,6 @@
+{
+ "hook": 9,
+ "clarity": 9,
+ "visuals": 9,
+ "notes": "- Fixed: the steam covered the temperature, the cup handle was filled white, the first bar touched the heading, and the last axis number was under the Shorts buttons.\n- Checked: all bars are to scale. The halving time of 15 minutes is an example (said in the description), real cups differ.\n- Looked at 15 frames from the MP4 plus 5 close-ups."
+}

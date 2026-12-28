@@ -1,0 +1,91 @@
+1
+00:00:00,000 --> 00:00:01,750
+Your tea cools fastest in the
+
+2
+00:00:01,750 --> 00:00:03,125
+first five minutes!
+
+3
+00:00:03,125 --> 00:00:05,250
+It starts at 90 degrees.
+
+4
+00:00:05,250 --> 00:00:06,545
+After 5 minutes,
+
+5
+00:00:06,545 --> 00:00:09,010
+it already lost 13 degrees.
+
+6
+00:00:09,010 --> 00:00:11,470
+But the last 5 minutes of the hour?
+
+7
+00:00:11,470 --> 00:00:13,535
+They take only 1 degree.
+
+8
+00:00:13,535 --> 00:00:15,705
+Why? Only the gap between the
+
+9
+00:00:15,705 --> 00:00:17,430
+tea and the room matters.
+
+10
+00:00:17,430 --> 00:00:19,210
+Big gap, fast cooling.
+
+11
+00:00:19,210 --> 00:00:21,580
+The gap starts at 64 degrees.
+
+12
+00:00:21,580 --> 00:00:23,275
+Every 15 minutes,
+
+13
+00:00:23,275 --> 00:00:24,660
+half of it is gone:
+
+14
+00:00:24,660 --> 00:00:27,160
+32, 16, 8, 4.
+
+15
+00:00:27,160 --> 00:00:29,040
+Halving again and again?
+
+16
+00:00:29,040 --> 00:00:31,505
+That is an exponential function!
+
+17
+00:00:31,505 --> 00:00:32,930
+The curve comes closer and
+
+18
+00:00:32,930 --> 00:00:34,425
+closer to 26,
+
+19
+00:00:34,425 --> 00:00:36,550
+the temperature of the room.
+
+20
+00:00:36,550 --> 00:00:38,125
+But never below.
+
+21
+00:00:38,125 --> 00:00:40,000
+So if your tea is too hot,
+
+22
+00:00:40,000 --> 00:00:41,970
+just wait. The first minutes do
+
+23
+00:00:41,970 --> 00:00:43,145
+the most work.
