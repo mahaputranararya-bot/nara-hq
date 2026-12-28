@@ -1,0 +1,87 @@
+1
+00:00:00,000 --> 00:00:02,150
+Magnitude 8 is not a little
+
+2
+00:00:02,150 --> 00:00:04,030
+stronger than magnitude 6.
+
+3
+00:00:04,030 --> 00:00:05,650
+It is a monster!
+
+4
+00:00:05,650 --> 00:00:07,520
+Every step up means the ground
+
+5
+00:00:07,520 --> 00:00:09,385
+waves are 10 times bigger.
+
+6
+00:00:09,385 --> 00:00:10,970
+So from 6 to 7:
+
+7
+00:00:10,970 --> 00:00:13,100
+10 times. From 7 to 8:
+
+8
+00:00:13,100 --> 00:00:14,475
+10 times again.
+
+9
+00:00:14,475 --> 00:00:16,200
+10 times 10 is 100.
+
+10
+00:00:16,200 --> 00:00:18,510
+The waves are 100 times bigger!
+
+11
+00:00:18,510 --> 00:00:19,945
+And the energy?
+
+12
+00:00:19,945 --> 00:00:22,560
+Each step is about 32 times more.
+
+13
+00:00:22,560 --> 00:00:24,540
+Two steps: 1,000 times!
+
+14
+00:00:24,540 --> 00:00:26,510
+Why use such a strange scale?
+
+15
+00:00:26,510 --> 00:00:28,380
+Because the real numbers are too
+
+16
+00:00:28,380 --> 00:00:29,555
+big to draw.
+
+17
+00:00:29,555 --> 00:00:31,435
+A logarithm squeezes them.
+
+18
+00:00:31,435 --> 00:00:33,205
+The log of 10 is 1.
+
+19
+00:00:33,205 --> 00:00:35,175
+The log of 100 is 2.
+
+20
+00:00:35,175 --> 00:00:37,485
+The log of 1,000 is 3.
+
+21
+00:00:37,485 --> 00:00:39,070
+So on a log scale,
+
+22
+00:00:39,070 --> 00:00:41,225
+one small step is a giant jump.

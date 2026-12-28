@@ -1,0 +1,26 @@
+Magnitude 8 is not a bit bigger than 6
+Total 42.2 s
+
+[0:00.1 - 0:05.5]
+Magnitude 8 is not a little stronger than magnitude 6. It is a monster!
+
+[0:05.7 - 0:09.3]
+Every step up means the ground waves are 10 times bigger.
+
+[0:09.4 - 0:14.4]
+So from 6 to 7: 10 times. From 7 to 8: 10 times again.
+
+[0:14.5 - 0:18.4]
+10 times 10 is 100. The waves are 100 times bigger!
+
+[0:18.6 - 0:24.4]
+And the energy? Each step is about 32 times more. Two steps: 1,000 times!
+
+[0:24.6 - 0:29.5]
+Why use such a strange scale? Because the real numbers are too big to draw.
+
+[0:29.6 - 0:37.4]
+A logarithm squeezes them. The log of 10 is 1. The log of 100 is 2. The log of 1,000 is 3.
+
+[0:37.5 - 0:41.1]
+So on a log scale, one small step is a giant jump.

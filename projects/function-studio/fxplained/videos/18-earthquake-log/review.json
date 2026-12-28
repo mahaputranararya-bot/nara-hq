@@ -1,0 +1,6 @@
+{
+ "hook": 9,
+ "clarity": 9,
+ "visuals": 9,
+ "notes": "- Fixed: a small label ran off the left side in the energy scene.\n- Fixed: the magnitude 6 line in the hook is now drawn exactly 100 times flatter than magnitude 8.\n- Checked: the bars (1 : 10 : 100) and the energy circles (area 1 : 32 : 1,000) are true to scale.\n- Looked at 15 frames from the MP4."
+}
