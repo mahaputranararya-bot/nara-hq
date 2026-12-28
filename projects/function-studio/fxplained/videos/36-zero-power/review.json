@@ -1,0 +1,6 @@
+{
+ "hook": 9,
+ "clarity": 9,
+ "visuals": 9,
+ "notes": "- Fixed: the curve name for one half was missing brackets, so it is now written as 0.5ˣ.\n- Improved: the wrong 0 in the hook moves from the first moment.\n- Checked: the block pictures really have 125, 25, 5 and 1 blocks in the same size.\n- Looked at 15 frames from the MP4 plus 5 close-ups."
+}
