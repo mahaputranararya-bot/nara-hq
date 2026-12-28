@@ -1,0 +1,6 @@
+{
+ "hook": 9,
+ "clarity": 9,
+ "visuals": 9,
+ "notes": "- Improved: \"cut the dish in half\" now really shows a dish that opens up to its curve.\n- Fixed: the axis number 2 was hidden behind the focus point.\n- Checked: every ray is computed with the mirror law, nothing is drawn by hand. The half circle rays really miss each other.\n- Looked at 15 frames from the MP4 plus 5 close-ups."
+}

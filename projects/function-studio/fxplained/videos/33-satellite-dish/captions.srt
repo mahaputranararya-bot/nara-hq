@@ -1,0 +1,83 @@
+1
+00:00:00,000 --> 00:00:02,105
+Every satellite dish hides one
+
+2
+00:00:02,105 --> 00:00:03,235
+magic point.
+
+3
+00:00:03,235 --> 00:00:04,760
+Cut the dish in half.
+
+4
+00:00:04,760 --> 00:00:06,885
+The shape is a parabola.
+
+5
+00:00:06,885 --> 00:00:08,995
+Signals from space come in straight.
+
+6
+00:00:08,995 --> 00:00:10,765
+They hit the curve and bounce.
+
+7
+00:00:10,765 --> 00:00:12,920
+And they all meet at one point!
+
+8
+00:00:12,920 --> 00:00:14,890
+That point is called the focus.
+
+9
+00:00:14,890 --> 00:00:17,355
+The receiver sits exactly there.
+
+10
+00:00:17,355 --> 00:00:18,390
+Where is it?
+
+11
+00:00:18,390 --> 00:00:19,820
+For y = ax²,
+
+12
+00:00:19,820 --> 00:00:23,265
+the focus is 1 ÷ 4a above the bottom.
+
+13
+00:00:23,265 --> 00:00:25,840
+Example: y = x² ÷ 8.
+
+14
+00:00:25,840 --> 00:00:27,225
+So a is one eighth,
+
+15
+00:00:27,225 --> 00:00:29,780
+and the focus is 2 units up.
+
+16
+00:00:29,780 --> 00:00:31,855
+Try the same with a half circle:
+
+17
+00:00:31,855 --> 00:00:34,865
+it misses! Only the parabola works.
+
+18
+00:00:34,865 --> 00:00:35,960
+Now go backwards:
+
+19
+00:00:35,960 --> 00:00:37,875
+a lamp at the focus makes a
+
+20
+00:00:37,875 --> 00:00:38,665
+straight beam.
+
+21
+00:00:38,665 --> 00:00:39,955
+Hello, torch!
