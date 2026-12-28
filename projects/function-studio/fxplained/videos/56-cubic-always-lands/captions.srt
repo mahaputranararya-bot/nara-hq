@@ -1,0 +1,95 @@
+1
+00:00:00,000 --> 00:00:02,450
+A parabola can miss the ground.
+
+2
+00:00:02,450 --> 00:00:04,070
+This curve never can!
+
+3
+00:00:04,070 --> 00:00:05,840
+Look at x² plus 1.
+
+4
+00:00:05,840 --> 00:00:07,565
+Its lowest point is 1.
+
+5
+00:00:07,565 --> 00:00:09,630
+So it never touches zero.
+
+6
+00:00:09,630 --> 00:00:10,865
+Now a cubic.
+
+7
+00:00:10,865 --> 00:00:12,545
+10³ is 1000.
+
+8
+00:00:12,545 --> 00:00:15,900
+But (−10)³ is negative 1000.
+
+9
+00:00:15,900 --> 00:00:17,285
+So one end goes up,
+
+10
+00:00:17,285 --> 00:00:19,255
+and the other end goes down.
+
+11
+00:00:19,255 --> 00:00:20,640
+The curve has no gaps,
+
+12
+00:00:20,640 --> 00:00:22,505
+so it must cross zero!
+
+13
+00:00:22,505 --> 00:00:24,475
+Can we lift it to escape?
+
+14
+00:00:24,475 --> 00:00:26,655
+Plus 100. Plus 1000!
+
+15
+00:00:26,655 --> 00:00:27,995
+It still hits zero,
+
+16
+00:00:27,995 --> 00:00:29,570
+at negative 10.
+
+17
+00:00:29,570 --> 00:00:31,800
+This works for every odd power:
+
+18
+00:00:31,800 --> 00:00:35,420
+3, 5, 7. But even powers can miss.
+
+19
+00:00:35,420 --> 00:00:37,695
+So a cubic can hit zero 1,
+
+20
+00:00:37,695 --> 00:00:38,975
+2 or 3 times.
+
+21
+00:00:38,975 --> 00:00:40,795
+But never 0 times!
+
+22
+00:00:40,795 --> 00:00:42,565
+Look at the 2 ends first.
+
+23
+00:00:42,565 --> 00:00:44,235
+They tell you what must happen
+
+24
+00:00:44,235 --> 00:00:45,610
+in the middle!

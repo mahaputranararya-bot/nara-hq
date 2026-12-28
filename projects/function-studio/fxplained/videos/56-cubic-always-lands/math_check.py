@@ -1,0 +1,15 @@
+import sys; sys.path.insert(0, __file__.rsplit("/", 1)[0] + "/../../engine")
+from mathcheck import *
+import random
+c = Check(__file__); x = sp.symbols("x", real=True)
+real = lambda e: sorted(set(float(r) for r in sp.Poly(e, x).real_roots()))
+c.eq("Lowest point of x² + 1 is 1", 1, min(F(i, 100) ** 2 + 1 for i in range(-500, 501)), "1001 points tested")
+c.eq("x² + 1 has 0 zeros", 0, len(real(x**2 + 1)), "exact root counter")
+c.eq("10³ = 1000 and (−10)³ = −1000", (1000, -1000), (10 * 10 * 10, -10 * -10 * -10), "multiply")
+c.eq("x³ + 1000 hits zero only at −10", [-10], real(x**3 + 1000), "exact root finder")
+c.eq("The curve in the picture (x³ − 3x + 5) hits zero once, at −2.279", [-2.27902], real(x**3 - 3*x + 5), "exact root finder", tol=1e-4)
+c.eq("The three pictures have 1, 2 and 3 zeros", (1, 2, 3), (len(real(x**3 - 3*x + 4)), len(real(x**3 - 3*x + 2)), len(real(x**3 - 3*x))), "exact root counter")
+random.seed(56); R = lambda: random.randint(-9, 9)
+c.true("Every cubic has 1, 2 or 3 zeros", all(1 <= len(real((R() or 1) * x**3 + R() * x**2 + R() * x + R())) <= 3 for _ in range(300)), "300 random cubics")
+c.true("Odd powers always hit, even powers can miss", all(len(real(x**n + F(3, 5))) == 1 for n in (3, 5, 7)) and all(len(real(x**n + F(3, 5))) == 0 for n in (2, 4, 6)), "the six curves in the picture (+ 0.6)")
+c.done()
