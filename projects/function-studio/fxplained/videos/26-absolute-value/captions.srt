@@ -1,0 +1,91 @@
+1
+00:00:00,000 --> 00:00:02,790
+This function kills every minus sign.
+
+2
+00:00:02,790 --> 00:00:05,165
+Put in −5: out comes 5.
+
+3
+00:00:05,165 --> 00:00:06,990
+Put in 5: still 5!
+
+4
+00:00:06,990 --> 00:00:09,115
+It is called absolute value.
+
+5
+00:00:09,115 --> 00:00:10,255
+It asks one thing:
+
+6
+00:00:10,255 --> 00:00:12,365
+how far are you from zero?
+
+7
+00:00:12,365 --> 00:00:14,240
+Five steps left or five steps right,
+
+8
+00:00:14,240 --> 00:00:15,520
+you walked five steps.
+
+9
+00:00:15,520 --> 00:00:17,985
+A distance is never negative.
+
+10
+00:00:17,985 --> 00:00:19,020
+Now the graph.
+
+11
+00:00:19,020 --> 00:00:20,835
+Start with the line y = x.
+
+12
+00:00:20,835 --> 00:00:23,005
+Then fold the negative part up.
+
+13
+00:00:23,005 --> 00:00:24,425
+You get a V!
+
+14
+00:00:24,425 --> 00:00:26,640
+So it is two rules in one.
+
+15
+00:00:26,640 --> 00:00:28,470
+If x is 0 or more,
+
+16
+00:00:28,470 --> 00:00:30,800
+keep it. If x is negative,
+
+17
+00:00:30,800 --> 00:00:31,975
+flip the sign.
+
+18
+00:00:31,975 --> 00:00:32,625
+Quick test:
+
+19
+00:00:32,625 --> 00:00:34,205
+which numbers have absolute
+
+20
+00:00:34,205 --> 00:00:36,090
+value 3? Two of them:
+
+21
+00:00:36,090 --> 00:00:37,710
+3 and −3.
+
+22
+00:00:37,710 --> 00:00:39,850
+Remember: absolute value is
+
+23
+00:00:39,850 --> 00:00:41,425
+distance from zero.
