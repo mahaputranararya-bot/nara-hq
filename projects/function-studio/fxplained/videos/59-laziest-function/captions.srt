@@ -1,0 +1,103 @@
+1
+00:00:00,000 --> 00:00:02,390
+Meet the laziest function in math!
+
+2
+00:00:02,390 --> 00:00:04,320
+Give it 1, it says 5.
+
+3
+00:00:04,320 --> 00:00:05,415
+Give it 100,
+
+4
+00:00:05,415 --> 00:00:07,930
+it says 5. Give it a million?
+
+5
+00:00:07,930 --> 00:00:09,460
+Still 5!
+
+6
+00:00:09,960 --> 00:00:11,990
+It is called the constant function:
+
+7
+00:00:11,990 --> 00:00:15,140
+f(x) = 5. It does not even look
+
+8
+00:00:15,140 --> 00:00:16,070
+at x.
+
+9
+00:00:16,070 --> 00:00:17,840
+Its graph is a flat line.
+
+10
+00:00:17,840 --> 00:00:18,735
+You go right,
+
+11
+00:00:18,735 --> 00:00:20,460
+but you never go up.
+
+12
+00:00:20,460 --> 00:00:22,080
+The slope is 0.
+
+13
+00:00:22,080 --> 00:00:24,250
+But is it really a function?
+
+14
+00:00:24,250 --> 00:00:27,765
+Yes! Every input has exactly 1 output.
+
+15
+00:00:27,765 --> 00:00:29,675
+It is just the same one.
+
+16
+00:00:29,675 --> 00:00:31,460
+It has a lazy cousin:
+
+17
+00:00:31,460 --> 00:00:33,295
+the identity function.
+
+18
+00:00:33,295 --> 00:00:35,510
+It gives you back your own number.
+
+19
+00:00:35,510 --> 00:00:38,825
+3 gives 3, and 8 gives 8.
+
+20
+00:00:38,825 --> 00:00:40,950
+And lazy can be useful.
+
+21
+00:00:40,950 --> 00:00:42,230
+All you can eat!
+
+22
+00:00:42,230 --> 00:00:43,615
+1 plate or 10 plates,
+
+23
+00:00:43,615 --> 00:00:45,280
+the price stays the same.
+
+24
+00:00:45,280 --> 00:00:46,330
+So remember:
+
+25
+00:00:46,330 --> 00:00:47,910
+the laziest function never
+
+26
+00:00:47,910 --> 00:00:49,085
+changes its mind!

@@ -1,0 +1,6 @@
+{
+ "hook": 9,
+ "clarity": 9,
+ "visuals": 9,
+ "notes": "- Fixed: the star of Ori and the sleeping z letters touched the heading, smoke from the machine covered the face, the number -300 did not fit inside f( ), and two results were on screen too short.\n- Checked: the video says clearly that a constant function IS a function, with one arrow for each input.\n- Looked at 15 frames from the MP4 plus 6 close-ups."
+}
