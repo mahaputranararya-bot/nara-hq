@@ -1,4 +1,4 @@
-# f(x)plained queue: 5/60 finished
+# f(x)plained queue: 6/60 finished
 
 Best topics first. ✅ = the MP4 is rendered and passed the math check, the layout check, the look-at-the-frames check, and scored 8 or more for hook, clarity and visuals.
 IDs like C01 or B04 are the topics our group already planned in the Content Tracker.
@@ -10,7 +10,7 @@ IDs like C01 or B04 are the topics our group already planned in the Content Trac
 | 03 | ✅ | [I can find your number in 10 questions](videos/03-guess-your-number/) | Logarithm | Curiosity | Pick any number from 1 to 1,000. I need only 10 questions. | 44 s | 9 / 9 / 9 |
 | 04 | ✅ | [Voucher first or discount first?](videos/04-voucher-first/) (C03) | Function basics | Curriculum | Voucher first or discount first? One saves you more money. | 43 s | 9 / 9 / 9 |
 | 05 | ✅ | [The ball that goes underground](videos/05-underground-ball/) (B04) | Quadratic | Break the Model | This equation says the ball ends up 25 metres underground. | 39 s | 9 / 9 / 9 |
-| 06 | ⬜ | Fold paper 42 times and reach the Moon | Exponential | Curiosity | Fold this paper 42 times and it reaches the Moon. |  |  |
+| 06 | ✅ | [Fold paper 42 times and reach the Moon](videos/06-paper-moon/) | Exponential | Curiosity | Fold this paper 42 times and it reaches the Moon. | 42 s | 9 / 9 / 9 |
 | 07 | ⬜ | The graph with invisible walls (C13) | Rational | Curriculum | This graph has two invisible walls. |  |  |
 | 08 | ⬜ | You will be 3 metres tall at 40 (B03) | Linear | Break the Model | Keep growing like you did at 12 and you'll be 3 metres tall. |  |  |
 | 09 | ⬜ | The most expensive minute | Piecewise & absolute value | Curiosity | This one minute costs you Rp3,000. |  |  |
