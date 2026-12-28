@@ -1,0 +1,26 @@
+Which ride app is cheaper?
+Total 39.2 s
+
+[0:00.1 - 0:03.8]
+Two ride apps. The cheaper one changes at 4 kilometres!
+
+[0:03.9 - 0:08.1]
+App Blue costs 10 thousand to start, plus 2 thousand per kilometre.
+
+[0:08.3 - 0:12.9]
+App Green costs only 2 thousand to start, but 4 thousand per kilometre.
+
+[0:13.0 - 0:18.5]
+A 2 kilometre trip: Blue is 14 thousand. Green is 10 thousand. Green wins!
+
+[0:18.7 - 0:24.8]
+A 7 kilometre trip: Blue is 24 thousand. Green is 30 thousand. Blue wins!
+
+[0:24.9 - 0:30.8]
+Where does it change? Make them equal: 10 plus 2x equals 2 plus 4x. So x is 4.
+
+[0:30.9 - 0:33.4]
+That is the point where the two lines cross.
+
+[0:33.6 - 0:38.2]
+Low start or low slope? Now you know: it depends on how far you go.
