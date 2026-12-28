@@ -1,0 +1,6 @@
+{
+ "hook": 9,
+ "clarity": 9,
+ "visuals": 9,
+ "notes": "- Fixed: one small parabola stuck out of its box, and the summary now says \"real roots\" everywhere.\n- Checked: we never say \"no roots\", only \"no real roots\", because complex roots exist.\n- Looked at 15 frames from the MP4 plus 4 close-ups."
+}
