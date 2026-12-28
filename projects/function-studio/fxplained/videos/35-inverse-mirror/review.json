@@ -1,0 +1,6 @@
+{
+ "hook": 9,
+ "clarity": 9,
+ "visuals": 9,
+ "notes": "- Fixed: the label (5, 1) crossed the axis, the tiny arrows were replaced by one long arrow per row, and the caption no longer breaks inside a point.\n- Checked: both lines and both points are exact mirror images in y = x (equal axis scales).\n- Looked at 15 frames from the MP4 plus 5 close-ups."
+}

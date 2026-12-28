@@ -1,0 +1,26 @@
+Every function has an undo button. Almost.
+Total 39.9 s
+
+[0:00.1 - 0:04.1]
+Every function has a secret undo button. Almost!
+
+[0:04.2 - 0:08.2]
+This function doubles, then adds 3. Put in 1, get 5.
+
+[0:08.4 - 0:14.0]
+To undo it, go backwards. First subtract 3, then halve. 5 becomes 1 again!
+
+[0:14.2 - 0:20.4]
+That is the inverse function. In and out swap places. So the point 1, 5 becomes 5, 1.
+
+[0:20.5 - 0:24.3]
+Do that for the whole line, and you get its mirror twin.
+
+[0:24.5 - 0:26.7]
+The mirror is the line y = x.
+
+[0:26.9 - 0:35.0]
+So why almost? Look at x squared. 3 gives 9. But minus 3 gives 9 too. Undo 9, and you get two answers!
+
+[0:35.1 - 0:38.8]
+A perfect undo needs one input for every output.
