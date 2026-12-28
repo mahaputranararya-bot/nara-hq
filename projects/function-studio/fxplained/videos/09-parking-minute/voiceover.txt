@@ -1,0 +1,26 @@
+The most expensive minute in the mall
+Total 35.0 s
+
+[0:00.1 - 0:03.0]
+This one minute costs you three thousand rupiah.
+
+[0:03.1 - 0:06.5]
+The mall charges three thousand for every hour you start.
+
+[0:06.6 - 0:11.5]
+Stay 5 minutes, pay three thousand. Stay 60 minutes, still three thousand.
+
+[0:11.6 - 0:16.8]
+But stay 61 minutes, and you pay six thousand. You started a new hour!
+
+[0:16.9 - 0:20.4]
+The graph looks like stairs. It is called a step function.
+
+[0:20.6 - 0:25.4]
+At exactly 60 minutes, the filled dot says: you pay the lower price.
+
+[0:25.5 - 0:30.6]
+The open dot says: not included. One second later, the price jumps up.
+
+[0:30.8 - 0:34.0]
+So look at the clock before you buy one more snack.

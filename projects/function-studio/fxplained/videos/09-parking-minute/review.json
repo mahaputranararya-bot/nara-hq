@@ -1,0 +1,6 @@
+{
+ "hook": 9,
+ "clarity": 9,
+ "visuals": 9,
+ "notes": "- Fixed: dots outside the graph were floating over the heading (fixed in the engine for all videos).\n- Fixed: the words \"new hour!\" were on top of the car.\n- Fixed: the number 3k was crossed out by the line in the close-up of 60 minutes.\n- Looked at 15 frames from the MP4 plus 5 close-ups."
+}

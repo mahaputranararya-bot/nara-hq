@@ -1,0 +1,79 @@
+1
+00:00:00,000 --> 00:00:03,080
+This one minute costs you Rp3,000.
+
+2
+00:00:03,080 --> 00:00:04,750
+The mall charges Rp3,000 for
+
+3
+00:00:04,750 --> 00:00:06,570
+every hour you start.
+
+4
+00:00:06,570 --> 00:00:07,665
+Stay 5 minutes,
+
+5
+00:00:07,665 --> 00:00:10,195
+pay 3,000. Stay 60 minutes,
+
+6
+00:00:10,195 --> 00:00:11,570
+still 3,000.
+
+7
+00:00:11,570 --> 00:00:13,310
+But stay 61 minutes,
+
+8
+00:00:13,310 --> 00:00:15,035
+and you pay 6,000.
+
+9
+00:00:15,035 --> 00:00:16,900
+You started a new hour!
+
+10
+00:00:16,900 --> 00:00:18,425
+The graph looks like stairs.
+
+11
+00:00:18,425 --> 00:00:20,535
+It is called a step function.
+
+12
+00:00:20,535 --> 00:00:22,475
+At exactly 60 minutes,
+
+13
+00:00:22,475 --> 00:00:23,615
+the filled dot says:
+
+14
+00:00:23,615 --> 00:00:25,480
+you pay the lower price.
+
+15
+00:00:25,480 --> 00:00:26,820
+The open dot says:
+
+16
+00:00:26,820 --> 00:00:28,010
+not included.
+
+17
+00:00:28,010 --> 00:00:29,305
+One second later,
+
+18
+00:00:29,305 --> 00:00:30,725
+the price jumps up.
+
+19
+00:00:30,725 --> 00:00:32,640
+So look at the clock before you
+
+20
+00:00:32,640 --> 00:00:34,060
+buy one more snack.

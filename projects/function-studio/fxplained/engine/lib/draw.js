@@ -9,7 +9,7 @@ class Pen {
   /** Draw fn in a moved / scaled / rotated / faded space. */
   at(x, y, o, fn) {
     if (typeof o === 'function') { fn = o; o = {}; }
-    const a = o.a === undefined ? 1 : o.a; if (a <= 0.003) return;
+    const a = o.a === undefined ? 1 : o.a; if (a <= 0.003 || (o.s !== undefined && Math.abs(o.s) < 0.02)) return;
     const X = this.x, pa = this.alpha; X.save(); X.translate(x, y); if (o.r) X.rotate(o.r); if (o.s !== undefined || o.sx !== undefined) X.scale(o.sx === undefined ? o.s : o.sx, o.sy === undefined ? (o.s === undefined ? 1 : o.s) : o.sy);
     this.alpha = pa * a; X.globalAlpha = this.alpha; fn(this); this.alpha = pa; X.restore(); X.globalAlpha = pa;
   }
@@ -136,7 +136,7 @@ class Graph {
   area(f, a, b, o = {}) { const X = this.p.x; this.clip(() => { X.save(); X.globalAlpha = this.p.alpha * (o.a === undefined ? 0.28 : o.a); X.fillStyle = this.p.col(o.color || 'a'); X.beginPath(); X.moveTo(this.X(a), this.Y(o.base || 0)); for (let i = 0; i <= 120; i++) { const v = lerp(a, b, i / 120); X.lineTo(this.X(v), this.Y(f(v))); } X.lineTo(this.X(b), this.Y(o.base || 0)); X.closePath(); X.fill(); X.restore(); }); }
   /** A point. o: color, k, r, open (hollow), label, lp: 'tr' 'tl' 'br' 'bl' 't' 'b' 'l' 'r', ls label size */
   pt(x, y, o = {}) {
-    const k = o.k === undefined ? 1 : o.k; if (k <= 0) return; const p = this.p, a = this.X(x), b = this.Y(y), r = (o.r || 17) * k;
+    const k = o.k === undefined ? 1 : o.k; if (k <= 0) return; const p = this.p, a = this.X(x), b = this.Y(y), r = (o.r || 17) * k; if (a < this.x - 4 || a > this.x + this.w + 4 || b < this.y - 4 || b > this.y + this.h + 4) return; // off the graph
     if (o.open) p.circle(a, b, r, { fill: '#181b40', line: o.color || 'a', lw: 7 }); else { p.circle(a, b, r * 1.75, { fill: rgba(p.col(o.color || 'a'), 0.28) }); p.circle(a, b, r, { fill: o.color || 'a', line: '#ffffff', lw: 4 }); }
     if (o.label) { const q = o.lp || 'tr', s = o.ls || 42, dx = q.includes('r') ? r + 16 : q.includes('l') ? -r - 16 : 0, dy = q.includes('t') ? -r - s * 0.62 : q.includes('b') ? r + s * 0.66 : 0; p.text(o.label, a + dx, b + dy, { size: s, align: dx > 0 ? 'left' : dx < 0 ? 'right' : 'center', color: o.lc || o.color || 'a', ol: 6, olc: '#181b40', k: o.lk === undefined ? k : o.lk, shadow: 0 }); }
   }

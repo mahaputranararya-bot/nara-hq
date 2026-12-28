@@ -1,4 +1,4 @@
-# f(x)plained queue: 8/60 finished
+# f(x)plained queue: 9/60 finished
 
 Best topics first. ✅ = the MP4 is rendered and passed the math check, the layout check, the look-at-the-frames check, and scored 8 or more for hook, clarity and visuals.
 IDs like C01 or B04 are the topics our group already planned in the Content Tracker.
@@ -13,7 +13,7 @@ IDs like C01 or B04 are the topics our group already planned in the Content Trac
 | 06 | ✅ | [Fold paper 42 times and reach the Moon](videos/06-paper-moon/) | Exponential | Curiosity | Fold this paper 42 times and it reaches the Moon. | 42 s | 9 / 9 / 9 |
 | 07 | ✅ | [The graph with invisible walls](videos/07-invisible-walls/) (C13) | Rational | Curriculum | This graph has two invisible walls. | 41 s | 9 / 9 / 9 |
 | 08 | ✅ | [You will be 3 metres tall at 40](videos/08-three-metres-tall/) (B03) | Linear | Break the Model | Keep growing like you did at 12 and you'll be 3 metres tall. | 36 s | 9 / 9 / 9 |
-| 09 | ⬜ | The most expensive minute | Piecewise & absolute value | Curiosity | This one minute costs you Rp3,000. |  |  |
+| 09 | ✅ | [The most expensive minute](videos/09-parking-minute/) | Piecewise & absolute value | Curiosity | This one minute costs you Rp3,000. | 35 s | 9 / 9 / 9 |
 | 10 | ⬜ | The average speed trap | Rational | Break the Model | 30 going, 60 coming back. The average is NOT 45. |  |  |
 | 11 | ⬜ | One big pizza beats two small ones | Quadratic | Curiosity | Two 20 cm pizzas or one 40 cm pizza? Don't get tricked. |  |  |
 | 12 | ⬜ | Why x² can't be undone (B02) | Function basics | Break the Model | I squared a number and got 9. You can't know my number. |  |  |
