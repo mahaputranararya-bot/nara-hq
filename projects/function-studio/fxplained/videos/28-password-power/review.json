@@ -1,0 +1,6 @@
+{
+ "hook": 9,
+ "clarity": 9,
+ "visuals": 9,
+ "notes": "- Redone: the pictures for 676 and 17,576 did not show up, because the first picture stayed on screen. Now there is a real 26 × 26 grid and a 26 × 26 × 26 block.\n- Fixed: one lonely word stood on its own line at the end.\n- Looked at 15 frames from the MP4 plus 5 close-ups."
+}

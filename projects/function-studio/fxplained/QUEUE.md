@@ -1,4 +1,4 @@
-# f(x)plained queue: 27/60 finished
+# f(x)plained queue: 28/60 finished
 
 Best topics first. ✅ = the MP4 is rendered and passed the math check, the layout check, the look-at-the-frames check, and scored 8 or more for hook, clarity and visuals.
 IDs like C01 or B04 are the topics our group already planned in the Content Tracker.
@@ -32,7 +32,7 @@ IDs like C01 or B04 are the topics our group already planned in the Content Trac
 | 25 | ✅ | [The best shape for 20 m of fence](videos/25-best-fence/) | Quadratic | Curiosity | You have 20 metres of fence. Make the biggest garden. | 42 s | 9 / 9 / 9 |
 | 26 | ✅ | [The function that kills minus signs](videos/26-absolute-value/) | Piecewise & absolute value | Curriculum | This function kills every minus sign. | 42 s | 9 / 9 / 9 |
 | 27 | ✅ | [Which ride is cheaper?](videos/27-cheaper-ride/) | Linear | Curiosity | Two ride apps. The cheaper one changes at 4 kilometres. | 39 s | 9 / 9 / 9 |
-| 28 | ⬜ | One more letter makes a password 26× harder | Exponential | Curiosity | One extra letter makes your password 26 times harder to guess. |  |  |
+| 28 | ✅ | [One more letter makes a password 26× harder](videos/28-password-power/) | Exponential | Curiosity | One extra letter makes your password 26 times harder to guess. | 43 s | 9 / 9 / 9 |
 | 29 | ⬜ | Why x − 3 moves the graph RIGHT | Function basics | Break the Model | You subtract 3, but the graph moves to the RIGHT. |  |  |
 | 30 | ⬜ | What a high note looks like | Trigonometric | Curiosity | This is what a high note looks like. |  |  |
 | 31 | ⬜ | The biggest box from one sheet | Cubic & powers | Curiosity | Cut four corners. Which cut makes the biggest box? |  |  |
