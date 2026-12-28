@@ -1,4 +1,4 @@
-# f(x)plained queue: 33/60 finished
+# f(x)plained queue: 34/60 finished
 
 Best topics first. ✅ = the MP4 is rendered and passed the math check, the layout check, the look-at-the-frames check, and scored 8 or more for hook, clarity and visuals.
 IDs like C01 or B04 are the topics our group already planned in the Content Tracker.
@@ -38,7 +38,7 @@ IDs like C01 or B04 are the topics our group already planned in the Content Trac
 | 31 | ✅ | [The biggest box from one sheet](videos/31-biggest-box/) | Cubic & powers | Curiosity | Cut four corners. Which cut makes the biggest box? | 44 s | 9 / 9 / 9 |
 | 32 | ✅ | [Twice the height is not twice the time](videos/32-double-the-height/) | Square root | Break the Model | Drop it from twice as high. It does NOT take twice as long. | 41 s | 9 / 9 / 9 |
 | 33 | ✅ | [The secret point inside every parabola](videos/33-satellite-dish/) | Quadratic | Curiosity | Every satellite dish hides one magic point. | 41 s | 9 / 9 / 9 |
-| 34 | ⬜ | x² versus 2ˣ: the race | Exponential | Curiosity | x squared races 2 to the x. The lead changes three times. |  |  |
+| 34 | ✅ | [x² versus 2ˣ: the race](videos/34-power-race/) | Exponential | Curiosity | x squared races 2 to the x. The lead changes three times. | 47 s | 9 / 9 / 9 |
 | 35 | ⬜ | Every function has a mirror twin (C02) | Function basics | Curriculum | Every function has a secret undo button… almost. |  |  |
 | 36 | ⬜ | Why anything to the power 0 is 1 | Exponential | Curiosity | 5 to the power 0 is not 0. |  |  |
 | 37 | ⬜ | The temperature that is the same everywhere | Linear | Curiosity | At one temperature, Celsius and Fahrenheit agree. |  |  |

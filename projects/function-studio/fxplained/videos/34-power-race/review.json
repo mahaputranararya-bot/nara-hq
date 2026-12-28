@@ -1,0 +1,6 @@
+{
+ "hook": 9,
+ "clarity": 9,
+ "visuals": 9,
+ "notes": "- Fixed: between x = 2 and x = 4 the two curves were so thick that you could not see which one leads. Thinner lines now.\n- Checked: bars at x = 10 are true to scale (100 against 1,024); crossings found by a computer search, not by eye.\n- Looked at 15 frames from the MP4 plus 5 close-ups."
+}
