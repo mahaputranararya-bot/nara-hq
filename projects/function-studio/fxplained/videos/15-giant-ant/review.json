@@ -1,0 +1,6 @@
+{
+ "hook": 9,
+ "clarity": 9,
+ "visuals": 9,
+ "notes": "- Fixed: the giant ant was covering the student in the hook. Now they stand side by side at the same height.\n- Fixed: the text \"length × 2\" was under the Shorts buttons, and the word \"weight\" touched the curve.\n- Checked: the two bars for strength and weight are drawn to true scale.\n- Looked at 15 frames from the MP4 plus 5 close-ups."
+}
