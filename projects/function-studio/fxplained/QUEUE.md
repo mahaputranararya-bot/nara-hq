@@ -1,4 +1,4 @@
-# f(x)plained queue: 36/60 finished
+# f(x)plained queue: 37/60 finished
 
 Best topics first. ✅ = the MP4 is rendered and passed the math check, the layout check, the look-at-the-frames check, and scored 8 or more for hook, clarity and visuals.
 IDs like C01 or B04 are the topics our group already planned in the Content Tracker.
@@ -41,7 +41,7 @@ IDs like C01 or B04 are the topics our group already planned in the Content Trac
 | 34 | ✅ | [x² versus 2ˣ: the race](videos/34-power-race/) | Exponential | Curiosity | x squared races 2 to the x. The lead changes three times. | 47 s | 9 / 9 / 9 |
 | 35 | ✅ | [Every function has a mirror twin](videos/35-inverse-mirror/) (C02) | Function basics | Curriculum | Every function has a secret undo button… almost. | 40 s | 9 / 9 / 9 |
 | 36 | ✅ | [Why anything to the power 0 is 1](videos/36-zero-power/) | Exponential | Curiosity | 5 to the power 0 is not 0. | 49 s | 9 / 9 / 9 |
-| 37 | ⬜ | The temperature that is the same everywhere | Linear | Curiosity | At one temperature, Celsius and Fahrenheit agree. |  |  |
+| 37 | ✅ | [The temperature that is the same everywhere](videos/37-minus-forty/) | Linear | Curiosity | At one temperature, Celsius and Fahrenheit agree. | 45 s | 9 / 9 / 9 |
 | 38 | ⬜ | The parabola that never lands (B05) | Quadratic | Break the Model | Solve x² + 1 = 0. Go on, I'll wait. |  |  |
 | 39 | ⬜ | Why the 10th friend saves you less | Rational | Curiosity | Inviting friends saves you money, until it doesn't. |  |  |
 | 40 | ⬜ | Double the angle is not double the height | Trigonometric | Break the Model | Double the angle. The height does NOT double. |  |  |
