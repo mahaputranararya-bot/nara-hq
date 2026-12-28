@@ -1,0 +1,6 @@
+{
+ "hook": 9,
+ "clarity": 9,
+ "visuals": 9,
+ "notes": "- Fixed: two bars were under the Shorts buttons, \"never 0\" crossed \"flat\", the axis name crossed the curve, and the first bar scene stood still (now there is a lonely singer).\n- Checked: all bars and green savings are true to scale. 67 is rounded (66.67), so the voice says \"about\".\n- Looked at 15 frames from the MP4 plus 5 close-ups."
+}

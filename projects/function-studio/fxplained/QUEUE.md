@@ -1,4 +1,4 @@
-# f(x)plained queue: 38/60 finished
+# f(x)plained queue: 39/60 finished
 
 Best topics first. ✅ = the MP4 is rendered and passed the math check, the layout check, the look-at-the-frames check, and scored 8 or more for hook, clarity and visuals.
 IDs like C01 or B04 are the topics our group already planned in the Content Tracker.
@@ -43,7 +43,7 @@ IDs like C01 or B04 are the topics our group already planned in the Content Trac
 | 36 | ✅ | [Why anything to the power 0 is 1](videos/36-zero-power/) | Exponential | Curiosity | 5 to the power 0 is not 0. | 49 s | 9 / 9 / 9 |
 | 37 | ✅ | [The temperature that is the same everywhere](videos/37-minus-forty/) | Linear | Curiosity | At one temperature, Celsius and Fahrenheit agree. | 45 s | 9 / 9 / 9 |
 | 38 | ✅ | [The parabola that never lands](videos/38-no-roots/) (B05) | Quadratic | Break the Model | Solve x² + 1 = 0. Go on, I'll wait. | 44 s | 9 / 9 / 9 |
-| 39 | ⬜ | Why the 10th friend saves you less | Rational | Curiosity | Inviting friends saves you money, until it doesn't. |  |  |
+| 39 | ✅ | [Why the 10th friend saves you less](videos/39-split-the-bill/) | Rational | Curiosity | Inviting friends saves you money, until it doesn't. | 40 s | 9 / 9 / 9 |
 | 40 | ⬜ | Double the angle is not double the height | Trigonometric | Break the Model | Double the angle. The height does NOT double. |  |  |
 | 41 | ⬜ | Every parabola has a mirror (C07) | Quadratic | Curriculum | Fold this curve here and both sides match perfectly. |  |  |
 | 42 | ⬜ | Why this river turns twice (C10) | Cubic & powers | Curriculum | This river can turn twice. Never three times. |  |  |
