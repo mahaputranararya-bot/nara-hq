@@ -1,0 +1,6 @@
+{
+ "hook": 9,
+ "clarity": 9,
+ "visuals": 9,
+ "notes": "- Fixed: the phone covered the heading, the big brace of the two rules was missing, and two small labels crossed lines.\n- Checked: bills for 0 to 40 GB were counted block by block and match the formula. Prices are an example (said in the description).\n- Looked at 15 frames from the MP4 plus 5 close-ups."
+}

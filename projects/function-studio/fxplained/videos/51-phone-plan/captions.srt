@@ -1,0 +1,87 @@
+1
+00:00:00,000 --> 00:00:01,750
+This phone plan is two functions
+
+2
+00:00:01,750 --> 00:00:03,080
+glued together!
+
+3
+00:00:03,080 --> 00:00:05,065
+You pay Rp50,000,
+
+4
+00:00:05,065 --> 00:00:07,530
+and 10 gigabytes are included.
+
+5
+00:00:07,530 --> 00:00:09,030
+Use 3, or 7,
+
+6
+00:00:09,030 --> 00:00:11,590
+or all 10. The price stays the same.
+
+7
+00:00:11,590 --> 00:00:13,255
+That is a flat line.
+
+8
+00:00:13,255 --> 00:00:16,470
+But every extra gigabyte costs Rp10,000.
+
+9
+00:00:16,470 --> 00:00:17,890
+Now the line climbs!
+
+10
+00:00:17,890 --> 00:00:19,615
+So there are two rules.
+
+11
+00:00:19,615 --> 00:00:21,500
+Up to 10: just 50.
+
+12
+00:00:21,500 --> 00:00:22,955
+After 10: 50,
+
+13
+00:00:22,955 --> 00:00:25,065
+plus 10 for each extra one.
+
+14
+00:00:25,065 --> 00:00:27,260
+Example: 14 gigabytes.
+
+15
+00:00:27,260 --> 00:00:28,740
+That is 4 extra.
+
+16
+00:00:28,740 --> 00:00:31,650
+50 plus 40 is 90 thousand.
+
+17
+00:00:31,650 --> 00:00:33,880
+The important place is the corner,
+
+18
+00:00:33,880 --> 00:00:35,520
+at 10. After it,
+
+19
+00:00:35,520 --> 00:00:37,140
+the price runs away.
+
+20
+00:00:37,140 --> 00:00:39,510
+We call this a piecewise function.
+
+21
+00:00:39,510 --> 00:00:41,425
+Now go and find the corner in
+
+22
+00:00:41,425 --> 00:00:42,600
+your own plan!
