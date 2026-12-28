@@ -13,3 +13,6 @@ Nara was asleep while this pack was made, so every choice is written here with t
 9. **MP4s are in git.** The computer this runs on is deleted afterwards, so the videos are committed and pushed with the code (a few MB each). Nothing was uploaded to YouTube, Drive or anywhere else.
 10. **Money examples** use rupiah and round numbers. Prices and rules (parking, phone plans, ride apps) are invented examples, and the description says so when it matters.
 11. **Scores** are my own honest review of frames from the finished MP4. They are not audience data. Anything under 8 is redone before it counts.
+12. **Real-life facts.** The math checks prove the math, not the facts around it (for example the common 1 : 12 ramp rule, or the old Korean way to count age). Uno should read these before a video goes online.
+13. **Repairs after finishing.** Videos 16 and 56 were rendered again later: 16 had a star in the wrong colour, 56 had numbers in the wrong font. Both passed all checks again.
+14. **Skipped videos.** None. No step failed 3 times, so no `SKIPPED.md` was needed.
