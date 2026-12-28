@@ -1,4 +1,4 @@
-# f(x)plained queue: 53/60 finished
+# f(x)plained queue: 54/60 finished
 
 Best topics first. ✅ = the MP4 is rendered and passed the math check, the layout check, the look-at-the-frames check, and scored 8 or more for hook, clarity and visuals.
 IDs like C01 or B04 are the topics our group already planned in the Content Tracker.
@@ -58,7 +58,7 @@ IDs like C01 or B04 are the topics our group already planned in the Content Trac
 | 51 | ✅ | [One plan, two rules](videos/51-phone-plan/) | Piecewise & absolute value | Curiosity | This phone plan is two functions glued together. | 44 s | 9 / 9 / 9 |
 | 52 | ✅ | [Measure a tree without climbing it](videos/52-tree-shadow/) | Trigonometric | Curiosity | Measure any tree without climbing it. | 41 s | 9 / 9 / 9 |
 | 53 | ✅ | [The secret inside 1, 4, 9, 16](videos/53-second-differences/) | Quadratic | Curiosity | 1, 4, 9, 16. There is a secret inside these numbers. | 42 s | 9 / 9 / 9 |
-| 54 | ⬜ | How steep is too steep? | Linear | Curiosity | This ramp is too steep, and slope can prove it. |  |  |
+| 54 | ✅ | [How steep is too steep?](videos/54-ramp-slope/) | Linear | Curiosity | This ramp is too steep, and slope can prove it. | 41 s | 9 / 9 / 9 |
 | 55 | ⬜ | The money trick called 72 | Logarithm | Curiosity | Divide 72 by this number to see when money doubles. |  |  |
 | 56 | ⬜ | Why a cubic always hits zero | Cubic & powers | Break the Model | A parabola can miss the ground. This curve never can. |  |  |
 | 57 | ⬜ | Your age is a staircase | Piecewise & absolute value | Curiosity | You are never 15 and a half. Your age is a staircase. |  |  |

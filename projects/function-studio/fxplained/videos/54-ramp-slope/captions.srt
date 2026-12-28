@@ -1,0 +1,87 @@
+1
+00:00:00,000 --> 00:00:01,465
+This ramp is too steep,
+
+2
+00:00:01,465 --> 00:00:03,130
+and slope can prove it!
+
+3
+00:00:03,130 --> 00:00:04,855
+Slope is rise over run.
+
+4
+00:00:04,855 --> 00:00:05,750
+How far up,
+
+5
+00:00:05,750 --> 00:00:08,015
+divided by how far across.
+
+6
+00:00:08,015 --> 00:00:09,645
+This ramp goes up 1 metre,
+
+7
+00:00:09,645 --> 00:00:10,880
+over 4 metres.
+
+8
+00:00:10,880 --> 00:00:12,550
+So the slope is 1 over
+
+9
+00:00:12,550 --> 00:00:14,520
+4: 0.25.
+
+10
+00:00:14,520 --> 00:00:16,590
+A common rule for wheelchairs is
+
+11
+00:00:16,590 --> 00:00:18,315
+1 up for 12 across.
+
+12
+00:00:18,315 --> 00:00:20,815
+That is about 0.08.
+
+13
+00:00:20,815 --> 00:00:23,075
+So this ramp is 3 times too steep.
+
+14
+00:00:23,075 --> 00:00:24,215
+Hard to go up,
+
+15
+00:00:24,215 --> 00:00:26,280
+and dangerous to go down.
+
+16
+00:00:26,280 --> 00:00:28,305
+The fix? Make it longer.
+
+17
+00:00:28,305 --> 00:00:30,660
+1 metre up needs 12 metres across.
+
+18
+00:00:30,660 --> 00:00:31,940
+No space for that?
+
+19
+00:00:31,940 --> 00:00:33,955
+Then build 3 short ramps with turns.
+
+20
+00:00:33,955 --> 00:00:36,310
+The slope is still 1 over 12.
+
+21
+00:00:36,310 --> 00:00:38,325
+Now check the ramps at your school.
+
+22
+00:00:38,325 --> 00:00:40,390
+Just measure rise over run!

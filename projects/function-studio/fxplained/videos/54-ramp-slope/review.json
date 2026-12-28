@@ -1,0 +1,6 @@
+{
+ "hook": 9,
+ "clarity": 9,
+ "visuals": 9,
+ "notes": "- Fixed: the wheelchair in the long ramp scene was about twice too big (now true to scale), and text was hanging over the edge of the ground.\n- Checked: every ramp is drawn with its real slope. The rule 1 to 12 is called \"a common rule\", and the description says that it depends on the country.\n- Looked at 15 frames from the MP4 plus 5 close-ups."
+}
