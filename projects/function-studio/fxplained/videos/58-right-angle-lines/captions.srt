@@ -1,0 +1,107 @@
+1
+00:00:00,000 --> 00:00:01,950
+Two slopes make a perfect corner
+
+2
+00:00:01,950 --> 00:00:03,775
+only if they multiply to
+
+3
+00:00:03,775 --> 00:00:05,105
+negative 1!
+
+4
+00:00:05,105 --> 00:00:06,490
+This line has slope 2:
+
+5
+00:00:06,490 --> 00:00:08,130
+1 across, 2 up.
+
+6
+00:00:08,130 --> 00:00:11,285
+Now turn it by exactly 90 degrees.
+
+7
+00:00:11,285 --> 00:00:12,765
+Watch the triangle turn.
+
+8
+00:00:12,765 --> 00:00:14,980
+The 1 across is now 1 up.
+
+9
+00:00:14,980 --> 00:00:17,380
+And the 2 up is now 2 back.
+
+10
+00:00:17,380 --> 00:00:19,295
+So the new slope is 1 over
+
+11
+00:00:19,295 --> 00:00:20,485
+negative 2.
+
+12
+00:00:20,485 --> 00:00:22,550
+That is negative one half.
+
+13
+00:00:22,550 --> 00:00:24,735
+Multiply: 2 times negative one
+
+14
+00:00:24,735 --> 00:00:26,415
+half is negative 1.
+
+15
+00:00:26,415 --> 00:00:27,745
+Perfect corner!
+
+16
+00:00:27,745 --> 00:00:29,330
+So here is the recipe:
+
+17
+00:00:29,330 --> 00:00:30,425
+flip the number,
+
+18
+00:00:30,425 --> 00:00:31,705
+then change the sign.
+
+19
+00:00:31,705 --> 00:00:35,015
+3 becomes negative 1 over 3.
+
+20
+00:00:35,715 --> 00:00:36,810
+One special case:
+
+21
+00:00:36,810 --> 00:00:39,225
+a flat line and a vertical line.
+
+22
+00:00:39,225 --> 00:00:40,965
+Also a perfect corner,
+
+23
+00:00:40,965 --> 00:00:43,520
+but a vertical line has no slope!
+
+24
+00:00:43,520 --> 00:00:44,415
+So flip it,
+
+25
+00:00:44,415 --> 00:00:45,310
+change the sign,
+
+26
+00:00:45,310 --> 00:00:47,180
+and you get a perfect corner
+
+27
+00:00:47,180 --> 00:00:48,510
+every time!

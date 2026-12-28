@@ -1,4 +1,4 @@
-# f(x)plained queue: 57/60 finished
+# f(x)plained queue: 58/60 finished
 
 Best topics first. ✅ = the MP4 is rendered and passed the math check, the layout check, the look-at-the-frames check, and scored 8 or more for hook, clarity and visuals.
 IDs like C01 or B04 are the topics our group already planned in the Content Tracker.
@@ -62,7 +62,7 @@ IDs like C01 or B04 are the topics our group already planned in the Content Trac
 | 55 | ✅ | [The money trick called 72](videos/55-rule-of-72/) | Logarithm | Curiosity | Divide 72 by this number to see when money doubles. | 52 s | 9 / 9 / 9 |
 | 56 | ✅ | [Why a cubic always hits zero](videos/56-cubic-always-lands/) | Cubic & powers | Break the Model | A parabola can miss the ground. This curve never can. | 47 s | 9 / 9 / 9 |
 | 57 | ✅ | [Your age is a staircase](videos/57-age-steps/) | Piecewise & absolute value | Curiosity | You are never 15 and a half. Your age is a staircase. | 50 s | 9 / 9 / 9 |
-| 58 | ⬜ | The secret of perfect corners | Linear | Curriculum | Two slopes make a perfect corner only if they multiply to −1. |  |  |
+| 58 | ✅ | [The secret of perfect corners](videos/58-right-angle-lines/) | Linear | Curriculum | Two slopes make a perfect corner only if they multiply to −1. | 49 s | 9 / 9 / 9 |
 | 59 | ⬜ | The laziest function in math | Linear | Curiosity | Meet the laziest function in math. |  |  |
 | 60 | ⬜ | Name that graph! | Function basics | Curriculum | Six graphs, 3 seconds each. Can you name them all? |  |  |
 
