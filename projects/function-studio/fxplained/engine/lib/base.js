@@ -40,7 +40,7 @@ const mix = (a, b, k) => { const x = rgb(a), y = rgb(b); return '#' + x.map((v, 
 /* Markup:  {y|text} colour   ^2 or ^{n+1} power   _{n} index   @f{a}{b} fraction   @r{x} square root   \n new line
  * Colour keys are the one-letter keys of C, or 'a' for the video's accent colour. */
 const M = createCanvas(10, 10).getContext('2d'), mcache = new Map();
-const font = (w, s, fam) => `${s}px ${fam || 'F' + w}, Sym`;
+const font = (w, s, fam) => { if (!fam && !(w >= 5 && w <= 7)) { font.bad = (font.bad || 0) + 1; w = w > 7 ? 7 : 5; } return `${s}px ${fam || 'F' + w}, Sym`; };
 function mw(str, w, s, fam) { const k = (fam || w) + '|' + str; let v = mcache.get(k); if (v === undefined) { M.font = font(w, 100, fam); v = M.measureText(str).width; mcache.set(k, v); } return v * s / 100; }
 function group(s, i) { // s[i] === '{' → [inside, next]
   let d = 0, j = i; for (; j < s.length; j++) { if (s[j] === '{') d++; else if (s[j] === '}') { d--; if (!d) break; } }
