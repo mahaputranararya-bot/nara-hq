@@ -1,0 +1,6 @@
+{
+ "hook": 9,
+ "clarity": 9,
+ "visuals": 9,
+ "notes": "- Fixed: the halving bars were not true to scale; now every bar is exactly half of the one before.\n- Fixed: the log scene was empty for 2 seconds; now it shows log₂ 1,024 = ? and then the answer.\n- Fixed: the last table row was on screen for less than a second; the scene is longer now.\n- Fixed: captions no longer split \"1 to 1,000\".\n- Looked at 15 frames from the MP4 plus 5 close-ups."
+}

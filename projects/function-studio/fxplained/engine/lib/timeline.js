@@ -25,7 +25,7 @@ function build(vo, voDur) {
   const caps = [];
   lines.forEach((L) => {
     const cl = (k) => k.show.replace(/[{}^@]|\w\|/g, '').length + 1, G = [[]]; let n = 0;
-    L.tk.forEach((k, i) => { const g = G[G.length - 1], left = L.tk.slice(i).reduce((s, q) => s + cl(q), 0); if (g.length && (n + cl(k) > 32 || (n > 11 && /[.?!,:]$/.test(g[g.length - 1].say) && left > 5))) { G.push([k]); n = cl(k); } else { g.push(k); n += cl(k); } });
+    L.tk.forEach((k, i) => { const g = G[G.length - 1], left = L.tk.slice(i).reduce((s, q) => s + cl(q), 0); if (g.length && (n + cl(k) > (/[.?!,:]$/.test(k.say) ? 43 : 33) || (n > 11 && /[.?!,:]$/.test(g[g.length - 1].say) && left > 5))) { G.push([k]); n = cl(k); } else { g.push(k); n += cl(k); } });
     G.forEach((g, i) => { if (i && g.length === 1 && cl(g[0]) < 7 && G[i - 1].length > 2) g.unshift(G[i - 1].pop()); });
     G.filter((g) => g.length).forEach((g, i, A) => caps.push({ a: g[0].a - 0.04, b: i < A.length - 1 ? A[i + 1][0].a - 0.04 : L.end + 0.1 + Math.min(L.hold, 0.6), tk: g, line: L.i }));
   });
