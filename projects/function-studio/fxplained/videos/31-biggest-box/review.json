@@ -1,0 +1,6 @@
+{
+ "hook": 9,
+ "clarity": 9,
+ "visuals": 9,
+ "notes": "- Fixed: the number 100 sat on top of the axis, and the three boxes at the end were too small.\n- Checked: every box is drawn to scale and holds exactly the number of cubes that is written (100, 20, 128).\n- Looked at 15 frames from the MP4 plus 4 close-ups."
+}
