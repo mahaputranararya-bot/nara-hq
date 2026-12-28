@@ -1,0 +1,6 @@
+{
+ "hook": 9,
+ "clarity": 9,
+ "visuals": 9,
+ "notes": "- Fixed: the fraction in the heading of graph 6 went under the top bar, the slope triangle had the same colour as the line, the arrow of the sine wave stopped too early, and the bonus graph was on screen too short.\n- Checked: every graph really has the shape that the video names. The bonus answer (a logarithm) is in the description, not in the video.\n- Looked at 15 frames from the MP4 plus 6 close-ups."
+}
