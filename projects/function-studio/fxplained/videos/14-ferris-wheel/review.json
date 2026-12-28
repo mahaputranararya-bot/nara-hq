@@ -1,0 +1,6 @@
+{
+ "hook": 9,
+ "clarity": 9,
+ "visuals": 9,
+ "notes": "- Fixed: the ground was drawn 1 m too low for the 12 m arrow, and the label 12 m covered a cabin.\n- Fixed: the amplitude scene had no heading for the first 2 seconds.\n- Checked: the wheel and the graph share one scale, so the dashed line between Ori and the dot is always level.\n- Looked at 15 frames from the MP4 plus 3 close-ups."
+}

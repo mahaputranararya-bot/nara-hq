@@ -1,0 +1,71 @@
+1
+00:00:00,000 --> 00:00:01,420
+Ride a Ferris wheel,
+
+2
+00:00:01,420 --> 00:00:03,085
+and you draw this graph.
+
+3
+00:00:03,085 --> 00:00:05,405
+This wheel has a radius of 10 m,
+
+4
+00:00:05,405 --> 00:00:07,560
+and its centre is 12 m high.
+
+5
+00:00:07,560 --> 00:00:09,085
+You start at the side.
+
+6
+00:00:09,085 --> 00:00:10,140
+Then up, up,
+
+7
+00:00:10,140 --> 00:00:12,610
+up: 22 m at the top!
+
+8
+00:00:12,610 --> 00:00:13,705
+Then down again,
+
+9
+00:00:13,705 --> 00:00:16,550
+all the way to 2 m at the bottom.
+
+10
+00:00:16,550 --> 00:00:18,135
+Plot your height over time,
+
+11
+00:00:18,135 --> 00:00:19,905
+and you get a smooth wave.
+
+12
+00:00:19,905 --> 00:00:21,770
+That is the sine function.
+
+13
+00:00:21,770 --> 00:00:24,230
+From the middle to the top is 10.
+
+14
+00:00:24,230 --> 00:00:26,050
+That is the amplitude.
+
+15
+00:00:26,050 --> 00:00:28,020
+One full turn takes 8 minutes.
+
+16
+00:00:28,020 --> 00:00:29,640
+That is the period.
+
+17
+00:00:29,640 --> 00:00:31,710
+So anything that goes around in
+
+18
+00:00:31,710 --> 00:00:33,820
+a circle can make a wave.

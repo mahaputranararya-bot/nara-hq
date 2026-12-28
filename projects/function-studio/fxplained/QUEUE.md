@@ -1,4 +1,4 @@
-# f(x)plained queue: 13/60 finished
+# f(x)plained queue: 14/60 finished
 
 Best topics first. ✅ = the MP4 is rendered and passed the math check, the layout check, the look-at-the-frames check, and scored 8 or more for hook, clarity and visuals.
 IDs like C01 or B04 are the topics our group already planned in the Content Tracker.
@@ -18,7 +18,7 @@ IDs like C01 or B04 are the topics our group already planned in the Content Trac
 | 11 | ✅ | [One big pizza beats two small ones](videos/11-one-big-pizza/) | Quadratic | Curiosity | Two 20 cm pizzas or one 40 cm pizza? Don't get tricked. | 45 s | 9 / 9 / 9 |
 | 12 | ✅ | [Why x² can't be undone](videos/12-undo-a-square/) (B02) | Function basics | Break the Model | I squared a number and got 9. You can't know my number. | 38 s | 9 / 9 / 9 |
 | 13 | ✅ | [The pond that is half full on day 29](videos/13-lily-pads/) | Exponential | Curiosity | The pond is full on day 30. When was it half full? | 39 s | 9 / 9 / 9 |
-| 14 | ⬜ | A Ferris wheel draws a sine wave | Trigonometric | Curriculum | Ride a Ferris wheel and you draw this graph. |  |  |
+| 14 | ✅ | [A Ferris wheel draws a sine wave](videos/14-ferris-wheel/) | Trigonometric | Curriculum | Ride a Ferris wheel and you draw this graph. | 35 s | 9 / 9 / 9 |
 | 15 | ⬜ | Why giant ants can't exist | Cubic & powers | Curiosity | An ant as tall as you would break its own legs. |  |  |
 | 16 | ⬜ | Is a circle a function? (B01) | Function basics | Break the Model | A circle is NOT a function. Fight me. |  |  |
 | 17 | ⬜ | 10% off, then 10% up | Linear | Break the Model | Price down 10%, then up 10%. You do NOT get the same price. |  |  |
