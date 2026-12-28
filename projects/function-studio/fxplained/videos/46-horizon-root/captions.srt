@@ -1,0 +1,79 @@
+1
+00:00:00,000 --> 00:00:00,975
+At the beach,
+
+2
+00:00:00,975 --> 00:00:03,530
+you can see less than 5 kilometres!
+
+3
+00:00:03,530 --> 00:00:05,600
+Why? The Earth is a ball.
+
+4
+00:00:05,600 --> 00:00:06,740
+The sea curves down,
+
+5
+00:00:06,740 --> 00:00:08,115
+away from you.
+
+6
+00:00:08,115 --> 00:00:10,030
+The last bit of water you can
+
+7
+00:00:10,030 --> 00:00:11,710
+see is the horizon.
+
+8
+00:00:11,710 --> 00:00:14,375
+Everything behind it is hidden.
+
+9
+00:00:14,375 --> 00:00:16,605
+The distance is a simple function:
+
+10
+00:00:16,605 --> 00:00:18,715
+about 3.6 times the square root
+
+11
+00:00:18,715 --> 00:00:20,135
+of your eye height.
+
+12
+00:00:20,135 --> 00:00:21,915
+Eyes at 1.5 metres:
+
+13
+00:00:21,915 --> 00:00:24,035
+you see 4.4 kilometres.
+
+14
+00:00:24,035 --> 00:00:26,905
+From a 100 metre tower: 36!
+
+15
+00:00:26,905 --> 00:00:28,675
+Want to see twice as far?
+
+16
+00:00:28,675 --> 00:00:31,030
+Then you must stand 4 times higher.
+
+17
+00:00:31,030 --> 00:00:33,060
+That is how every root works:
+
+18
+00:00:33,060 --> 00:00:35,530
+it grows, but slower and slower.
+
+19
+00:00:35,530 --> 00:00:37,500
+So the sea is not endless.
+
+20
+00:00:37,500 --> 00:00:39,610
+Your eyes are just too low!
