@@ -1,0 +1,83 @@
+1
+00:00:00,000 --> 00:00:01,505
+Some numbers are banned from
+
+2
+00:00:01,505 --> 00:00:02,635
+this function.
+
+3
+00:00:02,635 --> 00:00:04,605
+Meet the bouncer of root x.
+
+4
+00:00:04,605 --> 00:00:05,640
+9 wants in.
+
+5
+00:00:05,640 --> 00:00:07,410
+The root of 9 is 3.
+
+6
+00:00:07,410 --> 00:00:08,295
+Welcome!
+
+7
+00:00:08,295 --> 00:00:11,210
+0? The root of 0 is 0.
+
+8
+00:00:11,210 --> 00:00:12,140
+Come in!
+
+9
+00:00:12,140 --> 00:00:14,755
+−4? No real number times itself
+
+10
+00:00:14,755 --> 00:00:16,595
+gives −4. Sorry,
+
+11
+00:00:16,595 --> 00:00:17,725
+not today.
+
+12
+00:00:17,725 --> 00:00:19,885
+So the guest list is x from 0
+
+13
+00:00:19,885 --> 00:00:22,785
+and up. That list is called the domain.
+
+14
+00:00:22,785 --> 00:00:24,065
+Look at the graph.
+
+15
+00:00:24,065 --> 00:00:26,665
+Nothing at all lives on the left side!
+
+16
+00:00:26,665 --> 00:00:28,550
+Next club: 1 over x.
+
+17
+00:00:28,550 --> 00:00:30,690
+Here everybody can enter,
+
+18
+00:00:30,690 --> 00:00:33,120
+except 0, because you can never
+
+19
+00:00:33,120 --> 00:00:34,695
+divide by 0.
+
+20
+00:00:34,695 --> 00:00:36,725
+So before you use a function,
+
+21
+00:00:36,725 --> 00:00:38,750
+ask: who is allowed in?

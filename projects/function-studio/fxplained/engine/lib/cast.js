@@ -79,6 +79,6 @@ Pen.prototype.person = function (x, y, h, o = {}) { // (x, y) = feet
     this.circle(0, -80, 16, { fill: sk }); X.fillStyle = hr; X.beginPath(); X.arc(0, -82, 16.6, Math.PI * 1.02, Math.PI * 1.98); X.quadraticCurveTo(6, -90, -15, -84); X.fill();
     if (o.long) { X.beginPath(); X.roundRect(-18, -84, 7, 26, 3); X.roundRect(11, -84, 7, 26, 3); X.fill(); }
     this.circle(-5.5, -79, 1.9, { fill: '#2a1a1a' }); this.circle(5.5, -79, 1.9, { fill: '#2a1a1a' }); X.strokeStyle = '#7a3324'; X.lineWidth = 1.7; X.lineCap = 'round'; X.beginPath(); if (o.mood === 'wow') { X.fillStyle = '#7a3324'; X.arc(0, -71.5, 2.8, 0, 7); X.fill(); } else if (o.mood === 'sad') { X.arc(0, -68, 4, Math.PI * 1.2, Math.PI * 1.8); X.stroke(); } else { X.arc(0, -74.5, 4.5, 0.3, Math.PI - 0.3); X.stroke(); }
-    this.mark('cast', -16, -96, 32, 96, { str: 'person' });
+    if (o.mark !== false) this.mark('cast', -16, -96, 32, 96, { str: 'person' });
   });
 };

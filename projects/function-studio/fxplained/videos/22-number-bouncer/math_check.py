@@ -1,0 +1,11 @@
+import sys; sys.path.insert(0, __file__.rsplit("/", 1)[0] + "/../../engine")
+from mathcheck import *
+c = Check(__file__); x = sp.symbols("x", real=True)
+c.eq("√9 = 3", 3, next(k for k in range(100) if k * k == 9), "search for the number whose square is 9")
+c.eq("√0 = 0", 0, next(k for k in range(100) if k * k == 0), "search for the number whose square is 0")
+c.true("No real number squared is −4", sp.solveset(x**2 + 4, x, sp.S.Reals) == sp.S.EmptySet, "solve x² = −4 over the real numbers")
+c.true("Domain of √x is x ≥ 0", sp.calculus.util.continuous_domain(sp.sqrt(x), x, sp.S.Reals) == sp.Interval(0, sp.oo), "computer algebra domain check")
+d = sp.calculus.util.continuous_domain(1/x, x, sp.S.Reals)
+c.true("Domain of 1/x is everything except 0", d == sp.Union(sp.Interval.open(-sp.oo, 0), sp.Interval.open(0, sp.oo)), "computer algebra domain check")
+c.true("5, −4 and ½ may enter 1/x", all(v in d for v in (5, -4, sp.Rational(1, 2))), "test each number: 0.2, −0.25, 2")
+c.done()
