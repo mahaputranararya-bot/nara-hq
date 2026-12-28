@@ -33,3 +33,15 @@ def('heart', function (o, X) { X.fillStyle = this.col(o.color) || '#FF5C72'; X.b
 def('warn', function (o, X) { this.poly([[0, -44], [48, 38], [-48, 38]], { fill: '#FFC83D', line: '#d98c12', lw: 6 }); rr(X, -5, -18, 10, 30, 5, '#3a2408'); this.circle(0, 24, 6, { fill: '#3a2408' }); });
 def('magnifier', function (o, X) { this.line(20, 20, 44, 44, { w: 13, color: '#8a5a3c' }); this.circle(-6, -6, 32, { fill: 'rgba(160,210,255,0.22)', line: '#c9cdf2', lw: 8 }); });
 module.exports = I;
+/** A bag of chips. o.color */
+def('chips', function (o, X) { const c = this.col(o.color) || '#FF5C72'; this.poly([[-30, -44], [30, -44], [26, 0], [32, 44], [-32, 44], [-26, 0]], { fill: c }); X.fillStyle = 'rgba(255,255,255,0.35)'; X.fillRect(-30, -44, 60, 8); X.fillRect(-32, 36, 64, 8); this.circle(0, 0, 18, { fill: '#FFF1A8' }); this.circle(-4, 2, 8, { fill: '#FFC83D' }); this.circle(6, -4, 7, { fill: '#F3A71F' }); });
+/** Vending machine. s = size; o: hot (code that is lit), prod(row, col) optional */
+def('vending', function (o, X) {
+  rr(X, -36, -50, 72, 100, 7, '#2f56c9', '#1d378c', 2); rr(X, -31, -44, 46, 68, 4, '#0f1536'); rr(X, 19, -44, 13, 40, 3, '#1d378c'); for (let i = 0; i < 9; i++) this.circle(22.2 + (i % 3) * 3.4, -30 + Math.floor(i / 3) * 5, 1.4, { fill: '#c9d6ff' }); rr(X, 20.5, -41, 10, 6, 1, '#6BE38A');
+  const cols = ['#FFC83D', '#A6E84F', '#FF7DB2', '#6FB7FF', '#FF5C72', '#2ED3BE', '#A696FF', '#FF8A4C', '#FFD24A'];
+  for (let r = 0; r < 3; r++) for (let q = 0; q < 3; q++) { const x = -23.5 + q * 15.4, y = -34 + r * 22, code = 'ABC'[r] + (q + 1), hot = o.hot === code; if (hot) rr(X, x - 7.4, y - 9.4, 14.8, 20.6, 2, 'rgba(255,255,255,0.22)', '#fff', 0.8); this.chips(x, y - 1, 13, { color: cols[r * 3 + q], mark: false }); this.text(code, x, y + 8.4, { size: 4.4, w: 7, color: hot ? 'y' : 'w', shadow: 0 }); }
+  X.strokeStyle = 'rgba(255,255,255,0.35)'; X.lineWidth = 0.7; for (let r = 0; r < 3; r++) { X.beginPath(); X.moveTo(-31, -23.2 + r * 22); X.lineTo(15, -23.2 + r * 22); X.stroke(); }
+  rr(X, -31, 28, 62, 17, 3, '#0a0c20', '#1d378c', 1.4);
+}, [-36, -50, 72, 100]);
+def('sock', function (o, X) { X.fillStyle = '#A696FF'; X.beginPath(); X.moveTo(-14, -42); X.lineTo(16, -42); X.lineTo(16, 8); X.quadraticCurveTo(18, 30, 0, 38); X.lineTo(-30, 42); X.quadraticCurveTo(-44, 38, -40, 22); X.quadraticCurveTo(-16, 16, -14, -4); X.closePath(); X.fill(); X.fillStyle = '#fff'; X.fillRect(-14, -42, 30, 12); });
+def('fish', function (o, X) { X.fillStyle = '#5AD7F2'; X.beginPath(); X.ellipse(-4, 0, 34, 20, 0, 0, 7); X.fill(); this.poly([[24, 0], [48, -20], [48, 20]], { fill: '#5AD7F2' }); this.circle(-22, -4, 5, { fill: '#fff' }); this.circle(-23, -4, 2.6, { fill: '#0d0f26' }); X.strokeStyle = '#2a93ad'; X.lineWidth = 3; X.beginPath(); X.arc(-6, 0, 11, -0.9, 0.9); X.stroke(); });

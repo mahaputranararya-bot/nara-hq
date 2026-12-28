@@ -2,7 +2,7 @@
  * A line is plain text. Use [[spoken words|what the caption shows]] for math and numbers.
  * Until a real voice is recorded, times are estimated from syllables (about 165 words a minute). */
 'use strict';
-const SPEED = 4.35;
+const SPEED = 5.0;
 const ones = 'zero one two three four five six seven eight nine ten eleven twelve thirteen fourteen fifteen sixteen seventeen eighteen nineteen'.split(' '), tens = '. . twenty thirty forty fifty sixty seventy eighty ninety'.split(' ');
 function words(n) { n = Math.floor(n); if (n < 20) return ones[n]; if (n < 100) return tens[Math.floor(n / 10)] + (n % 10 ? ' ' + ones[n % 10] : ''); if (n < 1000) return ones[Math.floor(n / 100)] + ' hundred' + (n % 100 ? ' ' + words(n % 100) : ''); for (const [v, s] of [[1e12, 'trillion'], [1e9, 'billion'], [1e6, 'million'], [1000, 'thousand']]) if (n >= v) return words(n / v) + ' ' + s + (n % v ? ' ' + words(n % v) : ''); return ''; }
 function syl(w) {
@@ -30,6 +30,6 @@ function build(vo, voDur) {
     G.filter((g) => g.length).forEach((g, i, A) => caps.push({ a: g[0].a - 0.04, b: i < A.length - 1 ? A[i + 1][0].a - 0.04 : L.end + 0.1 + Math.min(L.hold, 0.6), tk: g, line: L.i }));
   });
   for (let i = 0; i < caps.length - 1; i++) if (caps[i + 1].a - caps[i].b < 0.5) caps[i].b = caps[i + 1].a;
-  return { lines, caps, end: t };
+  caps[0].a = -1; return { lines, caps, end: t };
 }
 module.exports = { build, words, syl };

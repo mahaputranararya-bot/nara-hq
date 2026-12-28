@@ -1,0 +1,26 @@
+What even IS a function?
+Total 41.3 s
+
+[0:00.1 - 0:04.7]
+A vending machine that gives you a random snack is broken. That's math.
+
+[0:04.8 - 0:09.8]
+Press B two, get chips. Press B two again, and you must get chips again.
+
+[0:10.0 - 0:14.4]
+A function works the same way. One input, exactly one output.
+
+[0:14.6 - 0:20.1]
+Take f of x equals two x plus one. Put in 3, and you always get 7.
+
+[0:20.2 - 0:26.0]
+On a graph, slide a vertical line across. It touches this curve only once. Function!
+
+[0:26.1 - 0:31.4]
+Now try this one. At x equals 4, the line touches twice: 2 and minus 2.
+
+[0:31.5 - 0:36.3]
+Two outputs for one input? That machine is broken. Not a function!
+
+[0:36.5 - 0:40.2]
+One input, one output. That is the whole rule.

@@ -1,0 +1,6 @@
+{
+ "hook": 9,
+ "clarity": 9,
+ "visuals": 8,
+ "notes": "- Fixed: the \"touches: 1\" card covered the bottom of the graph, so the graph is shorter and the card sits below it.\n- Fixed: the label y = x² touched the 8 on the y-axis.\n- Fixed: captions left one lonely word on the last line; captions now split into two even lines.\n- Fixed: the machine scene stood still, so it now links B2 → chips with x → f(x).\n- Looked at 18 frames: nothing cut off, all text readable at phone size."
+}

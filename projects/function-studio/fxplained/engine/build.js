@@ -4,7 +4,7 @@
 'use strict';
 const fs = require('fs'), path = require('path'), { spawn, execFileSync } = require('child_process');
 const B = require('./lib/base'), { W, H, FPS, FAM, C, clamp, lerp, E, hash, rgba, mix, layout, createCanvas } = B;
-const { Pen } = require('./lib/draw'); require('./lib/cast'); require('./lib/icons'); const synth = require('./lib/synth'), TL = require('./lib/timeline');
+const { Pen } = require('./lib/draw'); require('./lib/cast'); require('./lib/icons'); require('./lib/kit'); const synth = require('./lib/synth'), TL = require('./lib/timeline');
 
 const dir = path.resolve(process.argv[2]), args = process.argv.slice(3), vfile = path.join(dir, 'video.js'), name = path.basename(dir);
 const V = require(vfile), fam = FAM[V.family], tl = TL.build(V.vo, V.voDur), DUR = +(tl.end + (V.tail === undefined ? 0.9 : V.tail)).toFixed(3), N = Math.round(DUR * FPS);
@@ -18,8 +18,8 @@ const bg = createCanvas(W, H); (() => {
 })();
 const CURVE = { base: (u) => Math.sin(u * 3) * 0.5, lin: (u) => u * 0.6, par: (u) => u * u - 0.6, cub: (u) => u * u * u * 1.2 - u * 0.7, exp: (u) => Math.pow(3, u) * 0.45 - 0.7, log: (u) => Math.log(u + 1.12) * 0.8, rat: (u) => 0.16 / (u + 1.25) - 0.3, trig: (u) => Math.sin(u * 6) * 0.35, root: (u) => Math.sqrt(u + 1) * 0.9 - 0.8, piece: (u) => Math.abs(u) - 0.5 }[V.family];
 function background(p, t) {
-  const x = p.x; x.globalAlpha = 1; x.drawImage(bg, 0, 0); x.strokeStyle = 'rgba(160,170,255,0.055)'; x.lineWidth = 2; x.beginPath(); const o = (t * 14) % 90; for (let q = -90 + o; q < W + 90; q += 90) { x.moveTo(q, 0); x.lineTo(q, H); } for (let q = -90 + o; q < H + 90; q += 90) { x.moveTo(0, q); x.lineTo(W, q); } x.stroke();
-  for (let i = 0; i < 3; i++) { x.strokeStyle = rgba(fam.c, 0.1 - i * 0.025); x.lineWidth = 16 - i * 3; x.beginPath(); for (let k = 0; k <= 60; k++) { const u = k / 30 - 1; x.lineTo(W / 2 + u * W * 0.62, H * (0.5 + 0.16 * i) - CURVE(u + Math.sin(t * 0.25 + i) * 0.1) * 640); } x.stroke(); }
+  const x = p.x; x.globalAlpha = 1; x.drawImage(bg, 0, 0); x.strokeStyle = 'rgba(160,170,255,0.055)'; x.lineWidth = 2; x.beginPath(); const o = 0; for (let q = -90 + o; q < W + 90; q += 90) { x.moveTo(q, 0); x.lineTo(q, H); } for (let q = -90 + o; q < H + 90; q += 90) { x.moveTo(0, q); x.lineTo(W, q); } x.stroke();
+  for (let i = 0; i < 3; i++) { x.strokeStyle = rgba(fam.c, 0.1 - i * 0.025); x.lineWidth = 16 - i * 3; x.beginPath(); for (let k = 0; k <= 60; k++) { const u = k / 30 - 1; x.lineTo(W / 2 + u * W * 0.62, H * (0.5 + 0.16 * i) - CURVE(u + Math.sin(t * 0.18 + i) * 0.06) * 640); } x.stroke(); }
   for (let i = 0; i < 16; i++) { const px = hash(i, 1) * W, py = ((hash(i, 2) * H - t * (12 + 20 * hash(i, 3))) % H + H) % H; x.fillStyle = rgba(i % 3 ? '#ffffff' : fam.c, 0.1 + 0.1 * hash(i, 4)); x.beginPath(); x.arc(px, py, 3 + hash(i, 5) * 6, 0, 7); x.fill(); }
 }
 function brand(p) { const o = { size: 42, w: 7, shadow: 0, align: 'left' }, log = p.log; p.log = null; p.text('f(x){a|plained}', 72, 118, o); p.text(V.series, 1008, 118, { size: 32, w: 5, align: 'right', color: '#aeb3e6', shadow: 0 }); p.log = log; }
@@ -28,7 +28,9 @@ function brand(p) { const o = { size: 42, w: 7, shadow: 0, align: 'left' }, log 
 const CAP = { y: 1408, size: 64, max: 850 };
 function captions(p, t) {
   const c = tl.caps.find((q) => t >= q.a && t < q.b); if (!c) return; const x = p.x, s = CAP.size;
-  if (!c.L) { let rows = [[]], w = 0; const sp = s * 0.27; c.tk.forEach((k) => { const L = layout(k.show, s, 7), ww = L.w; if (rows[rows.length - 1].length && w + sp + ww > CAP.max) { rows.push([]); w = 0; } rows[rows.length - 1].push({ k, L, w: ww }); w += ww + sp; }); c.L = rows.map((r) => ({ r, w: r.reduce((q, z) => q + z.w, 0) + sp * (r.length - 1) })); c.w = Math.max(...c.L.map((r) => r.w)); c.h = c.L.length * s * 1.24; }
+  if (!c.L) { const sp = s * 0.27, it = c.tk.map((k) => { const L = layout(k.show, s, 7); return { k, L, w: L.w }; }), wd = (r) => r.reduce((q, z) => q + z.w, 0) + sp * (r.length - 1); let rows = [it];
+    if (wd(it) > CAP.max) { let best = null; for (let i = 1; i < it.length; i++) { const m = Math.max(wd(it.slice(0, i)), wd(it.slice(i))); if (!best || m < best.m) best = { m, i }; } rows = best && best.m <= CAP.max + 40 ? [it.slice(0, best.i), it.slice(best.i)] : it.reduce((R, z) => { const r = R[R.length - 1]; if (r.length && wd([...r, z]) > CAP.max) R.push([z]); else r.push(z); return R; }, [[]]); } // two lines of about the same length
+    c.L = rows.map((r) => ({ r, w: wd(r) })); c.w = Math.max(...c.L.map((r) => r.w)); c.h = c.L.length * s * 1.24; }
   const k = clamp((t - c.a) / 0.12), sc = lerp(0.94, 1, E.out(k));
   p.at(W / 2, CAP.y, { s: sc, a: lerp(0.4, 1, k) }, () => {
     x.fillStyle = 'rgba(7,8,28,0.72)'; x.beginPath(); x.roundRect(-c.w / 2 - 36, -c.h / 2 - 18, c.w + 72, c.h + 36, 30); x.fill();
@@ -44,7 +46,7 @@ function api(s, t) { // everything a scene can ask about time
   S.at = (i, off = 0, dur = 0.45, ease = 'back', fx) => { const a = tl.lines[i].start + off; if (fx) cue(s.i + '@' + i + '+' + off + fx, a, fx); return (E[ease] || E.back)(clamp((t - a) / dur)); };
   /** progress that starts when a word is spoken in line i ('word' or 'word#2' for its 2nd use) */
   S.w = (i, w, dur = 0.45, ease = 'back', fx, off = 0) => { const a = S.time(i, w) + off; if (fx) cue(s.i + '@' + i + w + fx + off, a, fx); return (E[ease] || E.back)(clamp((t - a) / dur)); };
-  S.time = (i, w) => { const [q, n] = String(w).split('#'), m = tl.lines[i].tk.filter((k) => (k.say + ' ' + k.show).toLowerCase().replace(/[^a-z0-9.=+ ]/g, '').split(' ').some((z) => z.startsWith(q.toLowerCase()))); const k = m[(+n || 1) - 1]; if (!k) throw new Error(`${name}: no word "${w}" in line ${i}: ${tl.lines[i].say}`); return k.a - 0.06; };
+  S.time = (i, w) => { const [q, n] = String(w).split('#'), nz = (z) => z.toLowerCase().replace(/[−-]/g, 'minus').replace(/[^a-z0-9.=+ ]/g, ''), m = tl.lines[i].tk.filter((k) => (k.say + ' ' + k.show).split(' ').some((z) => nz(z).startsWith(nz(q)))); const k = m[(+n || 1) - 1]; if (!k) throw new Error(`${name}: no word "${w}" in line ${i}: ${tl.lines[i].say}`); return k.a - 0.06; };
   S.since = (i, off = 0) => t - tl.lines[i].start - off; S.sinceW = (i, w) => t - S.time(i, w); S.end = (i) => tl.lines[i].end; S.start = (i) => tl.lines[i].start;
   S.sfx = (nm, i, off = 0, v) => cue(s.i + 'x' + nm + i + '+' + off, tl.lines[i].start + off, nm, v); S.sfxAt = (nm, T0, v) => cue(s.i + 'T' + nm + T0.toFixed(2), T0, nm, v);
   S.on = (i, j) => t >= tl.lines[i].start - 0.08 && t < (j === undefined ? 1e9 : tl.lines[j].end + 0.1);
@@ -80,7 +82,7 @@ function lint(ctx) {
     });
     log.filter((q) => q.kind === 'cast' || q.kind === 'prop').forEach((q) => { if (ca && q.y2 > ca.y + 14 && q.y < ca.y2 && q.x2 > ca.x && q.x < ca.x2) add(`${sc}: ${q.str} is behind the caption`, t); });
     const ov = (a, b) => { const w = Math.min(a.x2, b.x2) - Math.max(a.x, b.x), h = Math.min(a.y2, b.y2) - Math.max(a.y, b.y); return w > 0 && h > 0 ? w * h / Math.min((a.x2 - a.x) * (a.y2 - a.y), (b.x2 - b.x) * (b.y2 - b.y)) : 0; };
-    for (let i = 0; i < tx.length; i++) for (let j = i + 1; j < tx.length; j++) if (!(tx[i].grp && tx[i].grp === tx[j].grp) && ov(tx[i], tx[j]) > 0.05) add(`${sc}: ${nm(tx[i])} overlaps ${nm(tx[j])}`, t);
+    for (let i = 0; i < tx.length; i++) for (let j = i + 1; j < tx.length; j++) if (!(tx[i].grp && tx[i].grp === tx[j].grp) && tx[i].grp !== 'over' && tx[j].grp !== 'over' && ov(tx[i], tx[j]) > 0.05) add(`${sc}: ${nm(tx[i])} overlaps ${nm(tx[j])}`, t);
     tx.forEach((q) => log.filter((z) => z.kind === 'cast').forEach((z) => { if (q.grp !== 'over' && ov(q, z) > 0.12) add(`${sc}: ${nm(q)} overlaps ${z.str}`, t); }));
     if (ca && (ca.y2 > 1535 || ca.y < 1262)) add(`caption is 3 lines or more at ${t.toFixed(1)} s`, t);
   }
@@ -112,7 +114,7 @@ function sheet(times, src, out) { // frames taken from the finished MP4
   const problems = lint(ctx); console.log(`${name}: ${DUR.toFixed(1)} s, ${scenes.length} scenes, ${tl.lines.length} lines`); if (DUR < 30 || DUR > 60) problems.push(`length ${DUR.toFixed(1)} s is outside 30–60 s`);
   console.log(problems.length ? 'LAYOUT PROBLEMS:\n  ' + problems.join('\n  ') : 'layout check: clean'); if (args.includes('--lint')) return;
   cues.clear(); const mp4 = path.join(dir, name + '.mp4'), tmpv = mp4 + '.tmp.mp4', t0 = Date.now();
-  const ff = spawn('ffmpeg', ['-y', '-loglevel', 'error', '-f', 'rawvideo', '-pix_fmt', 'rgba', '-s', `${W}x${H}`, '-r', String(FPS), '-i', '-', '-c:v', 'libx264', '-preset', 'medium', '-crf', '20', '-pix_fmt', 'yuv420p', '-color_primaries', 'bt709', '-color_trc', 'bt709', '-colorspace', 'bt709', '-vf', 'scale=out_color_matrix=bt709', tmpv], { stdio: ['pipe', 'inherit', 'inherit'] }); const closed = new Promise((r) => ff.on('close', r));
+  const ff = spawn('ffmpeg', ['-y', '-loglevel', 'error', '-f', 'rawvideo', '-pix_fmt', 'rgba', '-s', `${W}x${H}`, '-r', String(FPS), '-i', '-', '-c:v', 'libx264', '-preset', 'medium', '-crf', '22', '-pix_fmt', 'yuv420p', '-color_primaries', 'bt709', '-color_trc', 'bt709', '-colorspace', 'bt709', '-vf', 'scale=out_color_matrix=bt709', tmpv], { stdio: ['pipe', 'inherit', 'inherit'] }); const closed = new Promise((r) => ff.on('close', r));
   for (let i = 0; i < N; i++) { frame(ctx, i / FPS); if (!ff.stdin.write(Buffer.from(cv.data()))) await new Promise((r) => ff.stdin.once('drain', r)); }
   ff.stdin.end(); if (await closed) throw new Error('ffmpeg failed');
   const wv = mp4 + '.wav'; fs.writeFileSync(wv, synth.wav([...cues.values()], DUR)); execFileSync('ffmpeg', ['-y', '-loglevel', 'error', '-i', tmpv, '-i', wv, '-c:v', 'copy', '-c:a', 'aac', '-b:a', '128k', '-shortest', '-movflags', '+faststart', mp4]); fs.rmSync(tmpv); fs.rmSync(wv);

@@ -1,0 +1,87 @@
+1
+00:00:00,000 --> 00:00:01,705
+A vending machine that gives
+
+2
+00:00:01,705 --> 00:00:03,875
+you a random snack is broken.
+
+3
+00:00:03,875 --> 00:00:04,805
+That's math.
+
+4
+00:00:04,805 --> 00:00:06,490
+Press B2, get chips.
+
+5
+00:00:06,490 --> 00:00:07,830
+Press B2 again,
+
+6
+00:00:07,830 --> 00:00:09,940
+and you must get chips again.
+
+7
+00:00:09,940 --> 00:00:11,910
+A function works the same way.
+
+8
+00:00:11,910 --> 00:00:14,535
+One input, exactly one output.
+
+9
+00:00:14,535 --> 00:00:17,240
+Take f(x) = 2x + 1.
+
+10
+00:00:17,240 --> 00:00:20,200
+Put in 3, and you always get 7.
+
+11
+00:00:20,200 --> 00:00:21,095
+On a graph,
+
+12
+00:00:21,095 --> 00:00:23,220
+slide a vertical line across.
+
+13
+00:00:23,220 --> 00:00:24,645
+It touches this curve only
+
+14
+00:00:24,645 --> 00:00:26,075
+once. Function!
+
+15
+00:00:26,075 --> 00:00:27,355
+Now try this one.
+
+16
+00:00:27,355 --> 00:00:29,430
+At x = 4, the line touches
+
+17
+00:00:29,430 --> 00:00:31,455
+twice: 2 and −2.
+
+18
+00:00:31,455 --> 00:00:33,380
+Two outputs for one input?
+
+19
+00:00:33,380 --> 00:00:35,060
+That machine is broken.
+
+20
+00:00:35,060 --> 00:00:36,435
+Not a function!
+
+21
+00:00:36,435 --> 00:00:38,275
+One input, one output.
+
+22
+00:00:38,275 --> 00:00:40,340
+That is the whole rule.
