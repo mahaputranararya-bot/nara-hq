@@ -1,0 +1,6 @@
+{
+ "hook": 9,
+ "clarity": 9,
+ "visuals": 9,
+ "notes": "- Fixed: the river looked like a road (dashed middle line), now it has moving water; the last scene no longer starts empty.\n- Checked: turning points of 98 cubics were counted by computer, always 0 or 2.\n- Looked at 15 frames from the MP4 plus 5 close-ups."
+}

@@ -1,0 +1,91 @@
+1
+00:00:00,000 --> 00:00:01,805
+This river can turn twice.
+
+2
+00:00:01,805 --> 00:00:03,180
+Never three times!
+
+3
+00:00:03,180 --> 00:00:05,210
+Its path is a cubic function:
+
+4
+00:00:05,210 --> 00:00:07,120
+y = x³ − 3x.
+
+5
+00:00:07,120 --> 00:00:08,175
+It climbs, turns,
+
+6
+00:00:08,175 --> 00:00:09,675
+goes down, turns again,
+
+7
+00:00:09,675 --> 00:00:11,495
+and then climbs forever.
+
+8
+00:00:11,495 --> 00:00:15,210
+The turns are at (−1, 2) and (1, −2).
+
+9
+00:00:15,210 --> 00:00:17,075
+We call them turning points.
+
+10
+00:00:17,075 --> 00:00:18,215
+Now change one sign:
+
+11
+00:00:18,215 --> 00:00:20,915
+x³ + 3x. No turns at all!
+
+12
+00:00:20,915 --> 00:00:22,945
+That is the rule for cubics:
+
+13
+00:00:22,945 --> 00:00:24,040
+two turning points,
+
+14
+00:00:24,040 --> 00:00:25,680
+or none. Never one,
+
+15
+00:00:25,680 --> 00:00:26,810
+never three.
+
+16
+00:00:26,810 --> 00:00:28,525
+The most turns you can get is
+
+17
+00:00:28,525 --> 00:00:30,205
+the power minus 1.
+
+18
+00:00:30,205 --> 00:00:31,600
+Power 2: one.
+
+19
+00:00:31,600 --> 00:00:32,995
+Power 3: two.
+
+20
+00:00:32,995 --> 00:00:34,530
+Power 4: three.
+
+21
+00:00:34,530 --> 00:00:35,670
+So count the turns,
+
+22
+00:00:35,670 --> 00:00:37,745
+add 1, and you know the smallest
+
+23
+00:00:37,745 --> 00:00:39,275
+possible power.
