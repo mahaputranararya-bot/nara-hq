@@ -1,0 +1,99 @@
+1
+00:00:00,000 --> 00:00:02,495
+You are never 15 and a half.
+
+2
+00:00:02,495 --> 00:00:04,360
+Your age is a staircase!
+
+3
+00:00:04,360 --> 00:00:05,395
+Time is smooth.
+
+4
+00:00:05,395 --> 00:00:08,510
+Every day, you get a little older.
+
+5
+00:00:08,510 --> 00:00:10,385
+But the age you say stays flat:
+
+6
+00:00:10,385 --> 00:00:12,340
+15, 15, 15.
+
+7
+00:00:12,340 --> 00:00:13,680
+Then your birthday comes,
+
+8
+00:00:13,680 --> 00:00:15,545
+and it jumps to 16!
+
+9
+00:00:15,545 --> 00:00:17,775
+Even 1 day before your birthday,
+
+10
+00:00:17,775 --> 00:00:21,165
+at 15.997, you still say 15.
+
+11
+00:00:21,165 --> 00:00:23,135
+Math calls this the floor function.
+
+12
+00:00:23,135 --> 00:00:26,135
+It always goes down to the whole number.
+
+13
+00:00:26,135 --> 00:00:27,030
+On the graph,
+
+14
+00:00:27,030 --> 00:00:28,500
+the full dot counts and the
+
+15
+00:00:28,500 --> 00:00:29,980
+empty dot does not.
+
+16
+00:00:29,980 --> 00:00:31,320
+So on your birthday,
+
+17
+00:00:31,320 --> 00:00:33,340
+you are already 16.
+
+18
+00:00:33,340 --> 00:00:36,015
+The old Korean way was another staircase:
+
+19
+00:00:36,015 --> 00:00:38,585
+everybody went up at New Year.
+
+20
+00:00:38,585 --> 00:00:40,665
+Born on December 31?
+
+21
+00:00:40,665 --> 00:00:42,490
+Age 1. The next day?
+
+22
+00:00:42,490 --> 00:00:43,420
+Age 2!
+
+23
+00:00:43,420 --> 00:00:45,435
+So your age is not a line.
+
+24
+00:00:45,435 --> 00:00:46,775
+It is a staircase,
+
+25
+00:00:46,775 --> 00:00:48,640
+with 1 step per birthday!
