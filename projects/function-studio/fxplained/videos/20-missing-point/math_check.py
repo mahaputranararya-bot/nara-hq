@@ -1,0 +1,10 @@
+import sys; sys.path.insert(0, __file__.rsplit("/", 1)[0] + "/../../engine")
+from mathcheck import *
+c = Check(__file__); x = sp.symbols("x"); f = (x**2 - 4) / (x - 2)
+c.same("x² − 4 = (x − 2)(x + 2)", x**2 - 4, (x - 2)*(x + 2), "multiply out")
+c.eq("It equals x + 2 for every other x", [F(k + 2) for k in (-3, 0, 1, 3, 5)], [F(k*k - 4, k - 2) for k in (-3, 0, 1, 3, 5)], "tried 5 values in the first rule")
+c.eq("At x = 2: top 0 and bottom 0", (0, 0), (2*2 - 4, 2 - 2), "put 2 in")
+c.eq("The hole is at height 4", 4, sp.limit(f, x, 2), "limit from both sides")
+c.eq("Close to 2: 3.9, 3.99, 3.999", [F(39, 10), F(399, 100), F(3999, 1000)], [(v*v - 4) / (v - 2) for v in (F(19, 10), F(199, 100), F(1999, 1000))], "exact fractions at x = 1.9, 1.99, 1.999")
+c.true("1/(x − 2) has a wall at 2", sp.limit(1/(x - 2), x, 2, "+") == sp.oo and sp.limit(1/(x - 2), x, 2, "-") == -sp.oo, "it runs away to ±infinity")
+c.done()
