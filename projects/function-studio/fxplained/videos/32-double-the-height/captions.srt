@@ -1,0 +1,87 @@
+1
+00:00:00,000 --> 00:00:01,850
+Drop it from twice as high.
+
+2
+00:00:01,850 --> 00:00:04,005
+It does not take twice as long!
+
+3
+00:00:04,005 --> 00:00:04,900
+From 5 metres,
+
+4
+00:00:04,900 --> 00:00:07,455
+a ball falls for about 1 second.
+
+5
+00:00:07,455 --> 00:00:08,735
+And from 10 metres?
+
+6
+00:00:08,735 --> 00:00:10,660
+Most people say 2 seconds.
+
+7
+00:00:10,660 --> 00:00:13,220
+Nope! Only about 1.4.
+
+8
+00:00:13,220 --> 00:00:15,390
+Why? A falling ball gets faster
+
+9
+00:00:15,390 --> 00:00:16,380
+and faster.
+
+10
+00:00:16,380 --> 00:00:18,595
+The first 5 metres take 1 second.
+
+11
+00:00:18,595 --> 00:00:21,345
+The last 5 take only 0.4.
+
+12
+00:00:21,345 --> 00:00:23,560
+So time is a square root function.
+
+13
+00:00:23,560 --> 00:00:25,145
+Divide the height by 5,
+
+14
+00:00:25,145 --> 00:00:26,565
+then take the root.
+
+15
+00:00:26,565 --> 00:00:27,460
+It starts steep,
+
+16
+00:00:27,460 --> 00:00:28,695
+then gets flatter.
+
+17
+00:00:28,695 --> 00:00:30,850
+More height adds less and less time.
+
+18
+00:00:30,850 --> 00:00:32,575
+Want to double the time?
+
+19
+00:00:32,575 --> 00:00:34,205
+You need 4 times the height:
+
+20
+00:00:34,205 --> 00:00:36,270
+20 metres for 2 seconds.
+
+21
+00:00:36,270 --> 00:00:37,610
+Under a square root,
+
+22
+00:00:37,610 --> 00:00:40,115
+double is only times 1.4.
