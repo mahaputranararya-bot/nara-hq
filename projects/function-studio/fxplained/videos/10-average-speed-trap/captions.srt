@@ -1,0 +1,75 @@
+1
+00:00:00,000 --> 00:00:02,365
+30 going, 60 coming back.
+
+2
+00:00:02,365 --> 00:00:05,075
+The average speed is not 45!
+
+3
+00:00:05,075 --> 00:00:07,445
+The road is 60 km long.
+
+4
+00:00:07,445 --> 00:00:08,540
+Going at 30,
+
+5
+00:00:08,540 --> 00:00:09,960
+it takes 2 hours.
+
+6
+00:00:09,960 --> 00:00:11,500
+Coming back at 60,
+
+7
+00:00:11,500 --> 00:00:13,365
+it takes only 1 hour.
+
+8
+00:00:13,365 --> 00:00:16,380
+That is 120 km in 3 hours.
+
+9
+00:00:16,380 --> 00:00:19,490
+120 divided by 3 is 40!
+
+10
+00:00:19,490 --> 00:00:22,065
+Why? You spend more time driving slowly,
+
+11
+00:00:22,065 --> 00:00:23,485
+so slow counts more.
+
+12
+00:00:23,485 --> 00:00:25,410
+Time is distance over speed.
+
+13
+00:00:25,410 --> 00:00:26,995
+Speed is at the bottom,
+
+14
+00:00:26,995 --> 00:00:29,505
+so this is a rational function.
+
+15
+00:00:29,505 --> 00:00:31,045
+After going at 30,
+
+16
+00:00:31,045 --> 00:00:33,360
+even a rocket home can never get
+
+17
+00:00:33,360 --> 00:00:35,625
+your average up to 60.
+
+18
+00:00:35,625 --> 00:00:37,750
+So never average the speeds.
+
+19
+00:00:37,750 --> 00:00:40,460
+Use total distance over total time.
