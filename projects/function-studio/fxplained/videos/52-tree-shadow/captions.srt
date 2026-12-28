@@ -1,0 +1,83 @@
+1
+00:00:00,000 --> 00:00:01,460
+Measure any tree without
+
+2
+00:00:01,460 --> 00:00:02,590
+climbing it!
+
+3
+00:00:02,590 --> 00:00:04,315
+You only need the sun.
+
+4
+00:00:04,315 --> 00:00:06,230
+The shadow of this tree is 12
+
+5
+00:00:06,230 --> 00:00:07,160
+metres long.
+
+6
+00:00:07,160 --> 00:00:09,175
+Now hold up a 1 metre stick.
+
+7
+00:00:09,175 --> 00:00:11,480
+Its shadow is 1.5 metres.
+
+8
+00:00:11,480 --> 00:00:13,120
+Same sun, same angle.
+
+9
+00:00:13,120 --> 00:00:15,335
+So both triangles have the same shape.
+
+10
+00:00:15,335 --> 00:00:16,955
+One is just bigger!
+
+11
+00:00:16,955 --> 00:00:19,025
+So height divided by shadow is
+
+12
+00:00:19,025 --> 00:00:20,305
+the same for both.
+
+13
+00:00:20,305 --> 00:00:23,935
+1 over 1.5 is about 0.67.
+
+14
+00:00:23,935 --> 00:00:25,805
+That number is the tangent of
+
+15
+00:00:25,805 --> 00:00:27,200
+the angle. Here,
+
+16
+00:00:27,200 --> 00:00:29,665
+the angle is 34 degrees.
+
+17
+00:00:29,665 --> 00:00:32,560
+So the tree is 12 times 0.67.
+
+18
+00:00:32,560 --> 00:00:33,935
+About 8 metres!
+
+19
+00:00:33,935 --> 00:00:35,805
+An old story says that Thales
+
+20
+00:00:35,805 --> 00:00:37,930
+measured the pyramids like this.
+
+21
+00:00:37,930 --> 00:00:39,595
+Now try it at school!

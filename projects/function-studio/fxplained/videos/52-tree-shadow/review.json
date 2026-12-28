@@ -1,0 +1,6 @@
+{
+ "hook": 9,
+ "clarity": 9,
+ "visuals": 9,
+ "notes": "- Fixed: the light ray did not start at the sun, the shadow looked broken when it started to grow, the fraction covered the word height, and the two triangles did not meet before the scene ended.\n- Checked: tree, stick, shadows and triangles are drawn to scale with the same angle (33.7 degrees, said as 34). The Thales story is told as \"an old story\".\n- Looked at 15 frames from the MP4 plus 10 close-ups."
+}
