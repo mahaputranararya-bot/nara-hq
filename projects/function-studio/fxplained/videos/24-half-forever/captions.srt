@@ -1,0 +1,87 @@
+1
+00:00:00,000 --> 00:00:01,665
+Cut a pizza in half,
+
+2
+00:00:01,665 --> 00:00:03,100
+again and again.
+
+3
+00:00:03,100 --> 00:00:05,165
+Will it ever hit zero?
+
+4
+00:00:05,165 --> 00:00:06,445
+Start with 8 slices.
+
+5
+00:00:06,445 --> 00:00:08,720
+Every day, you eat half of what
+
+6
+00:00:08,720 --> 00:00:09,650
+is left.
+
+7
+00:00:09,650 --> 00:00:11,495
+Day 1: 4. Day 2:
+
+8
+00:00:11,495 --> 00:00:13,375
+2. Day 3: 1.
+
+9
+00:00:13,375 --> 00:00:15,060
+Day 4: half a slice.
+
+10
+00:00:15,060 --> 00:00:16,700
+Day 5: a quarter.
+
+11
+00:00:16,700 --> 00:00:17,795
+It gets tiny,
+
+12
+00:00:17,795 --> 00:00:19,860
+but it is never zero!
+
+13
+00:00:19,860 --> 00:00:22,770
+Half of something is always something.
+
+14
+00:00:22,770 --> 00:00:26,595
+The rule is y = 8 · (1/2)^x.
+
+15
+00:00:26,595 --> 00:00:28,020
+The graph comes closer and
+
+16
+00:00:28,020 --> 00:00:29,805
+closer to the zero line,
+
+17
+00:00:29,805 --> 00:00:31,285
+but never touches it.
+
+18
+00:00:31,285 --> 00:00:33,595
+That line is called an asymptote.
+
+19
+00:00:33,595 --> 00:00:35,865
+Many medicines fade in your body
+
+20
+00:00:35,865 --> 00:00:36,900
+like this too.
+
+21
+00:00:36,900 --> 00:00:37,550
+They halve,
+
+22
+00:00:37,550 --> 00:00:39,130
+and halve, and halve.

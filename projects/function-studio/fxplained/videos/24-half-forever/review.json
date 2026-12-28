@@ -1,0 +1,6 @@
+{
+ "hook": 9,
+ "clarity": 9,
+ "visuals": 9,
+ "notes": "- Fixed: the word \"day\" was under the curve, and one lonely word stood on its own line at the end.\n- Corrected: \"Medicine works like this\" is now \"Many medicines fade like this\", because it is not true for all of them.\n- Checked: bars and pizza pieces are true to scale.\n- Looked at 15 frames from the MP4 plus 3 close-ups."
+}
