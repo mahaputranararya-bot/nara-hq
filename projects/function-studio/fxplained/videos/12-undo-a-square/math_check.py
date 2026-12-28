@@ -1,0 +1,12 @@
+import sys; sys.path.insert(0, __file__.rsplit("/", 1)[0] + "/../../engine")
+from mathcheck import *
+c = Check(__file__); x = sp.symbols("x", real=True)
+c.eq("3² = 9", 9, 3 + 3 + 3, "3 groups of 3")
+c.eq("(−3)² = 9", 9, (0 - 3) * (0 - 3), "−(−(3 × 3)): minus times minus is plus")
+c.eq("x² = 9 has two answers", {3, -3}, set(sp.solve((x - 3)*(x + 3), x)), "factor x² − 9 = (x − 3)(x + 3)")
+c.true("Every flat line above 0 hits y = x² twice", all(len(sp.solve(x**2 - k, x)) == 2 for k in range(1, 13)), "solved for 12 heights")
+p = sp.symbols("p", positive=True)
+c.true("With x ≥ 0 there is one answer", sp.solve(p**2 - 9, p) == [3], "solve x² = 9 for positive x only")
+c.same("√ undoes x² when x ≥ 0", sp.sqrt(p**2), p, "simplify √(x²) for positive x")
+c.eq("Mirror point of (3, 9) is (9, 3)", (9, 3), (9, sp.sqrt(9)), "swap x and y, then test that √9 = 3")
+c.done()

@@ -1,0 +1,79 @@
+1
+00:00:00,000 --> 00:00:02,295
+I squared a number and got 9.
+
+2
+00:00:02,295 --> 00:00:04,210
+You can never be sure what my
+
+3
+00:00:04,210 --> 00:00:05,340
+number was.
+
+4
+00:00:05,340 --> 00:00:07,795
+Was it 3? 3² is 9.
+
+5
+00:00:07,795 --> 00:00:09,520
+Or was it −3?
+
+6
+00:00:09,520 --> 00:00:11,830
+(−3)² is also 9!
+
+7
+00:00:11,830 --> 00:00:12,680
+Two inputs,
+
+8
+00:00:12,680 --> 00:00:13,670
+same output.
+
+9
+00:00:13,670 --> 00:00:15,580
+So there is no way back.
+
+10
+00:00:15,580 --> 00:00:16,475
+On the graph,
+
+11
+00:00:16,475 --> 00:00:18,000
+slide a flat line up.
+
+12
+00:00:18,000 --> 00:00:19,385
+It hits the curve twice,
+
+13
+00:00:19,385 --> 00:00:21,695
+so there is no undo button.
+
+14
+00:00:21,695 --> 00:00:24,010
+The fix? Cut the graph in half.
+
+15
+00:00:24,010 --> 00:00:26,565
+Keep only x from 0 and up.
+
+16
+00:00:26,565 --> 00:00:29,135
+Now every output has one input.
+
+17
+00:00:29,135 --> 00:00:30,675
+The undo button works,
+
+18
+00:00:30,675 --> 00:00:32,830
+and we call it the square root.
+
+19
+00:00:32,830 --> 00:00:34,790
+That is why the square root of 9
+
+20
+00:00:34,790 --> 00:00:37,060
+is 3, and not −3.
