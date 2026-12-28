@@ -1,0 +1,79 @@
+1
+00:00:00,000 --> 00:00:01,515
+A catapult fires!
+
+2
+00:00:01,515 --> 00:00:03,180
+Where will the rock land?
+
+3
+00:00:03,180 --> 00:00:06,175
+Its height is h = −x² + 8x.
+
+4
+00:00:06,175 --> 00:00:07,515
+x is the distance,
+
+5
+00:00:07,515 --> 00:00:08,935
+h is the height.
+
+6
+00:00:08,935 --> 00:00:09,830
+On the ground,
+
+7
+00:00:09,830 --> 00:00:11,310
+the height is zero.
+
+8
+00:00:11,310 --> 00:00:12,450
+So we just solve:
+
+9
+00:00:12,450 --> 00:00:14,025
+height equals zero.
+
+10
+00:00:14,025 --> 00:00:15,165
+Take out an x:
+
+11
+00:00:15,165 --> 00:00:17,920
+x times 8 minus x equals 0.
+
+12
+00:00:17,920 --> 00:00:20,045
+Two things multiply to zero?
+
+13
+00:00:20,045 --> 00:00:22,400
+Then one of them must be zero.
+
+14
+00:00:22,400 --> 00:00:25,160
+So x is 0. That is the start.
+
+15
+00:00:25,160 --> 00:00:28,060
+Or x is 8. That is the landing!
+
+16
+00:00:28,060 --> 00:00:29,095
+And the top?
+
+17
+00:00:29,095 --> 00:00:30,345
+Exactly halfway,
+
+18
+00:00:30,345 --> 00:00:33,000
+at 4. The height there is 16.
+
+19
+00:00:33,000 --> 00:00:34,470
+Roots tell you where a graph
+
+20
+00:00:34,470 --> 00:00:35,645
+hits the ground.
