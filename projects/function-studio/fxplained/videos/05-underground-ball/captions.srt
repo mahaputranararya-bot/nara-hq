@@ -1,0 +1,71 @@
+1
+00:00:00,000 --> 00:00:01,950
+This equation says the ball ends
+
+2
+00:00:01,950 --> 00:00:04,170
+up 25 m underground.
+
+3
+00:00:04,170 --> 00:00:05,940
+We kick a ball straight up.
+
+4
+00:00:05,940 --> 00:00:09,920
+Its height is h = −5t² + 20t.
+
+5
+00:00:09,920 --> 00:00:12,780
+After 2 seconds it is 20 metres high.
+
+6
+00:00:12,780 --> 00:00:14,075
+After 4 seconds,
+
+7
+00:00:14,075 --> 00:00:15,005
+it lands.
+
+8
+00:00:15,005 --> 00:00:17,680
+But ask the equation about 5 seconds,
+
+9
+00:00:17,680 --> 00:00:20,190
+and it says −25 metres!
+
+10
+00:00:20,190 --> 00:00:22,405
+The ball did not dig a hole.
+
+11
+00:00:22,405 --> 00:00:24,275
+The equation just does not know
+
+12
+00:00:24,275 --> 00:00:25,695
+where the ground is.
+
+13
+00:00:25,695 --> 00:00:27,080
+So we must tell it:
+
+14
+00:00:27,080 --> 00:00:29,635
+time only goes from 0 to 4.
+
+15
+00:00:29,635 --> 00:00:31,220
+That is called the domain:
+
+16
+00:00:31,220 --> 00:00:33,085
+the inputs that make sense.
+
+17
+00:00:33,085 --> 00:00:36,055
+The equation follows its rule forever.
+
+18
+00:00:36,055 --> 00:00:37,920
+You decide where it stops.

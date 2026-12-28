@@ -1,0 +1,6 @@
+{
+ "hook": 9,
+ "clarity": 9,
+ "visuals": 9,
+ "notes": "- Fixed: the ball covered the formula in the hook, and the underground picture stopped halfway down the screen; it is full screen now.\n- Fixed: \"lands\" was on top of the axis name \"time (s)\".\n- Fixed: a question mark touched the equation card, and the last scene had one lonely word on a line.\n- Looked at 15 frames from the MP4 plus 6 close-ups."
+}
