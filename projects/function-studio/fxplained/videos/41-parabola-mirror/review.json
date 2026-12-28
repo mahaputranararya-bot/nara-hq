@@ -1,0 +1,6 @@
+{
+ "hook": 9,
+ "clarity": 9,
+ "visuals": 9,
+ "notes": "- Improved: the formula −b ÷ 2a could be read wrong, now it is a real fraction and a and b are shown.\n- Checked: the folded half lands exactly on the left half (same points, computed).\n- Looked at 15 frames from the MP4 plus 4 close-ups."
+}
