@@ -1,0 +1,6 @@
+{
+ "hook": 9,
+ "clarity": 9,
+ "visuals": 9,
+ "notes": "- Fixed: the height axis showed degrees (1°), the degree numbers were hidden under the curve, and two music notes crossed.\n- Checked: measured the sound in the finished MP4, the low note is 440 Hz and the high note is 880 Hz.\n- Looked at 15 frames from the MP4 plus 5 close-ups."
+}

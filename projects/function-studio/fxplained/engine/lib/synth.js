@@ -2,6 +2,7 @@
 'use strict';
 const SR = 44100, TAU = Math.PI * 2;
 const env = (t, a, d) => (t < a ? t / a : Math.exp(-(t - a) / d));
+const tone = (f, t, d) => Math.sin(TAU * f * t) * Math.min(1, t * 25) * Math.min(1, (d - t) * 6); // a pure note, exactly the sine wave on the graph
 const S = {
   pop: { d: 0.16, f: (t) => Math.sin(TAU * (420 * t + 900 * t * t * 3)) * env(t, 0.004, 0.035) * 0.55 },
   tick: { d: 0.07, f: (t) => Math.sin(TAU * 1500 * t) * env(t, 0.001, 0.012) * 0.35 },
@@ -11,6 +12,7 @@ const S = {
   buzz: { d: 0.4, f: (t) => Math.sign(Math.sin(TAU * 118 * t)) * env(t, 0.005, 0.18) * 0.16 + Math.sin(TAU * 90 * t) * env(t, 0.005, 0.2) * 0.2 },
   boom: { d: 0.8, f: (t) => Math.sin(TAU * (95 * t - 40 * t * t)) * env(t, 0.004, 0.2) * 0.8 },
   rise: { d: 0.9, f: (t) => Math.sin(TAU * (220 * t + 330 * t * t)) * Math.min(1, t * 6) * Math.max(0, 1 - t / 0.9) * 0.22 },
+  a440: { d: 1.5, f: (t) => tone(440, t, 1.5) * 0.3 }, a880: { d: 1.5, f: (t) => tone(880, t, 1.5) * 0.24 }, a440soft: { d: 1.2, f: (t) => tone(440, t, 1.2) * 0.1 }, a440loud: { d: 1.4, f: (t) => tone(440, t, 1.4) * 0.42 },
   glitch: { d: 0.45, n: 1, f: (t, n) => (Math.floor(t * 22) % 2 ? Math.sign(Math.sin(TAU * (180 + 400 * ((Math.floor(t * 22) * 7) % 5)) * t)) * 0.12 : n * 0.16) * (1 - t / 0.45) }
 };
 /** events: [{ t, name, v }] → 16-bit mono WAV buffer of the given length. */

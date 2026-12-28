@@ -1,0 +1,79 @@
+1
+00:00:00,000 --> 00:00:02,480
+This is what a high note looks like.
+
+2
+00:00:02,480 --> 00:00:03,960
+Sound is air shaking.
+
+3
+00:00:03,960 --> 00:00:05,485
+This is the note A.
+
+4
+00:00:05,485 --> 00:00:08,595
+It shakes 440 times every second.
+
+5
+00:00:08,595 --> 00:00:10,365
+The graph is a sine wave.
+
+6
+00:00:10,365 --> 00:00:12,720
+One full shake is called one period.
+
+7
+00:00:12,720 --> 00:00:14,645
+Now go one octave higher.
+
+8
+00:00:14,645 --> 00:00:16,725
+880 shakes per second.
+
+9
+00:00:16,725 --> 00:00:18,255
+Exactly double!
+
+10
+00:00:18,255 --> 00:00:20,170
+So twice as many waves fit in
+
+11
+00:00:20,170 --> 00:00:21,205
+the same time.
+
+12
+00:00:21,205 --> 00:00:23,115
+Each wave is half as wide.
+
+13
+00:00:23,115 --> 00:00:24,410
+In the formula,
+
+14
+00:00:24,410 --> 00:00:26,870
+that is the number in front of x.
+
+15
+00:00:26,870 --> 00:00:29,225
+Sine of 2x repeats twice as fast.
+
+16
+00:00:29,225 --> 00:00:30,460
+What about loud?
+
+17
+00:00:30,460 --> 00:00:32,430
+Loud does not squeeze the wave.
+
+18
+00:00:32,430 --> 00:00:34,295
+It makes the wave taller.
+
+19
+00:00:34,295 --> 00:00:35,935
+High note: waves closer.
+
+20
+00:00:35,935 --> 00:00:37,715
+Loud note: waves taller.
