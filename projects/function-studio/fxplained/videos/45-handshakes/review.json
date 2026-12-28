@@ -1,0 +1,6 @@
+{
+ "hook": 9,
+ "clarity": 9,
+ "visuals": 9,
+ "notes": "- Fixed: the two guesses 30? and 900? covered each other.\n- Checked: the ring really shows 30 faces and all 435 lines (every pair is drawn once).\n- Looked at 15 frames from the MP4 plus 5 close-ups."
+}

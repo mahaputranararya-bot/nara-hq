@@ -1,4 +1,4 @@
-# f(x)plained queue: 44/60 finished
+# f(x)plained queue: 45/60 finished
 
 Best topics first. ✅ = the MP4 is rendered and passed the math check, the layout check, the look-at-the-frames check, and scored 8 or more for hook, clarity and visuals.
 IDs like C01 or B04 are the topics our group already planned in the Content Tracker.
@@ -49,7 +49,7 @@ IDs like C01 or B04 are the topics our group already planned in the Content Trac
 | 42 | ✅ | [Why this river turns twice](videos/42-two-turns/) (C10) | Cubic & powers | Curriculum | This river can turn twice. Never three times. | 40 s | 9 / 9 / 9 |
 | 43 | ✅ | [Why nothing goes viral forever](videos/43-viral-limit/) | Exponential | Break the Model | If this video doubled daily, in 24 days it runs out of humans. | 41 s | 9 / 9 / 9 |
 | 44 | ✅ | [Guess the line in 5 seconds](videos/44-guess-the-line/) (C06) | Linear | Curriculum | Three lines, three equations. Match them in 5 seconds. | 38 s | 9 / 9 / 9 |
-| 45 | ⬜ | How many handshakes in your class? | Quadratic | Curiosity | 30 students shake hands. Guess how many handshakes. |  |  |
+| 45 | ✅ | [How many handshakes in your class?](videos/45-handshakes/) | Quadratic | Curiosity | 30 students shake hands. Guess how many handshakes. | 42 s | 9 / 9 / 9 |
 | 46 | ⬜ | How far away is the horizon? | Square root | Curiosity | Standing on the beach, you can see only 5 kilometres. |  |  |
 | 47 | ⬜ | Logarithms just count zeros | Logarithm | Curriculum | Logarithms look scary. They just count zeros. |  |  |
 | 48 | ⬜ | Mirror graphs and spin graphs | Function basics | Curriculum | Put in minus x and watch what this graph does. |  |  |
