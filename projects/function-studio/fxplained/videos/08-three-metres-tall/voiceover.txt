@@ -1,0 +1,23 @@
+You will be 3 metres tall at 40
+Total 35.8 s
+
+[0:00.1 - 0:04.2]
+Keep growing like you did at 12, and you will be 3 metres tall.
+
+[0:04.4 - 0:10.3]
+Say you are 140 centimetres at age 12, and you grow 6 centimetres every year.
+
+[0:10.4 - 0:16.1]
+That makes a straight line. At 15, it says 158 centimetres. Looks right!
+
+[0:16.2 - 0:21.1]
+At 40, it says 308 centimetres. You cannot fit through the door.
+
+[0:21.3 - 0:25.8]
+The math is correct. But real people stop growing at around 18.
+
+[0:25.9 - 0:29.3]
+So this line only works from about 12 to 18.
+
+[0:29.4 - 0:34.8]
+Every model has an expiry date. Always ask: where does it stop working?

@@ -71,8 +71,9 @@ Pen.prototype.glitch = function (x, y, r, o = {}) {
 /** A simple student. h = height. o: color (shirt), skin, hair, pose 'stand'|'shrug'|'point'|'cheer', mood */
 Pen.prototype.person = function (x, y, h, o = {}) { // (x, y) = feet
   const k = o.k === undefined ? 1 : o.k; if (k <= 0) return; const s = h / 100, sh = this.col(o.color) || '#6FB7FF', sk = o.skin || '#e0a678', hr = o.hair || '#2b1a1a', p = o.pose || 'stand', X = this.x;
+  const lg = o.legs || 0; // extra leg length, for very tall people
   this.at(x, y, { sx: (o.dir || 1) * s * k, sy: s * k }, () => {
-    this.line(-7, -30, -7, -3, { w: 9, color: '#31408a' }); this.line(7, -30, 7, -3, { w: 9, color: '#31408a' }); this.line(-8, -2, -13, -2, { w: 5, color: '#fff' }); this.line(8, -2, 13, -2, { w: 5, color: '#fff' });
+    this.line(-7, -30 - lg, -7, -3, { w: 9, color: '#31408a' }); this.line(7, -30 - lg, 7, -3, { w: 9, color: '#31408a' }); this.line(-8, -2, -13, -2, { w: 5, color: '#fff' }); this.line(8, -2, 13, -2, { w: 5, color: '#fff' }); X.translate(0, -lg);
     const arms = { stand: [[-15, -56, -20, -34], [15, -56, 20, -34]], shrug: [[-15, -56, -27, -52], [15, -56, 27, -52]], point: [[-15, -56, -20, -34], [15, -57, 36, -64]], cheer: [[-14, -57, -25, -80], [14, -57, 25, -80]] }[p] || []; arms.forEach((q) => { this.line(q[0], q[1], q[2], q[3], { w: 7, color: sh }); this.circle(q[2], q[3], 4, { fill: sk }); });
     X.fillStyle = sh; X.beginPath(); X.roundRect(-16, -63, 32, 36, 9); X.fill(); this.line(0, -66, 0, -61, { w: 7, color: sk });
     this.circle(0, -80, 16, { fill: sk }); X.fillStyle = hr; X.beginPath(); X.arc(0, -82, 16.6, Math.PI * 1.02, Math.PI * 1.98); X.quadraticCurveTo(6, -90, -15, -84); X.fill();

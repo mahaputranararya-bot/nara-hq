@@ -116,7 +116,7 @@ class Graph {
             const xt = this.xtl || this.xt, yt = this.ytl || this.yt;
             for (let v = Math.ceil(this.xr[0] / xt) * xt; v <= this.xr[1] + 1e-9; v += xt) { v = +v.toFixed(9); if (Math.abs(v) < 1e-9 && this.zero !== true) continue; const q = this.X(v); if (q < this.x + 26 || q > this.x + this.w - 40) continue; T(fx(v), q, clamp(axY + s * 0.85, this.y + s, this.y + this.h - s * 0.6), 'center'); }
             for (let v = Math.ceil(this.yr[0] / yt) * yt; v <= this.yr[1] + 1e-9; v += yt) { v = +v.toFixed(9); if (Math.abs(v) < 1e-9 && this.zero !== true) continue; const q = this.Y(v); if (q < this.y + 40 || q > this.y + this.h - 24) continue; const left = axX - 16 > this.x + s * 1.2; T(fy(v), left ? axX - 14 : axX + 14, q, left ? 'right' : 'left'); }
-            if (this.xl) { X.font = B.font(6, s * 1.15); X.textAlign = 'right'; X.fillStyle = '#d5d8ff'; X.lineWidth = 8; X.strokeStyle = '#181b40'; const yy = clamp(axY - s * 0.8, this.y + s, this.y + this.h - s); X.strokeText(this.xl, this.x + this.w - 16, yy); X.fillText(this.xl, this.x + this.w - 16, yy); }
+            if (this.xl) { X.font = B.font(6, s * 1.15); X.textAlign = 'right'; X.fillStyle = '#d5d8ff'; X.lineWidth = 8; X.strokeStyle = '#181b40'; const ty = clamp(axY + s * 0.85, this.y + s, this.y + this.h - s * 0.6), yy = Math.max(this.y + s, Math.min(axY - s * 0.8, ty - s * 1.25)); X.strokeText(this.xl, this.x + this.w - 16, yy); X.fillText(this.xl, this.x + this.w - 16, yy); }
             if (this.yl) { X.font = B.font(6, s * 1.15); X.textAlign = 'left'; X.fillStyle = '#d5d8ff'; X.lineWidth = 8; X.strokeStyle = '#181b40'; const xx = axX + 16; X.strokeText(this.yl, xx, this.y + s * 0.95); X.fillText(this.yl, xx, this.y + s * 0.95); }
           });
         }
