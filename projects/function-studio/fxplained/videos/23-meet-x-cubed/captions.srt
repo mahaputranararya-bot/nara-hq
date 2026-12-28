@@ -1,0 +1,75 @@
+1
+00:00:00,000 --> 00:00:01,950
+This graph falls forever on one
+
+2
+00:00:01,950 --> 00:00:04,705
+side and rises forever on the other.
+
+3
+00:00:04,705 --> 00:00:06,030
+Meet y = x³.
+
+4
+00:00:06,030 --> 00:00:08,185
+It means x times x times x.
+
+5
+00:00:08,185 --> 00:00:11,235
+Put in 2: 2 times 2 times 2 is 8.
+
+6
+00:00:11,235 --> 00:00:14,360
+Put in −2: minus times minus is plus,
+
+7
+00:00:14,360 --> 00:00:16,485
+times minus again is minus.
+
+8
+00:00:16,485 --> 00:00:17,860
+So −8!
+
+9
+00:00:17,860 --> 00:00:19,585
+Compare it with x².
+
+10
+00:00:19,585 --> 00:00:21,555
+That one hides the minus sign.
+
+11
+00:00:21,555 --> 00:00:22,975
+x³ keeps it.
+
+12
+00:00:22,975 --> 00:00:24,455
+Now the magic trick.
+
+13
+00:00:24,455 --> 00:00:26,085
+Spin the graph half a turn,
+
+14
+00:00:26,085 --> 00:00:28,595
+and it lands exactly on itself!
+
+15
+00:00:28,595 --> 00:00:31,440
+That is why it is called an odd function.
+
+16
+00:00:31,440 --> 00:00:32,335
+Left side down,
+
+17
+00:00:32,335 --> 00:00:33,230
+right side up,
+
+18
+00:00:33,230 --> 00:00:34,710
+and a perfect spin.
+
+19
+00:00:34,710 --> 00:00:36,130
+That is x³.
