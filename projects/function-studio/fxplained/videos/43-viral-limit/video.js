@@ -1,0 +1,30 @@
+/* 43 · Why nothing goes viral forever: 1,000 · 2^(day − 1) against 8 billion people */
+const E = (d) => Math.pow(2, d - 1) * 1e-6, L = 8.2, S = (d) => L / (1 + (L / 1e-6 - 1) * Math.pow(2, -(d - 1))); // billions
+const big = (v) => v >= 1e9 ? (v / 1e9).toFixed(1) + ' billion' : v >= 1e6 ? (v / 1e6).toFixed(1) + ' million' : Math.round(v).toLocaleString('en-US');
+module.exports = {
+  id: 43, family: 'exp', series: 'Break the Model', title: 'If this video doubled daily, day 24 runs out of humans',
+  idea: 'Exponential growth always hits a limit; the real curve bends into an S (logistic growth).',
+  description: 'Start with 1,000 views and double every day: day 11 has 1 million, day 21 has 1 billion, day 24 has 8.4 billion. That is more than all the people on Earth (about 8 billion). Real growth bends into an S curve, called logistic growth.',
+  tags: ['exponential growth', 'logistic growth', 'doubling every day', 'S curve', 'limits of models'],
+  vo: [
+    'If this video doubled daily, it runs out of humans on day 24.',
+    'Day 1: [[one thousand|1,000]] views. Day 2: [[two thousand|2,000]]. Day 3: [[four thousand|4,000]].',
+    'Day 11: already 1 million. Day 21: 1 billion!',
+    'Day 24: 8.4 billion views. But Earth has only about 8 billion people!',
+    'So it must slow down. New viewers get harder and harder to find.',
+    'The real curve looks like an S. First fast, then it bends, then it goes flat.',
+    'That flat line is the limit. This is called logistic growth.',
+    'Nothing doubles forever. Exponential is only the beginning of the story.'
+  ],
+  scenes: [
+    { vo: [0, 0], name: 'Views explode', story: 'A phone with a heart. The day counter runs from 1 to 24 while the views explode. Earth shakes and turns red.',
+      draw(c, s) { const d = Math.min(24, 1 + Math.floor(s.T * 9.2)), v = 1000 * 2 ** (d - 1), end = d >= 24; c.text(`Day {y|${d}}`, 540, 262, { size: 128, w: 7 }); c.phone(300, 700, 600, {}); c.heart(300, 640 + Math.sin(s.T * 12) * 8, 150 * (1 + 0.12 * Math.sin(s.T * 18)), {}); for (let i = 0; i < Math.min(14, d); i++) { const u = (s.T * 0.9 + i * 0.17) % 1; c.fade(1 - u, () => c.heart(180 + (i * 97) % 240, 880 - u * 440, 46, { mark: false })); } c.earth(785 + (end ? Math.sin(s.T * 50) * 9 : 0), 700, 390, {}); if (end) c.x.save(), c.x.globalAlpha = 0.4, c.circle(785 + Math.sin(s.T * 50) * 9, 700, 172, { fill: 'r' }), c.x.restore(); c.text('8 billion people', 785, 960, { size: 52, w: 7, color: end ? 'r' : 's' }); c.card(`${big(v)} views`, 540, 1160, { size: 92, w: 7, line: end ? 'r' : 'a', width: 860, py: 18, color: end ? 'r' : 'w' }); for (let i = 0; i < 12; i++) s.sfxAt('tick', i * 0.2 + 0.05); s.sfxAt('boom', 2.5); } },
+    { vo: [1, 2], name: 'Doubling', story: 'A list: day 1 1,000, day 2 2,000, day 3 4,000, then day 11 1 million, day 21 1 billion.', tr: 'wipe',
+      draw(c, s) { c.text('Every day {o|× 2}', 540, 262, { size: 112, w: 7 }); [['Day 1', '1,000', s.w(1, '1,000', 0.35, 'back', 'pop')], ['Day 2', '2,000', s.w(1, '2,000', 0.35, 'back', 'pop')], ['Day 3', '4,000', s.w(1, '4,000', 0.35, 'back', 'pop')], ['Day 11', '1 million', s.w(2, 'million', 0.4, 'back', 'ding')], ['Day 21', '1 billion', s.w(2, 'billion', 0.45, 'back', 'win')]].forEach(([a, b, k], i) => { if (k <= 0) return; const y = 450 + i * 160 + (i > 2 ? 50 : 0), hot = i > 2; c.box(540, y, 900 * Math.min(1, k), 136, { fill: '#1b1d47', line: hot ? (i === 4 ? 'r' : 'y') : 'a', r: 30, shadow: 0 }); c.text(a, 130, y, { size: 78, w: 7, color: 's', align: 'left', k }); c.text(b, 950, y, { size: 90, w: 7, color: hot ? (i === 4 ? 'r' : 'y') : 'w', align: 'right', k }); }); if (s.on(2)) [-34, 0, 34].forEach((q) => c.circle(540 + q, 875, 9, { fill: 's' })); } },
+    { vo: [3, 3], name: 'No more humans', story: 'The curve from day 14 to 25. It crosses the line “all people on Earth” on day 24.', tr: 'zoom',
+      draw(c, s) { const k = s.at(3, 0.1, 1.5, 'io', 'rise'), p = s.w(3, '8.4', 0.4, 'back', 'ding'), h = s.w(3, 'earth', 0.6, 'out', 'buzz'); c.text(h > 0 ? 'More than {r|everyone}!' : 'Day {y|24}', 540, 262, { size: 92, w: 7 }); const g = c.graph({ x: 140, w: 800, xr: [13, 25], yr: [0, 11], y: 350, h: 760, xt: 1, xtl: 2, yt: 1, ytl: 2, xl: 'day', yl: 'billion' }); g.fn(E, { w: 14, k, to: 24.4 }); if (h > 0) { g.hline(L, { color: 'g', w: 9, k: h }); g.label('{g|all people on Earth}', 17.6, 9.0, { size: 58, w: 7, k: h }); } g.pt(24, E(24), { color: 'r', r: 20, k: p }); g.label('{r|8.4}', 22.4, 7.3, { size: 76, w: 7, k: p }); } },
+    { vo: [4, 6], name: 'The S curve', story: 'The doubling curve is dashed red. The real curve starts the same, bends and goes flat under the limit: an S.', tr: 'slide',
+      draw(c, s) { const e = s.at(4, 0.1, 1, 'io'), k = s.w(5, 'real', 2.6, 'io', 'rise'), n = s.w(6, 'limit', 0.45, 'back', 'pop'), l = s.w(6, 'logistic', 0.45, 'back', 'win'); c.text(l > 0 ? '{a|Logistic} growth' : s.on(5) ? 'The real curve: {a|S}' : 'It must {y|slow down}', 540, 262, { size: 100, w: 7 }); const g = c.graph({ x: 140, w: 800, xr: [15, 34], yr: [0, 11], y: 350, h: 760, xt: 1, xtl: 5, yt: 1, ytl: 2, xl: 'day', yl: 'billion' }); g.fn(E, { color: 'r', w: 8, dash: [18, 14], to: 24.4, k: e }); if (s.on(4)) g.hline(L, { color: 'g', w: 8, dash: [22, 16] }); g.fn(S, { w: 15, k }); g.label('{g|limit}', 17.2, 9.0, { size: 66, w: 7, k: n }); g.label('fast', 19.4, 3.4, { size: 62, w: 7, color: 'y', k: s.w(5, 'fast', 0.35) }); g.label('bends', 27.9, 5.2, { size: 62, w: 7, color: 'y', k: s.w(5, 'bends', 0.35) }); g.label('flat', 31.4, 9.0, { size: 62, w: 7, color: 'y', k: s.w(5, 'flat', 0.35) }); if (!s.on(5)) { const m = 9, q = s.w(4, 'viewers', 1.6, 'lin') * 0.86; for (let i = 0; i < m; i++) c.person(200 + i * 85, 1260, 120, { color: i / m < q ? '#565c9a' : 'g', skin: i / m < q ? '#8f94c4' : undefined, mark: false }); } else c.text('fast → bend → flat', 540, 1185, { size: 78, w: 7, k: s.w(5, 'flat', 0.4) }); } },
+    { vo: [7, 7], name: 'Remember this', story: 'Text: nothing doubles forever.', draw(c, s) { c.punch(s, 7, 'Nothing {a|doubles}\nforever', { size: 128, y: 470, small: 'Always ask: where is the limit?', sy: 780, ss: 56, mood: 'smug' }); } }
+  ]
+};
