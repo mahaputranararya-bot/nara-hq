@@ -1,0 +1,26 @@
+One big pizza beats two small ones
+Total 44.8 s
+
+[0:00.1 - 0:06.5]
+Two 20 centimetre pizzas, or one 40 centimetre pizza? Same price. Which is more food?
+
+[0:06.6 - 0:11.4]
+Many people say: 20 plus 20 is 40, so it is the same.
+
+[0:11.5 - 0:16.4]
+But look. Both small pizzas fit inside the big one, with lots of space left!
+
+[0:16.5 - 0:19.7]
+You need four small pizzas to make one big pizza.
+
+[0:19.8 - 0:27.9]
+Why? Area is pi r squared, and the radius is squared. Double the width, and you get 2 times 2: four times the pizza.
+
+[0:28.0 - 0:36.5]
+The graph is a parabola. Radius 10 gives 314 square centimetres. Radius 20 gives one thousand 257.
+
+[0:36.6 - 0:39.4]
+Three times as wide? Nine times the pizza!
+
+[0:39.5 - 0:43.7]
+So when something is squared, a little wider means a lot more.

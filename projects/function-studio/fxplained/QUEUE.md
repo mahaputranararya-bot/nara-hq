@@ -1,4 +1,4 @@
-# f(x)plained queue: 10/60 finished
+# f(x)plained queue: 11/60 finished
 
 Best topics first. ✅ = the MP4 is rendered and passed the math check, the layout check, the look-at-the-frames check, and scored 8 or more for hook, clarity and visuals.
 IDs like C01 or B04 are the topics our group already planned in the Content Tracker.
@@ -15,7 +15,7 @@ IDs like C01 or B04 are the topics our group already planned in the Content Trac
 | 08 | ✅ | [You will be 3 metres tall at 40](videos/08-three-metres-tall/) (B03) | Linear | Break the Model | Keep growing like you did at 12 and you'll be 3 metres tall. | 36 s | 9 / 9 / 9 |
 | 09 | ✅ | [The most expensive minute](videos/09-parking-minute/) | Piecewise & absolute value | Curiosity | This one minute costs you Rp3,000. | 35 s | 9 / 9 / 9 |
 | 10 | ✅ | [The average speed trap](videos/10-average-speed-trap/) | Rational | Break the Model | 30 going, 60 coming back. The average is NOT 45. | 41 s | 9 / 9 / 8 |
-| 11 | ⬜ | One big pizza beats two small ones | Quadratic | Curiosity | Two 20 cm pizzas or one 40 cm pizza? Don't get tricked. |  |  |
+| 11 | ✅ | [One big pizza beats two small ones](videos/11-one-big-pizza/) | Quadratic | Curiosity | Two 20 cm pizzas or one 40 cm pizza? Don't get tricked. | 45 s | 9 / 9 / 9 |
 | 12 | ⬜ | Why x² can't be undone (B02) | Function basics | Break the Model | I squared a number and got 9. You can't know my number. |  |  |
 | 13 | ⬜ | The pond that is half full on day 29 | Exponential | Curiosity | The pond is full on day 30. When was it half full? |  |  |
 | 14 | ⬜ | A Ferris wheel draws a sine wave | Trigonometric | Curriculum | Ride a Ferris wheel and you draw this graph. |  |  |

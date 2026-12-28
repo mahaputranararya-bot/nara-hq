@@ -1,0 +1,95 @@
+1
+00:00:00,000 --> 00:00:02,020
+Two 20 cm pizzas,
+
+2
+00:00:02,020 --> 00:00:04,345
+or one 40 cm pizza?
+
+3
+00:00:04,345 --> 00:00:05,135
+Same price.
+
+4
+00:00:05,135 --> 00:00:06,555
+Which is more food?
+
+5
+00:00:06,555 --> 00:00:07,850
+Many people say:
+
+6
+00:00:07,850 --> 00:00:09,835
+20 plus 20 is 40,
+
+7
+00:00:09,835 --> 00:00:11,500
+so it is the same.
+
+8
+00:00:11,500 --> 00:00:13,470
+But look. Both small pizzas fit
+
+9
+00:00:13,470 --> 00:00:14,810
+inside the big one,
+
+10
+00:00:14,810 --> 00:00:16,475
+with lots of space left!
+
+11
+00:00:16,475 --> 00:00:18,145
+You need four small pizzas to
+
+12
+00:00:18,145 --> 00:00:19,765
+make one big pizza.
+
+13
+00:00:19,765 --> 00:00:21,895
+Why? Area is πr²,
+
+14
+00:00:21,895 --> 00:00:23,620
+and the radius is squared.
+
+15
+00:00:23,620 --> 00:00:24,715
+Double the width,
+
+16
+00:00:24,715 --> 00:00:26,345
+and you get 2 times 2:
+
+17
+00:00:26,345 --> 00:00:27,965
+four times the pizza.
+
+18
+00:00:27,965 --> 00:00:30,090
+The graph is a parabola.
+
+19
+00:00:30,090 --> 00:00:33,060
+Radius 10 gives 314 cm².
+
+20
+00:00:33,060 --> 00:00:36,570
+Radius 20 gives 1,257.
+
+21
+00:00:36,570 --> 00:00:37,850
+Three times as wide?
+
+22
+00:00:37,850 --> 00:00:39,470
+Nine times the pizza!
+
+23
+00:00:39,470 --> 00:00:41,255
+So when something is squared,
+
+24
+00:00:41,255 --> 00:00:43,810
+a little wider means a lot more.
