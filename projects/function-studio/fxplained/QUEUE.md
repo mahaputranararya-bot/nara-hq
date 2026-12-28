@@ -1,4 +1,4 @@
-# f(x)plained queue: 15/60 finished
+# f(x)plained queue: 16/60 finished
 
 Best topics first. ✅ = the MP4 is rendered and passed the math check, the layout check, the look-at-the-frames check, and scored 8 or more for hook, clarity and visuals.
 IDs like C01 or B04 are the topics our group already planned in the Content Tracker.
@@ -20,7 +20,7 @@ IDs like C01 or B04 are the topics our group already planned in the Content Trac
 | 13 | ✅ | [The pond that is half full on day 29](videos/13-lily-pads/) | Exponential | Curiosity | The pond is full on day 30. When was it half full? | 39 s | 9 / 9 / 9 |
 | 14 | ✅ | [A Ferris wheel draws a sine wave](videos/14-ferris-wheel/) | Trigonometric | Curriculum | Ride a Ferris wheel and you draw this graph. | 35 s | 9 / 9 / 9 |
 | 15 | ✅ | [Why giant ants can't exist](videos/15-giant-ant/) | Cubic & powers | Curiosity | An ant as tall as you would break its own legs. | 38 s | 9 / 9 / 9 |
-| 16 | ⬜ | Is a circle a function? (B01) | Function basics | Break the Model | A circle is NOT a function. Fight me. |  |  |
+| 16 | ✅ | [Is a circle a function?](videos/16-circle-function/) (B01) | Function basics | Break the Model | A circle is NOT a function. Fight me. | 39 s | 9 / 9 / 9 |
 | 17 | ⬜ | 10% off, then 10% up | Linear | Break the Model | Price down 10%, then up 10%. You do NOT get the same price. |  |  |
 | 18 | ⬜ | Magnitude 8 is not a bit bigger than 6 | Logarithm | Curiosity | Magnitude 8 is not a little stronger than magnitude 6. |  |  |
 | 19 | ⬜ | Where will it land? (C08) | Quadratic | Curriculum | A catapult fires. Where does it land? The answer is a root. |  |  |

@@ -1,0 +1,12 @@
+import sys; sys.path.insert(0, __file__.rsplit("/", 1)[0] + "/../../engine")
+from mathcheck import *
+c = Check(__file__); x, y = sp.symbols("x y", real=True)
+c.eq("x = 3 gives y = 4 and y = −4", {4, -4}, set(sp.solve(9 + y**2 - 25, y)), "solve 9 + y² = 25")
+c.eq("(3, 4) and (3, −4) are both 5 from the centre", (5, 5), (abs(complex(3, 4)), abs(complex(3, -4))), "distance from (0, 0)")
+c.eq("9 + 16 = 25", 25, 3*3 + 4*4, "add the squares")
+c.true("Every vertical line between −5 and 5 hits twice", all(len(set(sp.solve(k**2 + y**2 - 25, y))) == 2 for k in range(-4, 5)), "tested x = −4 … 4")
+c.eq("At the edge x = 5 there is one hit", 1, len(set(sp.solve(25 + y**2 - 25, y))), "solve 25 + y² = 25")
+c.eq("Vertical line at x = 6: no hits", 0, len(sp.solve(36 + y**2 - 25, y)), "36 + y² = 25 has no real answer")
+c.same("Top half fits the circle", x**2 + sp.sqrt(25 - x**2)**2, sp.Integer(25), "put y = √(25 − x²) back in")
+c.same("Bottom half fits the circle", x**2 + (-sp.sqrt(25 - x**2))**2, sp.Integer(25), "put y = −√(25 − x²) back in")
+c.done()

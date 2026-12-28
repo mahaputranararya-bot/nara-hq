@@ -1,0 +1,79 @@
+1
+00:00:00,000 --> 00:00:02,250
+A circle is not a function.
+
+2
+00:00:02,250 --> 00:00:03,180
+Fight me.
+
+3
+00:00:03,180 --> 00:00:05,510
+But wait, it has an equation!
+
+4
+00:00:05,510 --> 00:00:08,265
+x² + y² = 25.
+
+5
+00:00:08,265 --> 00:00:10,095
+Yes, but a function has one
+
+6
+00:00:10,095 --> 00:00:10,945
+strict rule:
+
+7
+00:00:10,945 --> 00:00:13,655
+one input gives exactly one output.
+
+8
+00:00:13,655 --> 00:00:15,135
+Try x equals 3.
+
+9
+00:00:15,135 --> 00:00:16,860
+We get y equals 4.
+
+10
+00:00:16,860 --> 00:00:19,370
+And also y equals −4!
+
+11
+00:00:19,370 --> 00:00:21,495
+Slide a vertical line across.
+
+12
+00:00:21,495 --> 00:00:23,570
+If it ever hits the graph twice,
+
+13
+00:00:23,570 --> 00:00:25,435
+it is not a function.
+
+14
+00:00:25,435 --> 00:00:26,715
+Can we fix it?
+
+15
+00:00:26,715 --> 00:00:29,125
+Yes! Cut the circle in half.
+
+16
+00:00:29,125 --> 00:00:31,095
+The top half is a function.
+
+17
+00:00:31,095 --> 00:00:33,650
+The bottom half is a function too.
+
+18
+00:00:33,650 --> 00:00:35,490
+One input, one output.
+
+19
+00:00:35,490 --> 00:00:36,585
+Break that rule,
+
+20
+00:00:36,585 --> 00:00:38,005
+and you are out.
