@@ -1,4 +1,4 @@
-# f(x)plained queue: 16/60 finished
+# f(x)plained queue: 17/60 finished
 
 Best topics first. ✅ = the MP4 is rendered and passed the math check, the layout check, the look-at-the-frames check, and scored 8 or more for hook, clarity and visuals.
 IDs like C01 or B04 are the topics our group already planned in the Content Tracker.
@@ -21,7 +21,7 @@ IDs like C01 or B04 are the topics our group already planned in the Content Trac
 | 14 | ✅ | [A Ferris wheel draws a sine wave](videos/14-ferris-wheel/) | Trigonometric | Curriculum | Ride a Ferris wheel and you draw this graph. | 35 s | 9 / 9 / 9 |
 | 15 | ✅ | [Why giant ants can't exist](videos/15-giant-ant/) | Cubic & powers | Curiosity | An ant as tall as you would break its own legs. | 38 s | 9 / 9 / 9 |
 | 16 | ✅ | [Is a circle a function?](videos/16-circle-function/) (B01) | Function basics | Break the Model | A circle is NOT a function. Fight me. | 39 s | 9 / 9 / 9 |
-| 17 | ⬜ | 10% off, then 10% up | Linear | Break the Model | Price down 10%, then up 10%. You do NOT get the same price. |  |  |
+| 17 | ✅ | [10% off, then 10% up](videos/17-ten-down-ten-up/) | Linear | Break the Model | Price down 10%, then up 10%. You do NOT get the same price. | 43 s | 9 / 9 / 8 |
 | 18 | ⬜ | Magnitude 8 is not a bit bigger than 6 | Logarithm | Curiosity | Magnitude 8 is not a little stronger than magnitude 6. |  |  |
 | 19 | ⬜ | Where will it land? (C08) | Quadratic | Curriculum | A catapult fires. Where does it land? The answer is a root. |  |  |
 | 20 | ⬜ | The line with a missing point (C14) | Rational | Curriculum | This looks like a normal line, but one point is missing. |  |  |

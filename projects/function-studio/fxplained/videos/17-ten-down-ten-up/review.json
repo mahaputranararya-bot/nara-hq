@@ -1,0 +1,6 @@
+{
+ "hook": 9,
+ "clarity": 9,
+ "visuals": 8,
+ "notes": "- Fixed: smoke from the machine covered the heading, and an arrow covered the word \"before\".\n- Fixed: the two price lines had the same colour; 0.99x is now teal and 0.75x yellow, with the label away from the lines.\n- Looked at 15 frames from the MP4 plus 4 close-ups."
+}

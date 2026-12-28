@@ -1,0 +1,26 @@
+10% off, then 10% up. Not the same price!
+Total 43.2 s
+
+[0:00.1 - 0:05.0]
+Price down 10 percent, then up 10 percent. You do not get the same price!
+
+[0:05.1 - 0:10.2]
+These shoes cost 100 thousand rupiah. Take off 10 percent: 90 thousand.
+
+[0:10.3 - 0:16.7]
+Now add 10 percent. But 10 percent of what? Of 90 thousand, so only 9 thousand.
+
+[0:16.9 - 0:20.7]
+We land on 99 thousand. One thousand is gone!
+
+[0:20.8 - 0:28.3]
+Down 10 percent means times 0.9. Up 10 percent means times 1.1. Together: times 0.99.
+
+[0:28.4 - 0:35.0]
+With 50 percent it is much worse. 100 goes down to 50, then up to only 75!
+
+[0:35.1 - 0:39.1]
+On a graph, the new price line always stays below the old one.
+
+[0:39.3 - 0:42.2]
+So never add percents. Multiply them.
