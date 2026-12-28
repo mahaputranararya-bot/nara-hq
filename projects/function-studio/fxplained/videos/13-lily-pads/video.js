@@ -1,0 +1,39 @@
+/* 13 · The pond that is half full on day 29 */
+const H = (a, b) => { const s = Math.sin(a * 127.1 + b * 311.7) * 43758.5453; return s - Math.floor(s); };
+const spots = []; for (let r = 0; r < 10; r++) for (let q = 0; q < 13; q++) if (spots.length < 128) spots.push([-1 + (q + 0.5 + (r % 2 ? 0.24 : -0.24)) / 6.5 + (H(q, r) - 0.5) * 0.04, -1 + (r + 0.5) / 5 + (H(r, q) - 0.5) * 0.05, q * 10 + r]); spots.sort((a, b) => (Math.hypot(a[0] + 0.6, a[1] - 0.3) + H(a[2], 3) * 0.18) - (Math.hypot(b[0] + 0.6, b[1] - 0.3) + H(b[2], 3) * 0.18)); // 128 places, growing from one corner
+function pond(c, cx, cy, w, h, n, o = {}) { const X = c.x; X.fillStyle = '#4a7a3a'; X.beginPath(); X.roundRect(cx - w / 2 - 22, cy - h / 2 - 22, w + 44, h + 44, 90); X.fill(); X.fillStyle = '#2b7fd0'; X.beginPath(); X.roundRect(cx - w / 2, cy - h / 2, w, h, 74); X.fill(); X.strokeStyle = 'rgba(255,255,255,0.14)'; X.lineWidth = 5; for (let i = 0; i < 7; i++) { const y = cy - h * 0.38 + i * h * 0.125, x = cx - w * 0.36 + H(i, 2) * w * 0.5 + Math.sin(c.T + i) * 12; X.beginPath(); X.moveTo(x, y); X.quadraticCurveTo(x + 35, y - 12, x + 70, y); X.stroke(); }
+  const R = Math.min(w / 13, h / 10) * 0.55 * (o.pr || 1); spots.forEach((p, i) => { const k = Math.max(0, Math.min(1, n - i)); if (k <= 0) return; const x = cx + p[0] * w * 0.475, y = cy + p[1] * h * 0.47, a = H(i, 7) * 6.28; X.save(); X.translate(x, y + Math.sin(c.T * 2 + i) * 1.5); X.scale(k, k); X.rotate(a); X.fillStyle = i % 3 ? '#4fb84f' : '#3d9e46'; X.beginPath(); X.moveTo(0, 0); X.arc(0, 0, R, 0.3, 6.0); X.closePath(); X.fill(); X.strokeStyle = 'rgba(255,255,255,0.25)'; X.lineWidth = 2; X.beginPath(); X.moveTo(0, 0); X.lineTo(-R * 0.8, 0); X.stroke(); if (i % 7 === 3) { for (let q = 0; q < 6; q++) { X.save(); X.rotate(q * 1.047); X.fillStyle = '#ff9ccb'; X.beginPath(); X.ellipse(R * 0.3, 0, R * 0.3, R * 0.15, 0, 0, 7); X.fill(); X.restore(); } X.fillStyle = '#FFD24A'; X.beginPath(); X.arc(0, 0, R * 0.16, 0, 7); X.fill(); } X.restore(); }); }
+const pads = (day) => 128 * Math.pow(2, day - 30);
+module.exports = {
+  id: 13, family: 'exp', series: 'Curiosity', title: 'The pond is half full on day 29',
+  idea: 'When something doubles, half is just one step before full.',
+  description: 'Lily pads double every day and fill a pond on day 30. Half full is not day 15. It is day 29! On day 23 less than 1% is covered, and that is why exponential growth surprises people.',
+  tags: ['lily pad puzzle', 'exponential growth', 'doubling', 'math riddle', 'brain teaser'],
+  vo: [
+    'This pond is full of lily pads on day 30. When was it half full?',
+    'Not day 15! The lily pads double every single day.',
+    'So go back just one day. Day 29: half full.',
+    'Day 28: one quarter. Day 27: one eighth.',
+    'Day 23? Less than [[1 percent|1%]]. You would say there is no problem at all.',
+    'That is how exponential growth tricks us. For weeks, almost nothing. Then everything at once.',
+    'So with weeds, viruses and rumours, it is smart to act early.',
+    'When something doubles, half full is only one step from full.'
+  ],
+  scenes: [
+    { vo: [0, 0], name: 'Full on day 30', story: 'A pond fills with lily pads in fast forward, day 23 to day 30. Then the question appears.',
+      draw(c, s) { const d = Math.min(30, 27 + s.T * 2.4); c.text(`Day {y|${Math.floor(d)}}`, 540, 270, { size: 130, w: 7 }); pond(c, 540, 720, 880, 640, pads(d)); [0.1, 0.45, 0.85, 1.25].forEach((t) => s.sfxAt('pop', t)); c.card('Half full: day {y|?}', 540, 1175, { size: 96, w: 7, line: 'y', k: s.w(0, 'when', 0.45, 'back', 'ding'), px: 46, py: 18 }); } },
+    { vo: [1, 1], name: 'Not day 15', story: 'Day 15: the pond looks empty. A red cross. Then one pad splits into 2, 4, 8.', tr: 'wipe',
+      draw(c, s) { const k = s.w(1, 'double', 0.4); if (k <= 0) { c.text('Day 15', 540, 270, { size: 130, w: 7 }); pond(c, 540, 720, 880, 640, 0); c.text('almost empty', 540, 720, { size: 90, w: 7, ol: 8 }); c.cross(870, 268, 60, s.at(1, 0.15, 0.4, 'back', 'buzz')); } else { c.text('Every day: {a|× 2}', 540, 270, { size: 124, w: 7 }); const n = Math.min(3, Math.floor(s.sinceW(1, 'double') / 0.5)); [1, 2, 4, 8].forEach((v, i) => { const q = s.E.back(s.clamp((s.sinceW(1, 'double') - i * 0.5) / 0.3)), y = 470 + i * 200; s.sfxAt('pop', s.time(1, 'double') + i * 0.5); for (let j = 0; j < v; j++) c.at(320 + (j - (v - 1) / 2) * 62 + 130, y, { s: q }, () => { c.x.fillStyle = '#4fb84f'; c.x.beginPath(); c.x.moveTo(0, 0); c.x.arc(0, 0, 28, 0.3, 6.0); c.x.closePath(); c.x.fill(); }); c.text(`{a|${v}}`, 860, y, { size: 96, w: 7, k: q }); void n; }); } } },
+    { vo: [2, 4], name: 'Rewind', story: 'The days run backwards: 30, 29 (half), 28 (a quarter), 27 (an eighth), and 23, where one single pad is left.', tr: 'zoom',
+      draw(c, s) {
+        const P = [[s.start(2), 30], [s.time(2, '29') - 0.2, 30], [s.time(2, '29') + 0.2, 29], [s.time(3, '28') - 0.1, 29], [s.time(3, '28') + 0.3, 28], [s.time(3, '27') - 0.1, 28], [s.time(3, '27') + 0.3, 27], [s.time(4, '23') - 0.2, 27], [s.time(4, '23') + 0.8, 23]]; let d = 30; for (let i = 0; i < P.length - 1; i++) if (s.T >= P[i][0]) d = s.lerp(P[i][1], P[i + 1][1], s.clamp((s.T - P[i][0]) / (P[i + 1][0] - P[i][0]))); [2, 4, 6, 8].forEach((i) => s.sfxAt('pop', P[i][0])); const D = Math.round(d);
+        c.text(`Day {y|${D}}`, 540, 270, { size: 130, w: 7 }); pond(c, 540, 720, 880, 640, pads(d)); const L = { 30: 'full', 29: '{a|1/2} full', 28: '{a|1/4} full', 27: '{a|1/8} full', 26: '{a|1/16} full', 25: '{a|1/32} full', 24: '{a|1/64} full', 23: '{r|less than 1%}' }[D]; c.card(L, 540, 1175, { size: 100, w: 7, line: D === 23 ? 'r' : 'a', px: 50, py: 16 }); if (s.on(4)) c.ori(300, 640, 88, { mood: 'happy', k: s.w(4, 'you', 0.4) }); c.text('“No problem!”', 660, 560, { size: 74, w: 7, ol: 8, k: s.w(4, 'no', 0.4, 'back', 'pop') });
+      } },
+    { vo: [5, 6], name: 'The trick', story: 'The graph stays flat for weeks and then shoots up. A shaded zone says “looks fine”, and a small flag says “act here”.', tr: 'wipe',
+      draw(c, s) {
+        c.text('{s|Nothing…} {y|EVERYTHING}', 540, 262, { size: 84, w: 7 }); const f = (x) => 100 * Math.pow(2, x - 30), g = c.graph({ x: 130, w: 830, xr: [0, 31.5], yr: [0, 112], y: 350, h: 780, xt: 5, yt: 25, fmty: (v) => v + '%', xl: 'day', yl: 'pond', k: s.at(5, -0.1, 0.4, 'lin') }), q = s.at(5, 0.4, 4.6, 'lin'); const X = c.x; g.clip(() => { X.fillStyle = 'rgba(107,227,138,0.13)'; const w = s.w(5, 'weeks', 0.8, 'out'); X.fillRect(g.X(0), g.y, (g.X(24) - g.X(0)) * w, g.h); }); g.label('{g|looks fine}', 12, 60, { size: 70, w: 7, k: s.w(5, 'nothing', 0.4, 'back', 'pop') }); g.fn(f, { from: 0, to: 30, k: q, w: 13 }); const x = 30 * q; g.pt(x, f(x), { color: 'y' }); g.pt(29, 50, { k: s.w(5, 'everything', 0.4), color: 'a', label: 'day 29: 50%', lp: 'l' }); s.sfxAt('rise', s.time(5, 'everything'));
+        const k = s.w(6, 'act', 0.45, 'back', 'ding'); if (k > 0) { c.arrow(g.X(17), g.Y(34), g.X(17), g.Y(5), { color: 'y', k, w: 12 }); g.label('{y|act here!}', 17, 41, { size: 70, w: 7, k }); } c.text('weeds · viruses · rumours', 540, 1200, { size: 60, w: 6, color: 's', k: s.w(6, 'weeds', 0.4) });
+      } },
+    { vo: [7, 7], name: 'Remember this', story: 'Two ponds side by side: half full, then full, with one arrow: 1 day.', draw(c, s) { c.text('Half → full\n{a|1 step}', 540, 400, { size: 140, w: 7, k: s.at(7, 0, 0.45, 'back', 'win') }); c.confetti(s.since(7, 0.1), 60, 540, 600); pond(c, 275, 830, 400, 330, 64, { pr: 1.15 }); pond(c, 805, 830, 400, 330, 128 * s.w(7, 'step', 0.6, 'lin') + 64 * (1 - s.w(7, 'step', 0.6, 'lin')), { pr: 1.15 }); c.arrow(488, 830, 592, 830, { color: 'y', w: 14 }); c.text('day 29', 275, 1060, { size: 64, w: 7 }); c.text('day 30', 805, 1060, { size: 64, w: 7 }); c.ori(540, 1130, 85, { mood: 'wow', arm: [30, 30] }); } }
+  ]
+};

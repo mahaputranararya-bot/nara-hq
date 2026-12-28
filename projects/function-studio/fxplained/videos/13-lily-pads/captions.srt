@@ -1,0 +1,83 @@
+1
+00:00:00,000 --> 00:00:01,995
+This pond is full of lily pads
+
+2
+00:00:01,995 --> 00:00:04,895
+on day 30. When was it half full?
+
+3
+00:00:04,895 --> 00:00:06,130
+Not day 15!
+
+4
+00:00:06,130 --> 00:00:08,155
+The lily pads double every
+
+5
+00:00:08,155 --> 00:00:09,285
+single day.
+
+6
+00:00:09,285 --> 00:00:11,055
+So go back just one day.
+
+7
+00:00:11,055 --> 00:00:13,035
+Day 29: half full.
+
+8
+00:00:13,035 --> 00:00:15,075
+Day 28: one quarter.
+
+9
+00:00:15,075 --> 00:00:17,255
+Day 27: one eighth.
+
+10
+00:00:17,255 --> 00:00:19,925
+Day 23? Less than 1%.
+
+11
+00:00:19,925 --> 00:00:21,395
+You would say there is no
+
+12
+00:00:21,395 --> 00:00:22,770
+problem at all.
+
+13
+00:00:22,770 --> 00:00:24,595
+That is how exponential growth
+
+14
+00:00:24,595 --> 00:00:26,035
+tricks us. For weeks,
+
+15
+00:00:26,035 --> 00:00:27,225
+almost nothing.
+
+16
+00:00:27,225 --> 00:00:29,245
+Then everything at once.
+
+17
+00:00:29,245 --> 00:00:30,140
+So with weeds,
+
+18
+00:00:30,140 --> 00:00:31,435
+viruses and rumours,
+
+19
+00:00:31,435 --> 00:00:33,545
+it is smart to act early.
+
+20
+00:00:33,545 --> 00:00:35,040
+When something doubles,
+
+21
+00:00:35,040 --> 00:00:37,640
+half full is only one step from full.
