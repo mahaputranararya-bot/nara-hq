@@ -94,7 +94,7 @@ class Pen {
 class Graph {
   /** o: x, y, w, h (left/top corner), xr [min, max], yr, k (entrance), xt / yt tick step, xl / yl axis names, labels, panel, grid, fmtx, fmty */
   constructor(p, o) {
-    Object.assign(this, { x: 140, y: 470, w: 800, h: 760, xr: [-5, 5], yr: [-5, 5], k: 1, xt: 1, yt: 1, xl: 'x', yl: 'y', labels: true, panel: true, grid: true, ts: 32 }, o); this.p = p; this.base();
+    Object.assign(this, { x: 140, y: 470, w: 800, h: 760, xr: [-5, 5], yr: [-5, 5], k: 1, xt: 1, yt: 1, xl: 'x', yl: 'y', labels: true, panel: true, grid: true, ts: 32 }, o); this.p = p; if (!this.flush) { if (this.yr[0] === 0) this.yr = [-0.085 * this.yr[1], this.yr[1]]; if (this.xr[0] === 0) this.xr = [-0.11 * this.xr[1], this.xr[1]]; } this.base(); // leave room for the numbers next to the axes
   }
   X(v) { return this.x + (v - this.xr[0]) / (this.xr[1] - this.xr[0]) * this.w; }
   Y(v) { return this.y + this.h - (v - this.yr[0]) / (this.yr[1] - this.yr[0]) * this.h; }

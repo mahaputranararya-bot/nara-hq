@@ -1,0 +1,71 @@
+1
+00:00:00,000 --> 00:00:02,590
+This graph has two invisible walls.
+
+2
+00:00:02,590 --> 00:00:04,760
+Meet y = 1/x.
+
+3
+00:00:04,760 --> 00:00:06,690
+Put in 2, get 0.5.
+
+4
+00:00:06,690 --> 00:00:09,155
+Put in 10, get 0.1.
+
+5
+00:00:09,155 --> 00:00:11,195
+Bigger x, smaller answer.
+
+6
+00:00:11,195 --> 00:00:13,225
+The curve gets closer to zero,
+
+7
+00:00:13,225 --> 00:00:15,290
+but it never touches zero.
+
+8
+00:00:15,290 --> 00:00:17,015
+Now go the other way.
+
+9
+00:00:17,015 --> 00:00:19,380
+x = 0.5 gives 2.
+
+10
+00:00:19,380 --> 00:00:21,745
+x = 0.1 gives 10.
+
+11
+00:00:21,745 --> 00:00:24,690
+x = 0.01 gives 100!
+
+12
+00:00:24,690 --> 00:00:28,495
+And x = 0? You cannot divide by zero.
+
+13
+00:00:28,495 --> 00:00:29,915
+That is a wall.
+
+14
+00:00:29,915 --> 00:00:31,840
+These walls are called asymptotes.
+
+15
+00:00:31,840 --> 00:00:33,870
+One stands at x = 0,
+
+16
+00:00:33,870 --> 00:00:36,425
+and one lies at y = 0.
+
+17
+00:00:36,425 --> 00:00:38,700
+The curve runs next to them forever,
+
+18
+00:00:38,700 --> 00:00:40,320
+but it never crosses.
