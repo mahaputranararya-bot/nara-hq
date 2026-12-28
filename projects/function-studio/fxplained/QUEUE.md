@@ -1,4 +1,4 @@
-# f(x)plained queue: 24/60 finished
+# f(x)plained queue: 25/60 finished
 
 Best topics first. ✅ = the MP4 is rendered and passed the math check, the layout check, the look-at-the-frames check, and scored 8 or more for hook, clarity and visuals.
 IDs like C01 or B04 are the topics our group already planned in the Content Tracker.
@@ -29,7 +29,7 @@ IDs like C01 or B04 are the topics our group already planned in the Content Trac
 | 22 | ✅ | [Numbers that are banned from a function](videos/22-number-bouncer/) (C04) | Square root | Curriculum | Some numbers are banned from entering this function. | 40 s | 9 / 9 / 9 |
 | 23 | ✅ | [Meet y = x³](videos/23-meet-x-cubed/) (C09) | Cubic & powers | Curriculum | This graph falls forever on one side and rises forever on the other. | 37 s | 9 / 9 / 9 |
 | 24 | ✅ | [Halving forever never hits zero](videos/24-half-forever/) (C12) | Exponential | Curriculum | Cut a pizza in half, again and again. Will it ever hit zero? | 40 s | 9 / 9 / 9 |
-| 25 | ⬜ | The best shape for 20 m of fence | Quadratic | Curiosity | You have 20 metres of fence. Make the biggest garden. |  |  |
+| 25 | ✅ | [The best shape for 20 m of fence](videos/25-best-fence/) | Quadratic | Curiosity | You have 20 metres of fence. Make the biggest garden. | 42 s | 9 / 9 / 9 |
 | 26 | ⬜ | The function that kills minus signs | Piecewise & absolute value | Curriculum | This function kills every minus sign. |  |  |
 | 27 | ⬜ | Which ride is cheaper? | Linear | Curiosity | Two ride apps. The cheaper one changes at 4 kilometres. |  |  |
 | 28 | ⬜ | One more letter makes a password 26× harder | Exponential | Curiosity | One extra letter makes your password 26 times harder to guess. |  |  |

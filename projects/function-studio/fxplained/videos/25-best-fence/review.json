@@ -1,0 +1,6 @@
+{
+ "hook": 9,
+ "clarity": 9,
+ "visuals": 9,
+ "notes": "- Redone: the number of plants did not match the area. Now there is exactly one plant for every square metre (9, 16, 21, 25).\n- Checked: all gardens in one scene share one scale, and the circle really uses 20 m of fence.\n- Looked at 15 frames from the MP4 plus 5 close-ups."
+}
