@@ -1,0 +1,83 @@
+# f(x)plained queue: 0/60 finished
+
+Best topics first. ✅ = the MP4 is rendered and passed the math check, the layout check, the look-at-the-frames check, and scored 8 or more for hook, clarity and visuals.
+IDs like C01 or B04 are the topics our group already planned in the Content Tracker.
+
+| # | Done | Topic | Family | Series | 2-second hook | Length | Hook / Clarity / Visuals |
+|---|---|---|---|---|---|---|---|
+| 01 | ⬜ | What even IS a function? (C01) | Function basics | Curriculum | A vending machine that gives you a random snack is broken. That's math. |  |  |
+| 02 | ⬜ | Rp1 that doubles beats Rp1 million (C11) | Exponential | Curriculum | Rp1 million now, or Rp1 that doubles every day for 30 days? |  |  |
+| 03 | ⬜ | I can find your number in 10 questions | Logarithm | Curiosity | Pick any number from 1 to 1,000. I need only 10 questions. |  |  |
+| 04 | ⬜ | Voucher first or discount first? (C03) | Function basics | Curriculum | Voucher first or discount first? One saves you more money. |  |  |
+| 05 | ⬜ | The ball that goes underground (B04) | Quadratic | Break the Model | This equation says the ball ends up 25 metres underground. |  |  |
+| 06 | ⬜ | Fold paper 42 times and reach the Moon | Exponential | Curiosity | Fold this paper 42 times and it reaches the Moon. |  |  |
+| 07 | ⬜ | The graph with invisible walls (C13) | Rational | Curriculum | This graph has two invisible walls. |  |  |
+| 08 | ⬜ | You will be 3 metres tall at 40 (B03) | Linear | Break the Model | Keep growing like you did at 12 and you'll be 3 metres tall. |  |  |
+| 09 | ⬜ | The most expensive minute | Piecewise & absolute value | Curiosity | This one minute costs you Rp3,000. |  |  |
+| 10 | ⬜ | The average speed trap | Rational | Break the Model | 30 going, 60 coming back. The average is NOT 45. |  |  |
+| 11 | ⬜ | One big pizza beats two small ones | Quadratic | Curiosity | Two 20 cm pizzas or one 40 cm pizza? Don't get tricked. |  |  |
+| 12 | ⬜ | Why x² can't be undone (B02) | Function basics | Break the Model | I squared a number and got 9. You can't know my number. |  |  |
+| 13 | ⬜ | The pond that is half full on day 29 | Exponential | Curiosity | The pond is full on day 30. When was it half full? |  |  |
+| 14 | ⬜ | A Ferris wheel draws a sine wave | Trigonometric | Curriculum | Ride a Ferris wheel and you draw this graph. |  |  |
+| 15 | ⬜ | Why giant ants can't exist | Cubic & powers | Curiosity | An ant as tall as you would break its own legs. |  |  |
+| 16 | ⬜ | Is a circle a function? (B01) | Function basics | Break the Model | A circle is NOT a function. Fight me. |  |  |
+| 17 | ⬜ | 10% off, then 10% up | Linear | Break the Model | Price down 10%, then up 10%. You do NOT get the same price. |  |  |
+| 18 | ⬜ | Magnitude 8 is not a bit bigger than 6 | Logarithm | Curiosity | Magnitude 8 is not a little stronger than magnitude 6. |  |  |
+| 19 | ⬜ | Where will it land? (C08) | Quadratic | Curriculum | A catapult fires. Where does it land? The answer is a root. |  |  |
+| 20 | ⬜ | The line with a missing point (C14) | Rational | Curriculum | This looks like a normal line, but one point is missing. |  |  |
+| 21 | ⬜ | Your savings are a straight line (C05) | Linear | Curriculum | Save Rp20,000 a week and your money becomes a straight line. |  |  |
+| 22 | ⬜ | Numbers that are banned from a function (C04) | Square root | Curriculum | Some numbers are banned from entering this function. |  |  |
+| 23 | ⬜ | Meet y = x³ (C09) | Cubic & powers | Curriculum | This graph falls forever on one side and rises forever on the other. |  |  |
+| 24 | ⬜ | Halving forever never hits zero (C12) | Exponential | Curriculum | Cut a pizza in half, again and again. Will it ever hit zero? |  |  |
+| 25 | ⬜ | The best shape for 20 m of fence | Quadratic | Curiosity | You have 20 metres of fence. Make the biggest garden. |  |  |
+| 26 | ⬜ | The function that kills minus signs | Piecewise & absolute value | Curriculum | This function kills every minus sign. |  |  |
+| 27 | ⬜ | Which ride is cheaper? | Linear | Curiosity | Two ride apps. The cheaper one changes at 4 kilometres. |  |  |
+| 28 | ⬜ | One more letter makes a password 26× harder | Exponential | Curiosity | One extra letter makes your password 26 times harder to guess. |  |  |
+| 29 | ⬜ | Why x − 3 moves the graph RIGHT | Function basics | Break the Model | You subtract 3, but the graph moves to the RIGHT. |  |  |
+| 30 | ⬜ | What a high note looks like | Trigonometric | Curiosity | This is what a high note looks like. |  |  |
+| 31 | ⬜ | The biggest box from one sheet | Cubic & powers | Curiosity | Cut four corners. Which cut makes the biggest box? |  |  |
+| 32 | ⬜ | Twice the height is not twice the time | Square root | Break the Model | Drop it from twice as high. It does NOT take twice as long. |  |  |
+| 33 | ⬜ | The secret point inside every parabola | Quadratic | Curiosity | Every satellite dish hides one magic point. |  |  |
+| 34 | ⬜ | x² versus 2ˣ: the race | Exponential | Curiosity | x squared races 2 to the x. The lead changes three times. |  |  |
+| 35 | ⬜ | Every function has a mirror twin (C02) | Function basics | Curriculum | Every function has a secret undo button… almost. |  |  |
+| 36 | ⬜ | Why anything to the power 0 is 1 | Exponential | Curiosity | 5 to the power 0 is not 0. |  |  |
+| 37 | ⬜ | The temperature that is the same everywhere | Linear | Curiosity | At one temperature, Celsius and Fahrenheit agree. |  |  |
+| 38 | ⬜ | The parabola that never lands (B05) | Quadratic | Break the Model | Solve x² + 1 = 0. Go on, I'll wait. |  |  |
+| 39 | ⬜ | Why the 10th friend saves you less | Rational | Curiosity | Inviting friends saves you money, until it doesn't. |  |  |
+| 40 | ⬜ | Double the angle is not double the height | Trigonometric | Break the Model | Double the angle. The height does NOT double. |  |  |
+| 41 | ⬜ | Every parabola has a mirror (C07) | Quadratic | Curriculum | Fold this curve here and both sides match perfectly. |  |  |
+| 42 | ⬜ | Why this river turns twice (C10) | Cubic & powers | Curriculum | This river can turn twice. Never three times. |  |  |
+| 43 | ⬜ | Why nothing goes viral forever | Exponential | Break the Model | If this video doubled daily, in 24 days it runs out of humans. |  |  |
+| 44 | ⬜ | Guess the line in 5 seconds (C06) | Linear | Curriculum | Three lines, three equations. Match them in 5 seconds. |  |  |
+| 45 | ⬜ | How many handshakes in your class? | Quadratic | Curiosity | 30 students shake hands. Guess how many handshakes. |  |  |
+| 46 | ⬜ | How far away is the horizon? | Square root | Curiosity | Standing on the beach, you can see only 5 kilometres. |  |  |
+| 47 | ⬜ | Logarithms just count zeros | Logarithm | Curriculum | Logarithms look scary. They just count zeros. |  |  |
+| 48 | ⬜ | Mirror graphs and spin graphs | Function basics | Curriculum | Put in minus x and watch what this graph does. |  |  |
+| 49 | ⬜ | The graph that crosses its asymptote | Rational | Break the Model | Your teacher said graphs never touch asymptotes. Watch this. |  |  |
+| 50 | ⬜ | The math of cold tea | Exponential | Curiosity | Your tea cools fastest in the first five minutes. |  |  |
+| 51 | ⬜ | One plan, two rules | Piecewise & absolute value | Curiosity | This phone plan is two functions glued together. |  |  |
+| 52 | ⬜ | Measure a tree without climbing it | Trigonometric | Curiosity | Measure any tree without climbing it. |  |  |
+| 53 | ⬜ | The secret inside 1, 4, 9, 16 | Quadratic | Curiosity | 1, 4, 9, 16. There is a secret inside these numbers. |  |  |
+| 54 | ⬜ | How steep is too steep? | Linear | Curiosity | This ramp is too steep, and slope can prove it. |  |  |
+| 55 | ⬜ | The money trick called 72 | Logarithm | Curiosity | Divide 72 by this number to see when money doubles. |  |  |
+| 56 | ⬜ | Why a cubic always hits zero | Cubic & powers | Break the Model | A parabola can miss the ground. This curve never can. |  |  |
+| 57 | ⬜ | Your age is a staircase | Piecewise & absolute value | Curiosity | You are never 15 and a half. Your age is a staircase. |  |  |
+| 58 | ⬜ | The secret of perfect corners | Linear | Curriculum | Two slopes make a perfect corner only if they multiply to −1. |  |  |
+| 59 | ⬜ | The laziest function in math | Linear | Curiosity | Meet the laziest function in math. |  |  |
+| 60 | ⬜ | Name that graph! | Function basics | Curriculum | Six graphs, 3 seconds each. Can you name them all? |  |  |
+
+## Coverage
+
+| Family | Videos |
+|---|---|
+| Function basics | 8 |
+| Linear | 9 |
+| Quadratic | 9 |
+| Cubic & powers | 5 |
+| Exponential | 9 |
+| Logarithm | 4 |
+| Rational | 5 |
+| Trigonometric | 4 |
+| Square root | 3 |
+| Piecewise & absolute value | 4 |
+| **Total** | **60** |

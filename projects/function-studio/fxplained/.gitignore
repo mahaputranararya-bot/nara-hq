@@ -1,0 +1,5 @@
+engine/node_modules/
+engine/__pycache__/
+**/__pycache__/
+*.tmp.mp4
+*.wav

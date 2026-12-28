@@ -1,0 +1,12 @@
+{
+  "name": "fxplained-engine",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Motion graphics engine for the f(x)plained YouTube Shorts",
+  "dependencies": {
+    "@fontsource/baloo-2": "^6.0.1",
+    "@fontsource/fredoka": "^6.0.0",
+    "@fontsource/nunito": "^6.0.1",
+    "@napi-rs/canvas": "^1.2.1"
+  }
+}
