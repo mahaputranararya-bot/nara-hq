@@ -111,6 +111,7 @@ function sheet(times, src, out) { // frames taken from the finished MP4
 (async () => {
   const cv = createCanvas(W, H), ctx = cv.getContext('2d');
   const fi = args.indexOf('--frame'); if (fi >= 0) { frame(ctx, +args[fi + 1]); fs.writeFileSync(args[fi + 2] || '/tmp/frame.png', cv.toBuffer('image/png')); return; }
+  const pk = args.indexOf('--peek'); if (pk >= 0) { const T = args[pk + 1].split(',').map(Number), n = T.length, tw = 400, th = 711, m = createCanvas(n * (tw + 8), th), mx = m.getContext('2d'); T.forEach((t, i) => { frame(ctx, t); mx.drawImage(cv, i * (tw + 8), 0, tw, th); }); fs.writeFileSync('/tmp/peek.jpg', m.toBuffer('image/jpeg', 82)); return; }
   const problems = lint(ctx); console.log(`${name}: ${DUR.toFixed(1)} s, ${scenes.length} scenes, ${tl.lines.length} lines`); if (DUR < 30 || DUR > 60) problems.push(`length ${DUR.toFixed(1)} s is outside 30–60 s`);
   console.log(problems.length ? 'LAYOUT PROBLEMS:\n  ' + problems.join('\n  ') : 'layout check: clean'); if (args.includes('--lint')) return;
   cues.clear(); const mp4 = path.join(dir, name + '.mp4'), tmpv = mp4 + '.tmp.mp4', t0 = Date.now();

@@ -1,0 +1,6 @@
+{
+ "hook": 9,
+ "clarity": 9,
+ "visuals": 9,
+ "notes": "- Fixed: the pile of money covered the word NOW, then touched the price; it is smaller and higher now.\n- Fixed: the blue label crossed its line and touched the 1M mark.\n- Fixed: Ori slid off the right edge in the last scene.\n- Fixed: the rule scene opened empty for half a second.\n- Looked at 17 frames from the MP4 plus 10 close-ups."
+}
