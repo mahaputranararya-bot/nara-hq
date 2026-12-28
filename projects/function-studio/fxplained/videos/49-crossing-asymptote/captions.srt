@@ -1,0 +1,95 @@
+1
+00:00:00,000 --> 00:00:02,065
+Graphs never touch their asymptotes,
+
+2
+00:00:02,065 --> 00:00:03,540
+right? Watch this!
+
+3
+00:00:03,540 --> 00:00:06,830
+This function is 6x ÷ (x² + 1).
+
+4
+00:00:06,830 --> 00:00:08,860
+Far away, it gets closer and
+
+5
+00:00:08,860 --> 00:00:10,295
+closer to 0.
+
+6
+00:00:10,295 --> 00:00:11,435
+At x = 100,
+
+7
+00:00:11,435 --> 00:00:13,935
+it is only 0.06.
+
+8
+00:00:13,935 --> 00:00:16,840
+So the line y = 0 is its asymptote.
+
+9
+00:00:16,840 --> 00:00:18,225
+But at x = 0,
+
+10
+00:00:18,225 --> 00:00:20,135
+the graph goes straight through it!
+
+11
+00:00:20,135 --> 00:00:21,370
+Is that allowed?
+
+12
+00:00:21,370 --> 00:00:23,740
+Yes! An asymptote only tells you
+
+13
+00:00:23,740 --> 00:00:24,835
+what happens far,
+
+14
+00:00:24,835 --> 00:00:25,965
+far away.
+
+15
+00:00:25,965 --> 00:00:27,060
+In the middle,
+
+16
+00:00:27,060 --> 00:00:28,340
+the graph is free.
+
+17
+00:00:28,340 --> 00:00:29,965
+This wave crosses its asymptote
+
+18
+00:00:29,965 --> 00:00:31,260
+again and again,
+
+19
+00:00:31,260 --> 00:00:32,345
+forever.
+
+20
+00:00:32,345 --> 00:00:34,825
+Vertical asymptotes are different.
+
+21
+00:00:34,825 --> 00:00:35,965
+They are real walls:
+
+22
+00:00:35,965 --> 00:00:38,275
+there you would divide by 0.
+
+23
+00:00:38,275 --> 00:00:41,550
+So a horizontal asymptote is a direction,
+
+24
+00:00:41,550 --> 00:00:42,725
+not a wall.

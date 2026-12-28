@@ -1,4 +1,4 @@
-# f(x)plained queue: 48/60 finished
+# f(x)plained queue: 49/60 finished
 
 Best topics first. ✅ = the MP4 is rendered and passed the math check, the layout check, the look-at-the-frames check, and scored 8 or more for hook, clarity and visuals.
 IDs like C01 or B04 are the topics our group already planned in the Content Tracker.
@@ -53,7 +53,7 @@ IDs like C01 or B04 are the topics our group already planned in the Content Trac
 | 46 | ✅ | [How far away is the horizon?](videos/46-horizon-root/) | Square root | Curiosity | Standing on the beach, you can see only 5 kilometres. | 41 s | 9 / 9 / 9 |
 | 47 | ✅ | [Logarithms just count zeros](videos/47-counting-zeros/) | Logarithm | Curriculum | Logarithms look scary. They just count zeros. | 41 s | 9 / 9 / 9 |
 | 48 | ✅ | [Mirror graphs and spin graphs](videos/48-even-odd/) | Function basics | Curriculum | Put in minus x and watch what this graph does. | 40 s | 9 / 9 / 9 |
-| 49 | ⬜ | The graph that crosses its asymptote | Rational | Break the Model | Your teacher said graphs never touch asymptotes. Watch this. |  |  |
+| 49 | ✅ | [The graph that crosses its asymptote](videos/49-crossing-asymptote/) | Rational | Break the Model | Your teacher said graphs never touch asymptotes. Watch this. | 44 s | 9 / 9 / 9 |
 | 50 | ⬜ | The math of cold tea | Exponential | Curiosity | Your tea cools fastest in the first five minutes. |  |  |
 | 51 | ⬜ | One plan, two rules | Piecewise & absolute value | Curiosity | This phone plan is two functions glued together. |  |  |
 | 52 | ⬜ | Measure a tree without climbing it | Trigonometric | Curiosity | Measure any tree without climbing it. |  |  |

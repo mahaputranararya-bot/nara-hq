@@ -1,0 +1,26 @@
+This graph goes through its asymptote
+Total 43.7 s
+
+[0:00.1 - 0:03.4]
+Graphs never touch their asymptotes, right? Watch this!
+
+[0:03.6 - 0:06.7]
+This function is 6 x over x squared plus 1.
+
+[0:06.9 - 0:13.8]
+Far away, it gets closer and closer to 0. At x = 100, it is only 0.06.
+
+[0:14.0 - 0:20.0]
+So the line y = 0 is its asymptote. But at x = 0, the graph goes straight through it!
+
+[0:20.2 - 0:25.9]
+Is that allowed? Yes! An asymptote only tells you what happens far, far away.
+
+[0:26.0 - 0:32.2]
+In the middle, the graph is free. This wave crosses its asymptote again and again, forever.
+
+[0:32.4 - 0:38.2]
+Vertical asymptotes are different. They are real walls: there you would divide by 0.
+
+[0:38.3 - 0:42.6]
+So a horizontal asymptote is a direction, not a wall.
