@@ -1,0 +1,6 @@
+{
+ "hook": 9,
+ "clarity": 9,
+ "visuals": 9,
+ "notes": "- Improved: the first frame was almost empty (now all boxes with question marks), the small line graph now really passes through 2, 5, 8, 11, and the last scene of 3x squared has a clearer sentence.\n- Checked: the corner tiles 3, 5, 7 were counted on a grid by computer.\n- Looked at 15 frames from the MP4 plus 7 close-ups."
+}

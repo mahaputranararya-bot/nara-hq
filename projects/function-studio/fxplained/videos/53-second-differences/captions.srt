@@ -1,0 +1,95 @@
+1
+00:00:00,000 --> 00:00:02,040
+1, 4, 9, 16.
+
+2
+00:00:02,040 --> 00:00:04,795
+There is a secret inside these numbers!
+
+3
+00:00:04,795 --> 00:00:06,520
+They are the square numbers.
+
+4
+00:00:06,520 --> 00:00:07,660
+Look at the jumps:
+
+5
+00:00:07,660 --> 00:00:09,760
+3, 5, 7, 9.
+
+6
+00:00:09,760 --> 00:00:12,020
+Now look at the jumps of the jumps.
+
+7
+00:00:12,020 --> 00:00:13,150
+Always 2!
+
+8
+00:00:13,150 --> 00:00:15,120
+You can see it with tiles.
+
+9
+00:00:15,120 --> 00:00:16,260
+To grow a square,
+
+10
+00:00:16,260 --> 00:00:17,600
+you add a corner:
+
+11
+00:00:17,600 --> 00:00:19,100
+3 tiles, then 5,
+
+12
+00:00:19,100 --> 00:00:20,230
+then 7.
+
+13
+00:00:20,230 --> 00:00:22,500
+Every corner needs 2 more tiles
+
+14
+00:00:22,500 --> 00:00:24,120
+than the one before.
+
+15
+00:00:24,120 --> 00:00:27,135
+And it works for every quadratic function.
+
+16
+00:00:27,135 --> 00:00:29,455
+Take 3x²: the second jumps are
+
+17
+00:00:29,455 --> 00:00:30,585
+always 6.
+
+18
+00:00:30,585 --> 00:00:32,510
+Now you are a detective.
+
+19
+00:00:32,510 --> 00:00:33,545
+Same first jumps?
+
+20
+00:00:33,545 --> 00:00:34,825
+It is a line.
+
+21
+00:00:34,825 --> 00:00:36,060
+Same second jumps?
+
+22
+00:00:36,060 --> 00:00:37,590
+A parabola!
+
+23
+00:00:37,590 --> 00:00:40,155
+So next time you see a list of numbers,
+
+24
+00:00:40,155 --> 00:00:41,330
+check the jumps!
