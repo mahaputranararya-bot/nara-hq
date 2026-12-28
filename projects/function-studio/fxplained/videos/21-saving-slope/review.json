@@ -1,0 +1,6 @@
+{
+ "hook": 9,
+ "clarity": 9,
+ "visuals": 9,
+ "notes": "- Fixed: the straight line now appears in the first 2 seconds, not after 4.\n- Fixed: the label \"20k a week\" sat on the line, and the star on week 10 was invisible (fixed in the engine).\n- Checked: every coin is worth Rp10,000, so the stacks are true to scale.\n- Looked at 15 frames from the MP4 plus 3 close-ups."
+}

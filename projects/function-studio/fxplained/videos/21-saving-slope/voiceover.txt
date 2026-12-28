@@ -1,0 +1,26 @@
+Your savings are a straight line
+Total 38.6 s
+
+[0:00.1 - 0:04.8]
+Save 20 thousand rupiah a week, and your money becomes a straight line.
+
+[0:04.9 - 0:08.7]
+You already have 50 thousand. That is week 0.
+
+[0:08.8 - 0:15.0]
+Week 1: 70 thousand. Week 2: 90 thousand. Week 3: 110 thousand.
+
+[0:15.1 - 0:19.2]
+Every step is the same size, so the dots make a straight line.
+
+[0:19.3 - 0:26.1]
+The step is 20 thousand. That is the slope. The start is 50 thousand. That is the intercept.
+
+[0:26.2 - 0:29.4]
+So y = 20 thousand x plus 50 thousand.
+
+[0:29.5 - 0:33.8]
+Now you can see the future. Week 10? 250 thousand!
+
+[0:34.0 - 0:37.6]
+Want it faster? Save more, and the line gets steeper.

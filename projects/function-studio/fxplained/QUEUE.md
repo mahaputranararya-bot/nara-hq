@@ -1,4 +1,4 @@
-# f(x)plained queue: 20/60 finished
+# f(x)plained queue: 21/60 finished
 
 Best topics first. ✅ = the MP4 is rendered and passed the math check, the layout check, the look-at-the-frames check, and scored 8 or more for hook, clarity and visuals.
 IDs like C01 or B04 are the topics our group already planned in the Content Tracker.
@@ -25,7 +25,7 @@ IDs like C01 or B04 are the topics our group already planned in the Content Trac
 | 18 | ✅ | [Magnitude 8 is not a bit bigger than 6](videos/18-earthquake-log/) | Logarithm | Curiosity | Magnitude 8 is not a little stronger than magnitude 6. | 42 s | 9 / 9 / 9 |
 | 19 | ✅ | [Where will it land?](videos/19-catapult-roots/) (C08) | Quadratic | Curriculum | A catapult fires. Where does it land? The answer is a root. | 37 s | 9 / 9 / 9 |
 | 20 | ✅ | [The line with a missing point](videos/20-missing-point/) (C14) | Rational | Curriculum | This looks like a normal line, but one point is missing. | 41 s | 9 / 9 / 9 |
-| 21 | ⬜ | Your savings are a straight line (C05) | Linear | Curriculum | Save Rp20,000 a week and your money becomes a straight line. |  |  |
+| 21 | ✅ | [Your savings are a straight line](videos/21-saving-slope/) (C05) | Linear | Curriculum | Save Rp20,000 a week and your money becomes a straight line. | 39 s | 9 / 9 / 9 |
 | 22 | ⬜ | Numbers that are banned from a function (C04) | Square root | Curriculum | Some numbers are banned from entering this function. |  |  |
 | 23 | ⬜ | Meet y = x³ (C09) | Cubic & powers | Curriculum | This graph falls forever on one side and rises forever on the other. |  |  |
 | 24 | ⬜ | Halving forever never hits zero (C12) | Exponential | Curriculum | Cut a pizza in half, again and again. Will it ever hit zero? |  |  |
