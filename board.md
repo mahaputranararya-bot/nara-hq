@@ -14,7 +14,7 @@ research and give feedback only, Nara writes the submitted work. Unknown → tre
 ## School CEO
 | Project | Status | AI use |
 |---|---|---|
-| Function Studio math project (math Shorts channel + story game, with Kayyira and Uno). Game **Functionia v1.7 built and tested** (`projects/function-studio/functionia/`; latest zip on Google Drive: functionia-v1.7.zip); Nara finished the game. **f(x)plained video pack: 60/60 Shorts rendered and checked** (`projects/function-studio/fxplained/QUEUE.md`; captions, no voice yet, not uploaded). Next: record voices for the Shorts; Nara's group tries v1.7, Uno's answer-key sign-off + peer play-test — see `projects/function-studio/status.md` | In progress | Full |
+| Function Studio math project (math Shorts channel + story game, with Kayyira and Uno). Game **Functionia v1.7 built and tested** (`projects/function-studio/functionia/`; latest zip on Google Drive: functionia-v1.7.zip); Nara finished the game. **f(x)plained video pack: 60/60 Shorts rendered and checked** (`projects/function-studio/fxplained/QUEUE.md`; captions, no voice yet; MP4s on Google Drive in "02 Videos (MP4)", not on YouTube). Next: record voices for the Shorts; Nara's group tries v1.7, Uno's answer-key sign-off + peer play-test — see `projects/function-studio/status.md` | In progress | Full |
 | Global Inquiry Passion Project (civic/SDG product for the pameran) | In progress | Full |
 | Study tool app / study buddy AI for Nara | Idea | — (own project) |
 | History summative: Pearl Harbor (with Mike) | Nearly done, writing with Mike | Support |

@@ -10,7 +10,7 @@ Nara was asleep while this pack was made, so every choice is written here with t
 6. **No voice yet, but quiet sound effects.** The MP4s have small sounds (pop, ding, whoosh) that I made from sine waves and noise in code. No music. To remove them: `ffmpeg -i in.mp4 -an -c:v copy out.mp4`.
 7. **Voice timing.** The times come from counting syllables at about 165 words a minute. When a real voice exists, put the length of each line in `voDur` in `video.js` and render again: pictures and captions move with it.
 8. **Safe area.** Text stays away from the top bar, the right-hand buttons and the title area of the Shorts app. Captions sit at about 73% of the height.
-9. **MP4s are in git.** The computer this runs on is deleted afterwards, so the videos are committed and pushed with the code (a few MB each). Nothing was uploaded to YouTube, Drive or anywhere else.
+9. **MP4s are in git.** The computer this runs on is deleted afterwards, so the videos are committed and pushed with the code (a few MB each). Nothing was uploaded while the pack was made. On 29 Dec Nara asked for the MP4s on Google Drive, so they were added to "02 Videos (MP4)".
 10. **Money examples** use rupiah and round numbers. Prices and rules (parking, phone plans, ride apps) are invented examples, and the description says so when it matters.
 11. **Scores** are my own honest review of frames from the finished MP4. They are not audience data. Anything under 8 is redone before it counts.
 12. **Real-life facts.** The math checks prove the math, not the facts around it (for example the common 1 : 12 ramp rule, or the old Korean way to count age). Uno should read these before a video goes online.

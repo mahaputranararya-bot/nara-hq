@@ -25,7 +25,7 @@
 - 60 vertical Shorts (1080×1920, 35–52 s each, about 42 minutes together). Captions and small sound effects, **no voice yet**, no music.
 - Each folder in `videos/` has the MP4, script, voiceover text with times, captions, storyboard, title + description + tags, math check and review.
 - Final test (29 Dec): all 60 MP4s decoded from start to end without errors, 433 math claims solved a second way, layout check clean on all 60.
-- The scores in QUEUE.md are our own review, not audience data. Nothing is uploaded to YouTube or Drive.
+- The scores in QUEUE.md are our own review, not audience data. All 60 MP4s are on Google Drive (29 Dec) in the f(x)plained folder, "02 Videos (MP4)". Nothing is on YouTube yet.
 - **Next:** (1) Uno reads the math checks and the real-life facts (for example the 1 : 12 ramp rule and the old Korean age), (2) record the voice (see `fxplained/README.md`), (3) upload the first ones and watch which hooks work.
 
 ## Next steps (for the crew)
